@@ -448,10 +448,13 @@ class CalculatorInputBarState extends State<CalculatorInputBar> {
                   child: SingleChildScrollView(
                     reverse: true,
                     scrollDirection: Axis.horizontal,
-                    child: LatexInputField(
+                    child: RepaintBoundary(
+                      child: LatexInputField(
                         controller: controller,
                         alignment: side,
-                        fontSize: stack ? 40 : 24),
+                        fontSize: stack ? 40 : 24,
+                      ),
+                    ),
                   ),
                 ),
         )));

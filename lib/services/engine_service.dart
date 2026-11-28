@@ -34,6 +34,9 @@ import 'math_worker_client_stub.dart'
 export 'engine_op.dart';
 
 class EngineService {
+  static final _hugePower =
+      RegExp(r'(?:\^|\*\*)\s*[({]?\s*(?:\d{5,}|\d+\s*[)}]?\s*(?:\^|\*\*))');
+
   /// Heuristic: returns true when [expression] looks slow enough to
   /// warrant the off-thread trip. Short bare-arithmetic expressions
   /// return false (the cross-isolate message cost would dwarf the
@@ -41,7 +44,7 @@ class EngineService {
   /// factor, simplify, or matrix shape, or a long expression, returns
   /// true.
   static bool shouldRunAsync(String expression) {
-    if (expression.length > 80) return true;
+    if (expression.length > 80 || _hugePower.hasMatch(expression)) return true;
     final slowFunctions = [
       'integrate(',
       'factor(',
