@@ -12,15 +12,21 @@ class StartExamples extends StatelessWidget {
     super.key,
     required this.onExample,
     this.onTour,
+    this.tourLabel,
+    this.examples = calculatorExamples,
     this.alignment = WrapAlignment.start,
   });
 
   /// Puts an example into the input.
   final ValueChanged<String> onExample;
   final VoidCallback? onTour;
+
+  /// What [onTour] opens, if not the tour.
+  final String? tourLabel;
+  final List<String> examples;
   final WrapAlignment alignment;
 
-  static const examples = [
+  static const calculatorExamples = [
     '20% of 150',
     '5 km to mi',
     'sqrt(2)*3',
@@ -70,7 +76,7 @@ class StartExamples extends StatelessWidget {
                     padding: EdgeInsets.zero,
                     visualDensity: VisualDensity.compact),
                 onPressed: onTour,
-                child: Text(t.startTour),
+                child: Text(tourLabel ?? t.startTour),
               ),
             ),
         ],

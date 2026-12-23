@@ -379,6 +379,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     switch (_selectedIndex) {
       case _kCalculator:
         _calculatorKey.currentState?.requestFocus();
+      case _kNotepad:
+        _notepadKey.currentState?.requestFocus();
       case _kGraphing:
         _graphingKey.currentState?.requestFocus();
       case _kFunctionEditor:

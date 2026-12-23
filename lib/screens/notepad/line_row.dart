@@ -91,10 +91,88 @@ class _NotepadLineRow extends StatelessWidget {
     // when insertion, deletion, Undo or reordering changes its list index.
     // Keep this workaround local to movable worksheet rows; each action
     // below supplies its own accessible label without a floating tooltip.
-    return TooltipVisibility(visible: false, child: _buildContent(context));
+    return TooltipVisibility(
+        visible: false,
+        child: _ActiveRow(
+            focusNode: focusNode,
+            builder: (context, active) => _buildContent(context, active)));
   }
 
-  Widget _buildContent(BuildContext context) {
+  /// Whether a graph of this line would show more than a constant.
+  bool get _plottable {
+    final source = line.source.trim();
+    if (line.cachedError != null || onPlot == null) return false;
+    final parsed = classifyNotepadLine(source,
+        lineIndex: index, firstCodeLineIndex: firstCodeLineIndexOf(document));
+    return switch (parsed.kind) {
+      NotepadLineKind.plot => true,
+      NotepadLineKind.expression ||
+      NotepadLineKind.assignment =>
+        line.cachedFreeVars.isNotEmpty ||
+            _functionPattern.hasMatch(source) ||
+            // Not calculated yet, as in a document that was just opened.
+            line.cachedResult == null &&
+                freeVariablesOfLine(parsed, scopeNames).isNotEmpty,
+      _ => false,
+    };
+  }
+
+  static final _functionPattern =
+      RegExp(r'^[A-Za-z_]\w*\s*\([^()]*[A-Za-z][^()]*\)\s*:?=(?!=)');
+
+  bool get _showsResult =>
+      !_isBlank &&
+      (isPending ||
+          line.cachedError != null ||
+          (line.cachedResult ?? '').isNotEmpty ||
+          line.cachedFreeVars.isNotEmpty);
+
+  Widget _plotButton(BuildContext context) {
+    final label = AppLocalizations.of(context).notepadLinkToGraph;
+    return IconButton(
+        tooltip: label,
+        visualDensity: VisualDensity.compact,
+        icon: Icon(Icons.show_chart,
+            size: 20,
+            semanticLabel: label,
+            color: Theme.of(context).colorScheme.onSurfaceVariant),
+        onPressed: onPlot);
+  }
+
+  /// A short result stands beside a short input. The measure is generous: a
+  /// result that does not fit goes below, where it can take the whole width.
+  bool _fitsBeside(BuildContext context, double width) {
+    final result = line.cachedResult;
+    if (result == null ||
+        line.cachedError != null ||
+        line.cachedFreeVars.isNotEmpty ||
+        line.resultFormat != LineResultFormat.auto ||
+        result.contains(RegExp(r'[\n/]|__')) ||
+        controller.text.contains('\n') ||
+        useLatexInput ||
+        resultReferencesIn(controller.text).isNotEmpty) {
+      return false;
+    }
+    final shown = appState.showResult(appState.formatNumber(result));
+    double measure(String text, TextStyle style) {
+      final painter = TextPainter(
+          text: TextSpan(text: text, style: style),
+          textDirection: Directionality.of(context),
+          textScaler: MediaQuery.textScalerOf(context))
+        ..layout();
+      final width = painter.width;
+      painter.dispose();
+      return width;
+    }
+
+    return measure(controller.text,
+                const TextStyle(fontFamily: 'monospace', fontSize: 14)) +
+            measure(shown, const TextStyle(fontSize: 18)) +
+            40 <
+        width;
+  }
+
+  Widget _buildContent(BuildContext context, bool active) {
     // Empty and expression rows keep the same editor ancestry. Reparenting
     // the editor can reset the browser editing element during the input event.
     // Section headings: `## text` — larger, bold, theme-colored.
@@ -107,7 +185,7 @@ class _NotepadLineRow extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                _DragHandle(index: index),
+                _Quiet(visible: active, child: _DragHandle(index: index)),
                 if (onToggleCollapse != null)
                   IconButton(
                     icon: Icon(
@@ -141,7 +219,8 @@ class _NotepadLineRow extends StatelessWidget {
                       visualDensity: VisualDensity.compact,
                     ),
                   ),
-                _DeleteButton(onPressed: onDelete),
+                _Quiet(
+                    visible: active, child: _DeleteButton(onPressed: onDelete)),
               ],
             ),
           ),
@@ -156,7 +235,7 @@ class _NotepadLineRow extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            _DragHandle(index: index),
+            _Quiet(visible: active, child: _DragHandle(index: index)),
             Expanded(
               child: Column(
                 children: [
@@ -165,7 +244,7 @@ class _NotepadLineRow extends StatelessWidget {
                 ],
               ),
             ),
-            _DeleteButton(onPressed: onDelete),
+            _Quiet(visible: active, child: _DeleteButton(onPressed: onDelete)),
           ],
         ),
       );
@@ -182,7 +261,7 @@ class _NotepadLineRow extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  _DragHandle(index: index),
+                  _Quiet(visible: active, child: _DragHandle(index: index)),
                   Expanded(
                     flex: 3,
                     child: _buildInputField(context),
@@ -200,14 +279,20 @@ class _NotepadLineRow extends StatelessWidget {
                       onUseResult: onUseResult,
                     ),
                   ),
-                  if (!_isBlank && onPlot != null)
-                    IconButton(
-                        tooltip: AppLocalizations.of(context).notepadLinkToGraph,
-                        icon: Icon(Icons.show_chart,
-                            semanticLabel:
-                                AppLocalizations.of(context).notepadLinkToGraph),
-                        onPressed: onPlot),
-                  _DeleteButton(onPressed: onDelete),
+                  // Always the same width, so that the results stay in line.
+                  SizedBox(
+                    width: 88,
+                    child: _Quiet(
+                      visible: active,
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          if (active && _plottable) _plotButton(context),
+                          _DeleteButton(onPressed: onDelete),
+                        ],
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -215,50 +300,58 @@ class _NotepadLineRow extends StatelessWidget {
           context);
     }
 
-    // Stacked layout for narrow screens.
+    // Narrow screens: a short result beside the input, a long one below. The
+    // line being edited shows its buttons, and its result below them. The
+    // editor keeps its place in the tree through all of this.
+    final result = _NotepadResultColumn(
+      line: line,
+      isPending: isPending,
+      onScrollToLineId: onScrollToLineId,
+      alignStart: true,
+      onFormatCycle: onFormatCycle,
+      engine: engine,
+      onOpenGraph: onPlot,
+      onUseResult: onUseResult,
+    );
     return _maybeHighlight(
         Padding(
           key: ValueKey('row-${line.id}'),
-          padding:
-              EdgeInsets.symmetric(vertical: _isBlank ? 2 : 4, horizontal: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: HelpTarget(
             onHelpTap: () => _showLineHelp(context),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _DragHandle(index: index),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+            child: LayoutBuilder(builder: (context, constraints) {
+              final beside =
+                  !active && _fitsBeside(context, constraints.maxWidth);
+              return Stack(
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildInputField(context),
-                      Padding(
-                        padding:
-                            const EdgeInsets.only(top: 4, left: 4, bottom: 4),
-                        child: _NotepadResultColumn(
-                          line: line,
-                          isPending: isPending,
-                          onScrollToLineId: onScrollToLineId,
-                          alignStart: true,
-                          onFormatCycle: onFormatCycle,
-                          engine: engine,
-                          onOpenGraph: onPlot,
-                          onUseResult: onUseResult,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            _buildInputField(context),
+                            if (!beside && _showsResult)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: result,
+                              ),
+                          ],
                         ),
                       ),
+                      if (active) ...[
+                        if (_plottable) _plotButton(context),
+                        _DragHandle(index: index),
+                        _DeleteButton(onPressed: onDelete),
+                      ],
                     ],
                   ),
-                ),
-                if (!_isBlank && onPlot != null)
-                  IconButton(
-                      tooltip: AppLocalizations.of(context).notepadLinkToGraph,
-                      icon: Icon(Icons.show_chart,
-                          semanticLabel:
-                              AppLocalizations.of(context).notepadLinkToGraph),
-                      onPressed: onPlot),
-                _DeleteButton(onPressed: onDelete),
-              ],
-            ),
+                  if (beside)
+                    Positioned(right: 0, top: 0, bottom: 0, child: Center(child: result)),
+                ],
+              );
+            }),
           ),
         ),
         context);
@@ -365,10 +458,15 @@ class _NotepadLineRow extends StatelessWidget {
       decoration: InputDecoration(
         isDense: dense,
         border: InputBorder.none,
-        hintText: AppLocalizations.of(context).notepadLineHint(index + 1),
+        // Rows are named for assistive technology. On the screen that would be
+        // noise, but an empty document shows where to type.
+        hintText: SemanticsBinding.instance.semanticsEnabled
+            ? AppLocalizations.of(context).notepadLineHint(index + 1)
+            : document.lines.length == 1
+                ? AppLocalizations.of(context).dialogExpression
+                : null,
         hintStyle: TextStyle(
-          color: Colors.grey[600],
-          fontStyle: FontStyle.italic,
+          color: Theme.of(context).colorScheme.outline,
         ),
       ),
     );
@@ -513,6 +611,58 @@ class _NotepadLineRow extends StatelessWidget {
 // Drag handle / delete button
 // ---------------------------------------------------------------------------
 
+/// Tells a row whether it is pointed at or edited. Only then does it show its
+/// buttons. For assistive technology every row has them, always.
+class _ActiveRow extends StatefulWidget {
+  final FocusNode focusNode;
+  final Widget Function(BuildContext context, bool active) builder;
+  const _ActiveRow({required this.focusNode, required this.builder});
+
+  @override
+  State<_ActiveRow> createState() => _ActiveRowState();
+}
+
+class _ActiveRowState extends State<_ActiveRow> {
+  bool _pointed = false;
+
+  void _setPointed(bool value) {
+    if (mounted && _pointed != value) setState(() => _pointed = value);
+  }
+
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+        opaque: false,
+        onEnter: (event) =>
+            _setPointed(event.kind != ui.PointerDeviceKind.touch),
+        onExit: (_) => _setPointed(false),
+        child: ListenableBuilder(
+          listenable: widget.focusNode,
+          builder: (context, _) => widget.builder(
+              context,
+              _pointed ||
+                  widget.focusNode.hasFocus ||
+                  SemanticsBinding.instance.semanticsEnabled),
+        ),
+      );
+}
+
+/// Keeps its place while it is not shown.
+class _Quiet extends StatelessWidget {
+  final bool visible;
+  final Widget child;
+  const _Quiet({required this.visible, required this.child});
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+        ignoring: !visible,
+        child: AnimatedOpacity(
+          opacity: visible ? 1 : 0,
+          duration: const Duration(milliseconds: 100),
+          child: child,
+        ),
+      );
+}
+
 class _DragHandle extends StatelessWidget {
   final int index;
   const _DragHandle({required this.index});
@@ -526,7 +676,7 @@ class _DragHandle extends StatelessWidget {
       child: MouseRegion(
         cursor: SystemMouseCursors.grab,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
           child: Icon(
             Icons.drag_indicator,
             size: 20,

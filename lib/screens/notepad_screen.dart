@@ -26,9 +26,11 @@ import '../widgets/selected_listenable_builder.dart';
 import '../services/notepad_dispatcher.dart';
 import '../services/worksheet_file.dart';
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:printing/printing.dart';
@@ -73,6 +75,7 @@ import '../widgets/function_reference_dialog.dart';
 import '../widgets/help_target.dart';
 import '../widgets/history_help_modal.dart';
 import '../widgets/notepad_manager_dialog.dart';
+import '../widgets/start_examples.dart';
 import '../widgets/store_result_dialogs.dart';
 import '../widgets/worked_examples_dialog.dart';
 
@@ -790,10 +793,12 @@ class NotepadScreenState extends State<NotepadScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
           child: Text(
-            t.notepadManageTitle,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+            t.navNotepad,
+            style: TextStyle(
+                fontSize: 13,
+                color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
         ),
         Expanded(
@@ -813,10 +818,6 @@ class NotepadScreenState extends State<NotepadScreen> {
                   t.notepadDisplayDocName(doc.name),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                ),
-                subtitle: Text(
-                  t.notepadLineCount(doc.lines.length),
-                  style: const TextStyle(fontSize: 11),
                 ),
                 onTap: () => _openDocument(doc.id),
                 trailing: doc.id == kWelcomeNotepadDocId
@@ -1268,6 +1269,9 @@ class NotepadScreenState extends State<NotepadScreen> {
     final doc = NotepadDocument.fresh(name: _nextUntitledName(base));
     _appState.setNotepadDocument(doc);
     _appState.setCurrentNotepadDoc(doc.id);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _currentDoc?.id == doc.id) requestFocus();
+    });
   }
 
   /// Adopt validated source and evaluate after the controller switch completes.
@@ -2323,6 +2327,23 @@ class NotepadScreenState extends State<NotepadScreen> {
     );
   }
 
+  /// Puts an example into the empty document and moves on to the next line.
+  void _startWith(NotepadDocument doc, String example) {
+    final line = doc.lines.first;
+    _controllers[line.id]?.text = example;
+    _onLineEdited(doc, line, example, 0);
+    _insertLineAfter(doc, 0);
+  }
+
+  /// On a computer the empty last line is ready for typing. A touch device
+  /// would open its keyboard over the document instead.
+  void requestFocus() {
+    final doc = _currentDoc;
+    if (!typesOnKeyboard || doc == null || doc.lines.isEmpty) return;
+    final last = doc.lines.last;
+    if (last.source.trim().isEmpty) _focusNodes[last.id]?.requestFocus();
+  }
+
   void _linkLine(NotepadDocument doc, NotepadLine line) {
     try {
       _appState.linkNotepadLine(doc.id, line.id);
@@ -2341,6 +2362,7 @@ class NotepadScreenState extends State<NotepadScreen> {
         }
       });
     }
+    final t = AppLocalizations.of(context);
     return LayoutBuilder(builder: (context, constraints) {
       final sideBySide = constraints.maxWidth >= _kSideBySideBreakpoint;
       // Build visible-line index list, hiding lines under collapsed
@@ -2357,9 +2379,28 @@ class NotepadScreenState extends State<NotepadScreen> {
       final listView = ReorderableListView.builder(
         key: _lineListKey,
         scrollController: _listScrollController,
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        // On a wide window the results stay near what was typed.
+        padding: EdgeInsets.symmetric(
+            vertical: 8,
+            horizontal: math.max(0, (constraints.maxWidth - 960) / 2)),
         buildDefaultDragHandles: false,
         itemCount: visibleIndices.length,
+        footer: doc.lines.length == 1 && doc.lines.first.source.trim().isEmpty
+            ? Padding(
+                padding: EdgeInsets.fromLTRB(sideBySide ? 36 : 16, 16, 16, 0),
+                child: StartExamples(
+                  examples: const [
+                    'rent = 950',
+                    '3 km + 200 m',
+                    'f(x) = x^2 - 4',
+                    '19% of 250',
+                  ],
+                  onExample: (example) => _startWith(doc, example),
+                  onTour: _openWelcomeSample,
+                  tourLabel: t.notepadOpenWelcomeSample,
+                ),
+              )
+            : null,
         onReorderItem: (oldVisIdx, newVisIdx) {
           final oldReal = visibleIndices[oldVisIdx];
           final newReal = newVisIdx < visibleIndices.length

@@ -406,18 +406,22 @@ void main() {
       expect(find.text('Missing result'), findsOneWidget);
 
       // Narrow rows top-align Delete, so the stationary pointer now hovers the
-      // surviving row's control. Keep its accessible action and graph action
-      // available without a floating portal that could be grafted during Undo.
+      // surviving row's control. Keep its accessible action available without
+      // a floating portal that could be grafted during Undo. A line that has an
+      // error offers no graph.
       final remainingDelete = _deleteLineButtons(tester);
       expect(remainingDelete, findsOneWidget);
       expect(tester.getRect(remainingDelete)
           .contains(deletePosition), isTrue);
       expect(find.text('Delete line', findRichText: true), findsNothing);
-      for (final label in ['Delete line', 'Link line to graph']) {
+      for (final (label, count) in [
+        ('Delete line', 1),
+        ('Link line to graph', 0),
+      ]) {
         final actions = find.semantics.byPredicate((node) =>
             node.label == label &&
             node.getSemanticsData().hasAction(ui.SemanticsAction.tap));
-        expect(actions.evaluate(), hasLength(1), reason: label);
+        expect(actions.evaluate(), hasLength(count), reason: label);
       }
       final undoPosition = tester.getCenter(find.text('Undo'));
       await mouse.moveTo(undoPosition);
@@ -1257,9 +1261,13 @@ void main() {
       await _gotoNotepad(tester);
       await tester.tap(find.byTooltip('Document menu'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Open Welcome sample'));
+      // The empty document offers it as well.
+      final inMenu = find.descendant(
+          of: find.byType(PopupMenuItem<String>),
+          matching: find.text('Open Welcome sample'));
+      await tester.ensureVisible(inMenu);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Open Welcome sample'));
+      await tester.tap(inMenu);
       await tester.pumpAndSettle();
 
       expect(AppState().notepadDocuments.containsKey(kWelcomeNotepadDocId),

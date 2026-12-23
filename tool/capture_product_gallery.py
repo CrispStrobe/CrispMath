@@ -76,7 +76,7 @@ async def capture(args):
                         return lines.find(l=>l.i==='amplitude').r==='3' &&
                           lines.find(l=>l.i==='integral').r==='1/3';
                     }""", timeout=150000)
-                    await page.get_by_role('button', name='Link line to graph', exact=True).nth(1).click()
+                    await page.get_by_role('button', name='Link line to graph', exact=True).first.click()
                     await page.get_by_role('button', name=re.compile(r'^Notepad')).click()
                     await next_frames(page)
                     await shot('worksheet')
