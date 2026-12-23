@@ -590,8 +590,6 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get settingsNumberFormat => 'Format des nombres';
   @override
-  String get settingsNumberFormatAuto => 'Auto (129, 129,5)';
-  @override
   String settingsNumberFormatDecimalPlaces(int n) => 'Décimales : $n';
   @override
   String get settingsAutoBindSolve => 'Liaison automatique des solutions';
@@ -877,6 +875,34 @@ class FrLocalizations implements AppLocalizations {
   String get historyEntryReuse => 'Réutiliser l\'expression';
   @override
   String get historyEntryCopied => 'Copié';
+  @override
+  String get historyEntryInsertResult => 'Insérer le résultat';
+  @override
+  String get historyEntryInsertExpression => 'Insérer l’expression';
+  @override
+  String get historyEntryDelete => 'Supprimer';
+  @override
+  String get historyEntryDeleted => 'Calcul supprimé';
+  @override
+  String get undo => 'Annuler';
+  @override
+  String get numberFormatAutomatic => 'Automatique';
+  @override
+  String get numberFormatFixed => 'Décimales fixes';
+  @override
+  String get numberFormatScientific => 'Scientifique';
+  @override
+  String get numberFormatEngineering => 'Ingénieur';
+  @override
+  String settingsSignificantDigits(int n) => 'Chiffres significatifs : $n';
+  @override
+  String get settingsDigitGrouping => 'Groupes de chiffres';
+  @override
+  String get settingsDecimalComma => 'Virgule décimale';
+  @override
+  String get settingsSecondResult => 'Afficher aussi les résultats en';
+  @override
+  String get settingsSecondResultNone => 'Non';
 
   // -- Round 91 --
   @override

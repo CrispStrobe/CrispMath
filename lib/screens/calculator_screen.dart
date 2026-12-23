@@ -2,7 +2,6 @@ import '../engine/result_evidence.dart';
 import '../engine/calc/calc_hint.dart';
 import '../engine/calc/calc_library.dart';
 import '../widgets/angle_mode_button.dart';
-import '../widgets/fitted_result_text.dart';
 import '../services/engine_dispatch.dart';
 import '../services/integral_arguments.dart';
 import '../services/linear_system_arguments.dart';
@@ -21,6 +20,7 @@ import 'package:flutter_math_fork/flutter_math.dart';
 import '../engine/app_state.dart';
 import '../engine/calculator_engine.dart';
 import '../widgets/native_bridge_status_listenable.dart';
+import '../engine/function_reference.dart';
 import '../engine/inequality_solver.dart';
 import '../engine/ocr_provider.dart';
 import '../services/ocr_initialization.dart';
@@ -30,11 +30,11 @@ import 'package:image_picker/image_picker.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 
 // Widget imports
-import '../widgets/boolean_chip.dart';
 import '../widgets/calculator_keypad.dart';
 import '../widgets/function_reference_dialog.dart';
-import '../widgets/help_target.dart';
 import '../widgets/history_help_modal.dart';
+import '../widgets/history_row.dart';
+import '../widgets/number_format_settings.dart';
 import '../widgets/calculator_input_bar.dart';
 import '../widgets/memory_dialogs.dart';
 import '../widgets/function_picker_dialogs.dart';
@@ -54,7 +54,6 @@ import '../services/engine_service.dart';
 import '../services/calculator_history_file.dart';
 import '../utils/browser_focus.dart'
     if (dart.library.js_interop) '../utils/browser_focus_web.dart';
-import '../utils/exact_integer.dart';
 import '../utils/expression_editing.dart';
 import '../utils/keyboard_input_handler.dart';
 import '../utils/latex_conversion_utils.dart';
@@ -273,6 +272,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
   @override
   void dispose() {
     _resultPreview.dispose();
+    _previewOf.dispose();
     appRouteObserver.unsubscribe(this);
     _appState.removeListener(_consumePendingInsert);
     _appState.removeListener(_onAngleModeChanged);
@@ -615,21 +615,98 @@ class CalculatorScreenState extends State<CalculatorScreen>
     );
   }
 
-  /// Round 113 (P7): the history-cell boolean chip now lives in
-  /// `lib/widgets/boolean_chip.dart` so the notepad result column can
-  /// share it. The calculator wraps it in an `Align` to keep the chip
-  /// right-aligned inside the column; notepad places it in an already
-  /// end-aligned column and doesn't need the wrapper.
-  Widget _buildBooleanChip(BuildContext context, bool value) {
-    return Align(
-      alignment: Alignment.centerRight,
-      child: BooleanChip(value: value),
-    );
+  Widget _historyRow(BuildContext context, CalculationEntry entry) =>
+      HistoryRow(
+        key: ObjectKey(entry),
+        entry: entry,
+        expression: _buildExpressionDisplay(entry.expression),
+        style: _appState.resultStyle,
+        angleMode: _appState.angleMode,
+        secondForm: _appState.secondResultForm,
+        onMenu: () => _showHistoryEntryMenu(context, entry),
+        onHelp: () => _showHistoryHelpModal(context, entry),
+        onUseExpression: () => _useOperand(entry.expression),
+        onUseResult: _valueOf(entry) == null
+            ? null
+            : () => _useOperand(_valueOf(entry)!),
+        onCopy: () => _copyResult(context, entry),
+        onEdit: () => _editEntry(entry),
+        onDelete: () => _deleteEntry(context, entry),
+      );
+
+  /// The value of [entry] as something to calculate with, at full precision.
+  /// Null for messages, yes or no, and several solutions.
+  static String? _valueOf(CalculationEntry entry) {
+    final result = entry.result.trim();
+    if (EngineErrorFormatter.isError(result) ||
+        EngineErrorFormatter.isStatus(result) ||
+        result == 'true' ||
+        result == 'false') {
+      return null;
+    }
+    // `0xFF` says more than 255.
+    if (RegExp(r'^-?0[xbo][0-9A-F]+$').hasMatch(result)) return result;
+    final value =
+        ExpressionPreprocessingUtils.extractNumericFromSolveResult(
+                entry.ansValue)
+            .trim();
+    return value.isEmpty || value.contains('=') ? null : value;
+  }
+
+  /// Puts a past expression or value at the cursor.
+  void _useOperand(String operand) {
+    // `-5` from the history is no continuation of the last answer.
+    _justCalculated = false;
+    _suggestionKeys.quietly(() => _latexController.setEditingValue(
+        insertOperand(
+            TextEditingValue(
+                text: _latexController.text,
+                selection: _latexController.selection),
+            _latexController.plainText
+                ? plainInsertion(operand, operand.length).text
+                : operand)));
+    _focusInput();
+  }
+
+  void _editEntry(CalculationEntry entry) {
+    _justCalculated = false;
+    _suggestionKeys.quietly(() {
+      _latexController.clear();
+      _latexController.insert(entry.expression);
+    });
+    _focusInput();
+  }
+
+  Future<void> _copyResult(BuildContext context, CalculationEntry entry) async {
+    final t = AppLocalizations.of(context);
+    await Clipboard.setData(
+        ClipboardData(text: _appState.resultStyle.copy(entry.result)));
+    if (!context.mounted) return;
+    _toast(context, t.historyEntryCopied);
+    _focusInput();
+  }
+
+  void _deleteEntry(BuildContext context, CalculationEntry entry) {
+    final t = AppLocalizations.of(context);
+    final index = _appState.removeHistoryEntry(entry);
+    _focusInput();
+    if (index < 0) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(t.historyEntryDeleted),
+        duration: const Duration(seconds: 6),
+        persist: false,
+        action: SnackBarAction(
+            label: t.undo,
+            onPressed: () => _appState.restoreHistoryEntry(index, entry)),
+      ));
   }
 
   /// Called whenever the input text changes.
-  /// The value of the input, or why it can have none.
-  Future<({String text, String problem})> _computeLivePreviewAsync() async {
+  /// The value of the input, or of a part of it, or why it can have none.
+  Future<({String text, String problem})> _computeLivePreviewAsync(
+      {String? of}) async {
     const nothing = (text: "", problem: "");
     ({String text, String problem}) shown(String text) =>
         (text: text, problem: "");
@@ -640,8 +717,9 @@ class CalculatorScreenState extends State<CalculatorScreen>
               _latexController.selection.extentOffset, error,
               ours: ours)
         );
-    if (_latexController.text.isEmpty) return nothing;
-    final numbers = readNumbers(_latexController.text);
+    final input = of ?? _latexController.text;
+    if (input.isEmpty) return nothing;
+    final numbers = readNumbers(input);
     if (numbers.problem case final String problem) {
       return wrong('Error: $problem', ours: true);
     }
@@ -675,7 +753,9 @@ class CalculatorScreenState extends State<CalculatorScreen>
       // input, big factorials) would freeze typing here, so it is only
       // computed on submit.
       if (EngineService.shouldRunAsync(source)) return nothing;
-      final result = _engine.evaluate(source);
+      final result = ExpressionPreprocessingUtils.normalizeBooleanResult(
+          ExpressionPreprocessingUtils.normalizeComplexResult(
+              _engine.evaluate(source)));
       // A half-typed expression (`2*`) is normal while typing: show nothing
       // rather than "= Error: …" under the field.
       return result.startsWith('Error')
@@ -724,9 +804,22 @@ class CalculatorScreenState extends State<CalculatorScreen>
     _inputProblem.value = '';
     _livePreviewDebounce = Timer(const Duration(milliseconds: 150), () async {
       final revision = _inputRevision;
+      final part = _selectedPart();
+      if (part != null) {
+        final preview = await _computeLivePreviewAsync(of: part);
+        if (!mounted || revision != _inputRevision || part != _selectedPart()) {
+          return;
+        }
+        if (preview.text.isNotEmpty && preview.text != part) {
+          _previewOf.value = part;
+          _resultPreview.value = preview.text;
+          return;
+        }
+      }
       final preview = await _computeLivePreviewAsync();
       // Drop a preview for text that has since been edited.
       if (!mounted || revision != _inputRevision) return;
+      _previewOf.value = '';
       _resultPreview.value = preview.text;
       if (preview.problem.isEmpty) return;
       // A mistake is only worth a word once typing has paused.
@@ -737,6 +830,35 @@ class CalculatorScreenState extends State<CalculatorScreen>
       });
     });
   }
+
+  /// What is selected in the text editor, if it can stand alone: not half a
+  /// number or name, and with all its brackets.
+  String? _selectedPart() {
+    final text = _latexController.text;
+    final selection = _latexController.selection;
+    if (!selection.isValid ||
+        selection.isCollapsed ||
+        selection.end > text.length) {
+      return null;
+    }
+    final part = selection.textInside(text).trim();
+    final word = RegExp(r'[\p{L}\p{N}_.]', unicode: true);
+    bool splits(int at) =>
+        at > 0 &&
+        at < text.length &&
+        word.hasMatch(text[at - 1]) &&
+        word.hasMatch(text[at]);
+    return part.isEmpty ||
+            part == text.trim() ||
+            splits(selection.start) ||
+            splits(selection.end) ||
+            missingBrackets(part) != ''
+        ? null
+        : part;
+  }
+
+  /// The selected part [_resultPreview] is the value of, or empty.
+  final ValueNotifier<String> _previewOf = ValueNotifier('');
 
   Timer? _problemDelay;
   final ValueNotifier<String> _inputProblem = ValueNotifier('');
@@ -819,6 +941,12 @@ class CalculatorScreenState extends State<CalculatorScreen>
     // it sits on the focus ancestor chain, but we mustn't divert the
     // event into the LaTeX input.
     final primary = FocusManager.instance.primaryFocus;
+    if (event.logicalKey == LogicalKeyboardKey.f1 &&
+        event is KeyDownEvent &&
+        (primary == _calculatorFocusNode || primary == _editorFocusNode)) {
+      _openInputHelp();
+      return true;
+    }
     if (primary != null && primary != _calculatorFocusNode) {
       return false;
     }
@@ -837,6 +965,28 @@ class CalculatorScreenState extends State<CalculatorScreen>
       return used;
     }
     return _editMathField(event);
+  }
+
+  /// Help for the function, unit or constant at the cursor, or the whole
+  /// library.
+  void _openInputHelp() {
+    final topic = helpTopicAt(
+        _latexController.text, _latexController.selection.extentOffset);
+    final reference = FunctionReferences.all
+        .where((f) => f.id.toLowerCase() == topic?.toLowerCase())
+        .firstOrNull;
+    // The library also knows the units and constants. A name neither has
+    // would only show an empty list.
+    final known = topic != null && searchCalcLibrary(topic).isNotEmpty;
+    showDialog<void>(
+      context: context,
+      builder: (_) => reference != null
+          ? FunctionReferenceDialog(initialSearch: reference.id)
+          : CalculatorLibraryDialog(
+              initialSearch: known ? topic : '', onInsert: _insertSnippet),
+    ).then((_) {
+      if (mounted) _focusInput();
+    });
   }
 
   bool _editMathField(KeyEvent event) {
@@ -1427,7 +1577,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
       _scheduleLivePreview();
       return;
     }
-    if (clearPreview) _resultPreview.value = '';
+    if (clearPreview) _resultPreview.value = _previewOf.value = '';
     if (justCalculated) _justCalculated = true;
     _latexController.clear();
   }
@@ -2605,6 +2755,20 @@ class CalculatorScreenState extends State<CalculatorScreen>
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              for (final (operand, label) in [
+                (_valueOf(entry), t.historyEntryInsertResult),
+                (entry.expression, t.historyEntryInsertExpression),
+              ])
+                if (operand != null)
+                  ListTile(
+                    leading: Icon(Icons.keyboard_return, semanticLabel: label),
+                    title: Text(label),
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      _useOperand(operand);
+                    },
+                  ),
+              const Divider(height: 1),
               ListTile(
                 leading: Icon(Icons.show_chart,
                     semanticLabel: t.funcCtxShowOnGraph),
@@ -2654,11 +2818,9 @@ class CalculatorScreenState extends State<CalculatorScreen>
               ListTile(
                 leading: Icon(Icons.copy, semanticLabel: t.calcIconCopy),
                 title: Text(t.historyEntryCopyResult),
-                onTap: () async {
+                onTap: () {
                   Navigator.of(ctx).pop();
-                  await Clipboard.setData(ClipboardData(text: entry.result));
-                  if (!context.mounted) return;
-                  _toast(context, t.historyEntryCopied);
+                  _copyResult(context, entry);
                 },
               ),
               ListTile(
@@ -2706,8 +2868,16 @@ class CalculatorScreenState extends State<CalculatorScreen>
                 title: Text(t.historyEntryReuse),
                 onTap: () {
                   Navigator.of(ctx).pop();
-                  _latexController.clear();
-                  _latexController.insert(entry.expression);
+                  _editEntry(entry);
+                },
+              ),
+              ListTile(
+                leading: Icon(Icons.delete_outline,
+                    semanticLabel: t.historyEntryDelete),
+                title: Text(t.historyEntryDelete),
+                onTap: () {
+                  Navigator.of(ctx).pop();
+                  _deleteEntry(context, entry);
                 },
               ),
               const Divider(height: 1),
@@ -2723,7 +2893,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
                   Navigator.of(ctx).pop();
                   final saved = await StoreResultDialogs.promptStoreAsVariable(
                     context: context,
-                    value: entry.result,
+                    value: _valueOf(entry) ?? entry.result,
                   );
                   if (saved != null && context.mounted) {
                     _toast(context, t.storeSavedAs(saved));
@@ -2933,14 +3103,6 @@ class CalculatorScreenState extends State<CalculatorScreen>
     } on _CancelledByUserException {
       return 'Error: cancelled';
     }
-  }
-
-  Future<void> _copyBigIntegerToClipboard(
-      BuildContext context, String fullValue) async {
-    final t = AppLocalizations.of(context);
-    await Clipboard.setData(ClipboardData(text: fullValue));
-    if (!context.mounted) return;
-    _toast(context, t.historyEntryCopied);
   }
 
   void _toggleHistorySearch() {
@@ -3229,6 +3391,8 @@ class CalculatorScreenState extends State<CalculatorScreen>
                                     _saveHistoryToFile();
                                   } else if (value == 'open-history') {
                                     _openHistoryFromFile();
+                                  } else if (value == 'result-format') {
+                                    showResultFormatDialog(context);
                                   } else if (value == 'clear') {
                                     _confirmClearHistory();
                                   }
@@ -3269,6 +3433,11 @@ class CalculatorScreenState extends State<CalculatorScreen>
                                           .text(WorkflowLabel.saveHistoryFile)),
                                     ),
                                   ],
+                                  PopupMenuItem(
+                                    value: 'result-format',
+                                    child: Text(AppLocalizations.of(context)
+                                        .settingsNumberFormat),
+                                  ),
                                   // Loading is offered even with an empty
                                   // history: that is exactly when a saved file
                                   // is wanted, and it keeps the menu non-empty
@@ -3426,7 +3595,13 @@ class CalculatorScreenState extends State<CalculatorScreen>
                                             e.expression
                                                 .toLowerCase()
                                                 .contains(q) ||
-                                            e.result.toLowerCase().contains(q))
+                                            e.result
+                                                .toLowerCase()
+                                                .contains(q) ||
+                                            _appState
+                                                .showResult(e.result)
+                                                .toLowerCase()
+                                                .contains(q))
                                         .toList();
 
                                 if (entries.isEmpty) {
@@ -3448,141 +3623,22 @@ class CalculatorScreenState extends State<CalculatorScreen>
                                     return Padding(
                                       padding: const EdgeInsets.symmetric(
                                           horizontal: 24, vertical: 8),
-                                      child: Builder(builder: (context) {
-                                        final tt = AppLocalizations.of(context);
-                                        final display =
-                                            EngineErrorFormatter.format(
-                                                entry.result, tt);
-                                        final isError =
-                                            EngineErrorFormatter.isError(
-                                                entry.result);
-                                        // Arbitrary-precision integer results (e.g.
-                                        // 100! = 158 digits) get a digit-count
-                                        // badge and tap-to-copy. We abbreviate the
-                                        // middle for display past ~60 digits to
-                                        // keep the row from dominating the screen,
-                                        // but the clipboard always gets the full
-                                        // value from entry.result.
-                                        final digitCount = isError
-                                            ? 0
-                                            : ExactInteger.digitCount(
-                                                entry.result);
-                                        final isBigInt = digitCount > 20;
-                                        // Round 110 (P7 kickoff): boolean-literal
-                                        // results render as a colored chip below.
-                                        // Detection is on the trimmed raw result so
-                                        // formatter-applied padding doesn't hide it.
-                                        final trimmedRaw = entry.result.trim();
-                                        final boolChip = trimmedRaw == 'true'
-                                            ? true
-                                            : (trimmedRaw == 'false'
-                                                ? false
-                                                : null);
-                                        final shownResult = isBigInt
-                                            ? ExactInteger.abbreviate(
-                                                entry.result)
-                                            : display;
-                                        // The big-integer explanation used to be a
-                                        // second text line under every long result.
-                                        // It rides on the value as a tooltip now: the
-                                        // value itself is already tap-to-copy.
-                                        final resultBody = FittedResultText(
-                                          isError ||
-                                                  EngineErrorFormatter
-                                                      .isStatus(entry.result)
-                                              ? display
-                                              : '= $shownResult',
-                                          sizes: isError
-                                              ? const [16]
-                                              : isBigInt
-                                                  ? const [18]
-                                                  : const [28, 22, 18],
-                                          style: TextStyle(
-                                            color: isError
-                                                ? Theme.of(context)
-                                                    .colorScheme
-                                                    .error
-                                                : Colors.blue[300],
-                                            fontStyle: isError
-                                                ? FontStyle.italic
-                                                : FontStyle.normal,
-                                          ),
-                                        );
-                                        final row = HelpTarget(
-                                          onHelpTap: () =>
-                                              _showHistoryHelpModal(
-                                                  context, entry),
-                                          child: GestureDetector(
-                                            onTap: isBigInt
-                                                ? () =>
-                                                    _copyBigIntegerToClipboard(
-                                                        context, entry.result)
-                                                : null,
-                                            onLongPress: () =>
-                                                _showHistoryEntryMenu(
-                                                    context, entry),
-                                            onSecondaryTap: () =>
-                                                _showHistoryEntryMenu(
-                                                    context, entry),
-                                            behavior: HitTestBehavior.opaque,
-                                            // Give the row one deterministic
-                                            // label. Relying on the implicit merge
-                                            // of the child texts made the
-                                            // accessible name depend on which
-                                            // children happened to be mounted.
-                                            child: Semantics(
-                                              container: true,
-                                              // Activating the accessible button
-                                              // opens the same menu as a long press.
-                                              button: true,
-                                              onTap: () =>
-                                                  _showHistoryEntryMenu(
-                                                      context, entry),
-                                              excludeSemantics: true,
-                                              label:
-                                                  '${entry.expression}\n= ${isError ? display : shownResult}',
-                                              child: Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.end,
-                                                children: [
-                                                  _buildExpressionDisplay(
-                                                      entry.expression),
-                                                  const SizedBox(height: 4),
-                                                  if (boolChip != null &&
-                                                      !isError)
-                                                    _buildBooleanChip(
-                                                        context, boolChip)
-                                                  else
-                                                    isBigInt
-                                                        ? Tooltip(
-                                                            message:
-                                                                '${tt.exactIntegerBadge(digitCount)} · ${tt.exactIntegerTapToCopy}',
-                                                            child: resultBody,
-                                                          )
-                                                        : resultBody,
-                                                ],
-                                              ),
-                                            ),
-                                          ),
-                                        );
-                                        if (isError ||
-                                            !identical(entry,
-                                                _appState.history.first)) {
-                                          return row;
-                                        }
-                                        return Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.stretch,
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            row,
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          _historyRow(context, entry),
+                                          if (identical(entry,
+                                                  _appState.history.first) &&
+                                              !EngineErrorFormatter.isError(
+                                                  entry.result))
                                             ResultFormatBar(
                                                 entry: entry,
                                                 onConvert: (f) =>
                                                     _convertResult(entry, f)),
-                                          ],
-                                        );
-                                      }),
+                                        ],
+                                      ),
                                     );
                                   },
                                 );
@@ -3604,7 +3660,8 @@ class CalculatorScreenState extends State<CalculatorScreen>
                   // numbers have room.
                   ListenableBuilder(
                     listenable:
-                        Listenable.merge([_resultPreview, _inputProblem]),
+                        Listenable.merge(
+                            [_resultPreview, _previewOf, _inputProblem]),
                     builder: (context, _) => CalculatorInputBar(
                       controller: _latexController,
                       onResetFocus: _resetFocus,
@@ -3638,7 +3695,9 @@ class CalculatorScreenState extends State<CalculatorScreen>
                           _calculate(_latexController.text);
                         }
                       },
-                      resultPreview: _resultPreview.value,
+                      resultPreview: _appState.showResult(
+                          _appState.formatNumber(_resultPreview.value)),
+                      previewOf: _previewOf.value,
                       problem: _inputProblem.value.isEmpty
                           ? ''
                           : EngineErrorFormatter.format(_inputProblem.value,

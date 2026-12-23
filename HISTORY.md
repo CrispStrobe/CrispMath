@@ -1,3 +1,27 @@
+## 23 December 2026 — Clickable history and a lasting result format
+
+A click on a past expression or result puts it at the cursor. It keeps its value
+there: `2+3` after `4*` becomes `(2+3)`, `7` after `4` becomes `4*7`, and a rounded
+result is inserted in full. With a mouse, each calculation shows buttons to copy,
+edit and delete it; deleting can be undone. A long press or right click still opens
+the menu, which has the new actions too.
+
+Results can be shown with fixed decimals, or in scientific or engineering notation,
+with 2 to 15 significant digits, in digit groups and with a decimal comma. A second
+line can show each result as a decimal, fraction, power of ten, or in base 16 or 2;
+`≈` marks a rounded one. The settings and the calculator menu have the choices. They
+apply to past results and quantities at once, and are part of backups. The history
+stores numbers with a point and without groups, and `Ans` keeps the full value.
+
+Selecting part of an expression shows the value of that part. F1 opens the help for
+the function, unit or constant at the cursor. A result that depended on the angle
+unit shows which one it used, in bold if another one is set now.
+
+Worksheets stored rounded results and calculated with them: with two decimals,
+`a = 2.0/3` followed by `a*3000` gave 2010. They now round only what they show. A
+result such as `1e20` was shown as 9223372036854775807, the largest 64-bit integer.
+The preview no longer shows a leftover `+ 0.0*I`.
+
 ## 23 December 2026 — Numbers with separators and typing on computers
 
 `1.234,5*2` gave 1.234, because the general engine read a second separator as a new

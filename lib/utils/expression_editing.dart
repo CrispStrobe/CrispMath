@@ -137,3 +137,38 @@ String? drawnFormula(String text) {
   final latex = MathDisplayUtils.toHistoryDisplayLatex(spaced);
   return RegExp(r'\\[A-Za-z]|\^').hasMatch(latex) ? latex : null;
 }
+
+final RegExp _atom = RegExp(
+    r'^(?:(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?|[\p{L}][\p{L}\p{N}_]*)$',
+    unicode: true);
+
+/// Puts a past calculation or result at the cursor of [value], replacing what
+/// is selected, so that it keeps its value: `2+3` after `4*` becomes `(2+3)`,
+/// and `7` after `4` is multiplied rather than read as `47`.
+TextEditingValue insertOperand(TextEditingValue value, String operand) {
+  final length = value.text.length;
+  final selection = value.selection;
+  final valid = selection.isValid && selection.end <= length;
+  final before = value.text.substring(0, valid ? selection.start : length);
+  final after = value.text.substring(valid ? selection.end : length);
+
+  final alone = RegExp(r'(?:^|[(\[{,;=])\s*$').hasMatch(before) &&
+      RegExp(r'^\s*(?:$|[)\]},;])').hasMatch(after);
+  var text = operand;
+  // A definition cannot be part of another expression.
+  final definition = RegExp(r'(?<![<>=!])=(?!=)').hasMatch(operand);
+  if (!alone && !definition) {
+    if (!_atom.hasMatch(operand)) text = '($operand)';
+    if (RegExp(r'(?:[\p{L}\p{N}_°%!)\]}]|[\p{N})\]]\s+)$', unicode: true)
+        .hasMatch(before)) {
+      text = '*$text';
+    }
+    if (RegExp(r'^(?:[\p{L}\p{N}_\\(]|\s+[\p{N}(])', unicode: true)
+        .hasMatch(after)) {
+      text = '$text*';
+    }
+  }
+  return TextEditingValue(
+      text: '$before$text$after',
+      selection: TextSelection.collapsed(offset: before.length + text.length));
+}

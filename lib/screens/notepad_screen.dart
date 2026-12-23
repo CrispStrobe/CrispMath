@@ -59,6 +59,7 @@ import 'package:image_picker/image_picker.dart';
 import '../engine/notepad_templates.dart';
 import '../engine/notepad_undo.dart' as undo;
 import '../localization/app_localizations.dart';
+import '../utils/result_style.dart';
 import '../utils/error_formatter.dart';
 import '../utils/expression_preprocessing_utils.dart';
 import '../utils/math_display_utils.dart';
@@ -236,17 +237,9 @@ class NotepadScreenState extends State<NotepadScreen> {
     });
   }
 
-  /// Snapshot of the global number-format settings we last
-  /// evaluated against. When `_onAppStateChanged` sees either
-  /// drift, it kicks a full recalc so previously-cached
-  /// `cachedResult` strings get re-formatted under the new
-  /// setting (the cache stores the already-formatted string, so a
-  /// settings change otherwise has no visible effect until the
-  /// user edits a line). Tracks `decimalPlaces` (the canonical
-  /// int setting) AND the legacy enum to be safe — the slider
-  /// can move within "auto" (enum-stable) and we still need a
-  /// recalc.
-  NumberDisplayFormat? _lastNumberFormat;
+  /// What the results were last calculated with. The result format only
+  /// applies when a line is drawn, but worksheets saved by earlier versions
+  /// hold rounded values, which another number of decimals must replace.
   int? _lastDecimalPlaces;
   CalcAngleMode? _lastAngleMode;
 
@@ -257,7 +250,6 @@ class NotepadScreenState extends State<NotepadScreen> {
   @override
   void initState() {
     super.initState();
-    _lastNumberFormat = _appState.numberFormat;
     _lastDecimalPlaces = _appState.decimalPlaces;
     _lastAngleMode = _appState.angleMode;
     _appState.notepadChanges.addListener(_onAppStateChanged);
@@ -296,18 +288,17 @@ class NotepadScreenState extends State<NotepadScreen> {
     if (doc != null) _runRecalc(doc, startIndex: null);
   }
 
+  String _shownResult(String? cached) =>
+      cached == null ? '' : _appState.showResult(_appState.formatNumber(cached));
+
   void _onAppStateChanged() {
     if (!mounted) return;
-    // Detect a NumberDisplayFormat change and recompute so cached
-    // result strings reflect the new setting. Other AppState
-    // notifications (variable edits, doc updates we triggered
-    // ourselves) just trigger a repaint via setState.
-    if (_lastNumberFormat != _appState.numberFormat ||
-        _lastDecimalPlaces != _appState.decimalPlaces ||
+    // Other notifications (variable edits, document updates we triggered
+    // ourselves) only need a repaint.
+    if (_lastDecimalPlaces != _appState.decimalPlaces ||
         _lastAngleMode != _appState.angleMode) {
-      _lastAngleMode = _appState.angleMode;
-      _lastNumberFormat = _appState.numberFormat;
       _lastDecimalPlaces = _appState.decimalPlaces;
+      _lastAngleMode = _appState.angleMode;
       final doc = _currentDoc;
       if (doc != null) {
         _runRecalc(doc, startIndex: null);
@@ -632,7 +623,8 @@ class NotepadScreenState extends State<NotepadScreen> {
                         WorkflowLabel.resultOfLine, '${candidate.$1 + 1}');
                     final source = _readableReferenceSource(
                         doc, candidate.$2.source, labels);
-                    final preview = '$source = ${candidate.$2.cachedResult}';
+                    final preview =
+                        '$source = ${_shownResult(candidate.$2.cachedResult)}';
                     void choose() {
                       pickerDismissed =
                           ModalRoute.of<String>(dialogContext)?.completed;
@@ -1456,7 +1448,8 @@ class NotepadScreenState extends State<NotepadScreen> {
   void _copyAsMarkdown() {
     final doc = _currentDoc;
     if (doc == null) return;
-    Clipboard.setData(ClipboardData(text: exportToMarkdown(doc)));
+    Clipboard.setData(ClipboardData(text:
+        exportToMarkdown(doc, format: _appState.formatNumber)));
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(AppLocalizations.of(context).notepadCopiedAsMarkdown),
@@ -1480,6 +1473,7 @@ class NotepadScreenState extends State<NotepadScreen> {
       }
     }
     final bundle = WorksheetBundle.capture(doc,
+        format: _appState.formatNumber,
         expressions: expressions, warnings: warnings);
     showDialog<void>(
         context: context,
@@ -1489,7 +1483,7 @@ class NotepadScreenState extends State<NotepadScreen> {
   Future<void> _exportPdf() async {
     final doc = _currentDoc;
     if (doc == null) return;
-    final pdf = await exportToPdf(doc);
+    final pdf = await exportToPdf(doc, format: _appState.formatNumber);
     if (!mounted) return;
     await Printing.layoutPdf(
       onLayout: (_) => pdf.save(),
@@ -1503,7 +1497,9 @@ class NotepadScreenState extends State<NotepadScreen> {
 
   late final _notepadDispatcher = NotepadDispatcher(
       engine: _engine,
-      formatNumber: _appState.formatNumber,
+      // Lines below calculate with this text; the chosen format must not
+      // round it.
+      formatNumber: const ResultStyle().format,
       angleMode: () => _appState.angleMode,
       yieldLocalWork: false);
 
@@ -2069,7 +2065,8 @@ class NotepadScreenState extends State<NotepadScreen> {
           tooltip: t.notepadExportAsPdf,
           onPressed: () async {
             if (_currentDoc == null) return;
-            final pdf = await exportToPdf(_currentDoc!);
+            final pdf = await exportToPdf(_currentDoc!,
+                format: _appState.formatNumber);
             await Printing.layoutPdf(
               onLayout: (format) async => pdf.save(),
               name:
@@ -2594,7 +2591,7 @@ class NotepadScreenState extends State<NotepadScreen> {
                                 : (doc.lines[pi].cachedResult?.startsWith('__plot__:') ?? false)
                                     ? WorkflowLocalizations.of(context)
                                         .text(WorkflowLabel.worksheetGraph)
-                                    : doc.lines[pi].cachedResult ?? '',
+                                    : _shownResult(doc.lines[pi].cachedResult),
                             style: TextStyle(
                               fontSize: 13,
                               color: Theme.of(context).colorScheme.primary,

@@ -580,8 +580,6 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get settingsNumberFormat => 'Number Display Format';
   @override
-  String get settingsNumberFormatAuto => 'Auto (129, 129.5)';
-  @override
   String settingsNumberFormatDecimalPlaces(int n) => 'Decimal places: $n';
   @override
   String get settingsAutoBindSolve => 'Auto-bind solve results';
@@ -862,6 +860,34 @@ class EnLocalizations implements AppLocalizations {
   String get historyEntryReuse => 'Reuse expression';
   @override
   String get historyEntryCopied => 'Copied';
+  @override
+  String get historyEntryInsertResult => 'Insert result';
+  @override
+  String get historyEntryInsertExpression => 'Insert expression';
+  @override
+  String get historyEntryDelete => 'Delete';
+  @override
+  String get historyEntryDeleted => 'Calculation deleted';
+  @override
+  String get undo => 'Undo';
+  @override
+  String get numberFormatAutomatic => 'Automatic';
+  @override
+  String get numberFormatFixed => 'Fixed decimals';
+  @override
+  String get numberFormatScientific => 'Scientific';
+  @override
+  String get numberFormatEngineering => 'Engineering';
+  @override
+  String settingsSignificantDigits(int n) => 'Significant digits: $n';
+  @override
+  String get settingsDigitGrouping => 'Digit groups';
+  @override
+  String get settingsDecimalComma => 'Decimal comma';
+  @override
+  String get settingsSecondResult => 'Also show results as';
+  @override
+  String get settingsSecondResultNone => 'Off';
 
   // -- Round 91: Store result as variable / function --
   @override

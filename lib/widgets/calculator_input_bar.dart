@@ -73,6 +73,7 @@ class CalculatorInputBar extends StatefulWidget {
     this.suggestionScope,
     this.prepareSource,
     this.resultPreview = '',
+    this.previewOf = '',
     this.problem = '',
     this.onAngleMode,
     this.stackBelowWidth = 480,
@@ -124,6 +125,9 @@ class CalculatorInputBar extends StatefulWidget {
 
   /// Live "= …" preview shown under the field; hidden when empty.
   final String resultPreview;
+
+  /// The selected part the preview is the value of; empty for all of it.
+  final String previewOf;
 
   /// Why the input has no result, shown in place of the preview.
   final String problem;
@@ -441,7 +445,11 @@ class _CalculatorInputBarState extends State<CalculatorInputBar> {
         final rowHeight = MediaQuery.textScalerOf(context).scale(28);
         final Widget message;
         if (widget.resultPreview.isNotEmpty) {
-          final text = '= ${widget.resultPreview}';
+          final part = widget.previewOf.length > 24
+              ? '${widget.previewOf.substring(0, 24)}…'
+              : widget.previewOf;
+          final text =
+              '${part.isEmpty ? '' : '$part '}= ${widget.resultPreview}';
           message = Text(text,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

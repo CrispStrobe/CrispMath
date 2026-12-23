@@ -117,6 +117,51 @@ async def computer(page, report):
     assert await last_entry(page, count + 3) == ['30+4', '34']
     report['typingAfterButton'] = True
 
+    # A selected part shows its own value.
+    await type_('2*(13+4)', delay=20)
+    await value('2*(13+4)')
+    for key in ['ArrowLeft'] + ['Shift+ArrowLeft'] * 4:
+        await press(key)
+        await next_frames(page)
+    await expect(page.get_by_role('group', name='13+4 = 17')).to_have_count(1)
+    await press('Control+a')
+    report['selection'] = True
+
+    # F1 belongs to the calculator, and typing goes on after it.
+    await type_('gcd(4, 6', delay=20)
+    await press('F1')
+    await expect(page.get_by_text('Function reference').first).to_be_visible()
+    await page.get_by_role('button', name='Close', exact=True).click()
+    await type_('0')
+    await value('gcd(4, 60)')
+    await press('Enter')
+    assert await last_entry(page, count + 4) == ['gcd(4, 60)', '4']
+    report['help'] = True
+
+    # The mouse shows the buttons of a past calculation.
+    row = page.get_by_role('button', name='30+4 = 34')
+    await row.hover()
+    await page.get_by_role('button', name='Reuse expression', exact=True).click()
+    await value('30+4')
+    await row.hover()
+    await page.get_by_role('button', name='Delete', exact=True).click()
+    assert await last_entry(page, count + 3) == ['gcd(4, 60)', '4']
+    await page.get_by_role('button', name='Undo', exact=True).click()
+    await last_entry(page, count + 4)
+    await expect(row).to_be_visible()
+    report['historyButtons'] = True
+
+    # The format applies to past results and leaves their value alone.
+    await page.get_by_role('button', name='Calculator menu').click()
+    await page.get_by_role('menuitem', name='Number Display Format').click()
+    await page.get_by_role('checkbox', name='Scientific', exact=True).click()
+    await page.wait_for_function("""() => JSON.parse(JSON.parse(
+        localStorage.getItem('flutter.crisp.history'))).some(
+            e => e.e === '30+4' && e.r === '3.4e+1' && e.raw === '34')""")
+    await page.get_by_role('button', name='Close', exact=True).click()
+    await expect(page.get_by_role('button', name='30+4 = 3.4 × 10¹')).to_be_visible()
+    report['format'] = True
+
 
 async def bootstrap_phone(page, url):
     await page.goto(url, wait_until='domcontentloaded')

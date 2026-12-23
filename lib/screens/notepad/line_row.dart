@@ -275,7 +275,10 @@ class _NotepadLineRow extends StatelessWidget {
   void _showLineHelp(BuildContext context) {
     final source = line.source.trim();
     if (source.isEmpty) return;
-    final displayed = line.cachedError ?? line.cachedResult ?? '';
+    final displayed = line.cachedError ??
+        (line.cachedResult == null
+            ? ''
+            : appState.formatNumber(line.cachedResult!));
     final entry = CalculationEntry(
       expression: source,
       result: displayed,

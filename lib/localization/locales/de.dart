@@ -589,8 +589,6 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get settingsNumberFormat => 'Zahlendarstellung';
   @override
-  String get settingsNumberFormatAuto => 'Auto (129, 129,5)';
-  @override
   String settingsNumberFormatDecimalPlaces(int n) => 'Nachkommastellen: $n';
   @override
   String get settingsAutoBindSolve => 'Lösungen automatisch zuweisen';
@@ -874,6 +872,34 @@ class DeLocalizations implements AppLocalizations {
   String get historyEntryReuse => 'Ausdruck wiederverwenden';
   @override
   String get historyEntryCopied => 'Kopiert';
+  @override
+  String get historyEntryInsertResult => 'Ergebnis einfügen';
+  @override
+  String get historyEntryInsertExpression => 'Ausdruck einfügen';
+  @override
+  String get historyEntryDelete => 'Löschen';
+  @override
+  String get historyEntryDeleted => 'Rechnung gelöscht';
+  @override
+  String get undo => 'Rückgängig';
+  @override
+  String get numberFormatAutomatic => 'Automatisch';
+  @override
+  String get numberFormatFixed => 'Feste Nachkommastellen';
+  @override
+  String get numberFormatScientific => 'Wissenschaftlich';
+  @override
+  String get numberFormatEngineering => 'Technisch';
+  @override
+  String settingsSignificantDigits(int n) => 'Geltende Ziffern: $n';
+  @override
+  String get settingsDigitGrouping => 'Zifferngruppen';
+  @override
+  String get settingsDecimalComma => 'Dezimalkomma';
+  @override
+  String get settingsSecondResult => 'Ergebnisse zusätzlich zeigen als';
+  @override
+  String get settingsSecondResultNone => 'Aus';
 
   // -- Round 91 --
   @override

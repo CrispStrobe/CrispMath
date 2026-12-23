@@ -55,8 +55,10 @@ class ExportedDocument {
   });
 }
 
-/// Export a NotepadDocument to a structured representation.
-ExportedDocument exportDocument(NotepadDocument doc) {
+/// Export a NotepadDocument to a structured representation. [format] applies
+/// the chosen result format to lines without one of their own.
+ExportedDocument exportDocument(NotepadDocument doc,
+    {String Function(String)? format}) {
   final firstCode = firstCodeLineIndexOf(doc);
   final exportedLines = <ExportedLine>[];
   final references = _ExportResultReferences(doc);
@@ -95,7 +97,10 @@ ExportedDocument exportDocument(NotepadDocument doc) {
       kind: parsed.kind.name,
       source: source,
       result: line.cachedResult,
-      formattedResult: formattedResult ?? line.cachedResult,
+      formattedResult: formattedResult ??
+          (line.cachedResult == null
+              ? null
+              : format?.call(line.cachedResult!) ?? line.cachedResult),
       resultLabel: resultLabel,
     ));
   }
@@ -217,8 +222,9 @@ String _plotNumber(double value) =>
         : value.toString();
 
 /// Export to Markdown format.
-String exportToMarkdown(NotepadDocument doc) {
-  final exported = exportDocument(doc);
+String exportToMarkdown(NotepadDocument doc,
+    {String Function(String)? format}) {
+  final exported = exportDocument(doc, format: format);
   final buf = StringBuffer();
   buf.writeln('# ${exported.name}');
   buf.writeln();
@@ -257,8 +263,9 @@ String exportToMarkdown(NotepadDocument doc) {
 }
 
 /// Export to LaTeX format.
-String exportToLatex(NotepadDocument doc) {
-  final exported = exportDocument(doc);
+String exportToLatex(NotepadDocument doc,
+    {String Function(String)? format}) {
+  final exported = exportDocument(doc, format: format);
   final buf = StringBuffer();
   buf.writeln(r'\documentclass{article}');
   buf.writeln(r'\usepackage{amsmath}');
@@ -315,8 +322,9 @@ String _latexEscape(String s) {
 }
 
 /// Export to PDF. Returns the raw PDF bytes.
-Future<pw.Document> exportToPdf(NotepadDocument doc) async {
-  final exported = exportDocument(doc);
+Future<pw.Document> exportToPdf(NotepadDocument doc,
+    {String Function(String)? format}) async {
+  final exported = exportDocument(doc, format: format);
   final pdf = pw.Document();
 
   final headingStyle = pw.TextStyle(

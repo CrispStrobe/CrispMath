@@ -304,7 +304,6 @@ abstract class AppLocalizations {
   // -- Settings --
   String get settingsTitle;
   String get settingsNumberFormat;
-  String get settingsNumberFormatAuto;
   String get settingsNumberFormatInteger;
   String get settingsNumberFormatOneDecimal;
   String get settingsNumberFormatTwoDecimal;
@@ -465,6 +464,20 @@ abstract class AppLocalizations {
   String get historyEntryCopyLatexSubtitle;
   String get historyEntryReuse;
   String get historyEntryCopied;
+  String get historyEntryInsertResult;
+  String get historyEntryInsertExpression;
+  String get historyEntryDelete;
+  String get historyEntryDeleted;
+  String get undo;
+  String get numberFormatAutomatic;
+  String get numberFormatFixed;
+  String get numberFormatScientific;
+  String get numberFormatEngineering;
+  String settingsSignificantDigits(int n);
+  String get settingsDigitGrouping;
+  String get settingsDecimalComma;
+  String get settingsSecondResult;
+  String get settingsSecondResultNone;
 
   // Round 91: Store result as variable / function (right-click /
   // long-press on a Calculator history row or a Notepad result).

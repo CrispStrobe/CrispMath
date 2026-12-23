@@ -89,7 +89,8 @@ finance, calendars, geometry and special functions. Radians, degrees or gradians
 The **Calculator library** searches all functions, constants and units and
 inserts them at the cursor, in the calculator and the notepad. Both suggest names
 while typing and, after `5 km to`, the units that fit. Buttons under a result
-show it in another form. German, French and Spanish descriptions are included.
+show it in another form, and a lasting format sets notation, precision, digit
+groups and decimal comma. A click on a past calculation reuses it. German, French and Spanish descriptions are included.
 [Coverage, differences and gaps](docs/speedcrunch-qalculate-parity.md).
 
 ### Statistics
@@ -344,7 +345,7 @@ docs/                # audits, findings and per-release evidence
 
 The repository treats behaviour, not compilation, as the deliverable:
 
-- **<!-- AUTO:test_file_count -->294<!-- /AUTO:test_file_count --> test files** across unit, widget, integration and native suites.
+- **<!-- AUTO:test_file_count -->296<!-- /AUTO:test_file_count --> test files** across unit, widget, integration and native suites.
 - **789 accumulated math cases** audited independently across native Linux,
   WebAssembly and packaged macOS, plus 52 round-eleven references exercised
   through real desktop and phone UI checks — see `docs/round11-math-audit-52.md`.

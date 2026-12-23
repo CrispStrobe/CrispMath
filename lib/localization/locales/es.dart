@@ -588,8 +588,6 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get settingsNumberFormat => 'Formato numérico';
   @override
-  String get settingsNumberFormatAuto => 'Auto (129; 129,5)';
-  @override
   String settingsNumberFormatDecimalPlaces(int n) => 'Decimales: $n';
   @override
   String get settingsAutoBindSolve => 'Asignar soluciones automáticamente';
@@ -872,6 +870,34 @@ class EsLocalizations implements AppLocalizations {
   String get historyEntryReuse => 'Reutilizar expresión';
   @override
   String get historyEntryCopied => 'Copiado';
+  @override
+  String get historyEntryInsertResult => 'Insertar resultado';
+  @override
+  String get historyEntryInsertExpression => 'Insertar expresión';
+  @override
+  String get historyEntryDelete => 'Eliminar';
+  @override
+  String get historyEntryDeleted => 'Cálculo eliminado';
+  @override
+  String get undo => 'Deshacer';
+  @override
+  String get numberFormatAutomatic => 'Automático';
+  @override
+  String get numberFormatFixed => 'Decimales fijos';
+  @override
+  String get numberFormatScientific => 'Científico';
+  @override
+  String get numberFormatEngineering => 'Ingeniería';
+  @override
+  String settingsSignificantDigits(int n) => 'Cifras significativas: $n';
+  @override
+  String get settingsDigitGrouping => 'Grupos de cifras';
+  @override
+  String get settingsDecimalComma => 'Coma decimal';
+  @override
+  String get settingsSecondResult => 'Mostrar también los resultados como';
+  @override
+  String get settingsSecondResultNone => 'No';
 
   // -- Round 91 --
   @override

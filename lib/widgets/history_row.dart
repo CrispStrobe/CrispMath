@@ -1,0 +1,266 @@
+// lib/widgets/history_row.dart
+//
+// One past calculation. A click on the expression or on the result puts it at
+// the cursor; the mouse also shows buttons to copy, edit and delete.
+
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import '../engine/app_state.dart';
+import '../engine/calc/calc_evaluator.dart';
+import '../localization/app_localizations.dart';
+import '../utils/error_formatter.dart';
+import '../utils/exact_integer.dart';
+import '../utils/result_style.dart';
+import 'angle_mode_button.dart';
+import 'boolean_chip.dart';
+import 'fitted_result_text.dart';
+import 'help_target.dart';
+
+class HistoryRow extends StatefulWidget {
+  const HistoryRow({
+    super.key,
+    required this.entry,
+    required this.expression,
+    required this.style,
+    required this.angleMode,
+    this.secondForm = SecondResult.none,
+    required this.onMenu,
+    required this.onHelp,
+    required this.onUseExpression,
+    this.onUseResult,
+    required this.onCopy,
+    required this.onEdit,
+    required this.onDelete,
+  });
+
+  final CalculationEntry entry;
+
+  /// The drawn expression.
+  final Widget expression;
+  final ResultStyle style;
+
+  /// The angle unit in use now; a result that used another one says so.
+  final CalcAngleMode angleMode;
+  final SecondResult secondForm;
+  final VoidCallback onMenu, onHelp, onUseExpression, onCopy, onEdit, onDelete;
+
+  /// Null if there is no value to insert.
+  final VoidCallback? onUseResult;
+
+  @override
+  State<HistoryRow> createState() => _HistoryRowState();
+}
+
+class _HistoryRowState extends State<HistoryRow> {
+  bool _hover = false;
+  final _row = GlobalKey(), _expression = GlobalKey(), _result = GlobalKey();
+
+  static const double _buttonsWidth = 120;
+
+  /// Beside the text, or over its beginning if it takes the whole row.
+  double _buttonsRight() {
+    final row = _row.currentContext?.findRenderObject();
+    if (row is! RenderBox || !row.hasSize) return 0;
+    var left = row.size.width;
+    for (final key in [_expression, _result]) {
+      final text = key.currentContext?.findRenderObject();
+      if (text is RenderBox && text.hasSize) {
+        final start = text.localToGlobal(Offset.zero, ancestor: row).dx;
+        if (start < left) left = start;
+      }
+    }
+    if (_entry.angleMode != null) left -= 48;
+    return (row.size.width - left + 12)
+        .clamp(0.0, math.max(0.0, row.size.width - _buttonsWidth));
+  }
+
+  Object? _secondFor;
+  String? _second;
+
+  CalculationEntry get _entry => widget.entry;
+
+  String? _secondLine() {
+    final wanted =
+        (_entry, widget.secondForm, widget.style.digits, widget.style.exactIntegers,
+            widget.style.grouping, widget.style.decimalComma);
+    if (wanted != _secondFor) {
+      _secondFor = wanted;
+      _second = secondResult(_entry.ansValue, widget.secondForm,
+          style: widget.style, shown: _entry.result);
+    }
+    return _second;
+  }
+
+  static String _angleName(CalcAngleMode mode, AppLocalizations t) =>
+      switch (mode) {
+        CalcAngleMode.radians => t.angleRadians,
+        CalcAngleMode.degrees => t.angleDegrees,
+        CalcAngleMode.gradians => t.angleGradians,
+      };
+
+  Widget _clickable(
+          Widget child, VoidCallback? onTap, String key, GlobalKey place) =>
+      onTap == null
+          ? KeyedSubtree(key: place, child: child)
+          : MouseRegion(
+              key: place,
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                  key: ValueKey(key),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onTap,
+                  child: child),
+            );
+
+  @override
+  Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final result = _entry.result;
+    final isError = EngineErrorFormatter.isError(result);
+    final isValue = !isError && !EngineErrorFormatter.isStatus(result);
+    // Arbitrary-precision integers (100! has 158 digits) are shortened in the
+    // middle, explained by a tooltip, and copied in full by a click.
+    final digitCount = isError ? 0 : ExactInteger.digitCount(result);
+    final isBigInt = digitCount > 20;
+    final flag = switch (result.trim()) {
+      'true' => true,
+      'false' => false,
+      _ => null,
+    };
+    final shown = isValue
+        ? widget.style.show(isBigInt ? ExactInteger.abbreviate(result) : result)
+        : EngineErrorFormatter.format(result, t);
+    final second = isValue ? _secondLine() : null;
+    final angle = _entry.angleMode;
+    final angleHint = angle == null
+        ? null
+        : '${t.settingsAngleMode}: ${_angleName(angle, t)}';
+
+    Widget value = flag != null
+        ? BooleanChip(value: flag)
+        : FittedResultText(
+            isValue ? '= $shown' : shown,
+            sizes: isError
+                ? const [16]
+                : isBigInt
+                    ? const [18]
+                    : const [28, 22, 18],
+            style: TextStyle(
+              color: isError ? scheme.error : Colors.blue[300],
+              fontStyle: isError ? FontStyle.italic : FontStyle.normal,
+            ),
+          );
+    if (isBigInt) {
+      value = Tooltip(
+          message:
+              '${t.exactIntegerBadge(digitCount)} · ${t.exactIntegerTapToCopy}',
+          child: value);
+    }
+
+    final row = Semantics(
+      container: true,
+      // Activating the accessible button opens the same menu as a long press.
+      button: true,
+      onTap: widget.onMenu,
+      excludeSemantics: true,
+      // One deterministic label; merging the child texts would make the name
+      // depend on which children happen to be mounted.
+      label: [
+        _entry.expression,
+        '= $shown',
+        if (second != null) second,
+      ].join('\n'),
+      hint: angleHint,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              if (angle != null)
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: Tooltip(
+                    message: angleHint,
+                    child: Text(
+                      AngleModeButton.abbreviation(angle),
+                      key: const ValueKey('history-angle'),
+                      style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: angle == widget.angleMode
+                              ? FontWeight.normal
+                              : FontWeight.bold,
+                          color: angle == widget.angleMode
+                              ? scheme.onSurfaceVariant
+                              : scheme.tertiary),
+                    ),
+                  ),
+                ),
+              Flexible(
+                  child: _clickable(widget.expression, widget.onUseExpression,
+                      'history-expression', _expression)),
+            ],
+          ),
+          const SizedBox(height: 4),
+          _clickable(
+              value,
+              isBigInt ? widget.onCopy : widget.onUseResult,
+              'history-result',
+              _result),
+          if (second != null)
+            Text(second,
+                key: const ValueKey('history-second'),
+                textAlign: TextAlign.right,
+                style: TextStyle(fontSize: 15, color: scheme.onSurfaceVariant)),
+        ],
+      ),
+    );
+
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: Stack(
+        key: _row,
+        children: [
+          HelpTarget(
+            onHelpTap: widget.onHelp,
+            child: GestureDetector(
+              onLongPress: widget.onMenu,
+              onSecondaryTap: widget.onMenu,
+              behavior: HitTestBehavior.opaque,
+              child: SizedBox(width: double.infinity, child: row),
+            ),
+          ),
+          if (_hover)
+            Positioned(
+              right: _buttonsRight(),
+              top: 0,
+              child: Material(
+                elevation: 2,
+                borderRadius: BorderRadius.circular(8),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final (icon, label, action) in [
+                      (Icons.copy, t.historyEntryCopyResult, widget.onCopy),
+                      (Icons.edit_outlined, t.historyEntryReuse, widget.onEdit),
+                      (Icons.delete_outline, t.historyEntryDelete, widget.onDelete),
+                    ])
+                      IconButton(
+                        icon: Icon(icon, size: 18),
+                        tooltip: label,
+                        visualDensity: VisualDensity.compact,
+                        onPressed: action,
+                      ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

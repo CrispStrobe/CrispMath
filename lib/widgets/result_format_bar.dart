@@ -51,7 +51,7 @@ class _ResultFormatBarState extends State<ResultFormatBar> {
                 ActionChip(
                   key: ValueKey('result-format:${f.target}'),
                   label: Text(libraryText(context, f.label)),
-                  tooltip: '= ${f.outcome.text}',
+                  tooltip: '= ${AppState().showResult(f.outcome.text)}',
                   visualDensity: VisualDensity.compact,
                   onPressed: () => widget.onConvert(f),
                 ),

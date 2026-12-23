@@ -12,6 +12,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'widgets/number_format_settings.dart';
 import 'widgets/ai_math_dialog.dart' deferred as ai;
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -715,36 +716,8 @@ class SettingsScreen extends StatelessWidget {
                     children: [
                       Text(t.settingsNumberFormat,
                           style: Theme.of(context).textTheme.titleMedium),
-                      const SizedBox(height: 4),
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(t.settingsNumberFormatAuto),
-                        value: appState.decimalPlaces < 0,
-                        onChanged: (auto) {
-                          appState.setDecimalPlaces(auto ? -1 : 2);
-                        },
-                      ),
-                      if (appState.decimalPlaces >= 0) ...[
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                t.settingsNumberFormatDecimalPlaces(
-                                    appState.decimalPlaces),
-                              ),
-                            ),
-                          ],
-                        ),
-                        Slider(
-                          value: appState.decimalPlaces.toDouble(),
-                          min: 0,
-                          max: 10,
-                          divisions: 10,
-                          label: appState.decimalPlaces.toString(),
-                          onChanged: (v) =>
-                              appState.setDecimalPlaces(v.round()),
-                        ),
-                      ],
+                      const SizedBox(height: 8),
+                      const NumberFormatSettings(),
                     ],
                   ),
                 ),

@@ -161,6 +161,34 @@ CompletionList? completeCalc(String text, int cursor,
   return null;
 }
 
+/// The name help is wanted for with the cursor at [cursor]: the word it touches
+/// if that has an entry, else the function whose arguments are around it.
+String? helpTopicAt(String text, int cursor) {
+  if (cursor < 0 || cursor > text.length) return null;
+  final before = _word.firstMatch(text.substring(0, cursor))?[0] ?? '';
+  final after = RegExp(r'^[\p{L}\p{N}_°]*', unicode: true)
+      .firstMatch(text.substring(cursor))![0]!;
+  final word = '$before$after';
+  if (word.isNotEmpty && !RegExp(r'^\d').hasMatch(word)) {
+    if (_functionsByName.containsKey(word) ||
+        _symbols.contains(word) ||
+        CalcUnits.byName(word) != null ||
+        text.substring(cursor + after.length).trimLeft().startsWith('(')) {
+      return word;
+    }
+  }
+  var depth = 0;
+  for (var i = cursor - 1; i >= 0; i--) {
+    if (')]}'.contains(text[i])) depth++;
+    if ('([{'.contains(text[i]) && --depth < 0) {
+      final name = _word.firstMatch(text.substring(0, i));
+      if (name != null) return name[0];
+      depth = 0;
+    }
+  }
+  return null;
+}
+
 ({String before, String argument, String after})? _splitSignature(
     String signature, int index) {
   final open = signature.indexOf('(') + 1;
