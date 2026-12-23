@@ -904,6 +904,17 @@ class EsLocalizations implements AppLocalizations {
       'precisión arbitraria (p. ej. 100! = 158 dígitos). Desactivado: '
       'redondear a precisión double.';
   @override
+  String get settingsAngleMode => 'Unidad de ángulo';
+  @override
+  String get settingsAngleModeSubtitle =>
+      'Se aplica a sin, cos, tan y sus inversas con números simples. Las gráficas, el cálculo y el álgebra simbólica usan siempre radianes.';
+  @override
+  String get angleRadians => 'Radianes';
+  @override
+  String get angleDegrees => 'Grados sexagesimales';
+  @override
+  String get angleGradians => 'Gradianes';
+  @override
   String exactIntegerBadge(int digits) => 'Entero exacto · $digits dígitos';
   @override
   String get exactIntegerTapToCopy => 'Toca para copiar';
@@ -3117,6 +3128,18 @@ class EsLocalizations implements AppLocalizations {
       'Ahora también accesible mediante el icono de libro en la parte '
       'superior de la Calculadora y el Bloc de notas. Toca aquí para la '
       'biblioteca completa.';
+  @override
+  String get libraryTitle => 'Biblioteca de la calculadora';
+  @override
+  String get librarySearchHint => 'Buscar funciones, constantes y unidades';
+  @override
+  String get librarySyntax => 'Sintaxis';
+  @override
+  String get libraryFunctions => 'Funciones';
+  @override
+  String get libraryConstants => 'Constantes';
+  @override
+  String get libraryUnits => 'Unidades';
   @override
   String get functionRefTitle => 'Referencia de funciones';
   @override

@@ -35,8 +35,10 @@ import '../widgets/memory_dialogs.dart';
 import '../widgets/function_picker_dialogs.dart';
 import '../widgets/progress_overlay.dart';
 import '../widgets/steps_dialog.dart';
+import '../widgets/calculator_library_dialog.dart';
 import '../widgets/worked_examples_dialog.dart';
 import '../engine/step_engine.dart';
+import '../engine/calc/calc_evaluator.dart';
 import '../engine/unit_expression.dart';
 
 // Utils imports
@@ -512,6 +514,14 @@ class CalculatorScreenState extends State<CalculatorScreen>
       if (RegExp(r'(?<![<>=!])=(?!=)').hasMatch(expr)) return "";
       final source =
           ExpressionPreprocessingUtils.substituteAns(expr, _appState);
+      if (_engine.tryEvaluatePrecisionCall(source) == null) {
+        final unit = UnitExpressionEvaluator.tryEvaluate(source);
+        if (unit != null && !unit.startsWith('Error')) return unit;
+        // A random draw would differ from the submitted one.
+        if (text.contains('rand')) return "";
+        final extended = _evaluateExtended(text, maxSteps: 20000);
+        if (extended != null) return extended.isError ? "" : extended.text;
+      }
       // The preview runs on the UI thread between keystrokes. Work the
       // submit path would offload (integrate, factor, matrices, long
       // input, big factorials) would freeze typing here, so it is only
@@ -1331,11 +1341,17 @@ class CalculatorScreenState extends State<CalculatorScreen>
       // Sits before the unit pre-pass since `e(50)` would otherwise
       // tokenize as the symbol `e` followed by `(50)` and the unit
       // evaluator would refuse it.
-      final precisionResult = _engine.tryEvaluatePrecisionCall(converted);
+      var precisionResult = _engine.tryEvaluatePrecisionCall(converted);
+      if (precisionResult != null && precisionResult.startsWith('Error')) {
+        // Without the native library `besselj(0, 1)` still has an answer.
+        final own = ExtendedCalculator.evaluate(converted,
+            scope: _appState.calcScope);
+        if (!own.isError) precisionResult = own.text;
+      }
       if (precisionResult != null) {
         if (!mounted) return;
         setState(() {
-          _appState.addHistoryEntry(expression, precisionResult);
+          _appState.addHistoryEntry(expression, precisionResult!);
           _finishSubmittedInput(justCalculated: true);
         });
         return;
@@ -1345,6 +1361,22 @@ class CalculatorScreenState extends State<CalculatorScreen>
       // Runs before the normal dispatcher so SymEngine never sees raw
       // unit symbols (which it would mis-parse as variables).
       final unitResult = UnitExpressionEvaluator.tryEvaluate(converted);
+
+      // Number bases, constants with units, statistics, finance, dates,
+      // `where` and `to` conversions. Declines anything symbolic.
+      if (unitResult == null || unitResult.startsWith('Error')) {
+        final extended = _evaluateExtended(expression);
+        if (extended != null && (unitResult == null || !extended.isError)) {
+          if (!mounted) return;
+          setState(() {
+            _appState.addHistoryEntry(
+                LatexConversionUtils.latexToReadable(expression), extended.text,
+                ansValue: extended.raw, resultEvidence: extended.evidence);
+            _finishSubmittedInput(justCalculated: true, clearPreview: true);
+          });
+          return;
+        }
+      }
       if (unitResult != null) {
         if (!mounted) return;
         setState(() {
@@ -1560,11 +1592,35 @@ class CalculatorScreenState extends State<CalculatorScreen>
     return _engine.solve(preprocessed, variable);
   }
 
+  CalcOutcome? _evaluateExtended(String source, {int? maxSteps}) {
+    final scope = _appState.calcScope;
+    return ExtendedCalculator.tryEvaluate(
+        ExpressionPreprocessingUtils.substituteAns(source, _appState),
+        scope: maxSteps == null
+            ? scope
+            : CalcScope(
+                variables: scope.variables,
+                functions: scope.functions,
+                angleMode: scope.angleMode,
+                maxSteps: maxSteps));
+  }
+
   Future<void> _handleAssignment(
       String originalExpression, RegExpMatch match) async {
     final name = match.group(1)!;
     final valueExpression = match.group(2)!;
     try {
+      // `d = 5 km`, `m = mean([1, 2, 6])`, `mask = 0xFF`
+      final extended = _evaluateExtended(valueExpression);
+      if (extended != null && !extended.isError) {
+        _appState.setVariable(name, extended.raw ?? extended.text);
+        setState(() {
+          _appState.addHistoryEntry(
+              originalExpression, "Stored $name = ${extended.text}");
+          _finishSubmittedInput(justCalculated: true);
+        });
+        return;
+      }
       final convertedValue = LatexConversionUtils.fromLatex(valueExpression);
       final substitutedValue = ExpressionPreprocessingUtils.substituteVariables(
           convertedValue, _appState);
@@ -2850,6 +2906,41 @@ class CalculatorScreenState extends State<CalculatorScreen>
                             crossAxisAlignment: WrapCrossAlignment.center,
                             runSpacing: 4,
                             children: [
+                              // Angle unit of numeric trigonometry
+                              Tooltip(
+                                message: '${AppLocalizations.of(context).settingsAngleMode}: '
+                                    '${switch (_appState.angleMode) {
+                                  CalcAngleMode.radians => AppLocalizations.of(context).angleRadians,
+                                  CalcAngleMode.degrees => AppLocalizations.of(context).angleDegrees,
+                                  CalcAngleMode.gradians => AppLocalizations.of(context).angleGradians,
+                                }}',
+                                child: TextButton(
+                                  key: const ValueKey('angle-mode'),
+                                  onPressed: () => setState(() =>
+                                      _appState.setAngleMode(CalcAngleMode
+                                              .values[
+                                          (_appState.angleMode.index + 1) %
+                                              CalcAngleMode.values.length])),
+                                  child: Text(switch (_appState.angleMode) {
+                                    CalcAngleMode.radians => 'RAD',
+                                    CalcAngleMode.degrees => 'DEG',
+                                    CalcAngleMode.gradians => 'GRAD',
+                                  }),
+                                ),
+                              ),
+                              IconButton(
+                                key: const ValueKey('calculator-library'),
+                                icon: Icon(Icons.manage_search,
+                                    size: 20,
+                                    semanticLabel: AppLocalizations.of(context)
+                                        .libraryTitle),
+                                tooltip:
+                                    AppLocalizations.of(context).libraryTitle,
+                                onPressed: () => showDialog<void>(
+                                    context: context,
+                                    builder: (_) =>
+                                        const CalculatorLibraryDialog()),
+                              ),
                               // OCR camera button
                               IconButton(
                                 icon: Icon(Icons.camera_alt_outlined,

@@ -1,3 +1,16 @@
+## 23 December 2026 — Extended calculator language
+
+A pure-Dart evaluator covers the functions, units and notations of SpeedCrunch
+and Qalculate! that the app did not have. [The parity page](docs/speedcrunch-qalculate-parity.md)
+lists coverage, differences, gaps and evidence. It claims only input that the
+established routes do not handle.
+
+Checks against independent references also corrected existing data: the
+constants dialog showed 0.022711954 m³/mol for the molar volume at 100 kPa (CODATA:
+0.022710954), and several constants were still from CODATA 2018. Notepad dates
+now stop at the end of the month: 31 January plus one month is 28 February, not
+3 March.
+
 ## 10 November 2026 — Connected worksheets and stable references validated
 
 Application checkpoint

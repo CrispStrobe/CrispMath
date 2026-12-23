@@ -245,6 +245,17 @@ void main() {
         for (final s in [
           t.settingsExactIntegerMode,
           t.settingsExactIntegerModeSubtitle,
+          t.libraryTitle,
+          t.librarySearchHint,
+          t.librarySyntax,
+          t.libraryFunctions,
+          t.libraryConstants,
+          t.libraryUnits,
+          t.settingsAngleMode,
+          t.settingsAngleModeSubtitle,
+          t.angleRadians,
+          t.angleDegrees,
+          t.angleGradians,
           t.exactIntegerTapToCopy,
           t.exactIntegerBadge(158),
         ]) {

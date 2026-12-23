@@ -36,6 +36,7 @@ class ResultEvidenceBadge extends StatelessWidget {
       ComputationMethod.simplification => WorkflowLabel.methodSimplification,
       ComputationMethod.calendar => WorkflowLabel.methodCalendar,
       ComputationMethod.unitConversion => WorkflowLabel.methodUnits,
+      ComputationMethod.calculatorLanguage => WorkflowLabel.methodCalculator,
     });
     return Column(
         mainAxisSize: MainAxisSize.min,

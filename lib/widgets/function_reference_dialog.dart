@@ -19,6 +19,7 @@ import '../engine/function_reference.dart';
 import '../engine/worked_examples.dart';
 import '../localization/app_localizations.dart';
 import '../localization/workflow_localizations.dart';
+import 'calculator_library_dialog.dart';
 import 'module_navigation.dart';
 import 'worked_examples_dialog.dart';
 
@@ -163,6 +164,17 @@ class _FunctionReferenceDialogState extends State<FunctionReferenceDialog> {
         ),
       ),
       actions: [
+        TextButton(
+          onPressed: () {
+            final navigator = Navigator.of(context);
+            final root = navigator.context;
+            navigator.pop();
+            showDialog<void>(
+                context: root,
+                builder: (_) => const CalculatorLibraryDialog());
+          },
+          child: Text(t.libraryTitle),
+        ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
           child: Text(t.dialogClose),

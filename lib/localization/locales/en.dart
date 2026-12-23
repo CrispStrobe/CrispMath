@@ -893,6 +893,17 @@ class EnLocalizations implements AppLocalizations {
       'Show full digit string for arbitrary-precision integer results '
       '(e.g. 100! = 158 digits). Off: round to double precision.';
   @override
+  String get settingsAngleMode => 'Angle unit';
+  @override
+  String get settingsAngleModeSubtitle =>
+      'Used by sin, cos, tan and their inverses for plain numbers in calculations. Graphs, calculus and symbolic algebra stay in radians.';
+  @override
+  String get angleRadians => 'Radians';
+  @override
+  String get angleDegrees => 'Degrees';
+  @override
+  String get angleGradians => 'Gradians';
+  @override
   String exactIntegerBadge(int digits) => 'Exact integer · $digits digits';
   @override
   String get exactIntegerTapToCopy => 'Tap to copy';
@@ -1597,6 +1608,18 @@ class EnLocalizations implements AppLocalizations {
   String get settingsWorkedExamplesSubtitle =>
       'Now also reachable from the open-book icon at the top of the '
       'Calculator and Notepad screens. Tap here for the full library.';
+  @override
+  String get libraryTitle => 'Calculator library';
+  @override
+  String get librarySearchHint => 'Search functions, constants and units';
+  @override
+  String get librarySyntax => 'Syntax';
+  @override
+  String get libraryFunctions => 'Functions';
+  @override
+  String get libraryConstants => 'Constants';
+  @override
+  String get libraryUnits => 'Units';
   @override
   String get functionRefTitle => 'Function reference';
   @override

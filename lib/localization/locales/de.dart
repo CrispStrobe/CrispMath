@@ -905,6 +905,17 @@ class DeLocalizations implements AppLocalizations {
       'Vollständige Ziffernfolge für beliebig genaue Ganzzahlergebnisse '
       'anzeigen (z. B. 100! = 158 Ziffern). Aus: auf double-Genauigkeit runden.';
   @override
+  String get settingsAngleMode => 'Winkeleinheit';
+  @override
+  String get settingsAngleModeSubtitle =>
+      'Gilt für sin, cos, tan und ihre Umkehrfunktionen bei reinen Zahlen. Graphen, Analysis und symbolische Algebra rechnen immer im Bogenmaß.';
+  @override
+  String get angleRadians => 'Bogenmaß';
+  @override
+  String get angleDegrees => 'Grad';
+  @override
+  String get angleGradians => 'Gon';
+  @override
   String exactIntegerBadge(int digits) => 'Exakte Ganzzahl · $digits Ziffern';
   @override
   String get exactIntegerTapToCopy => 'Tippen zum Kopieren';
@@ -3205,6 +3216,18 @@ class DeLocalizations implements AppLocalizations {
   String get settingsWorkedExamplesSubtitle =>
       'Jetzt auch über das Buchsymbol oben im Rechner und im Notizblock '
       'erreichbar. Hier tippen für die vollständige Bibliothek.';
+  @override
+  String get libraryTitle => 'Rechner-Bibliothek';
+  @override
+  String get librarySearchHint => 'Funktionen, Konstanten und Einheiten suchen';
+  @override
+  String get librarySyntax => 'Schreibweise';
+  @override
+  String get libraryFunctions => 'Funktionen';
+  @override
+  String get libraryConstants => 'Konstanten';
+  @override
+  String get libraryUnits => 'Einheiten';
   @override
   String get functionRefTitle => 'Funktionsreferenz';
   @override

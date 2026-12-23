@@ -149,7 +149,7 @@ class ConstantsCatalog {
     PhysicalConstant(
       symbol: 'ε₀',
       name: 'Vacuum permittivity',
-      value: 8.8541878128e-12,
+      value: 8.8541878188e-12,
       unit: 'F/m',
       category: ConstantCategory.physical,
       note: 'Electric constant.',
@@ -157,7 +157,7 @@ class ConstantsCatalog {
     PhysicalConstant(
       symbol: 'μ₀',
       name: 'Vacuum permeability',
-      value: 1.25663706212e-6,
+      value: 1.25663706127e-6,
       unit: 'N/A²',
       category: ConstantCategory.physical,
       note: 'Magnetic constant.',
@@ -165,21 +165,21 @@ class ConstantsCatalog {
     PhysicalConstant(
       symbol: 'm_e',
       name: 'Electron mass',
-      value: 9.1093837015e-31,
+      value: 9.1093837139e-31,
       unit: 'kg',
       category: ConstantCategory.physical,
     ),
     PhysicalConstant(
       symbol: 'm_p',
       name: 'Proton mass',
-      value: 1.67262192369e-27,
+      value: 1.67262192595e-27,
       unit: 'kg',
       category: ConstantCategory.physical,
     ),
     PhysicalConstant(
       symbol: 'm_n',
       name: 'Neutron mass',
-      value: 1.67492749804e-27,
+      value: 1.67492750056e-27,
       unit: 'kg',
       category: ConstantCategory.physical,
     ),
@@ -193,7 +193,7 @@ class ConstantsCatalog {
     PhysicalConstant(
       symbol: 'R_∞',
       name: 'Rydberg constant',
-      value: 10973731.568160,
+      value: 10973731.568157,
       unit: '1/m',
       category: ConstantCategory.physical,
     ),
@@ -226,14 +226,14 @@ class ConstantsCatalog {
     PhysicalConstant(
       symbol: 'V_m',
       name: 'Molar volume of ideal gas (273.15 K, 100 kPa)',
-      value: 0.022711954,
+      value: 0.02271095464,
       unit: 'm³/mol',
       category: ConstantCategory.chemistry,
     ),
     PhysicalConstant(
       symbol: 'u',
       name: 'Atomic mass constant',
-      value: 1.66053906660e-27,
+      value: 1.66053906892e-27,
       unit: 'kg',
       category: ConstantCategory.chemistry,
       note: '1/12 of the mass of a ¹²C atom.',
@@ -243,7 +243,7 @@ class ConstantsCatalog {
     PhysicalConstant(
       symbol: 'M_⊙',
       name: 'Solar mass',
-      value: 1.98892e30,
+      value: 1.98847e30,
       unit: 'kg',
       category: ConstantCategory.astronomy,
     ),

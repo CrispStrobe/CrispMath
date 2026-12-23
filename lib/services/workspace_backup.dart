@@ -72,7 +72,7 @@ class WorkspaceBackup {
   static Map<String, dynamic> normalize(Map<String, dynamic> raw) {
     final result = <String, dynamic>{'version': 1};
     try {
-      for (final key in ['locale', 'numberFormat', 'themeMode']) {
+      for (final key in ['locale', 'numberFormat', 'themeMode', 'angleMode']) {
         if (raw.containsKey(key)) result[key] = raw[key] as String;
       }
       if (raw.containsKey('currentNotepadDocId')) {

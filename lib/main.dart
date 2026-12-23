@@ -21,6 +21,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'diagnostics_runner_stub.dart'
     if (dart.library.io) 'diagnostics_runner_io.dart';
 import 'engine/app_state.dart';
+import 'engine/calc/calc_evaluator.dart';
 import 'widgets/workspace_backup_dialog.dart';
 import 'engine/calculator_engine.dart';
 import 'engine/matrix_diagnostics.dart';
@@ -48,6 +49,7 @@ import 'widgets/import_data_dialog.dart';
 import 'widgets/onboarding_tour.dart';
 import 'widgets/user_functions_dialog.dart';
 import 'widgets/sync_dialog.dart';
+import 'widgets/calculator_library_dialog.dart';
 import 'widgets/function_reference_dialog.dart';
 import 'widgets/worked_examples_dialog.dart';
 import 'widgets/web_unsupported_banner.dart';
@@ -539,6 +541,9 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     } else if (target == 'units') {
       await showDialog<void>(
           context: context, builder: (_) => const UnitConverterDialog());
+    } else if (target == 'library') {
+      await showDialog<void>(
+          context: context, builder: (_) => const CalculatorLibraryDialog());
     } else if (target.startsWith('reference:')) {
       await showDialog<void>(
           context: context,
@@ -812,6 +817,42 @@ class SettingsScreen extends StatelessWidget {
                   subtitle: Text(t.settingsExactIntegerModeSubtitle),
                   value: appState.exactIntegerMode,
                   onChanged: appState.setExactIntegerMode,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(t.settingsAngleMode,
+                          style: Theme.of(context).textTheme.titleMedium),
+                      const SizedBox(height: 4),
+                      Text(t.settingsAngleModeSubtitle),
+                      const SizedBox(height: 8),
+                      RadioGroup<CalcAngleMode>(
+                        groupValue: appState.angleMode,
+                        onChanged: (v) {
+                          if (v != null) appState.setAngleMode(v);
+                        },
+                        child: Column(
+                          children: [
+                            for (final (mode, label) in [
+                              (CalcAngleMode.radians, t.angleRadians),
+                              (CalcAngleMode.degrees, t.angleDegrees),
+                              (CalcAngleMode.gradians, t.angleGradians),
+                            ])
+                              RadioListTile<CalcAngleMode>(
+                                key: ValueKey('angle-${mode.name}'),
+                                title: Text(label),
+                                value: mode,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 16),

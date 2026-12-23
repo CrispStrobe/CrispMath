@@ -33,6 +33,7 @@ import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:printing/printing.dart';
 
 import '../engine/app_state.dart';
+import '../engine/calc/calc_evaluator.dart';
 import '../engine/linked_graph.dart';
 import '../engine/calculator_engine.dart';
 import '../widgets/native_bridge_status_listenable.dart';
@@ -246,6 +247,7 @@ class NotepadScreenState extends State<NotepadScreen> {
   /// recalc.
   NumberDisplayFormat? _lastNumberFormat;
   int? _lastDecimalPlaces;
+  CalcAngleMode? _lastAngleMode;
 
   /// Evaluator is rebuilt per recalc so the `externalScope` reflects
   /// the doc's current `use` directive resolved against
@@ -256,6 +258,7 @@ class NotepadScreenState extends State<NotepadScreen> {
     super.initState();
     _lastNumberFormat = _appState.numberFormat;
     _lastDecimalPlaces = _appState.decimalPlaces;
+    _lastAngleMode = _appState.angleMode;
     _appState.notepadChanges.addListener(_onAppStateChanged);
     // On web the SymEngine WASM bridge loads asynchronously; recompute the
     // whole doc once it becomes available so lines that fell back to the
@@ -299,7 +302,9 @@ class NotepadScreenState extends State<NotepadScreen> {
     // notifications (variable edits, doc updates we triggered
     // ourselves) just trigger a repaint via setState.
     if (_lastNumberFormat != _appState.numberFormat ||
-        _lastDecimalPlaces != _appState.decimalPlaces) {
+        _lastDecimalPlaces != _appState.decimalPlaces ||
+        _lastAngleMode != _appState.angleMode) {
+      _lastAngleMode = _appState.angleMode;
       _lastNumberFormat = _appState.numberFormat;
       _lastDecimalPlaces = _appState.decimalPlaces;
       final doc = _currentDoc;
@@ -1453,6 +1458,7 @@ class NotepadScreenState extends State<NotepadScreen> {
   late final _notepadDispatcher = NotepadDispatcher(
       engine: _engine,
       formatNumber: _appState.formatNumber,
+      angleMode: () => _appState.angleMode,
       yieldLocalWork: false);
 
   /// Resolve the doc's optional `use name1, name2, ...` directive

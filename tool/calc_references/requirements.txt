@@ -1,0 +1,9 @@
+convertdate==2.5.1
+ephem==4.2.1
+geographiclib==2.1
+mpmath==1.3.0
+numpy==2.5.5
+numpy-financial==1.1.0
+Pint==0.26.2
+scipy==1.18.1
+sympy==1.14.0

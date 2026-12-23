@@ -95,6 +95,10 @@ class CurrencyEvaluator {
     'UAH': 41.2,
   };
 
+  /// The bundled table, shared with the unit engine so `5 USD/h * 3 h in EUR`
+  /// and `15 USD in EUR` can never use different rates.
+  static Map<String, double> get ratesPerUsd => _rates;
+
   /// All known currency codes, for autocomplete.
   static Set<String> get knownCodes => _rates.keys.toSet();
 }

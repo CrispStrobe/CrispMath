@@ -23,6 +23,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../utils/exact_integer.dart';
 import '../utils/expression_preprocessing_utils.dart';
 import '../utils/latex_conversion_utils.dart';
+import 'calc/calc_evaluator.dart';
 import 'notepad.dart';
 import 'linked_graph.dart';
 import 'notepad_plot.dart';
@@ -213,6 +214,7 @@ class AppState extends ChangeNotifier {
   static const _kFunctions = 'crisp.functions';
   static const _kParameters = 'crisp.parameters';
   static const _kExactIntegerMode = 'crisp.exactIntegerMode';
+  static const _kAngleMode = 'crisp.angleMode';
   static const _kOnboardingDismissed = 'crisp.onboardingDismissed';
   static const _kAutoBindSolve = 'crisp.autoBindSolve';
   static const _kUserFunctions = 'crisp.userFunctions';
@@ -280,6 +282,19 @@ class AppState extends ChangeNotifier {
   bool _exactIntegerMode = true;
   bool get exactIntegerMode => _exactIntegerMode;
 
+  /// How numeric trigonometry reads a plain number. Symbolic algebra, graphs
+  /// and calculus always use radians.
+  CalcAngleMode _angleMode = CalcAngleMode.radians;
+  CalcAngleMode get angleMode => _angleMode;
+
+  /// What the extended calculator language may refer to.
+  CalcScope get calcScope => CalcScope(
+        variables: userVariables,
+        functions: userFunctions.map((name, f) =>
+            MapEntry(name, CalcUserFunction(f.params, f.body))),
+        angleMode: _angleMode,
+      );
+
   /// True once the user has completed or skipped the first-launch tour
   /// (or pressed "Don't show again" from the Settings re-trigger). The
   /// main screen checks this on each launch and shows the
@@ -335,6 +350,7 @@ class AppState extends ChangeNotifier {
     _decimalPlaces = -1;
     _themeMode = ThemeMode.dark;
     _exactIntegerMode = true;
+    _angleMode = CalcAngleMode.radians;
     _onboardingDismissed = false;
     _textScale = 1.0;
     _highContrast = false;
@@ -393,6 +409,9 @@ class AppState extends ChangeNotifier {
       if (hc != null) _highContrast = hc;
       final exactMode = _prefs!.getBool(_kExactIntegerMode);
       if (exactMode != null) _exactIntegerMode = exactMode;
+      final angle = _prefs!.getString(_kAngleMode);
+      _angleMode = CalcAngleMode.values.where((m) => m.name == angle).firstOrNull ??
+          CalcAngleMode.radians;
       final onboarded = _prefs!.getBool(_kOnboardingDismissed);
       if (onboarded != null) _onboardingDismissed = onboarded;
       final autoBind = _prefs!.getBool(_kAutoBindSolve);
@@ -674,6 +693,13 @@ class AppState extends ChangeNotifier {
     if (_exactIntegerMode == enabled) return;
     _exactIntegerMode = enabled;
     _prefs?.setBool(_kExactIntegerMode, enabled);
+    _notify({AppStateDomain.settings});
+  }
+
+  void setAngleMode(CalcAngleMode mode) {
+    if (_angleMode == mode) return;
+    _angleMode = mode;
+    _prefs?.setString(_kAngleMode, mode.name);
     _notify({AppStateDomain.settings});
   }
 
@@ -1169,6 +1195,7 @@ class AppState extends ChangeNotifier {
     String result, {
     HistoryEntryType type = HistoryEntryType.calculation,
     ResultEvidence? resultEvidence,
+    String? ansValue,
   }) {
     final formatted = formatNumber(result);
     final entry = CalculationEntry(
@@ -1177,7 +1204,7 @@ class AppState extends ChangeNotifier {
       resultEvidence: resultEvidence,
       // Keep the engine's unrounded string when formatting changed
       // it, so `Ans` can chain at full precision.
-      rawResult: formatted == result ? null : result,
+      rawResult: ansValue ?? (formatted == result ? null : result),
       type: type,
     );
     void addTo(List<CalculationEntry> target) {
@@ -1692,6 +1719,13 @@ class AppState extends ChangeNotifier {
       setExactIntegerMode(json['exactIntegerMode'] as bool);
       imported.add('exact integer mode');
     }
+    final angle = CalcAngleMode.values
+        .where((m) => m.name == json['angleMode'])
+        .firstOrNull;
+    if (angle != null) {
+      setAngleMode(angle);
+      imported.add('angle mode');
+    }
     if (json['history'] is List) {
       final newEntries = <CalculationEntry>[];
       for (final raw in (json['history'] as List)) {
@@ -1865,6 +1899,7 @@ class AppState extends ChangeNotifier {
       'textScale': _textScale,
       'highContrast': _highContrast,
       'exactIntegerMode': _exactIntegerMode,
+      'angleMode': _angleMode.name,
       'userFunctions':
           userFunctions.values.map((f) => f.toJson()).toList(growable: false),
       'history': history.map((e) => e.toJson()).toList(),

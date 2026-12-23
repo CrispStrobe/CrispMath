@@ -484,6 +484,11 @@ abstract class AppLocalizations {
   // -- Exact integer mode (arbitrary-precision results) --
   String get settingsExactIntegerMode;
   String get settingsExactIntegerModeSubtitle;
+  String get settingsAngleMode;
+  String get settingsAngleModeSubtitle;
+  String get angleRadians;
+  String get angleDegrees;
+  String get angleGradians;
   String exactIntegerBadge(int digits);
   String get exactIntegerTapToCopy;
 
@@ -753,6 +758,12 @@ abstract class AppLocalizations {
   String get settingsWorkedExamplesSubtitle;
 
   // -- Function reference (Round 96 P6) --
+  String get libraryTitle;
+  String get librarySearchHint;
+  String get librarySyntax;
+  String get libraryFunctions;
+  String get libraryConstants;
+  String get libraryUnits;
   String get functionRefTitle;
   String get functionRefSearchHint;
   String get functionRefEmpty;

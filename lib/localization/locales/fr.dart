@@ -909,6 +909,17 @@ class FrLocalizations implements AppLocalizations {
       'en précision arbitraire (par ex. 100! = 158 chiffres). Désactivé : '
       'arrondi à la précision double.';
   @override
+  String get settingsAngleMode => 'Unité d’angle';
+  @override
+  String get settingsAngleModeSubtitle =>
+      'S’applique à sin, cos, tan et à leurs réciproques pour les nombres simples. Les graphes, l’analyse et le calcul symbolique restent en radians.';
+  @override
+  String get angleRadians => 'Radians';
+  @override
+  String get angleDegrees => 'Degrés';
+  @override
+  String get angleGradians => 'Grades';
+  @override
   String exactIntegerBadge(int digits) => 'Entier exact · $digits chiffres';
   @override
   String get exactIntegerTapToCopy => 'Toucher pour copier';
@@ -3145,6 +3156,18 @@ class FrLocalizations implements AppLocalizations {
       'Désormais accessible aussi via l\'icône livre en haut de la '
       'Calculatrice et du Bloc-notes. Appuyez ici pour la bibliothèque '
       'complète.';
+  @override
+  String get libraryTitle => 'Bibliothèque du calculateur';
+  @override
+  String get librarySearchHint => 'Rechercher des fonctions, constantes et unités';
+  @override
+  String get librarySyntax => 'Syntaxe';
+  @override
+  String get libraryFunctions => 'Fonctions';
+  @override
+  String get libraryConstants => 'Constantes';
+  @override
+  String get libraryUnits => 'Unités';
   @override
   String get functionRefTitle => 'Référence des fonctions';
   @override

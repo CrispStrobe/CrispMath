@@ -80,6 +80,15 @@ inside the app.
 - Offline currency conversion across 44 currencies.
 - Date and time arithmetic in the notepad.
 
+### Extended calculator language
+
+What SpeedCrunch and Qalculate! users expect, in pure Dart on every platform:
+number bases and bit operations, unit algebra with physical constants, `to …`
+conversions, uncertainties (`5 ± 0.2`), `where`, statistics, distributions,
+finance, calendars, geometry and special functions. Radians, degrees or gradians.
+The **Calculator library** searches all functions, constants and units.
+[Coverage, differences and gaps](docs/speedcrunch-qalculate-parity.md).
+
 ### Statistics
 
 Descriptive statistics with preset column layouts, linear, polynomial and
@@ -331,7 +340,7 @@ docs/                # audits, findings and per-release evidence
 
 The repository treats behaviour, not compilation, as the deliverable:
 
-- **<!-- AUTO:test_file_count -->280<!-- /AUTO:test_file_count --> test files** across unit, widget, integration and native suites.
+- **<!-- AUTO:test_file_count -->287<!-- /AUTO:test_file_count --> test files** across unit, widget, integration and native suites.
 - **789 accumulated math cases** audited independently across native Linux,
   WebAssembly and packaged macOS, plus 52 round-eleven references exercised
   through real desktop and phone UI checks — see `docs/round11-math-audit-52.md`.
