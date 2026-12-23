@@ -10,6 +10,9 @@ In the notepad, Enter no longer accepts a suggestion unless the arrow keys chose
 it; Tab and a tap do. Accepting one there now also updates and recalculates the
 line, which before happened only after the next typed character.
 
+On the web, the Impressum link covered the Settings tab in tab bar layouts. The app
+now leaves a 28 px strip at the bottom of the page to it.
+
 ## 23 December 2026 — Extended calculator language
 
 A pure-Dart evaluator covers the functions, units and notations of SpeedCrunch

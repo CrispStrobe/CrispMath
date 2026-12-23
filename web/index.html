@@ -67,6 +67,8 @@
   <!-- OCR loader and WASM are fetched when the user opens OCR. -->
   <script src="flutter_bootstrap.js" async></script>
 
-  <a href="https://crispstrobe.github.io/impressum.html" lang="de" style="position:fixed;z-index:10000;right:max(.5rem,env(safe-area-inset-right));bottom:max(.5rem,env(safe-area-inset-bottom));padding:.35rem .65rem;border:1px solid #87909a;border-radius:.35rem;background:#fff;color:#17212b;font:inherit;font-size:.8rem;text-decoration:underline">Impressum</a>
+  <!-- Sits in the 28px strip that WebLegalStrip (lib/widgets) keeps free, so
+       it is always visible and never covers a control. -->
+  <a href="https://crispstrobe.github.io/impressum.html" lang="de" style="position:fixed;z-index:10000;right:max(.5rem,env(safe-area-inset-right));bottom:calc(2px + env(safe-area-inset-bottom));box-sizing:border-box;height:24px;line-height:22px;padding:0 10px;border:1px solid #87909a;border-radius:6px;background:#fff;color:#17212b;font-family:sans-serif;font-size:13px;white-space:nowrap;text-decoration:underline">Impressum</a>
 </body>
 </html>

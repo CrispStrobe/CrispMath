@@ -132,7 +132,8 @@ async def check(args):
                     # Escape can stay with the worksheet's focused editor on
                     # Flutter web. Tap the barrier outside the right-aligned
                     # popup, as a touch user would, without choosing an action.
-                    await page.mouse.click(10, item['height'] - 24)
+                    # The lowest 28 px belong to the page's legal link.
+                    await page.mouse.click(10, item['height'] - 60)
                     await graph_action.wait_for(state='hidden')
                     await next_frames(page)
                 else:

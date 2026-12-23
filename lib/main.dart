@@ -52,6 +52,7 @@ import 'widgets/sync_dialog.dart';
 import 'widgets/calculator_library_dialog.dart';
 import 'widgets/function_reference_dialog.dart';
 import 'widgets/worked_examples_dialog.dart';
+import 'widgets/web_legal_strip.dart';
 import 'widgets/web_unsupported_banner.dart';
 import 'widgets/ocr_settings_dialog_stub.dart'
     if (dart.library.io) 'widgets/ocr_settings_dialog.dart';
@@ -132,13 +133,14 @@ class CrispMathApp extends StatelessWidget {
           darkTheme:
               appState.highContrast ? _highContrastDarkTheme : _darkTheme,
           builder: (context, child) {
+            final app = WebLegalStrip(child: child!);
             final scale = appState.textScale;
-            if (scale == 1.0) return child!;
+            if (scale == 1.0) return app;
             return MediaQuery(
               data: MediaQuery.of(context).copyWith(
                 textScaler: TextScaler.linear(scale),
               ),
-              child: child!,
+              child: app,
             );
           },
           navigatorObservers: [appRouteObserver],
