@@ -17,6 +17,11 @@ class KeyboardInputHandler {
   /// [multiplicationAsCdot] — when true, the `*` character is rewritten to
   /// `\cdot ` so it renders in the LaTeX field. Default true (matches the
   /// behavior the rest of the app expects), but tests can disable it.
+  ///
+  /// [percent] — what `%` inserts. The calculator reads `50 + 10%` itself;
+  /// plotted functions do not know the sign.
+  ///
+  /// [powerAsBraces] — when true, `^` opens an exponent to fill in, `^{}`.
   static bool handleKeyboardInput(
     KeyEvent event,
     void Function(String) onInsert,
@@ -25,6 +30,8 @@ class KeyboardInputHandler {
     VoidCallback onExecute,
     void Function(int) onMoveCursor, {
     bool multiplicationAsCdot = true,
+    String percent = '/100',
+    bool powerAsBraces = true,
   }) {
     // Repeats come from holding a key down; treat them like presses.
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) return false;
@@ -81,17 +88,24 @@ class KeyboardInputHandler {
       if (charCode < 32 || charCode >= 0xF700) {
         return false;
       }
+      // Ctrl+V and ⌘C are no letters. Ctrl with Alt is AltGr, which types
+      // brackets on many layouts.
+      final keyboard = HardwareKeyboard.instance;
+      if (keyboard.isMetaPressed ||
+          (keyboard.isControlPressed && !keyboard.isAltPressed)) {
+        return false;
+      }
 
       switch (character) {
         case '*':
           onInsert(multiplicationAsCdot ? r'\cdot ' : '*');
           return true;
         case '%':
-          onInsert('/100');
+          onInsert(percent);
           return true;
         case '^':
-          onInsert('^{}');
-          onMoveCursor(-1);
+          onInsert(powerAsBraces ? '^{}' : '^');
+          if (powerAsBraces) onMoveCursor(-1);
           return true;
         default:
           onInsert(character);

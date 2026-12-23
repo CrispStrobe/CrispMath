@@ -72,6 +72,7 @@ enum WorkflowLabel {
   methodSimplification,
   methodCalendar,
   methodUnits,
+  methodCalculator,
 
   editExpression,
   mathPreview,
@@ -202,6 +203,7 @@ class WorkflowLocalizations {
       WorkflowLabel.methodSimplification: 'Simplification',
       WorkflowLabel.methodCalendar: 'Calendar arithmetic',
       WorkflowLabel.methodUnits: 'Unit conversion',
+      WorkflowLabel.methodCalculator: 'Calculator functions',
       WorkflowLabel.updatingResults: 'Updating results. You can keep editing.',
       WorkflowLabel.resultsFailed:
           'Could not update all results. Retry the calculation.',
@@ -326,6 +328,7 @@ class WorkflowLocalizations {
       WorkflowLabel.methodSimplification: 'Vereinfachung',
       WorkflowLabel.methodCalendar: 'Datumsrechnung',
       WorkflowLabel.methodUnits: 'Einheitenumrechnung',
+      WorkflowLabel.methodCalculator: 'Rechnerfunktionen',
       WorkflowLabel.updatingResults:
           'Ergebnisse werden aktualisiert. Weitere Eingaben sind möglich.',
       WorkflowLabel.resultsFailed:
@@ -449,6 +452,7 @@ class WorkflowLocalizations {
       WorkflowLabel.methodSimplification: 'Simplification',
       WorkflowLabel.methodCalendar: 'Calcul de dates',
       WorkflowLabel.methodUnits: 'Conversion d’unités',
+      WorkflowLabel.methodCalculator: 'Fonctions de calcul',
       WorkflowLabel.updatingResults:
           'Mise à jour des résultats. Vous pouvez continuer à modifier.',
       WorkflowLabel.resultsFailed:
@@ -573,6 +577,7 @@ class WorkflowLocalizations {
       WorkflowLabel.methodSimplification: 'Simplificación',
       WorkflowLabel.methodCalendar: 'Cálculo de fechas',
       WorkflowLabel.methodUnits: 'Conversión de unidades',
+      WorkflowLabel.methodCalculator: 'Funciones de la calculadora',
       WorkflowLabel.updatingResults:
           'Actualizando resultados. Puedes seguir editando.',
       WorkflowLabel.resultsFailed:

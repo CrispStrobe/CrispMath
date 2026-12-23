@@ -1,3 +1,181 @@
+## 23 December 2026 — Curve sketching that is right, and calm analysis pages
+
+Curve sketching gave wrong answers. It calculated on with text formatted for display,
+so x³ − 3x had no critical points, x⁴ − 2x² had maxima at `x³`, sin(x) had no roots
+and 1/x had one. It now works on the engine's own expressions, checks every solution
+against the function and tells minimum, maximum and saddle point by the sign of f′ on
+both sides. x⁴ has no inflection point at 0 any more. Where there is no solution, or
+one is missing, the range from −10 to 10 is searched and the page says so.
+
+It is one page instead of two: the function, its graph with the points marked, and the
+results as formulas, which follow the typing. A phone shows the keypad while the
+function is edited. Planes and conic sections have no button any more either, and
+their fields take `1/2`, `0,5` and `sqrt(2)`. These used to count as 0 without a word;
+what cannot be read is now marked and gives no result. The 3D graph is drawn at once.
+
+In the notepad only the line in use shows its buttons, a short result stands beside its
+line, and an empty document offers examples.
+
+## 23 December 2026 — The audits accept decimals that are exactly right
+
+Since decimal input is answered in decimal (27 November), the macOS build and the
+Pages check failed on five frozen references that state a fraction: `0.001+0.009` gave
+`0.01`, the reference says `1/100`. The references are unchanged. An exact reference now
+also accepts the decimal that is the same number, compared without tolerance; one
+without a finite decimal, such as 40/13, needs the exact fraction from the exact
+evaluator and an answer correctly rounded to at least twelve digits. All 789 frozen
+tasks pass on the native Linux engine. The engine no longer returns `+ 0.0*I` behind a
+real number.
+
+## 23 December 2026 — Calm functions, analysis and settings, and formulas drawn right
+
+The function editor lists the functions in use and a line to add one, instead of ten
+boxes over a keypad. Typing starts a new function. The keypad appears while one is
+edited, on a computer only where the calculator shows it too, and has a backspace and
+cursor keys on a phone, which it lacked. On a computer a function is typed as text
+here and below the graph, with selection and paste; `x^3/4` used to appear there as
+red LaTeX. Leaving the tab keeps what was typed. Looking at a function that is linked
+to the notepad no longer cuts the link.
+
+Settings are five groups of one-line rows, with a menu for each choice. The analysis
+modules stand side by side where there is room. Plotting a function shows no message
+over the input any more.
+
+Formulas follow the order of operations. The calculator, its history, the notepad and
+the function editor drew `x^3/4` as x to the power ¾, `1.5/2` as `1.` with the
+fraction 5/2, and an infinity sign in `foot`. Results were not affected. What can be
+read in two ways, such as `1/2x`, is drawn as it was typed.
+
+## 23 December 2026 — A calm calculator surface
+
+On a computer the calculator is now the history and one input field with its value
+below, both read from the left. The on-screen keypad is hidden until its button is
+pressed, and the choice is remembered. Phones and tablets always show it; a phone on
+its side has it beside the input, where the keys were too flat to read before.
+
+There is one keypad instead of two next to each other: the number pad with `=` in the
+corner, and tabs for the functions. Digits, functions and operators differ by shade,
+and only `=` has the accent colour. The row of buttons left of the input is gone; a
+phone keeps the cursor keys and backspace below it. Scanning, handwriting, history
+format, help mode and examples are in the calculator menu. The angle unit has one
+place, next to the result, and stands out while the result depends on it. `±` is on
+the number pad, and `°` moved to the trigonometry keys.
+
+The first launch opens on the calculator with examples to click, instead of a tour in
+front of it; the tour is one click away there and in the settings.
+
+The app has one accent colour, softer lines and a narrow navigation bar. The notepad
+and graph toolbars keep what is needed all the time and move the rest to a menu; zoom
+is on the plot. Grid and numbers of a graph follow the theme, so they can be read in
+the light one. The legal notice link is plain text in the same place.
+
+A tooltip that was open when switching tabs with the keyboard stayed on the screen,
+and took the keyboard focus along at the next click: the arrow keys then no longer
+stepped along a traced curve. Tooltips now close with their tab, and a graph gives
+the focus back to the trace.
+
+## 23 December 2026 — Notes, earlier answers, decibels and more calendars
+
+` # note` after a calculation is ignored and kept in the history. Before, only some
+inputs accepted it: `2+3 # note` was an error. `ans2` to `ans5` are the results
+before the last one, and `ans` works like `Ans`.
+
+dB, bel and neper are units of their own, and dBm, dBW, dBV, dBmV, dBμV, dBu and
+dBSPL are levels: `30 dBm + 3 dB` is `33 dBm`, `30 dBm - 20 dBm` is `10 dB`, and
+`2 W to dBm` converts. Adding two levels is refused as ambiguous; `levelsum` adds
+their powers. `powerlevel`, `fieldlevel`, `powerratio` and `fieldratio` go between
+ratios and decibels.
+
+Dates convert to the Persian, Chinese (1901 to 2099), Egyptian and Milanković
+calendars. New are also the masses of the W, Z and Higgs bosons and of the quarks,
+the Pauli matrices and the karat.
+
+## 23 December 2026 — Clickable history and a lasting result format
+
+A click on a past expression or result puts it at the cursor. It keeps its value
+there: `2+3` after `4*` becomes `(2+3)`, `7` after `4` becomes `4*7`, and a rounded
+result is inserted in full. With a mouse, each calculation shows buttons to copy,
+edit and delete it; deleting can be undone. A long press or right click still opens
+the menu, which has the new actions too.
+
+Results can be shown with fixed decimals, or in scientific or engineering notation,
+with 2 to 15 significant digits, in digit groups and with a decimal comma. A second
+line can show each result as a decimal, fraction, power of ten, or in base 16 or 2;
+`≈` marks a rounded one. The settings and the calculator menu have the choices. They
+apply to past results and quantities at once, and are part of backups. The history
+stores numbers with a point and without groups, and `Ans` keeps the full value.
+
+Selecting part of an expression shows the value of that part. F1 opens the help for
+the function, unit or constant at the cursor. A result that depended on the angle
+unit shows which one it used, in bold if another one is set now.
+
+Worksheets stored rounded results and calculated with them: with two decimals,
+`a = 2.0/3` followed by `a*3000` gave 2010. They now round only what they show. A
+result such as `1e20` was shown as 9223372036854775807, the largest 64-bit integer.
+The preview no longer shows a leftover `+ 0.0*I`.
+
+## 23 December 2026 — Numbers with separators and typing on computers
+
+`1.234,5*2` gave 1.234, because the general engine read a second separator as a new
+factor. The calculator, notepad and graphs now read numbers with clear separators
+(`1.234,5`, `1,234.5`, `1 234 567`) and refuse the others with an explanation:
+`1,234` and `1 234`, which have two readings, and `1.2.3`, which has none. A comma
+between function arguments or list items still separates them. `1,234*2`
+therefore no longer gives 2.468. A typed `%` now means the same as the `%` key:
+`50+10%` is 55, not 50.1.
+
+On computers, in the app and in the browser, the calculator starts with the text
+editor and draws the formula beside it. The clipboard, selection, undo, Home and
+End work there. ↑ and ↓ bring back earlier input. Brackets close themselves, and a
+bracket missing at the end is supplied, which the history shows. The keypad inserts
+text instead of LaTeX. The button beside the field still opens the math field, and
+the choice is remembered. Phones and tablets start with the math field as before.
+It now also understands ↑, ↓, Home, End and Delete, and Ctrl+V no longer types a v.
+
+In a browser the editor takes the keyboard with the first key or mouse movement.
+Taking it while the page loads would lock screen readers out of every text field.
+
+## 23 December 2026 — Suggestions, library insertion and result formats
+
+The calculator now suggests names while typing, in the math field and the text
+editor, from the same list as the notepad: functions with their arguments,
+constants, units, and after `5 km to` only units of that quantity. Library entries
+go to the cursor instead of replacing the input. The newest result has buttons for
+other forms, such as hexadecimal, prime factors or miles.
+
+In the notepad, Enter no longer accepts a suggestion unless the arrow keys chose
+it; Tab and a tap do. Accepting one there now also updates and recalculates the
+line, which before happened only after the next typed character.
+
+On the web, the Impressum link covered the Settings tab in tab bar layouts. The app
+now leaves a 28 px strip at the bottom of the page to it.
+
+After a pause in typing, the calculator names a mistake that more typing will not
+repair, such as adding kilometres to seconds. The most common messages of the
+extended language are translated. While a result depends on the angle unit, the unit
+is shown beside the preview; it and the toolbar label open the choice.
+
+On narrow screens the calculator toolbar is one row, with scanning, handwriting and
+examples in the menu. Long results use a smaller size before they wrap.
+
+The number pad showed only its first five rows, so `x`, `^`, `sqrt`, `frac` and `π`
+could not be reached at any window size, nor could most keys of the Advanced tab.
+The number pad now fits all its keys, with new ones for `to`, units, `±`, `°` and
+`,`, and the Advanced tab scrolls.
+
+## 23 December 2026 — Extended calculator language
+
+A pure-Dart evaluator covers the functions, units and notations of SpeedCrunch
+and Qalculate! that the app did not have. [The parity page](docs/speedcrunch-qalculate-parity.md)
+lists coverage, differences, gaps and evidence. It claims only input that the
+established routes do not handle.
+
+Checks against independent references also corrected existing data: the
+constants dialog showed 0.022711954 m³/mol for the molar volume at 100 kPa (CODATA:
+0.022710954), and several constants were still from CODATA 2018. Notepad dates
+now stop at the end of the month: 31 January plus one month is 28 February, not
+3 March.
+
 ## 10 November 2026 — Connected worksheets and stable references validated
 
 Application checkpoint

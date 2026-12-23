@@ -66,7 +66,7 @@ async def check(args):
                 await result('19')
                 await edit(1, 'f(t)=t^3+a')
                 await result('19')
-                await page.get_by_role('button', name='Link line to graph', exact=True).nth(1).click()
+                await page.get_by_role('button', name='Link line to graph', exact=True).first.click()
                 await page.wait_for_function("(localStorage.getItem('flutter.crisp.functions')||'').includes('x^3+(5)')")
                 await page.screenshot(path=str(output/f"function-graph-{profile['viewport']['width']}.png"))
                 assert not errors, errors

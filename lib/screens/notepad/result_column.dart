@@ -50,9 +50,13 @@ class _NotepadResultColumn extends StatelessWidget {
 
     final rawRes = line.cachedResult;
     // Apply per-line format override if set.
-    final res = rawRes != null && line.resultFormat != LineResultFormat.auto
-        ? (formatLineResult(rawRes, line.resultFormat) ?? rawRes)
-        : rawRes;
+    final own = rawRes != null && line.resultFormat != LineResultFormat.auto
+        ? formatLineResult(rawRes, line.resultFormat)
+        : null;
+    final res = own ??
+        (rawRes == null || rawRes.startsWith(PlotSpec.prefix)
+            ? rawRes
+            : AppState().formatNumber(rawRes));
     final children = <Widget>[];
     if (res != null && res.isNotEmpty) {
       children.add(_buildResult(context, res, textAlign));
@@ -108,7 +112,11 @@ class _NotepadResultColumn extends StatelessWidget {
 
   Widget _buildPendingWidget(BuildContext context, TextAlign textAlign) {
     final cs = Theme.of(context).colorScheme;
-    final res = line.cachedResult;
+    final res =
+        line.cachedResult == null || line.cachedResult!.startsWith('__plot__:')
+            ? line.cachedResult
+            : AppState()
+                .showResult(AppState().formatNumber(line.cachedResult!));
     final style =
         TextStyle(fontSize: 16, color: cs.onSurface.withValues(alpha: 0.4));
     return Row(
@@ -130,6 +138,11 @@ class _NotepadResultColumn extends StatelessWidget {
       ],
     );
   }
+
+  /// The unrounded value behind [shown], unless the line has its own format.
+  String _exact(String shown) => line.resultFormat == LineResultFormat.auto
+      ? line.cachedResult ?? shown
+      : shown;
 
   Widget _buildResult(BuildContext context, String res, TextAlign textAlign) {
     final scheme = Theme.of(context).colorScheme;
@@ -163,15 +176,20 @@ class _NotepadResultColumn extends StatelessWidget {
     final color = scheme.primary;
     final style = TextStyle(fontSize: 16, color: color);
     final latex = MathDisplayUtils.toHistoryDisplayLatex(res);
+    final shown = AppState().showResult(res);
     Widget body;
     try {
-      body = Math.tex(
-        latex,
-        textStyle: style,
-        onErrorFallback: (_) => Text(res, style: style, textAlign: textAlign),
-      );
+      // Digit groups and `× 10⁶` are typeset already.
+      body = shown != res
+          ? Text(shown, style: style, textAlign: textAlign)
+          : Math.tex(
+              latex,
+              textStyle: style,
+              onErrorFallback: (_) =>
+                  Text(res, style: style, textAlign: textAlign),
+            );
     } catch (_) {
-      body = Text(res, style: style, textAlign: textAlign);
+      body = Text(shown, style: style, textAlign: textAlign);
     }
     // A typeset expression cannot wrap like ordinary text. Give it its full
     // intrinsic width and let the user scroll to every term on narrow screens.
@@ -186,16 +204,17 @@ class _NotepadResultColumn extends StatelessWidget {
     // as separate glyph widgets. The label describes the same visible body.
     body = Semantics(
       key: ValueKey('notepad-result:${line.id}'),
-      container: true, label: res, excludeSemantics: true, child: body);
+      container: true, label: shown, excludeSemantics: true, child: body);
     return LongPressDraggable<String>(
-      data: res,
+      // What lands in another line is calculated with.
+      data: _exact(res),
       feedback: Material(
         elevation: 4,
         borderRadius: BorderRadius.circular(8),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           child: Text(
-            res.length > 30 ? '${res.substring(0, 30)}…' : res,
+            shown.length > 30 ? '${shown.substring(0, 30)}…' : shown,
             style: style.copyWith(fontSize: 14),
           ),
         ),
@@ -279,7 +298,7 @@ class _NotepadResultColumn extends StatelessWidget {
               leading: Icon(Icons.content_copy, semanticLabel: t.notepadCopy),
               title: Text(t.notepadCopyResult),
               onTap: () {
-                Clipboard.setData(ClipboardData(text: plain));
+                Clipboard.setData(ClipboardData(text: AppState().resultStyle.copy(plain)));
                 Navigator.of(sheetContext).pop();
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
@@ -344,7 +363,7 @@ class _NotepadResultColumn extends StatelessWidget {
                 Navigator.of(sheetContext).pop();
                 final saved = await StoreResultDialogs.promptStoreAsVariable(
                   context: context,
-                  value: plain,
+                  value: _exact(plain),
                 );
                 if (saved != null && context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(

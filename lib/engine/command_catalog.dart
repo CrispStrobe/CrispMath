@@ -20,6 +20,8 @@ final appCommands = <AppCommand>[
       'Convert length, mass, temperature and more', 'units'),
   const AppCommand('reference', 'Function reference',
       'Browse functions and runnable examples', 'reference:'),
+  const AppCommand('library', 'Calculator library',
+      'Search syntax, functions, constants and units', 'library'),
   const AppCommand('statistics', 'Statistics',
       'Distributions, regression and hypothesis tests', 'open:statistics'),
   const AppCommand('constraints', 'Constraints',

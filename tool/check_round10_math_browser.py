@@ -9,6 +9,7 @@ from urllib.parse import urljoin
 
 from playwright.async_api import async_playwright, expect
 import check_new_math_browser as controls
+from benchmark_workflows import open_text_editor
 from check_round6_statistics_browser import real_click
 from round10_reference_checks import (CASES, STATISTICS_CASES, CONSTRAINT_CASES,
                                      validate_result, validate_statistics, validate_optimum, constraint_assignment_field,
@@ -214,8 +215,7 @@ async def check_calculator(args):
                     if args.expected_source: assert source==args.expected_source,source
                     if report.get('appSource'): assert report['appSource']==source
                     report['appSource']=item['appSource']=source
-                    await real_click(page,page.get_by_role('button',name='Edit expression',exact=True))
-                    editor=page.get_by_role('textbox',name='Expression',exact=True)
+                    editor=await open_text_editor(page)
                     await real_click(page,editor)
                     await controls.next_frames(page)
                     await editor.fill(LINSOLVE_SOURCE)

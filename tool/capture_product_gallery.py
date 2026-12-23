@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 from urllib.parse import urljoin
 from playwright.async_api import async_playwright
-from benchmark_workflows import bootstrap, context_for, next_frames
+from benchmark_workflows import bootstrap, context_for, next_frames, open_text_editor
 
 PROFILES = [
     ('iphone', {'viewport': {'width': 440, 'height': 956}, 'has_touch': True, 'cpu': 1}),
@@ -42,15 +42,20 @@ async def capture(args):
                     deployed = await context.request.get(urljoin(args.url, 'build-info.json'))
                     observed_source = (await deployed.json())['source']
                     assert observed_source == args.source, f'Gallery source mismatch: {observed_source}'
-                    await page.get_by_role('button', name='Edit expression', exact=True).click()
-                    editor = page.get_by_role('textbox', name='Expression', exact=True)
+                    editor = await open_text_editor(page)
                     for expression, result in [('integrate(x^2,(x,0,1))', '1/3')]:
                         await editor.click()
                         await next_frames(page)
                         await editor.fill(expression)
                         await editor.press('Enter')
                         await page.wait_for_function("expected=>JSON.parse(JSON.parse(localStorage.getItem('flutter.crisp.history')))[0].r===expected", arg=result)
-                    await page.get_by_role('button', name='Math preview', exact=True).click()
+                    # Phones have a button for the formula view, computers a menu item.
+                    preview = page.get_by_role('button', name='Math preview', exact=True)
+                    if await preview.count():
+                        await preview.click()
+                    else:
+                        await page.get_by_role('button', name='Calculator menu', exact=True).click()
+                        await page.get_by_role('menuitem', name='Write as a formula', exact=True).click()
                     await page.evaluate('document.activeElement.blur()')
                     await page.mouse.move(1, 1)
                     await page.wait_for_timeout(500)
@@ -71,7 +76,7 @@ async def capture(args):
                         return lines.find(l=>l.i==='amplitude').r==='3' &&
                           lines.find(l=>l.i==='integral').r==='1/3';
                     }""", timeout=150000)
-                    await page.get_by_role('button', name='Link line to graph', exact=True).nth(1).click()
+                    await page.get_by_role('button', name='Link line to graph', exact=True).first.click()
                     await page.get_by_role('button', name=re.compile(r'^Notepad')).click()
                     await next_frames(page)
                     await shot('worksheet')

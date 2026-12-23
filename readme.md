@@ -80,6 +80,19 @@ inside the app.
 - Offline currency conversion across 44 currencies.
 - Date and time arithmetic in the notepad.
 
+### Extended calculator language
+
+What SpeedCrunch and Qalculate! users expect, in pure Dart on every platform:
+number bases and bit operations, unit algebra with physical constants, `to …`
+conversions, decibels, uncertainties (`5 ± 0.2`), `where`, statistics, distributions,
+finance, calendars, geometry and special functions. Radians, degrees or gradians.
+The **Calculator library** searches all functions, constants and units and
+inserts them at the cursor, in the calculator and the notepad. Both suggest names
+while typing and, after `5 km to`, the units that fit. Buttons under a result
+show it in another form, and a lasting format sets notation, precision, digit
+groups and decimal comma. A click on a past calculation reuses it. German, French and Spanish descriptions are included.
+[Coverage, differences and gaps](docs/speedcrunch-qalculate-parity.md).
+
 ### Statistics
 
 Descriptive statistics with preset column layouts, linear, polynomial and
@@ -154,12 +167,13 @@ endpoint is not a claim that a model connection has been verified.
 
 ### Workspace, layout and accessibility
 
-- **Adaptive layout** — bottom navigation below 720 px, a side rail from 720 px,
-  and a two-pane split from 1200 px so the calculator and a graph can be visible
-  together.
+- **Adaptive layout** — bottom navigation below 720 px and a side rail from
+  720 px. On a computer the calculator is history and one input field, with the
+  keypad on request; touch devices always show the keypad.
 - **Command palette** — `Ctrl`/`Cmd`+`K` searches screens, tools and function
   examples; arrow keys and Enter work throughout.
-- **Keyboard** — hardware input, calculator shortcuts and trace controls.
+- **Keyboard** — on computers the calculator is a text field with the formula drawn
+  beside it, earlier input on ↑ and ↓, and closing brackets; trace controls in graphs.
 - **Accessibility** — high-contrast theme, 80–150 % text scaling, semantic
   labels on controls and a keyboard-reachable result path.
 - **Localization** — English, German, French and Spanish, including function
@@ -331,7 +345,7 @@ docs/                # audits, findings and per-release evidence
 
 The repository treats behaviour, not compilation, as the deliverable:
 
-- **<!-- AUTO:test_file_count -->280<!-- /AUTO:test_file_count --> test files** across unit, widget, integration and native suites.
+- **<!-- AUTO:test_file_count -->301<!-- /AUTO:test_file_count --> test files** across unit, widget, integration and native suites.
 - **789 accumulated math cases** audited independently across native Linux,
   WebAssembly and packaged macOS, plus 52 round-eleven references exercised
   through real desktop and phone UI checks — see `docs/round11-math-audit-52.md`.

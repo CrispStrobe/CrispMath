@@ -16,6 +16,7 @@ enum ComputationMethod {
   simplification,
   calendar,
   unitConversion,
+  calculatorLanguage,
 }
 
 class ResultEvidence {

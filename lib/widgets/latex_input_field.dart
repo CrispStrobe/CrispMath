@@ -8,9 +8,15 @@ import 'dart:async';
 import '../utils/math_display_utils.dart';
 
 class LatexInputField extends StatefulWidget {
-  const LatexInputField({super.key, required this.controller});
+  const LatexInputField(
+      {super.key,
+      required this.controller,
+      this.alignment = Alignment.centerRight,
+      this.fontSize = 40});
 
   final LatexController controller;
+  final Alignment alignment;
+  final double fontSize;
 
   @override
   State<LatexInputField> createState() => _LatexInputFieldState();
@@ -74,14 +80,14 @@ class _LatexInputFieldState extends State<LatexInputField> {
     }
     final built = Math.tex(
       MathDisplayUtils.toHistoryDisplayLatex(text),
-      textStyle: TextStyle(fontSize: 40, color: color, height: 1.3),
+      textStyle: TextStyle(fontSize: widget.fontSize, color: color, height: 1.3),
       mathStyle: MathStyle.display,
       onErrorFallback: (err) {
         // If LaTeX rendering fails, show plain text
         return Text(
           text,
           style:
-              TextStyle(fontSize: 40, color: Colors.red.shade300, height: 1.3),
+              TextStyle(fontSize: widget.fontSize, color: Colors.red.shade300, height: 1.3),
         );
       },
     );
@@ -101,8 +107,8 @@ class _LatexInputFieldState extends State<LatexInputField> {
     final afterCursor = text.substring(cursorPosition);
 
     return Container(
-      constraints: const BoxConstraints(minHeight: 60),
-      alignment: Alignment.centerRight,
+      constraints: BoxConstraints(minHeight: widget.fontSize * 1.5),
+      alignment: widget.alignment,
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         reverse: true,
@@ -116,7 +122,7 @@ class _LatexInputFieldState extends State<LatexInputField> {
               valueListenable: _showCursor,
               builder: (context, visible, _) => Container(
                 width: 2,
-                height: 50,
+                height: widget.fontSize * 1.25,
                 color: visible ? color : Colors.transparent,
               ),
             ),

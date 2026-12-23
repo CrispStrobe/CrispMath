@@ -16,8 +16,10 @@ class WorksheetBundle {
   final List<WorksheetGraph> graphs;
   final List<String> warnings;
   WorksheetBundle.capture(NotepadDocument source,
-      {List<String> expressions = const [], List<String> warnings = const []})
-      : document = exportDocument(source),
+      {List<String> expressions = const [],
+      List<String> warnings = const [],
+      String Function(String)? format})
+      : document = exportDocument(source, format: format),
         errors = List.unmodifiable(exportedNotepadErrors(source)),
         graphs =
             List.unmodifiable(expressions.take(12).map(WorksheetGraph.new)),

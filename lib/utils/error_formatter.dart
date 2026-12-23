@@ -68,6 +68,34 @@ class EngineErrorFormatter {
       return t.errorWrongArity(arity.group(1)!);
     }
 
+    // The extended calculator language.
+    final message = raw.replaceFirst(RegExp(r'^Error:\s*'), '');
+    String unit(String text) =>
+        text == 'a plain number' ? t.errorPlainNumber : text;
+    final pair = RegExp(r'^cannot (?:add|subtract|compare) (.+) (?:and|with) (.+)$')
+        .firstMatch(message);
+    if (pair != null) return t.errorUnitsDiffer(unit(pair[1]!), unit(pair[2]!));
+    final conversion = RegExp(r'^cannot convert (.+) to (.+)$').firstMatch(message);
+    if (conversion != null && !message.contains('"')) {
+      return t.errorCannotConvert(unit(conversion[1]!), unit(conversion[2]!));
+    }
+    final twoWays =
+        RegExp(r'^(.+) is ambiguous: write (.+) or (.+)$').firstMatch(message);
+    if (twoWays != null) {
+      return t.errorNumberAmbiguous(twoWays[1]!, twoWays[2]!, twoWays[3]!);
+    }
+    final noNumber = RegExp(r'^(.+) is not a number: check its separators$')
+        .firstMatch(message);
+    if (noNumber != null) return t.errorNotANumber(noNumber[1]!);
+    if (message.startsWith('usage: ')) return t.errorUsage(message.substring(7));
+    final needed =
+        RegExp(r'^a plain number is required, not (.+)$').firstMatch(message);
+    if (needed != null) return t.errorNeedsPlainNumber(needed[1]!);
+    if (message == 'argument is outside the domain') return t.errorOutsideDomain;
+    final target =
+        RegExp(r'^unknown unit or format "(.+)"$').firstMatch(message);
+    if (target != null) return t.errorUnknownTarget(target[1]!);
+
     // A bridge call that failed with nothing to say. The pure-Dart
     // parser already had its turn by this point (see
     // `CalculatorEngine.evaluate`), so all that's left is the generic

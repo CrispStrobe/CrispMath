@@ -13,8 +13,10 @@
 // V2 territory (deferred): perspective projection, hidden-line
 // removal, contour lines, multiple surfaces, parametric 3D curves.
 
+import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:flutter/material.dart';
 
 import '../services/graph_sampling_service.dart';
@@ -50,14 +52,32 @@ class _Graphing3DScreenState extends State<Graphing3DScreen> {
   double? _sampledRange;
   String? _error;
 
+  Timer? _timer;
+
+  /// The scale at the start of a pinch; its own scale counts from there.
+  double _zoomBefore = 1.0;
+
+  @override
+  void initState() {
+    super.initState();
+    _sample();
+  }
+
+  void _typed(String _) {
+    _timer?.cancel();
+    _timer = Timer(const Duration(milliseconds: 450), _sample);
+  }
+
   @override
   void dispose() {
+    _timer?.cancel();
     _sampleGeneration++;
     _functionController.dispose();
     super.dispose();
   }
 
   Future<void> _sample() async {
+    _timer?.cancel();
     final raw = _functionController.text.trim();
     if (raw.isEmpty) return;
     final generation = ++_sampleGeneration;
@@ -99,11 +119,6 @@ class _Graphing3DScreenState extends State<Graphing3DScreen> {
         title: Text(t.module3DTitle),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh),
-            tooltip: t.module3DResample,
-            onPressed: _sampling ? null : _sample,
-          ),
-          IconButton(
             icon: const Icon(Icons.center_focus_strong),
             tooltip: t.resetView,
             onPressed: () => setState(() {
@@ -117,103 +132,101 @@ class _Graphing3DScreenState extends State<Graphing3DScreen> {
       ),
       body: Column(
         children: [
-          Expanded(
-            child: GestureDetector(
-              onScaleUpdate: (d) {
-                setState(() {
-                  // Single-finger drag → rotate. Two-finger pinch → zoom.
-                  _azimuth -= d.focalPointDelta.dx * 0.01;
-                  _elevation = (_elevation + d.focalPointDelta.dy * 0.01).clamp(
-                    -math.pi / 2 + 0.01,
-                    math.pi / 2 - 0.01,
-                  );
-                  if (d.scale != 1.0) {
-                    _zoom = (_zoom * d.scale).clamp(0.2, 5.0);
-                  }
-                });
-              },
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Colors.black,
-                  border: Border.all(color: Colors.grey.shade800),
-                ),
-                child: _zs == null
-                    ? Center(
-                        child: Text(
-                          t.module3DTapPlot,
-                          style: TextStyle(color: Colors.grey.shade400),
-                        ),
-                      )
-                    : CustomPaint(
-                        painter: _Surface3DPainter(
-                          zs: _zs!,
-                          range: _sampledRange ?? _range,
-                          azimuth: _azimuth,
-                          elevation: _elevation,
-                          zoom: _zoom,
-                          error: _error,
-                        ),
-                        size: Size.infinite,
-                      ),
-              ),
-            ),
-          ),
-          if (_error != null)
-            Container(
-              color: Theme.of(context).colorScheme.errorContainer,
-              padding: const EdgeInsets.all(8),
-              child: Text(
-                _error!,
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onErrorContainer,
-                ),
-              ),
-            ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Column(children: [
+                  TextField(
                     controller: _functionController,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    onChanged: _typed,
+                    onSubmitted: (_) => _sample(),
                     decoration: InputDecoration(
+                      prefixText: 'z = ',
                       labelText: t.module3DFunctionLabel,
                       hintText: 'sin(x) * cos(y)',
                       border: const OutlineInputBorder(),
-                      isDense: true,
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                ElevatedButton.icon(
-                  icon: const Icon(Icons.add_chart),
-                  label: Text(t.plotButton),
-                  onPressed: _sample,
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Row(
-              children: [
-                Text(t.module3DRangeLabel),
-                Expanded(
-                  child: Slider(
-                    value: _range,
-                    min: 1.0,
-                    max: 20.0,
-                    divisions: 19,
-                    label: '±${_range.toStringAsFixed(0)}',
-                    onChanged: (v) => setState(() => _range = v),
-                    onChangeEnd: (_) => _sample(),
+                  Row(
+                    children: [
+                      Text(t.module3DRangeLabel),
+                      Expanded(
+                        child: Slider(
+                          value: _range,
+                          min: 1.0,
+                          max: 20.0,
+                          divisions: 19,
+                          label: '±${_range.toStringAsFixed(0)}',
+                          onChanged: (v) => setState(() => _range = v),
+                          onChangeEnd: (_) => _sample(),
+                        ),
+                      ),
+                      Text('±${_range.toStringAsFixed(0)}'),
+                    ],
                   ),
-                ),
-                Text('±${_range.toStringAsFixed(0)}'),
-              ],
+                ]),
+              ),
             ),
           ),
+          SizedBox(
+              height: 2,
+              child: _sampling ? const LinearProgressIndicator() : null),
+          Expanded(child: _surface(t)),
         ],
+      ),
+    );
+  }
+
+  Widget _surface(AppLocalizations t) {
+    final theme = Theme.of(context);
+    if (_error case final error?) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(error,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+        ),
+      );
+    }
+    final zs = _zs;
+    if (zs == null) return const SizedBox.expand();
+    return Listener(
+      onPointerSignal: (event) {
+        if (event is PointerScrollEvent) {
+          setState(() => _zoom =
+              (_zoom * math.exp(-event.scrollDelta.dy / 500)).clamp(0.2, 5.0));
+        }
+      },
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onScaleStart: (_) => _zoomBefore = _zoom,
+        onScaleUpdate: (d) => setState(() {
+          // One finger turns, two zoom.
+          _azimuth -= d.focalPointDelta.dx * 0.01;
+          _elevation = (_elevation + d.focalPointDelta.dy * 0.01)
+              .clamp(-math.pi / 2 + 0.01, math.pi / 2 - 0.01);
+          if (d.scale != 1.0) {
+            _zoom = (_zoomBefore * d.scale).clamp(0.2, 5.0);
+          }
+        }),
+        child: ClipRect(
+          child: CustomPaint(
+            painter: _Surface3DPainter(
+              zs: zs,
+              range: _sampledRange ?? _range,
+              azimuth: _azimuth,
+              elevation: _elevation,
+              zoom: _zoom,
+              dark: theme.brightness == Brightness.dark,
+            ),
+            size: Size.infinite,
+          ),
+        ),
       ),
     );
   }
@@ -225,7 +238,7 @@ class _Surface3DPainter extends CustomPainter {
   final double azimuth;
   final double elevation;
   final double zoom;
-  final String? error;
+  final bool dark;
 
   _Surface3DPainter({
     required this.zs,
@@ -233,12 +246,11 @@ class _Surface3DPainter extends CustomPainter {
     required this.azimuth,
     required this.elevation,
     required this.zoom,
-    this.error,
+    required this.dark,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
-    if (error != null) return;
     final grid = zs.length - 1;
     final w = size.width;
     final h = size.height;
@@ -310,7 +322,8 @@ class _Surface3DPainter extends CustomPainter {
       final mid = (z1 + z2) / 2;
       final t = ((mid - zMin) / (zMax - zMin)).clamp(0.0, 1.0);
       // HSV: 240° (blue) → 0° (red) as t goes 0 → 1.
-      return HSVColor.fromAHSV(1.0, (1 - t) * 240, 0.8, 1.0).toColor();
+      return HSVColor.fromAHSV(1.0, (1 - t) * 240, 0.8, dark ? 1.0 : 0.75)
+          .toColor();
     }
 
     final lp = Paint()..strokeWidth = 1.0;
@@ -341,18 +354,13 @@ class _Surface3DPainter extends CustomPainter {
     final tp = TextPainter(
       textDirection: TextDirection.ltr,
       text: TextSpan(
-        text: 'z ∈ [${zMin.toStringAsFixed(2)}, ${zMax.toStringAsFixed(2)}]   '
-            'az ${(azimuth * 180 / math.pi).toStringAsFixed(0)}°  '
-            'el ${(elevation * 180 / math.pi).toStringAsFixed(0)}°',
-        style: const TextStyle(
-          color: Colors.white70,
-          fontSize: 11,
-          fontFamily: 'monospace',
-        ),
+        text: 'z: ${zMin.toStringAsFixed(2)} … ${zMax.toStringAsFixed(2)}',
+        style: TextStyle(
+            color: dark ? Colors.white70 : Colors.black87, fontSize: 12),
       ),
     );
     tp.layout();
-    tp.paint(canvas, const Offset(8, 8));
+    tp.paint(canvas, const Offset(16, 8));
   }
 
   @override
@@ -360,5 +368,6 @@ class _Surface3DPainter extends CustomPainter {
       old.azimuth != azimuth ||
       old.elevation != elevation ||
       old.zoom != zoom ||
+      old.dark != dark ||
       !identical(old.zs, zs);
 }

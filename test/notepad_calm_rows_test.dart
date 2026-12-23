@@ -1,0 +1,149 @@
+// What the notepad shows without assistive technology: buttons only on the
+// line being pointed at or edited, short results beside the input.
+
+import 'package:crisp_math/engine/app_state.dart';
+import 'package:crisp_math/engine/notepad.dart';
+import 'package:crisp_math/main.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+Future<NotepadDocument> open(WidgetTester tester, Size size,
+    List<NotepadLine> lines) async {
+  SharedPreferences.setMockInitialValues({'crisp.onboardingDismissed': true});
+  await tester.binding.setSurfaceSize(size);
+  await AppState().load(force: true);
+  addTearDown(() async {
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    await tester.binding.setSurfaceSize(null);
+  });
+  await tester.pumpWidget(const CrispMathApp());
+  await tester.pump(const Duration(seconds: 1));
+  await tester.tap(find.text('Notepad').first);
+  await tester.pumpAndSettle();
+  final doc = NotepadDocument.fresh(name: 'Rows');
+  doc.lines
+    ..clear()
+    ..addAll(lines);
+  AppState().setNotepadDocument(doc);
+  AppState().setCurrentNotepadDoc(doc.id);
+  await tester.pumpAndSettle();
+  return doc;
+}
+
+NotepadLine line(String source, String result) =>
+    NotepadLine(id: source, source: source)..cachedResult = result;
+
+/// Buttons a sighted user sees and can use.
+int visible(WidgetTester tester, IconData icon) => find
+    .descendant(
+        of: find.byType(ReorderableListView), matching: find.byIcon(icon))
+    .evaluate()
+    .where((e) => tester
+        .widgetList<AnimatedOpacity>(find.ancestor(
+            of: find.byElementPredicate((x) => x == e),
+            matching: find.byType(AnimatedOpacity)))
+        .every((o) => o.opacity == 1))
+    .length;
+
+void main() {
+  final desktop = TargetPlatformVariant.only(TargetPlatform.linux);
+  final phone = TargetPlatformVariant.only(TargetPlatform.android);
+  List<NotepadLine> rows() => [
+        line('a = 3', '3'),
+        line('f(x) = x^2', 'x^2'),
+        line('a*2', '6'),
+      ];
+
+  testWidgets('pointing at a line shows its buttons, and only its',
+      (tester) async {
+    await open(tester, const Size(1280, 800), rows());
+    expect(visible(tester, Icons.close), 0);
+    expect(visible(tester, Icons.drag_indicator), 0);
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    Finder field(String source) => find.byWidgetPredicate(
+        (w) => w is TextField && w.controller?.text == source);
+    await mouse.moveTo(tester.getCenter(field('a = 3')));
+    await tester.pumpAndSettle();
+    expect(visible(tester, Icons.close), 1);
+    // A constant has no graph worth opening.
+    expect(visible(tester, Icons.show_chart), 0);
+
+    await mouse.moveTo(tester.getCenter(field('f(x) = x^2')));
+    await tester.pumpAndSettle();
+    expect(visible(tester, Icons.close), 1);
+    expect(visible(tester, Icons.show_chart), 1);
+  }, semanticsEnabled: false, variant: desktop);
+
+  testWidgets('assistive technology has the buttons of every line',
+      (tester) async {
+    await open(tester, const Size(1280, 800), rows());
+    expect(visible(tester, Icons.close), 3);
+    expect(visible(tester, Icons.drag_indicator), 3);
+  }, variant: desktop);
+
+  testWidgets('a line not calculated yet offers its graph', (tester) async {
+    await open(tester, const Size(1280, 800), [
+      line('a = 2', '2'),
+      NotepadLine(id: 'function', source: 'f = a*sin(x)'),
+      NotepadLine(id: 'constant', source: 'b = a*sin(3)'),
+      NotepadLine(id: 'length', source: '3 km + 200 m'),
+    ]);
+    expect(visible(tester, Icons.show_chart), 1);
+  }, variant: desktop);
+
+  testWidgets('a phone puts a short result beside the input', (tester) async {
+    await open(tester, const Size(390, 844), [
+      line('a*2', '6'),
+      line('expand((a+b)^3)', 'a^3+3*a^2*b+3*a*b^2+b^3+a^3+3*a^2*b'),
+    ]);
+    Rect input(String source) => tester.getRect(find.byWidgetPredicate(
+        (w) => w is TextField && w.controller?.text == source));
+    Rect result(String id) =>
+        tester.getRect(find.byKey(ValueKey('notepad-result:$id')));
+    expect(result('a*2').center.dy, closeTo(input('a*2').center.dy, 4));
+    expect(result('a*2').right, greaterThan(350));
+    expect(result('expand((a+b)^3)').top,
+        greaterThanOrEqualTo(input('expand((a+b)^3)').bottom - 1));
+    expect(visible(tester, Icons.close), 0);
+
+    // The line being edited has its buttons, and keeps the editor.
+    await tester.tap(find.byWidgetPredicate(
+        (w) => w is TextField && w.controller?.text == 'a*2'));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(visible(tester, Icons.close), 1);
+    expect(tester.testTextInput.isVisible, isTrue);
+  }, semanticsEnabled: false, variant: phone);
+
+  testWidgets('an empty document offers examples and is ready for typing',
+      (tester) async {
+    final doc = await open(tester, const Size(1280, 800),
+        [NotepadLine(id: 'only', source: '')]);
+    await tester.tap(find.byKey(const ValueKey('example:rent = 950')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect([for (final l in doc.lines) l.source], ['rent = 950', '']);
+    expect(find.byKey(const ValueKey('example:rent = 950')), findsNothing);
+    tester.testTextInput.enterText('rent*12');
+    await tester.pump(const Duration(seconds: 1));
+    expect(doc.lines.last.source, 'rent*12');
+  }, semanticsEnabled: false, variant: desktop);
+
+  testWidgets('opening the tab puts the cursor into the empty line',
+      (tester) async {
+    final doc = await open(tester, const Size(1280, 800),
+        [line('a = 3', '3'), NotepadLine(id: 'last', source: '')]);
+    await tester.tap(find.text('Analysis').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Notepad').first);
+    await tester.pumpAndSettle();
+    tester.testTextInput.enterText('a+1');
+    await tester.pump(const Duration(seconds: 1));
+    expect(doc.lines.last.source, 'a+1');
+  }, semanticsEnabled: false, variant: desktop);
+}

@@ -1,6 +1,8 @@
 // lib/utils/math_display_utils.dart
 // Shared utilities for mathematical expression formatting and display
 
+import 'formula_latex.dart';
+
 class MathDisplayUtils {
   /// Converts mathematical expressions to LaTeX format for better rendering
   static String toLatexFormat(String expression) {
@@ -10,12 +12,18 @@ class MathDisplayUtils {
     if (latex.contains(r'\')) {
       return latex;
     }
+    final formula = formulaLatex(expression);
+    if (formula != null) return formula;
 
-    // Convert mathematical constants first
-    latex = latex.replaceAll('EulerGamma', r'\gamma');
-    latex = latex.replaceAll('pi', r'\pi');
-    latex = latex.replaceAll('infinity', r'\infty');
-    latex = latex.replaceAll('oo', r'\infty');
+    // The rest is for what the parser does not read, such as half an
+    // expression. Convert mathematical constants first.
+    latex = latex.replaceAllMapped(
+        RegExp(r'(?<![A-Za-z_])(EulerGamma|pi|infinity|oo)(?![A-Za-z_])'),
+        (m) => switch (m[1]) {
+              'EulerGamma' => r'\gamma',
+              'pi' => r'\pi',
+              _ => r'\infty',
+            });
 
     // Convert sqrt functions to LaTeX
     latex = latex.replaceAllMapped(RegExp(r'sqrt\(([^)]+)\)'), (match) {
@@ -28,7 +36,8 @@ class MathDisplayUtils {
     });
 
     // Convert simple fractions like 1/2, x/3
-    latex = latex.replaceAllMapped(RegExp(r'([a-zA-Z0-9]+)/([a-zA-Z0-9]+)'),
+    latex = latex.replaceAllMapped(
+        RegExp(r'(?<![\w.^)}])([a-zA-Z0-9]+)/([a-zA-Z0-9]+)(?![\w.(^{])'),
         (match) {
       return r'\frac{' + match.group(1)! + r'}{' + match.group(2)! + r'}';
     });
@@ -101,11 +110,12 @@ class MathDisplayUtils {
     if (latex.contains(r'\')) {
       // Clean up any malformed LaTeX
       latex = latex.replaceAll(r'\|', ''); // Remove cursor artifacts
-      return latex;
+    } else {
+      // Apply full LaTeX conversion for plain text
+      latex = toLatexFormat(latex);
     }
-
-    // Apply full LaTeX conversion for plain text
-    return toLatexFormat(latex);
+    // A bare `%` starts a comment and would hide the rest.
+    return latex.replaceAll(RegExp(r'(?<!\\)%'), r'\%');
   }
 
   /// Formats mathematical results for display with LaTeX when appropriate

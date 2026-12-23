@@ -6,13 +6,11 @@
 //
 // Layout:
 //   < 720 px  : bottom navigation bar
-//   >= 720 px : NavigationRail (extended above 1100 px)
+//   >= 720 px : NavigationRail
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'widgets/ai_math_dialog.dart' deferred as ai;
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -23,7 +21,6 @@ import 'diagnostics_runner_stub.dart'
 import 'engine/app_state.dart';
 import 'widgets/workspace_backup_dialog.dart';
 import 'engine/calculator_engine.dart';
-import 'engine/matrix_diagnostics.dart';
 import 'localization/app_localizations.dart';
 import 'screens/about_screen.dart';
 import 'screens/analysis_hub_screen.dart';
@@ -32,6 +29,7 @@ import 'screens/function_editor_screen.dart';
 import 'screens/graphing_screen.dart';
 import 'screens/help_screen.dart';
 import 'screens/notepad_screen.dart';
+import 'screens/settings_screen.dart';
 import 'services/crash_reporter.dart';
 import 'services/sync_service.dart';
 import 'services/apple_workflow.dart';
@@ -48,11 +46,11 @@ import 'widgets/import_data_dialog.dart';
 import 'widgets/onboarding_tour.dart';
 import 'widgets/user_functions_dialog.dart';
 import 'widgets/sync_dialog.dart';
+import 'widgets/calculator_library_dialog.dart';
 import 'widgets/function_reference_dialog.dart';
 import 'widgets/worked_examples_dialog.dart';
+import 'widgets/web_legal_strip.dart';
 import 'widgets/web_unsupported_banner.dart';
-import 'widgets/ocr_settings_dialog_stub.dart'
-    if (dart.library.io) 'widgets/ocr_settings_dialog.dart';
 
 /// Round 71: a single app-wide [RouteObserver] so screens / dialogs
 /// pushed onto the root navigator can subscribe via [RouteAware] and
@@ -130,13 +128,14 @@ class CrispMathApp extends StatelessWidget {
           darkTheme:
               appState.highContrast ? _highContrastDarkTheme : _darkTheme,
           builder: (context, child) {
+            final app = WebLegalStrip(child: child!);
             final scale = appState.textScale;
-            if (scale == 1.0) return child!;
+            if (scale == 1.0) return app;
             return MediaQuery(
               data: MediaQuery.of(context).copyWith(
                 textScaler: TextScaler.linear(scale),
               ),
-              child: child!,
+              child: app,
             );
           },
           navigatorObservers: [appRouteObserver],
@@ -152,36 +151,76 @@ final _darkTheme = _buildDarkTheme();
 final _highContrastLightTheme = _buildHighContrastLightTheme();
 final _highContrastDarkTheme = _buildHighContrastDarkTheme();
 
-ThemeData _buildDarkTheme() {
-  return ThemeData.dark().copyWith(
-    primaryColor: Colors.blueAccent,
-    scaffoldBackgroundColor: const Color(0xFF1A1A1A),
-    appBarTheme: const AppBarTheme(
-      backgroundColor: Color(0xFF222222),
-      elevation: 0,
-    ),
-    colorScheme: const ColorScheme.dark().copyWith(
-      primary: Colors.blueAccent,
-      secondary: Colors.cyanAccent,
-    ),
-  );
-}
+/// Calm greys and one accent: colour marks what can be done next, not every
+/// control.
+ThemeData _buildTheme(ColorScheme scheme) => ThemeData(
+      colorScheme: scheme,
+      scaffoldBackgroundColor: scheme.surface,
+      appBarTheme: AppBarTheme(
+        backgroundColor: scheme.surface,
+        foregroundColor: scheme.onSurface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+      ),
+      dividerTheme: DividerThemeData(color: scheme.outlineVariant),
+      cardTheme: CardThemeData(
+        color: scheme.surfaceContainerLow,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      chipTheme: ChipThemeData(
+        side: BorderSide(color: scheme.outlineVariant),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: scheme.surfaceContainer,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: scheme.surfaceContainer,
+        surfaceTintColor: Colors.transparent,
+      ),
+    );
 
-ThemeData _buildLightTheme() {
-  return ThemeData.light().copyWith(
-    primaryColor: Colors.blue,
-    scaffoldBackgroundColor: const Color(0xFFF8F9FA),
-    appBarTheme: const AppBarTheme(
-      backgroundColor: Color(0xFFE8EAED),
-      foregroundColor: Colors.black87,
-      elevation: 0,
-    ),
-    colorScheme: const ColorScheme.light().copyWith(
-      primary: Colors.blue,
-      secondary: Colors.cyan,
-    ),
-  );
-}
+ThemeData _buildDarkTheme() => _buildTheme(
+      ColorScheme.fromSeed(
+        seedColor: const Color(0xFF4C8DF6),
+        brightness: Brightness.dark,
+      ).copyWith(
+        primary: const Color(0xFF8AB4F8),
+        onPrimary: const Color(0xFF0B2447),
+        surface: const Color(0xFF17181B),
+        surfaceContainerLowest: const Color(0xFF111214),
+        surfaceContainerLow: const Color(0xFF1C1E21),
+        surfaceContainer: const Color(0xFF212327),
+        surfaceContainerHigh: const Color(0xFF2A2C31),
+        surfaceContainerHighest: const Color(0xFF34373D),
+        onSurface: const Color(0xFFE6E7EA),
+        onSurfaceVariant: const Color(0xFFA3A7AF),
+        outline: const Color(0xFF7D828B),
+        outlineVariant: const Color(0xFF33363C),
+      ),
+    );
+
+ThemeData _buildLightTheme() => _buildTheme(
+      ColorScheme.fromSeed(seedColor: const Color(0xFF1A66D6)).copyWith(
+        primary: const Color(0xFF1A62CC),
+        onPrimary: Colors.white,
+        surface: const Color(0xFFFFFFFF),
+        surfaceContainerLowest: const Color(0xFFFFFFFF),
+        surfaceContainerLow: const Color(0xFFF7F8F9),
+        surfaceContainer: const Color(0xFFF2F3F5),
+        surfaceContainerHigh: const Color(0xFFEBEDF0),
+        surfaceContainerHighest: const Color(0xFFE1E4E8),
+        onSurface: const Color(0xFF1B1D21),
+        onSurfaceVariant: const Color(0xFF5B616B),
+        outline: const Color(0xFF7D838D),
+        outlineVariant: const Color(0xFFDDE0E5),
+      ),
+    );
 
 ThemeData _buildHighContrastDarkTheme() {
   return ThemeData.dark().copyWith(
@@ -191,7 +230,8 @@ ThemeData _buildHighContrastDarkTheme() {
       foregroundColor: Colors.white,
       elevation: 0,
     ),
-    colorScheme: const ColorScheme.highContrastDark(),
+    colorScheme:
+        const ColorScheme.highContrastDark(error: Color(0xFFFF8A80)),
     dividerColor: Colors.white54,
     cardTheme: CardThemeData(
       shape: RoundedRectangleBorder(
@@ -222,7 +262,6 @@ ThemeData _buildHighContrastLightTheme() {
 }
 
 const double _railBreakpoint = 720;
-const double _extendedRailBreakpoint = 1100;
 
 // Index constants for the tab order in [_screens] / [_destinations].
 // Only a subset is referenced by name today (the cross-tab nav callbacks);
@@ -262,6 +301,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     _screens = [
       CalculatorScreen(
         key: _calculatorKey,
+        onTour: _runOnboarding,
         onGoToGraphing: () => _select(_kGraphing),
         onGoToAnalysis: () => _select(_kAnalysis),
         onOpenCommands: _openCommands,
@@ -278,16 +318,10 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         onReplayTour: _runOnboarding,
       ),
     ];
-    // First-launch onboarding tour. Skipped if the user has already
-    // dismissed it (persisted) or — pragmatically — when running
-    // headless / under widget tests where no MaterialApp ancestor is
-    // mounted in the right way to host a Dialog. The setOnboarding flag
-    // toggle in OnboardingTour.show prevents re-showing.
+    // The first launch opens straight on the calculator, which offers
+    // examples and the tour while it is empty.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (!AppState().onboardingDismissed) {
-        unawaited(_runOnboarding());
-      }
       // Calculator's own initState postFrame already requests focus,
       // but it can lose the focus race when the IndexedStack mounts
       // sibling screens (Notepad, Graphing, etc.) and their
@@ -345,6 +379,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     switch (_selectedIndex) {
       case _kCalculator:
         _calculatorKey.currentState?.requestFocus();
+      case _kNotepad:
+        _notepadKey.currentState?.requestFocus();
       case _kGraphing:
         _graphingKey.currentState?.requestFocus();
       case _kFunctionEditor:
@@ -374,6 +410,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     FocusManager.instance.removeListener(_restoreLostFocus);
+    _fadingTimer?.cancel();
     AppleWorkflowBridge.stop();
     WidgetsBinding.instance.removeObserver(this);
     unawaited(AppState().flushPersistence());
@@ -418,8 +455,22 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     }
   }
 
+  int? _fadingTab;
+  Timer? _fadingTimer;
+
   void _select(int i) {
     if (i == _selectedIndex) return;
+    // The graph shows what was being typed.
+    _functionEditorKey.currentState?.finishEditing();
+    // A hidden tab does not animate, so its open tooltip would stay on the
+    // screen, and take the keyboard focus along at the next click. Let the
+    // tab run until the tooltip has faded.
+    if (Tooltip.dismissAllToolTips()) {
+      _fadingTab = _selectedIndex;
+      _fadingTimer?.cancel();
+      _fadingTimer = Timer(const Duration(milliseconds: 200),
+          () => setState(() => _fadingTab = null));
+    }
     setState(() {
       _selectedIndex = i;
       _visitedTabs.add(i);
@@ -475,8 +526,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
           builder: (context, constraints) {
             final width = constraints.maxWidth;
             if (width >= _railBreakpoint) {
-              return _buildRailLayout(t,
-                  extended: width >= _extendedRailBreakpoint);
+              return _buildRailLayout(t);
             }
             return _buildBottomNavLayout(t);
           },
@@ -539,6 +589,11 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     } else if (target == 'units') {
       await showDialog<void>(
           context: context, builder: (_) => const UnitConverterDialog());
+    } else if (target == 'library' && _selectedIndex == _kNotepad) {
+      await _notepadKey.currentState?.openLibrary();
+    } else if (target == 'library') {
+      await showDialog<void>(
+          context: context, builder: (_) => const CalculatorLibraryDialog());
     } else if (target.startsWith('reference:')) {
       await showDialog<void>(
           context: context,
@@ -578,7 +633,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         children: [
           for (var i = 0; i < _screens.length; i++)
             TickerMode(
-              enabled: i == _selectedIndex,
+              enabled: i == _selectedIndex || i == _fadingTab,
               child: _visitedTabs.contains(i)
                   ? _screens[i]
                   : const SizedBox.shrink(),
@@ -593,6 +648,10 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
         backgroundColor: cs.surface,
+        elevation: 0,
+        iconSize: 22,
+        selectedFontSize: 11,
+        unselectedFontSize: 11,
         selectedItemColor: cs.primary,
         unselectedItemColor: cs.onSurface.withValues(alpha: 0.6),
         currentIndex: _selectedIndex,
@@ -607,19 +666,28 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildRailLayout(AppLocalizations t, {required bool extended}) {
+  Widget _buildRailLayout(AppLocalizations t) {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
       body: _withWebBanner(Row(
         children: [
           NavigationRail(
             backgroundColor: cs.surface,
-            extended: extended,
             selectedIndex: _selectedIndex,
             onDestinationSelected: _select,
-            labelType: extended
-                ? NavigationRailLabelType.none
-                : NavigationRailLabelType.all,
+            labelType: NavigationRailLabelType.all,
+            selectedLabelTextStyle: Theme.of(context)
+                .textTheme
+                .labelSmall
+                ?.copyWith(color: cs.onSurface),
+            unselectedLabelTextStyle: Theme.of(context)
+                .textTheme
+                .labelSmall
+                ?.copyWith(color: cs.onSurfaceVariant),
+            unselectedIconTheme:
+                IconThemeData(color: cs.onSurfaceVariant, size: 22),
+            selectedIconTheme:
+                IconThemeData(color: cs.onSecondaryContainer, size: 22),
             destinations: _destinations(t)
                 .map((d) => NavigationRailDestination(
                       icon: Icon(d.icon, semanticLabel: d.label),
@@ -627,792 +695,12 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                     ))
                 .toList(),
           ),
-          const VerticalDivider(width: 1),
+          VerticalDivider(width: 1, color: cs.outlineVariant),
           Expanded(
             child: _tabStack(),
           ),
         ],
       )),
-    );
-  }
-}
-
-class SettingsScreen extends StatelessWidget {
-  final VoidCallback? onWorkspaceRestored;
-
-  /// Replays the first-run tour, including its live-worksheet action.
-  final Future<void> Function()? onReplayTour;
-  const SettingsScreen(
-      {super.key, this.onWorkspaceRestored, this.onReplayTour});
-
-  @override
-  Widget build(BuildContext context) {
-    final appState = AppState();
-    final t = AppLocalizations.of(context);
-
-    return Scaffold(
-      appBar: AppBar(title: Text(t.settingsTitle)),
-      body: ListenableBuilder(
-        listenable: appState,
-        builder: (context, child) {
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(t.settingsLanguage,
-                          style: Theme.of(context).textTheme.titleMedium),
-                      const SizedBox(height: 8),
-                      RadioGroup<String>(
-                        groupValue: appState.locale.languageCode,
-                        onChanged: (v) {
-                          if (v != null) appState.setLocale(Locale(v));
-                        },
-                        child: Column(
-                          children: [
-                            RadioListTile<String>(
-                              title: Text(t.settingsLanguageEnglish),
-                              value: 'en',
-                            ),
-                            RadioListTile<String>(
-                              title: Text(t.settingsLanguageGerman),
-                              value: 'de',
-                            ),
-                            RadioListTile<String>(
-                              title: Text(t.settingsLanguageFrench),
-                              value: 'fr',
-                            ),
-                            RadioListTile<String>(
-                              title: Text(t.settingsLanguageSpanish),
-                              value: 'es',
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(t.settingsNumberFormat,
-                          style: Theme.of(context).textTheme.titleMedium),
-                      const SizedBox(height: 4),
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(t.settingsNumberFormatAuto),
-                        value: appState.decimalPlaces < 0,
-                        onChanged: (auto) {
-                          appState.setDecimalPlaces(auto ? -1 : 2);
-                        },
-                      ),
-                      if (appState.decimalPlaces >= 0) ...[
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                t.settingsNumberFormatDecimalPlaces(
-                                    appState.decimalPlaces),
-                              ),
-                            ),
-                          ],
-                        ),
-                        Slider(
-                          value: appState.decimalPlaces.toDouble(),
-                          min: 0,
-                          max: 10,
-                          divisions: 10,
-                          label: appState.decimalPlaces.toString(),
-                          onChanged: (v) =>
-                              appState.setDecimalPlaces(v.round()),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(t.settingsTheme,
-                          style: Theme.of(context).textTheme.titleMedium),
-                      const SizedBox(height: 8),
-                      RadioGroup<ThemeMode>(
-                        groupValue: appState.themeMode,
-                        onChanged: (v) {
-                          if (v != null) appState.setThemeMode(v);
-                        },
-                        child: Column(
-                          children: [
-                            RadioListTile<ThemeMode>(
-                              title: Text(t.settingsThemeSystem),
-                              value: ThemeMode.system,
-                            ),
-                            RadioListTile<ThemeMode>(
-                              title: Text(t.settingsThemeLight),
-                              value: ThemeMode.light,
-                            ),
-                            RadioListTile<ThemeMode>(
-                              title: Text(t.settingsThemeDark),
-                              value: ThemeMode.dark,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Card(
-                child: SwitchListTile(
-                  secondary: Icon(Icons.contrast,
-                      semanticLabel: t.settingsHighContrastSemantic),
-                  title: Text(t.settingsHighContrast),
-                  subtitle: Text(t.settingsHighContrastSubtitle),
-                  value: appState.highContrast,
-                  onChanged: appState.setHighContrast,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Card(
-                child: ListTile(
-                  leading: Icon(Icons.text_fields,
-                      semanticLabel: t.settingsTextScaleSemantic),
-                  title: Text(t.settingsTextScale),
-                  subtitle: Slider(
-                    value: appState.textScale,
-                    min: 0.8,
-                    max: 1.5,
-                    divisions: 7,
-                    label: '${(appState.textScale * 100).round()}%',
-                    onChanged: appState.setTextScale,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Card(
-                child: SwitchListTile(
-                  secondary: Icon(Icons.pin_outlined,
-                      semanticLabel: t.settingsExactIntegersSemantic),
-                  title: Text(t.settingsExactIntegerMode),
-                  subtitle: Text(t.settingsExactIntegerModeSubtitle),
-                  value: appState.exactIntegerMode,
-                  onChanged: appState.setExactIntegerMode,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Card(
-                child: SwitchListTile(
-                  secondary:
-                      Icon(Icons.link, semanticLabel: t.settingsAutoBindSolveSemantic),
-                  title: Text(t.settingsAutoBindSolve),
-                  subtitle: Text(t.settingsAutoBindSolveSubtitle),
-                  value: appState.autoBindSolve,
-                  onChanged: appState.setAutoBindSolve,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Card(
-                child: ListTile(
-                  leading:
-                      Icon(Icons.flag_outlined, semanticLabel: t.settingsTourSemantic),
-                  title: Text(t.settingsReplayTour),
-                  subtitle: Text(t.settingsReplayTourSubtitle),
-                  trailing:
-                      Icon(Icons.play_arrow, semanticLabel: t.settingsStartTourSemantic),
-                  onTap: () => onReplayTour != null
-                      ? onReplayTour!()
-                      : OnboardingTour.show(context),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(t.settingsLayoutTitle,
-                          style: Theme.of(context).textTheme.titleMedium),
-                      const SizedBox(height: 8),
-                      Text(t.settingsLayoutBody),
-                    ],
-                  ),
-                ),
-              ),
-              // Round 71: Unit Converter + Constants live in the
-              // Analysis hub only — duplicated entry-points here
-              // made Settings noisy and confused new users about
-              // which surface owned what.
-              const SizedBox(height: 16),
-              Card(
-                child: ListTile(
-                  leading: Icon(Icons.functions,
-                      semanticLabel: t.settingsUserFunctionsSemantic),
-                  title: Text(t.settingsUserFunctions),
-                  subtitle: Text(t.settingsUserFunctionsSubtitle),
-                  trailing: Icon(Icons.arrow_forward_ios,
-                      size: 16, semanticLabel: t.settingsOpenSemantic),
-                  onTap: () => showDialog<void>(
-                    context: context,
-                    builder: (_) => const UserFunctionsDialog(),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Card(
-                child: ListTile(
-                  leading: Icon(Icons.menu_book_outlined,
-                      semanticLabel: t.settingsWorkedExamplesSemantic),
-                  title: Text(t.settingsWorkedExamples),
-                  subtitle: Text(t.settingsWorkedExamplesSubtitle),
-                  trailing: Icon(Icons.arrow_forward_ios,
-                      size: 16, semanticLabel: t.settingsOpenSemantic),
-                  onTap: () => showDialog<void>(
-                    context: context,
-                    builder: (_) => const WorkedExamplesDialog(),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              // Round 96 (P6): Function Reference dialog. Lives in
-              // Settings for V1; Round 101's help-mode toggle will
-              // surface it inline from Calculator / Notepad.
-              Card(
-                child: ListTile(
-                  leading: Icon(Icons.functions,
-                      semanticLabel: t.settingsFunctionReferenceSemantic),
-                  title: Text(t.settingsFunctionRef),
-                  subtitle: Text(t.settingsFunctionRefSubtitle),
-                  trailing: Icon(Icons.arrow_forward_ios,
-                      size: 16, semanticLabel: t.settingsOpenSemantic),
-                  onTap: () => showDialog<void>(
-                    context: context,
-                    builder: (_) => const FunctionReferenceDialog(),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Card(
-                child: ListTile(
-                  leading:
-                      Icon(Icons.help_outline, semanticLabel: t.menuHelp),
-                  title: Text(t.settingsHelp),
-                  subtitle: Text(t.settingsHelpSubtitle),
-                  trailing: Icon(Icons.arrow_forward_ios,
-                      size: 16, semanticLabel: t.settingsOpenSemantic),
-                  onTap: () {
-                    Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) => const HelpScreen(),
-                    ));
-                  },
-                ),
-              ),
-              const SizedBox(height: 16),
-              Card(
-                child: ListTile(
-                  leading: Icon(Icons.ios_share, semanticLabel: t.settingsExportSemantic),
-                  title: Text(t.settingsExportData),
-                  subtitle: Text(t.settingsExportDataSubtitle),
-                  trailing: Icon(Icons.arrow_forward_ios,
-                      size: 16, semanticLabel: t.settingsOpenSemantic),
-                  onTap: () => showDialog<void>(
-                    context: context,
-                    builder: (_) => const ExportDataDialog(),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Card(
-                child: ListTile(
-                  leading:
-                      Icon(Icons.file_upload, semanticLabel: t.notepadImport),
-                  title: Text(t.settingsImportData),
-                  subtitle: Text(t.settingsImportDataSubtitle),
-                  trailing: Icon(Icons.arrow_forward_ios,
-                      size: 16, semanticLabel: t.settingsOpenSemantic),
-                  onTap: () => showDialog<void>(
-                    context: context,
-                    builder: (_) => const ImportDataDialog(),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Card(
-                  child: ListTile(
-                leading:
-                    Icon(Icons.backup_outlined, semanticLabel: t.settingsBackupSemantic),
-                title: Text(t.backupDialogTitle),
-                subtitle: Text(t.settingsBackupsSubtitle),
-                onTap: () => showDialog<void>(
-                    context: context,
-                    builder: (_) =>
-                        WorkspaceBackupDialog(onRestored: onWorkspaceRestored)),
-              )),
-              // OCR model management
-              const SizedBox(height: 16),
-              Card(
-                child: ListTile(
-                  leading: Icon(Icons.camera_alt_outlined,
-                      semanticLabel: t.ocrModelsTitle),
-                  title: Text(t.settingsOcrModelsTitle),
-                  subtitle: Text(t.settingsOcrModelsSubtitle),
-                  trailing: Icon(Icons.arrow_forward_ios,
-                      size: 16, semanticLabel: t.settingsOpenSemantic),
-                  onTap: () => showDialog<void>(
-                    context: context,
-                    builder: (_) => const OcrSettingsDialog(),
-                  ),
-                ),
-              ),
-              // Round 91 follow-up: matrix self-test is a developer
-              // diagnostic — it runs the SymbolicMathBridge calls and
-              // prints a pass/fail report. End users will never need
-              // it, and a release-build user who taps it sees raw
-              // bridge output. Gate behind kDebugMode so it ships only
-              // to dev builds. CI / scripted runs still reach it via
-              // the CRISPMATH_DIAGNOSTIC=matrix env-var at startup
-              // (see main.dart:73-79).
-              if (kDebugMode) ...[
-                const SizedBox(height: 16),
-                Card(
-                  child: ListTile(
-                    leading: Icon(Icons.fact_check_outlined,
-                        semanticLabel: t.settingsDiagnosticsSemantic),
-                    title: Text(t.matrixDiagnosticsTitle),
-                    subtitle: Text(t.matrixDiagnosticsSubtitle),
-                    trailing: Icon(Icons.play_arrow,
-                        semanticLabel: t.settingsRunDiagnosticsSemantic),
-                    onTap: () => _showMatrixDiagnostics(context, t),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 16),
-              _MathAssistantSettingsCard(),
-              const SizedBox(height: 16),
-              _CrispAssistSettingsCard(appState: appState),
-              const SizedBox(height: 16),
-              if (CrashReporter.instance.hasReports)
-                Card(
-                  child: ListTile(
-                    leading: Icon(Icons.bug_report,
-                        semanticLabel: t.crashReportsSemantic,
-                        color: Theme.of(context).colorScheme.error),
-                    title:
-                        Text(t.crashReportsCount(CrashReporter.instance.count)),
-                    subtitle: Text(t.crashReportsSubtitle),
-                    trailing: Icon(Icons.arrow_forward_ios,
-                        size: 16, semanticLabel: t.settingsOpenSemantic),
-                    onTap: () => _showCrashReportDialog(context),
-                  ),
-                ),
-              if (CrashReporter.instance.hasReports) const SizedBox(height: 16),
-              Card(
-                child: ListTile(
-                  leading: Icon(Icons.cloud_sync, semanticLabel: t.settingsSyncSemantic),
-                  title: Text(t.syncDialogTitle),
-                  subtitle: ListenableBuilder(
-                    listenable: SyncService.instance,
-                    builder: (context, _) => Text(
-                      SyncService.instance.isConfigured
-                          ? t.syncSettingsConfigured
-                          : t.syncSettingsOff,
-                    ),
-                  ),
-                  trailing: Icon(Icons.arrow_forward_ios,
-                      size: 16, semanticLabel: t.settingsOpenSemantic),
-                  onTap: () {
-                    showDialog(
-                      context: context,
-                      builder: (_) => SyncDialog(
-                          appState: appState, onRestored: onWorkspaceRestored),
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(height: 16),
-              Card(
-                child: ListTile(
-                  leading:
-                      Icon(Icons.info_outline, semanticLabel: t.settingsAboutSemantic),
-                  title: Text(t.settingsAbout),
-                  trailing: Icon(Icons.arrow_forward_ios,
-                      size: 16, semanticLabel: t.settingsOpenSemantic),
-                  onTap: () {
-                    Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) => const AboutScreen(),
-                    ));
-                  },
-                ),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  void _showCrashReportDialog(BuildContext context) {
-    final reporter = CrashReporter.instance;
-    final t = AppLocalizations.of(context);
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(t.crashReportsTitle),
-        content: SizedBox(
-          width: 420,
-          height: 300,
-          child: ListView(
-            children: [
-              for (final r in reporter.reports)
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: Text(
-                      r.toReportString(),
-                      style: const TextStyle(
-                          fontFamily: 'monospace', fontSize: 11),
-                      maxLines: 8,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              reporter.clear();
-              Navigator.of(ctx).pop();
-              // Trigger ListenableBuilder rebuild to hide the card.
-              AppState().refresh();
-            },
-            child: Text(t.clearAll),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              reporter.launchGitHubIssue();
-            },
-            child: Text(t.crashReportOnGitHub),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              reporter.launchEmailReport();
-            },
-            child: Text(t.crashSendEmail),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _showMatrixDiagnostics(
-      BuildContext context, AppLocalizations t) async {
-    final engine = CalculatorEngine();
-    final results = MatrixDiagnostics.run(engine);
-    final passed = results.where((r) => r.passed).length;
-    if (!context.mounted) return;
-
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(t.matrixDiagnosticsTitle),
-        content: SizedBox(
-          width: 480,
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  t.matrixDiagnosticsSummary(passed, results.length),
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-                const SizedBox(height: 12),
-                for (final r in results) ...[
-                  Row(
-                    children: [
-                      Icon(
-                        r.passed ? Icons.check_circle : Icons.cancel,
-                        semanticLabel: r.passed ? t.settingsDiagnosticPassed : t.settingsDiagnosticFailed,
-                        color: r.passed
-                            ? Colors.green
-                            : Theme.of(context).colorScheme.error,
-                        size: 18,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          r.name,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                      ),
-                    ],
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 26, bottom: 8),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('expr: ${r.expression}',
-                            style: const TextStyle(
-                                fontFamily: 'monospace', fontSize: 12)),
-                        Text('expected: ${r.expected}',
-                            style: TextStyle(
-                                fontFamily: 'monospace',
-                                fontSize: 12,
-                                color: Colors.grey[400])),
-                        Text('actual:   ${r.actual}',
-                            style: TextStyle(
-                                fontFamily: 'monospace',
-                                fontSize: 12,
-                                color: r.passed
-                                    ? Colors.grey[400]
-                                    : Theme.of(context).colorScheme.error)),
-                      ],
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(t.cancel),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// CrispAssist settings card
-// ---------------------------------------------------------------------------
-
-class _MathAssistantSettingsCard extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => Card(
-          child: ListTile(
-        leading: const Icon(Icons.auto_awesome),
-        title: Text(AppLocalizations.of(context).assistMathTitle),
-        subtitle: Text(AppLocalizations.of(context).assistMathSubtitle),
-        trailing: OutlinedButton(
-            onPressed: () async {
-              await ai.loadLibrary();
-              if (context.mounted) {
-                await showDialog<void>(
-                    context: context, builder: (_) => ai.AiMathDialog());
-              }
-            },
-            child: Text(AppLocalizations.of(context).assistOpenAssistant)),
-      ));
-}
-
-class _CrispAssistSettingsCard extends StatefulWidget {
-  final AppState appState;
-  const _CrispAssistSettingsCard({required this.appState});
-
-  @override
-  State<_CrispAssistSettingsCard> createState() =>
-      _CrispAssistSettingsCardState();
-}
-
-class _CrispAssistSettingsCardState extends State<_CrispAssistSettingsCard> {
-  late final TextEditingController _urlCtl;
-  late final TextEditingController _keyCtl;
-  late final TextEditingController _modelCtl;
-  bool _expanded = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _urlCtl = TextEditingController(text: widget.appState.crispAssistApiUrl);
-    _keyCtl = TextEditingController(text: widget.appState.crispAssistApiKey);
-    _modelCtl = TextEditingController(text: widget.appState.crispAssistModel);
-  }
-
-  @override
-  void dispose() {
-    _urlCtl.dispose();
-    _keyCtl.dispose();
-    _modelCtl.dispose();
-    super.dispose();
-  }
-
-  Widget _providerChip(String label, String url, String model) {
-    return ActionChip(
-      label: Text(label, style: const TextStyle(fontSize: 11)),
-      visualDensity: VisualDensity.compact,
-      onPressed: () => setState(() {
-        _urlCtl.text = url;
-        _modelCtl.text = model;
-      }),
-    );
-  }
-
-  void _save() {
-    widget.appState.setCrispAssistApiUrl(_urlCtl.text.trim());
-    widget.appState.setCrispAssistApiKey(_keyCtl.text.trim());
-    final model = _modelCtl.text.trim();
-    widget.appState.setCrispAssistModel(
-        model.isEmpty ? 'claude-sonnet-4-20250514' : model);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(AppLocalizations.of(context).assistSettingsSaved)),
-    );
-  }
-
-  void _clear() {
-    _urlCtl.text = '';
-    _keyCtl.text = '';
-    _modelCtl.text = 'claude-sonnet-4-20250514';
-    widget.appState.setCrispAssistApiUrl('');
-    widget.appState.setCrispAssistApiKey('');
-    widget.appState.setCrispAssistModel('claude-sonnet-4-20250514');
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final t = AppLocalizations.of(context);
-    final enabled = widget.appState.crispAssistEnabled;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            InkWell(
-              onTap: () => setState(() => _expanded = !_expanded),
-              child: Row(
-                children: [
-                  Icon(Icons.auto_awesome,
-                      semanticLabel: 'CrispAssist',
-                      color: enabled ? cs.primary : cs.onSurface),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('CrispAssist',
-                            style: Theme.of(context).textTheme.titleMedium),
-                        Text(
-                          enabled
-                              ? t.assistConfigured(widget.appState.crispAssistModel)
-                              : t.assistNotConfigured,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: enabled
-                                ? cs.primary
-                                : cs.onSurface.withValues(alpha: 0.6),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Icon(_expanded ? Icons.expand_less : Icons.expand_more,
-                      semanticLabel: _expanded ? t.assistCollapse : t.assistExpand),
-                ],
-              ),
-            ),
-            if (_expanded) ...[
-              const SizedBox(height: 16),
-              Text(
-                t.assistDescription,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: cs.onSurface.withValues(alpha: 0.7),
-                ),
-              ),
-              const SizedBox(height: 12),
-              // Quick-fill presets for common providers
-              Wrap(
-                spacing: 6,
-                children: [
-                  _providerChip(
-                      'Anthropic',
-                      'https://api.anthropic.com/v1/messages',
-                      'claude-sonnet-4-20250514'),
-                  _providerChip(
-                      'Mistral',
-                      'https://api.mistral.ai/v1/chat/completions',
-                      'mistral-small-latest'),
-                  _providerChip(
-                      'Scaleway',
-                      'https://api.scaleway.ai/v1/chat/completions',
-                      'llama-3.1-8b-instruct'),
-                  _providerChip(
-                      'OpenAI',
-                      'https://api.openai.com/v1/chat/completions',
-                      'gpt-4o-mini'),
-                ],
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _urlCtl,
-                decoration: const InputDecoration(
-                  labelText: 'API URL',
-                  hintText: 'https://api.anthropic.com/v1/messages',
-                  isDense: true,
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _keyCtl,
-                obscureText: true,
-                decoration: InputDecoration(
-                  labelText: t.assistApiKey,
-                  hintText: 'sk-ant-...',
-                  isDense: true,
-                ),
-              ),
-              const SizedBox(height: 8),
-              TextField(
-                controller: _modelCtl,
-                decoration: InputDecoration(
-                  labelText: t.assistModel,
-                  hintText: 'claude-sonnet-4-20250514',
-                  isDense: true,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  TextButton(
-                    onPressed: _clear,
-                    child: Text(t.sudokuClearCell),
-                  ),
-                  const SizedBox(width: 8),
-                  FilledButton(
-                    onPressed: _save,
-                    child: Text(t.storeButton),
-                  ),
-                ],
-              ),
-            ],
-          ],
-        ),
-      ),
     );
   }
 }

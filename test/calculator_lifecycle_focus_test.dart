@@ -4,6 +4,7 @@ import 'package:crisp_math/engine/app_state.dart';
 import 'package:crisp_math/engine/result_evidence.dart';
 import 'package:crisp_math/screens/calculator_screen.dart';
 import 'package:crisp_math/services/engine_op.dart';
+import 'package:crisp_math/widgets/calculator_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -171,7 +172,8 @@ void main() {
     await tester.tap(find.byTooltip('Edit expression'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), '1+2');
-    await tester.tap(find.byIcon(Icons.keyboard_return));
+    await tester.tap(find.byWidgetPredicate((w) =>
+        w is CalculatorButton && w.text == CalculatorButton.evaluate));
     await tester.pump();
     expect(started.isCompleted, isTrue);
     expect((await started.future).kind, 'evaluate');

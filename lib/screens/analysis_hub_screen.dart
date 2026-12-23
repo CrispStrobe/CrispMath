@@ -31,8 +31,7 @@ class AnalysisHubScreen extends StatelessWidget {
       builder: (context, _) {
         return Scaffold(
           appBar: AppBar(
-            title: Text(t.analysisModulesTitle),
-            centerTitle: true,
+            title: Text(t.navAnalysis),
             actions: [
               IconButton(
                 icon: Icon(appState.helpMode ? Icons.help : Icons.help_outline),
@@ -43,164 +42,197 @@ class AnalysisHubScreen extends StatelessWidget {
               ),
             ],
           ),
-          body: ListView(
-            padding: const EdgeInsets.only(top: 8),
-            children: [
-              _helpCard(
-                context,
-                helpKind: ModuleHelpKind.curveSketching,
-                child: _ModuleCard(
-                  icon: Icons.show_chart,
-                  title: t.moduleCurveSketching,
-                  subtitle: t.moduleCurveSketchingSubtitle,
-                  onTap: () {
-                    Navigator.of(context).push(MaterialPageRoute(
-                      builder: (context) => const CurveAnalysisInputScreen(),
-                    ));
-                  },
-                ),
-              ),
-              _helpCard(
-                context,
-                helpKind: ModuleHelpKind.planes,
-                child: _ModuleCard(
-                  icon: Icons.view_in_ar,
-                  title: t.modulePlanes,
-                  subtitle: t.modulePlanesSubtitle,
-                  onTap: () {
-                    Navigator.of(context).push(MaterialPageRoute(
-                      builder: (context) => const PlaneAnalysisScreen(),
-                    ));
-                  },
-                ),
-              ),
-              _helpCard(
-                context,
-                helpKind: ModuleHelpKind.conicSections,
-                child: _ModuleCard(
-                  icon: Icons.circle_outlined,
-                  title: t.moduleConics,
-                  subtitle: t.moduleConicsSubtitle,
-                  onTap: () {
-                    Navigator.of(context).push(MaterialPageRoute(
-                      builder: (context) => const ConicSectionScreen(),
-                    ));
-                  },
-                ),
-              ),
-              _helpCard(
-                context,
-                helpKind: ModuleHelpKind.statistics,
-                child: _ModuleCard(
-                  icon: Icons.bar_chart,
-                  title: t.moduleStatistics,
-                  subtitle: t.moduleStatisticsSubtitle,
-                  onTap: () {
-                    Navigator.of(context).push(MaterialPageRoute(
-                      builder: (context) => const StatisticsScreen(),
-                    ));
-                  },
-                ),
-              ),
-              _helpCard(
-                context,
-                helpKind: ModuleHelpKind.graphing3D,
-                child: _ModuleCard(
-                  icon: Icons.threed_rotation,
-                  title: t.module3DTitle,
-                  subtitle: t.module3DSubtitle,
-                  onTap: () {
-                    Navigator.of(context).push(MaterialPageRoute(
-                      builder: (context) => const Graphing3DScreen(),
-                    ));
-                  },
-                ),
-              ),
-              // Unit converter + Constants have no ModuleHelpKind — pass
-              // through without a help wrapper.
-              _ModuleCard(
-                icon: Icons.swap_horiz,
-                title: t.moduleUnitConverterTitle,
-                subtitle: t.moduleUnitConverterSubtitle,
-                onTap: () {
-                  showDialog(
-                    context: context,
-                    builder: (_) => const UnitConverterDialog(),
-                  );
-                },
-              ),
-              _ModuleCard(
-                icon: Icons.science_outlined,
-                title: t.settingsConstants,
-                subtitle: t.settingsConstantsSubtitle,
-                onTap: () {
-                  showDialog(
-                    context: context,
-                    builder: (_) => const ConstantsDialog(),
-                  );
-                },
-              ),
-              // Labs: the puzzle and scene tools stay one tap away but out of
-              // the main list, so the hub leads with curriculum analysis.
-              Card(
-                margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
-                clipBehavior: Clip.antiAlias,
-                child: ExpansionTile(
-                  key: const ValueKey('analysis-labs'),
-                  leading: const Icon(Icons.science,
-                      size: 40, color: Colors.blueAccent),
-                  title: Text(t.analysisLabsTitle,
-                      style: const TextStyle(fontWeight: FontWeight.bold)),
-                  subtitle: Text(t.analysisLabsSubtitle),
-                  childrenPadding: const EdgeInsets.only(bottom: 6),
-                  children: [
+          body: LayoutBuilder(builder: (context, constraints) {
+            // Two or three modules side by side where there is room.
+            final columns =
+                ((constraints.maxWidth - 24) / 340).floor().clamp(1, 3);
+            Widget grid(List<Widget> cards) => Column(children: [
+                  for (var i = 0; i < cards.length; i += columns)
+                    Padding(
+                      padding: EdgeInsets.only(top: i == 0 ? 0 : 12),
+                      child: IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (var j = i; j < i + columns; j++) ...[
+                              if (j > i) const SizedBox(width: 12),
+                              Expanded(
+                                  child: j < cards.length
+                                      ? cards[j]
+                                      : const SizedBox.shrink()),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                ]);
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+              children: [
+                grid([
                   _helpCard(
                     context,
-                    helpKind: ModuleHelpKind.constraints,
+                    helpKind: ModuleHelpKind.curveSketching,
                     child: _ModuleCard(
-                      icon: Icons.account_tree_outlined,
-                      title: t.moduleConstraintsTitle,
-                      subtitle: t.moduleConstraintsSubtitle,
+                      icon: Icons.show_chart,
+                      title: t.moduleCurveSketching,
+                      subtitle: t.moduleCurveSketchingSubtitle,
                       onTap: () {
                         Navigator.of(context).push(MaterialPageRoute(
-                          builder: (context) => const ConstraintsScreen(),
+                          builder: (context) =>
+                              const CurveAnalysisInputScreen(),
                         ));
                       },
                     ),
                   ),
                   _helpCard(
                     context,
-                    helpKind: ModuleHelpKind.sudoku,
+                    helpKind: ModuleHelpKind.planes,
                     child: _ModuleCard(
-                      icon: Icons.grid_4x4,
-                      title: t.moduleSudokuTitle,
-                      subtitle: t.moduleSudokuSubtitle,
+                      icon: Icons.view_in_ar,
+                      title: t.modulePlanes,
+                      subtitle: t.modulePlanesSubtitle,
                       onTap: () {
                         Navigator.of(context).push(MaterialPageRoute(
-                          builder: (context) => const SudokuScreen(),
+                          builder: (context) => const PlaneAnalysisScreen(),
                         ));
                       },
                     ),
                   ),
                   _helpCard(
                     context,
-                    helpKind: ModuleHelpKind.scene3D,
+                    helpKind: ModuleHelpKind.conicSections,
                     child: _ModuleCard(
-                      icon: Icons.deblur,
-                      title: t.module3DScene,
-                      subtitle: t.module3DSceneSubtitle,
+                      icon: Icons.circle_outlined,
+                      title: t.moduleConics,
+                      subtitle: t.moduleConicsSubtitle,
                       onTap: () {
                         Navigator.of(context).push(MaterialPageRoute(
-                          builder: (context) => const Scene3DScreen(),
+                          builder: (context) => const ConicSectionScreen(),
                         ));
                       },
                     ),
                   ),
-                  ],
+                  _helpCard(
+                    context,
+                    helpKind: ModuleHelpKind.statistics,
+                    child: _ModuleCard(
+                      icon: Icons.bar_chart,
+                      title: t.moduleStatistics,
+                      subtitle: t.moduleStatisticsSubtitle,
+                      onTap: () {
+                        Navigator.of(context).push(MaterialPageRoute(
+                          builder: (context) => const StatisticsScreen(),
+                        ));
+                      },
+                    ),
+                  ),
+                  _helpCard(
+                    context,
+                    helpKind: ModuleHelpKind.graphing3D,
+                    child: _ModuleCard(
+                      icon: Icons.threed_rotation,
+                      title: t.module3DTitle,
+                      subtitle: t.module3DSubtitle,
+                      onTap: () {
+                        Navigator.of(context).push(MaterialPageRoute(
+                          builder: (context) => const Graphing3DScreen(),
+                        ));
+                      },
+                    ),
+                  ),
+                  // Unit converter + Constants have no ModuleHelpKind — pass
+                  // through without a help wrapper.
+                  _ModuleCard(
+                    icon: Icons.swap_horiz,
+                    title: t.moduleUnitConverterTitle,
+                    subtitle: t.moduleUnitConverterSubtitle,
+                    onTap: () {
+                      showDialog(
+                        context: context,
+                        builder: (_) => const UnitConverterDialog(),
+                      );
+                    },
+                  ),
+                  _ModuleCard(
+                    icon: Icons.science_outlined,
+                    title: t.settingsConstants,
+                    subtitle: t.settingsConstantsSubtitle,
+                    onTap: () {
+                      showDialog(
+                        context: context,
+                        builder: (_) => const ConstantsDialog(),
+                      );
+                    },
+                  ),
+                ]),
+                const SizedBox(height: 12),
+                // Labs: the puzzle and scene tools stay one tap away but out of
+                // the main list, so the hub leads with curriculum analysis.
+                Theme(
+                  data: Theme.of(context)
+                      .copyWith(dividerColor: Colors.transparent),
+                  child: ExpansionTile(
+                    key: const ValueKey('analysis-labs'),
+                    tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+                    leading: const Icon(Icons.science_outlined),
+                    title: Text(t.analysisLabsTitle),
+                    subtitle: Text(t.analysisLabsSubtitle,
+                        style: TextStyle(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant)),
+                    children: [
+                      grid([
+                        _helpCard(
+                          context,
+                          helpKind: ModuleHelpKind.constraints,
+                          child: _ModuleCard(
+                            icon: Icons.account_tree_outlined,
+                            title: t.moduleConstraintsTitle,
+                            subtitle: t.moduleConstraintsSubtitle,
+                            onTap: () {
+                              Navigator.of(context).push(MaterialPageRoute(
+                                builder: (context) => const ConstraintsScreen(),
+                              ));
+                            },
+                          ),
+                        ),
+                        _helpCard(
+                          context,
+                          helpKind: ModuleHelpKind.sudoku,
+                          child: _ModuleCard(
+                            icon: Icons.grid_4x4,
+                            title: t.moduleSudokuTitle,
+                            subtitle: t.moduleSudokuSubtitle,
+                            onTap: () {
+                              Navigator.of(context).push(MaterialPageRoute(
+                                builder: (context) => const SudokuScreen(),
+                              ));
+                            },
+                          ),
+                        ),
+                        _helpCard(
+                          context,
+                          helpKind: ModuleHelpKind.scene3D,
+                          child: _ModuleCard(
+                            icon: Icons.deblur,
+                            title: t.module3DScene,
+                            subtitle: t.module3DSceneSubtitle,
+                            onTap: () {
+                              Navigator.of(context).push(MaterialPageRoute(
+                                builder: (context) => const Scene3DScreen(),
+                              ));
+                            },
+                          ),
+                        ),
+                      ]),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            );
+          }),
         );
       },
     );
@@ -238,16 +270,16 @@ class _ModuleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Card(
-      margin: const EdgeInsets.symmetric(vertical: 6, horizontal: 12),
+      margin: EdgeInsets.zero,
+      clipBehavior: Clip.antiAlias,
       child: ListTile(
-        contentPadding:
-            const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
-        leading: Icon(icon, size: 40, color: Colors.blueAccent),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.bold)),
+        contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+        leading: Icon(icon, size: 26, color: scheme.primary),
+        title: Text(title),
         subtitle: Text(subtitle),
         onTap: onTap,
-        trailing: const Icon(Icons.arrow_forward_ios),
       ),
     );
   }

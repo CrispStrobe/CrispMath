@@ -143,6 +143,24 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get historyHere => 'El historial de cálculos aparecerá aquí.';
   @override
+  String get keypadShow => 'Mostrar el teclado';
+  @override
+  String get keypadHide => 'Ocultar el teclado';
+  @override
+  String get graphOptions => 'Opciones del gráfico';
+  @override
+  String get startTry => 'Probar';
+  @override
+  String get startTour => 'Ver el recorrido';
+  @override
+  String get inputAsText => 'Escribir como texto';
+  @override
+  String get inputAsFormula => 'Escribir como fórmula';
+  @override
+  String get historyAsText => 'Historial como texto';
+  @override
+  String get historyAsFormulas => 'Historial como fórmulas';
+  @override
   String get historyLabel => 'Historial:';
   @override
   String get clearButton => 'C';
@@ -170,11 +188,7 @@ class EsLocalizations implements AppLocalizations {
   @override
   String graphingTitle(int count) => 'Gráficos ($count funciones)';
   @override
-  String functionAdded(int slot) => 'Función añadida a Y$slot';
-  @override
   String functionRemoved(int slot) => 'Y$slot eliminada';
-  @override
-  String functionUpdated(int slot) => 'Y$slot actualizada';
   @override
   String functionEditing(int slot) =>
       'Editando Y$slot: pulsa Intro para guardar';
@@ -221,8 +235,6 @@ class EsLocalizations implements AppLocalizations {
       'Escribe una función abajo para representarla.';
 
   @override
-  String get analysisModulesTitle => 'Módulos de análisis';
-  @override
   String get moduleCurveSketching => 'Estudio de funciones';
   @override
   String get moduleCurveSketchingSubtitle =>
@@ -251,12 +263,6 @@ class EsLocalizations implements AppLocalizations {
   String get module3DFunctionLabel => 'f(x, y)';
   @override
   String get module3DRangeLabel => 'Rango';
-  @override
-  String get module3DResample => 'Remuestrear cuadrícula';
-  @override
-  String get module3DTapPlot =>
-      'Introduce una función de x e y y pulsa Representar.';
-
   // -- P9-A2 --
   @override
   String get module3DScene => 'Escena 3D';
@@ -427,10 +433,6 @@ class EsLocalizations implements AppLocalizations {
   // -- P9-A5c.3 --
   @override
   String get conicOpenIn3DScene => 'Abrir en escena 3D';
-  @override
-  String get conicLiftNotAConic =>
-      'No es una cónica — nada que elevar. Añade primero términos cuadráticos.';
-
   // -- P9-A6 --
   @override
   String get scene3DAddParametricSurface => 'Añadir superficie paramétrica';
@@ -469,12 +471,19 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get funcCtxCopy => 'Copiar expresión';
   @override
-  String get funcEditorTitle => 'Editor de funciones (Y=)';
+  String get settingsGroupAppearance => 'Apariencia';
+
+  @override
+  String get settingsGroupData => 'Datos';
+
+  @override
+  String get settingsGroupRecognition => 'Escaneo y asistente';
+
+  @override
+  String get funcEditorAdd => 'Añadir función';
+
   @override
   String get funcEditorDone => 'Listo';
-  @override
-  String get funcEditorSelectFirst =>
-      'Selecciona un campo de función para editar.';
   @override
   String get funcEditorAnalyzeTooltip => 'Analizar esta función';
   @override
@@ -498,18 +507,7 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get planeRepParametric => 'Paramétrica';
   @override
-  String get buttonAnalyze => 'Analizar';
-  @override
-  String get buttonClassify => 'Clasificar';
-  @override
-  String get curveAnalysisEnterFunction =>
-      'Introduce una función para analizar:';
-  @override
-  String get curveResultWarnings => 'Advertencias';
-  @override
   String get curveResultDerivatives => 'Derivadas';
-  @override
-  String get curveResultKeyPoints => 'Puntos clave';
   @override
   String get curveResultYIntercept => 'Intersección con Y';
   @override
@@ -519,28 +517,21 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get curveResultInflectionPoints => 'Puntos de inflexión';
   @override
-  String get curveResultNoExtrema => 'No se encontraron extremos.';
+  String get extremumSaddlePoint => 'Punto de silla';
   @override
-  String get curveResultNoInflection =>
-      'No se encontraron puntos de inflexión.';
+  String get curveNone => 'Ningún punto';
   @override
-  String curveAnalysisOfFunction(String function) =>
-      'Análisis de f(x) = $function';
+  String curveSearched(String from, String to) =>
+      'Buscado de x = $from a $to; puede haber más fuera.';
   @override
-  String curveResultPointPrefix(String point) => 'Punto: $point';
+  String get curveEnterFunctionOfX =>
+      'Introduzca una función de x, por ejemplo x^3 - 3x.';
   @override
   String get extremumLocalMinimum => 'Mínimo local';
   @override
   String get extremumLocalMaximum => 'Máximo local';
   @override
   String get extremumCriticalPoint => 'Punto crítico';
-  @override
-  String get extremumInflectionPoint => 'Punto de inflexión';
-  @override
-  String get extremumNoCriticalPoints => 'No se encontraron puntos críticos';
-  @override
-  String get extremumConstantConcavity =>
-      'La función tiene concavidad constante (f\'\'(x) = 0 en todas partes)';
   @override
   String get statisticsTitle => 'Estadística';
   @override
@@ -588,8 +579,6 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get settingsNumberFormat => 'Formato numérico';
   @override
-  String get settingsNumberFormatAuto => 'Auto (129; 129,5)';
-  @override
   String settingsNumberFormatDecimalPlaces(int n) => 'Decimales: $n';
   @override
   String get settingsAutoBindSolve => 'Asignar soluciones automáticamente';
@@ -620,14 +609,6 @@ class EsLocalizations implements AppLocalizations {
   String get settingsThemeLight => 'Claro';
   @override
   String get settingsThemeDark => 'Oscuro';
-  @override
-  String get settingsLayoutTitle => 'Diseño';
-  @override
-  String get settingsLayoutBody =>
-      'CrispMath se adapta al ancho de la ventana: navegación inferior en '
-      'móviles, raíl lateral en tabletas y escritorio. A partir de ~760 px '
-      'el teclado muestra todas las teclas sin pestañas.';
-
   @override
   String get aboutTitle => 'Acerca de CrispMath';
   @override
@@ -796,6 +777,30 @@ class EsLocalizations implements AppLocalizations {
   String errorUnknownFunction(String name) =>
       '\u0022$name\u0022 no es una función conocida. Revisa la ortografía.';
   @override
+  String errorUnitsDiffer(String a, String b) =>
+      '$a y $b no miden lo mismo.';
+  @override
+  String errorCannotConvert(String from, String to) =>
+      'No se puede convertir $from a $to.';
+  @override
+  String errorUsage(String signature) => 'Uso: $signature';
+  @override
+  String errorNeedsPlainNumber(String unit) =>
+      'Aquí se necesita un número sin unidad, no $unit.';
+  @override
+  String get errorOutsideDomain => 'No hay resultado para este argumento.';
+  @override
+  String errorUnknownTarget(String name) =>
+      'Unidad o formato desconocido: $name';
+  @override
+  String errorNumberAmbiguous(String number, String first, String second) =>
+      '$number se puede leer de dos maneras. Escribe $first o $second.';
+  @override
+  String errorNotANumber(String number) =>
+      '$number no es un número. Revisa los puntos y las comas.';
+  @override
+  String get errorPlainNumber => 'un número sin unidad';
+  @override
   String errorWrongArity(String name) =>
       '\u0022$name\u0022 recibió un número de argumentos incorrecto.';
   @override
@@ -848,6 +853,34 @@ class EsLocalizations implements AppLocalizations {
   String get historyEntryReuse => 'Reutilizar expresión';
   @override
   String get historyEntryCopied => 'Copiado';
+  @override
+  String get historyEntryInsertResult => 'Insertar resultado';
+  @override
+  String get historyEntryInsertExpression => 'Insertar expresión';
+  @override
+  String get historyEntryDelete => 'Eliminar';
+  @override
+  String get historyEntryDeleted => 'Cálculo eliminado';
+  @override
+  String get undo => 'Deshacer';
+  @override
+  String get numberFormatAutomatic => 'Automático';
+  @override
+  String get numberFormatFixed => 'Decimales fijos';
+  @override
+  String get numberFormatScientific => 'Científico';
+  @override
+  String get numberFormatEngineering => 'Ingeniería';
+  @override
+  String settingsSignificantDigits(int n) => 'Cifras significativas: $n';
+  @override
+  String get settingsDigitGrouping => 'Grupos de cifras';
+  @override
+  String get settingsDecimalComma => 'Coma decimal';
+  @override
+  String get settingsSecondResult => 'Mostrar también los resultados como';
+  @override
+  String get settingsSecondResultNone => 'No';
 
   // -- Round 91 --
   @override
@@ -880,19 +913,9 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get settingsExportData => 'Exportar datos';
   @override
-  String get settingsExportDataSubtitle =>
-      'Copia todo lo guardado en este dispositivo (historial, variables, ajustes).';
-  @override
   String get settingsHelp => 'Ayuda y referencia de funciones';
   @override
-  String get settingsHelpSubtitle =>
-      'Funciones soportadas, sintaxis de matrices y disparadores paso a paso.';
-
-  @override
   String get settingsHighContrast => 'Alto contraste';
-  @override
-  String get settingsHighContrastSubtitle =>
-      'Colores y bordes más fuertes para accesibilidad.';
   @override
   String get settingsTextScale => 'Tamaño del texto';
 
@@ -903,6 +926,14 @@ class EsLocalizations implements AppLocalizations {
       'Mostrar la cadena completa de dígitos para resultados enteros de '
       'precisión arbitraria (p. ej. 100! = 158 dígitos). Desactivado: '
       'redondear a precisión double.';
+  @override
+  String get settingsAngleMode => 'Unidad de ángulo';
+  @override
+  String get angleRadians => 'Radianes';
+  @override
+  String get angleDegrees => 'Grados sexagesimales';
+  @override
+  String get angleGradians => 'Gradianes';
   @override
   String exactIntegerBadge(int digits) => 'Entero exacto · $digits dígitos';
   @override
@@ -3113,10 +3144,23 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get settingsWorkedExamples => 'Biblioteca de ejemplos resueltos';
   @override
-  String get settingsWorkedExamplesSubtitle =>
-      'Ahora también accesible mediante el icono de libro en la parte '
-      'superior de la Calculadora y el Bloc de notas. Toca aquí para la '
-      'biblioteca completa.';
+  String get libraryTitle => 'Biblioteca de la calculadora';
+  @override
+  String get librarySearchHint => 'Buscar funciones, constantes y unidades';
+  @override
+  String get librarySyntax => 'Sintaxis';
+  @override
+  String get libraryFunctions => 'Funciones';
+  @override
+  String get libraryConstants => 'Constantes';
+  @override
+  String get libraryUnits => 'Unidades';
+  @override
+  String get libraryRecent => 'Usados recientemente';
+  @override
+  String get libraryInsert => 'Insertar en la posición del cursor';
+  @override
+  String get resultFormats => 'Otros formatos';
   @override
   String get functionRefTitle => 'Referencia de funciones';
   @override
@@ -3154,11 +3198,6 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get settingsFunctionRef => 'Referencia de funciones';
   @override
-  String get settingsFunctionRefSubtitle =>
-      'Explora cada función de CrispMath: firma, ejemplos, funciones '
-      'relacionadas y un atajo para pegar en la Calculadora.';
-
-  @override
   String get importDataTitle => 'Importar datos';
   @override
   String get importDataSubtitle =>
@@ -3180,10 +3219,6 @@ class EsLocalizations implements AppLocalizations {
   String get importDataApplied => 'Importado';
   @override
   String get settingsImportData => 'Importar datos';
-  @override
-  String get settingsImportDataSubtitle =>
-      'Pega un JSON de una exportación anterior para restaurar.';
-
   @override
   String get userFunctionsTitle => 'Funciones definidas por el usuario';
   @override
@@ -3220,11 +3255,6 @@ class EsLocalizations implements AppLocalizations {
   String get userFunctionsBodyRequired => 'Cuerpo de la función requerido';
   @override
   String get settingsUserFunctions => 'Funciones definidas por el usuario';
-  @override
-  String get settingsUserFunctionsSubtitle =>
-      'Define funciones con nombre como f(x) = x^2 + 1 y reutilízalas en '
-      'cualquier expresión.';
-
   @override
   String get onboardingSkip => 'Omitir';
   @override
@@ -3305,11 +3335,6 @@ class EsLocalizations implements AppLocalizations {
       'esta app';
   @override
   String get settingsReplayTour => 'Repetir la visita guiada';
-  @override
-  String get settingsReplayTourSubtitle =>
-      'Mostrar la visita de primer inicio la próxima vez que abras la '
-      'aplicación.';
-
   @override
   String get helpTitle => 'Ayuda';
   @override
@@ -3769,6 +3794,8 @@ class EsLocalizations implements AppLocalizations {
   String get graphUndefined => 'indefinido';
   @override
   String? keypadSpokenLabel(String key) => switch (key) {
+        'to' => 'convertir a',
+        'units' => 'unidades',
         '⌫' => 'retroceso',
         '±' => 'más o menos',
         '√' => 'raíz cuadrada',
@@ -3796,6 +3823,10 @@ class EsLocalizations implements AppLocalizations {
       };
   @override
   String? keypadKeyHint(String key) => switch (key) {
+        '±' => 'Incertidumbre, p. ej. 5 ± 0.2',
+        'to' => 'Convertir, p. ej. 5 km to mi o 255 to hex',
+        '°' => 'Grados, p. ej. sin(30°)',
+        'units' => 'Elegir una unidad',
         'C' => 'Borrar la entrada',
         'Ans' => 'Insertar la última respuesta',
         '%' => 'Porcentaje: 20% = 0,2; 50 + 10% = 55',
@@ -4046,8 +4077,6 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get conicEquationHeading => 'Ecuación:';
   @override
-  String conicDiscriminant(String value) => 'Discriminante Δ = B² − 4AC = $value';
-  @override
   String conicType(String kind) => 'Tipo: $kind';
   @override
   String conicRotationAngle(String radians, String degrees) => 'Ángulo de rotación θ = $radians rad ($degrees°)';
@@ -4078,8 +4107,6 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get conicKindNotAConic => 'No es una cónica';
   @override
-  String planeError(String error) => 'Error: $error';
-  @override
   String get planeCoordinateFormHeading => 'Forma general:';
   @override
   String planeNormalVector(String vector) => 'Vector normal n = $vector';
@@ -4103,12 +4130,6 @@ class EsLocalizations implements AppLocalizations {
   String get planeDirectionU => 'Dirección U';
   @override
   String get planeDirectionV => 'Dirección V';
-  @override
-  String get curvePleaseEnterFunction => 'Introduce una función.';
-  @override
-  String curveAnalysisError(String error) => 'Error durante el análisis: $error';
-  @override
-  String curveSavedVariable(String name, String value) => 'Guardado: $name = $value';
   @override
   String get curveAllSlotsFullTitle => 'Todas las ranuras de funciones están ocupadas';
   @override
@@ -4294,47 +4315,13 @@ class EsLocalizations implements AppLocalizations {
   @override
   String settingsWorkflowOpenFailed(String error) => 'No se pudo abrir el flujo de trabajo: $error';
   @override
-  String get settingsHighContrastSemantic => 'Alto contraste';
-  @override
-  String get settingsTextScaleSemantic => 'Tamaño del texto';
-  @override
-  String get settingsExactIntegersSemantic => 'Enteros exactos';
-  @override
-  String get settingsAutoBindSolveSemantic => 'Asignar soluciones automáticamente';
-  @override
-  String get settingsTourSemantic => 'Recorrido';
-  @override
-  String get settingsStartTourSemantic => 'Iniciar recorrido';
-  @override
-  String get settingsUserFunctionsSemantic => 'Funciones de usuario';
-  @override
-  String get settingsOpenSemantic => 'Abrir';
-  @override
-  String get settingsWorkedExamplesSemantic => 'Ejemplos resueltos';
-  @override
-  String get settingsFunctionReferenceSemantic => 'Referencia de funciones';
-  @override
-  String get settingsExportSemantic => 'Exportar';
-  @override
-  String get settingsBackupSemantic => 'Copia de seguridad';
-  @override
-  String get settingsBackupsSubtitle => 'Archivos, restauración y transferencia entre dispositivos';
-  @override
   String get settingsOcrModelsTitle => 'Modelos de OCR matemático';
   @override
   String get settingsOcrModelsSubtitle => 'Descargar modelos para reconocer ecuaciones';
   @override
-  String get settingsDiagnosticsSemantic => 'Diagnóstico';
-  @override
-  String get settingsRunDiagnosticsSemantic => 'Ejecutar diagnóstico';
-  @override
   String get settingsDiagnosticPassed => 'Superado';
   @override
   String get settingsDiagnosticFailed => 'Fallido';
-  @override
-  String get settingsSyncSemantic => 'Sincronización';
-  @override
-  String get settingsAboutSemantic => 'Acerca de';
   @override
   String get bannerDownloadAppSemantic => 'Descargar la app';
   @override
@@ -4347,8 +4334,6 @@ class EsLocalizations implements AppLocalizations {
   String get aboutFullPrivacyPolicy => 'Política de privacidad completa';
   @override
   String get aboutSourceCode => 'Código fuente:';
-  @override
-  String get crashReportsSemantic => 'Informes de fallos';
   @override
   String get crashReportsTitle => 'Informes de fallos';
   @override

@@ -52,12 +52,8 @@ class DateTimeEvaluator {
         final monthYear = _parseMonthYearOffset(durStr);
         if (monthYear != null) {
           final sign = op == '+' ? 1 : -1;
-          final result = DateTime.utc(
-            date.year + sign * monthYear.years,
-            date.month + sign * monthYear.months,
-            date.day,
-          );
-          return _formatDate(result);
+          return _formatDate(_addMonths(
+              date, sign * (12 * monthYear.years + monthYear.months)));
         }
         final dur = _parseDuration(durStr);
         if (dur != null) {
@@ -146,14 +142,21 @@ class DateTimeEvaluator {
     return null;
   }
 
+  /// A month after 31 January is the last day of February, not 3 March.
+  static DateTime _addMonths(DateTime base, int n) {
+    final last = DateTime.utc(base.year, base.month + n + 1, 0);
+    return DateTime.utc(last.year, last.month,
+        base.day < last.day ? base.day : last.day);
+  }
+
   static DateTime _addUnits(DateTime base, int n, String unit) {
     if (unit.startsWith('day')) return base.add(Duration(days: n));
     if (unit.startsWith('week')) return base.add(Duration(days: n * 7));
     if (unit.startsWith('month')) {
-      return DateTime.utc(base.year, base.month + n, base.day);
+      return _addMonths(base, n);
     }
     if (unit.startsWith('year')) {
-      return DateTime.utc(base.year + n, base.month, base.day);
+      return _addMonths(base, 12 * n);
     }
     return base.add(Duration(days: n)); // fallback
   }

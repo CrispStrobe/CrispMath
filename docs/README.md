@@ -20,6 +20,11 @@ Files keep their paths because other repositories and HISTORY.md link to them.
 - [Workflow task audit](workflow-task-audit.md)
 - [Fresh workflow audit (50)](fresh-workflow-audit-50.md)
 
+## Calculator language
+
+- [SpeedCrunch and Qalculate! parity](speedcrunch-qalculate-parity.md): coverage,
+  differences and gaps of the extended calculator language
+
 ## Mathematical audits
 
 Each round freezes independent references before app outputs and keeps the

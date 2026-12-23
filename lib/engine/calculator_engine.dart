@@ -1,3 +1,4 @@
+import '../utils/number_separators.dart';
 import 'result_evidence.dart';
 // lib/engine/calculator_engine.dart
 //
@@ -262,7 +263,9 @@ class CalculatorEngine {
         return numeric;
       }
     }
-    final result = _bridgeCall('evaluate', (b) => b.evaluate(expression));
+    // The bridge writes some real numbers as `3.0769 + 0.0*I`.
+    final result = _bridgeCall('evaluate', (b) => b.evaluate(expression))
+        .replaceFirstMapped(_reRealWithZeroI, (m) => m[1]!);
     // If the WASM bridge crashed (RuntimeError / Aborted), try the
     // pure-Dart fallback before surfacing the error. Common on web
     // when the WASM module hits an assertion on certain inputs.
@@ -313,7 +316,9 @@ class CalculatorEngine {
     final bessel = _besselForGraphing(expression);
     if (bessel != null) return bessel;
     try {
-      var clean = expression.trim().replaceAll(',', '.').replaceAll(' ', '');
+      final numbers = readNumbers(expression.trim());
+      if (numbers.problem != null) return 'Error';
+      var clean = numbers.text.replaceAll(',', '.').replaceAll(' ', '');
       final result = bridge.evaluate(clean);
       return _extractRealPartForGraphing(result);
     } catch (e) {
@@ -321,6 +326,8 @@ class CalculatorEngine {
     }
   }
 
+  static final _reRealWithZeroI = RegExp(
+      r'^\s*([+-]?\d+(?:\.\d*)?(?:[eE][+-]?\d+)?)\s*[+-]\s*-?0(?:\.0*)?\s*\*\s*I\s*$');
   static final _reZeroI = RegExp(r'\s*[+\-]\s*0(\.0*)?\s*\*?\s*I\b');
   static final _reImag = RegExp(r'\s*[+\-]\s*[^+\-]*I[^+\-]*');
   static final _reSpace = RegExp(r'\s+');

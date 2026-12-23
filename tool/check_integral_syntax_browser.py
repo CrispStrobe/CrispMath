@@ -7,7 +7,7 @@ import time
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from playwright.async_api import async_playwright, expect
-from benchmark_workflows import bootstrap, context_for, next_frames
+from benchmark_workflows import bootstrap, context_for, next_frames, open_text_editor
 from check_round6_statistics_browser import real_click
 
 CASES = ['integrate(x^2,x,0,1)', 'integrate(x^2,(x,0,1))']
@@ -98,8 +98,7 @@ async def check(args):
         page.on('console', lambda message: collect_trace(message.text, report))
         try:
             await bootstrap(page, diagnostic_url(args.url))
-            await real_click(page, page.get_by_role(
-                'button', name='Edit expression', exact=True))
+            await open_text_editor(page)
             for source in CASES:
                 editor = page.get_by_role('textbox', name='Expression', exact=True)
                 await real_click(page, editor)

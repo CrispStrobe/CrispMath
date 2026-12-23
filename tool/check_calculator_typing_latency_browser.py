@@ -14,7 +14,7 @@ from pathlib import Path
 
 from playwright.async_api import async_playwright, expect
 
-from benchmark_workflows import bootstrap, context_for, next_frames
+from benchmark_workflows import bootstrap, context_for, next_frames, open_text_editor
 from check_round6_statistics_browser import real_click
 
 EXPRESSIONS = {
@@ -99,9 +99,7 @@ async def measure(browser, label, url, cpu, pause_ms, cpu_profile=False):
     session = await context.new_cdp_session(page) if cpu_profile else None
     try:
         await bootstrap(page, url)
-        await real_click(page, page.get_by_role(
-            'button', name='Edit expression', exact=True))
-        editor = page.get_by_role('textbox', name='Expression', exact=True)
+        editor = await open_text_editor(page)
         await real_click(page, editor)
         await expect(editor).to_be_focused()
         # Warm up the engine so first-call initialisation is not counted.

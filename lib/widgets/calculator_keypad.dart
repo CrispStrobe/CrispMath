@@ -5,22 +5,20 @@
 // Narrow (mobile, < 900 px): a single tab bar with five tabs — Num /
 // Trig / CAS / Advanced / Vars. One section visible at a time.
 //
-// Wide (desktop, >= 900 px): TWO side-by-side panes (no more, no less),
-// each with its own little tab bar so the user can pick which content
-// goes into the left vs right pane independently. Defaults: Num on the
-// left, CAS on the right. That keeps cells a comfortable size — the
-// earlier four-section layouts (single row or 2×2 grid) made the
-// buttons too small.
+// Wide (>= 900 px): the number pad stays at the right, and the tabs beside it
+// choose among the functions.
 
 import 'package:flutter/material.dart';
 
 import '../engine/app_state.dart';
 import '../localization/app_localizations.dart';
+import 'calculator_button.dart';
 import 'function_ref_help_popover.dart';
 import 'keypad_grid.dart';
 import 'variable_viewer.dart';
 
-const double _kFlatKeypadMinWidth = 900;
+/// From this width the number pad stays beside the functions.
+const double kSplitKeypadMinWidth = 900;
 
 enum _PaneKind { num, trig, cas, advanced, vars }
 
@@ -162,6 +160,7 @@ class CalculatorKeypad extends StatefulWidget {
     this.memory,
     this.onMemoryAction,
     this.forceCompact = false,
+    this.extendedKeys = false,
     this.onGoToGraphing,
     this.onGoToAnalysis,
   });
@@ -186,47 +185,41 @@ class CalculatorKeypad extends StatefulWidget {
   /// Force the tab-bar layout even when there's room to spread out.
   final bool forceCompact;
 
+  /// The number pad of the calculator: with units, and `=` for the result.
+  final bool extendedKeys;
+
   @override
   State<CalculatorKeypad> createState() => _CalculatorKeypadState();
 }
 
 class _CalculatorKeypadState extends State<CalculatorKeypad> {
-  // Wide-mode pane selections — persisted in widget state, not AppState,
-  // because they're a quick UI preference, not user data.
-  _PaneKind _leftPane = _PaneKind.num;
-  _PaneKind _rightPane = _PaneKind.cas;
+  // The functions beside the number pad; a quick preference, not user data.
+  _PaneKind _functions = _PaneKind.cas;
 
   // Full key inventory — same content as the narrow tab bar. Cursor
   // movement, backspace, and EXE live in the always-visible input
   // toolbar (see `calculator_screen.dart`), so the per-tab grids stay
   // focused on operators/functions rather than navigation widgets.
-  static const List<String> _numKeys = [
-    'C',
-    'Ans',
-    '%',
-    '/',
-    '7',
-    '8',
-    '9',
-    '*',
-    '4',
-    '5',
-    '6',
-    '-',
-    '1',
-    '2',
-    '3',
-    '+',
-    '0',
-    '.',
-    '(',
-    ')',
-    'x',
-    '^',
-    'sqrt',
-    'frac',
-    'π',
+  static const List<List<String>> _numRows = [
+    ['x', 'C', 'Ans', '%', '/'],
+    ['^', '7', '8', '9', '*'],
+    ['sqrt', '4', '5', '6', '-'],
+    ['frac', '1', '2', '3', '+'],
+    ['π', '0', '.', '(', ')'],
   ];
+
+  static const List<List<String>> _calculatorRows = [
+    ['to', 'units', 'C', '(', ')', '/'],
+    ['^', '%', '7', '8', '9', '*'],
+    ['sqrt', 'frac', '4', '5', '6', '-'],
+    ['x', 'π', '1', '2', '3', '+'],
+    [',', '±', '0', '.', 'Ans', CalculatorButton.evaluate],
+  ];
+
+  List<String> get _numKeys =>
+      (widget.extendedKeys ? _calculatorRows : _numRows).expand((r) => r).toList();
+  int get _numColumns => widget.extendedKeys ? 6 : 5;
+
   static const List<String> _trigKeys = [
     'sin',
     'cos',
@@ -244,7 +237,7 @@ class _CalculatorKeypadState extends State<CalculatorKeypad> {
     'acosh',
     'atanh',
     'abs',
-    'C',
+    '°',
   ];
   static const List<String> _casKeys = [
     'solve',
@@ -389,8 +382,8 @@ class _CalculatorKeypadState extends State<CalculatorKeypad> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final wide = !widget.forceCompact &&
-            constraints.maxWidth >= _kFlatKeypadMinWidth;
-        return wide ? _buildTwoPane(context) : _buildTabbed(context);
+            constraints.maxWidth >= kSplitKeypadMinWidth;
+        return wide ? _buildSplit(context) : _buildTabbed(context);
       },
     );
   }
@@ -402,9 +395,16 @@ class _CalculatorKeypadState extends State<CalculatorKeypad> {
         TabBar(
           controller: widget.tabController,
           isScrollable: true,
+          tabAlignment: TabAlignment.center,
+          dividerHeight: 0,
+          labelPadding: const EdgeInsets.symmetric(horizontal: 14),
+          labelColor: Theme.of(context).colorScheme.onSurface,
+          unselectedLabelColor: Theme.of(context).colorScheme.onSurfaceVariant,
+          indicatorSize: TabBarIndicatorSize.label,
           tabs: [
             for (final kind in _PaneKind.values)
               Tab(
+                height: 36,
                 child: Tooltip(
                   message: _hintFor(kind),
                   waitDuration: kKeypadTooltipWait,
@@ -424,6 +424,7 @@ class _CalculatorKeypadState extends State<CalculatorKeypad> {
             children: [
               KeypadGrid(
                 buttons: _numKeys,
+                columns: _numColumns,
                 onButtonPressed: widget.onButtonPressed,
                 helpRefIdFor: (text) => kNumKeyHelpRefId[text],
                 onHelpTap: (refId) => showKeypadHelpPopover(context, refId),
@@ -462,51 +463,60 @@ class _CalculatorKeypadState extends State<CalculatorKeypad> {
     );
   }
 
-  // --- Wide: two independently-switchable panes ---
-  Widget _buildTwoPane(BuildContext context) {
+  // --- Wide: functions by tab, the number pad always ---
+  Widget _buildSplit(BuildContext context) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(child: _pane(_leftPane, (k) => setState(() => _leftPane = k))),
-        const VerticalDivider(width: 1),
         Expanded(
-            child: _pane(_rightPane, (k) => setState(() => _rightPane = k))),
+          flex: 6,
+          child: Column(
+            children: [
+              _functionTabs(),
+              Expanded(child: _paneBody(_functions)),
+            ],
+          ),
+        ),
+        Expanded(flex: 5, child: _paneBody(_PaneKind.num)),
       ],
     );
   }
 
-  Widget _pane(_PaneKind kind, void Function(_PaneKind) onChange) {
-    return Column(
-      children: [
-        _paneSelector(kind, onChange),
-        const Divider(height: 1),
-        Expanded(child: _paneBody(kind)),
-      ],
-    );
-  }
-
-  Widget _paneSelector(_PaneKind kind, void Function(_PaneKind) onChange) {
+  Widget _functionTabs() {
+    final scheme = Theme.of(context).colorScheme;
     return SizedBox(
       height: 36,
       child: ListView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 8),
-        children: _PaneKind.values.map((k) {
-          final selected = k == kind;
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-            child: Tooltip(
-              message: _hintFor(k),
-              waitDuration: kKeypadTooltipWait,
-              child: ChoiceChip(
-              label: Text(_labelFor(k)),
-              selected: selected,
-              onSelected: (_) => onChange(k),
-              visualDensity: VisualDensity.compact,
+        children: [
+          for (final k in _PaneKind.values.skip(1))
+            Padding(
+              padding: const EdgeInsets.only(right: 4, top: 4),
+              child: Tooltip(
+                message: _hintFor(k),
+                waitDuration: kKeypadTooltipWait,
+                child: ChoiceChip(
+                  label: Text(_labelFor(k)),
+                  selected: k == _functions,
+                  showCheckmark: false,
+                  // High contrast has no shades of the surface.
+                  side: k == _functions &&
+                          scheme.surfaceContainer == scheme.surface
+                      ? BorderSide(color: scheme.outline, width: 2)
+                      : BorderSide.none,
+                  backgroundColor: Colors.transparent,
+                  selectedColor: scheme.surfaceContainerHighest,
+                  labelStyle: TextStyle(
+                      color: k == _functions
+                          ? scheme.onSurface
+                          : scheme.onSurfaceVariant),
+                  onSelected: (_) => setState(() => _functions = k),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
             ),
-            ),
-          );
-        }).toList(),
+        ],
       ),
     );
   }
@@ -534,6 +544,7 @@ class _CalculatorKeypadState extends State<CalculatorKeypad> {
     };
     return KeypadGrid(
       buttons: _keysFor(kind),
+      columns: kind == _PaneKind.num ? _numColumns : null,
       onButtonPressed: widget.onButtonPressed,
       helpRefIdFor: (text) => helpMap[text],
       onHelpTap: (refId) => showKeypadHelpPopover(context, refId),

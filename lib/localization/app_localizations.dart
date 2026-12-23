@@ -95,6 +95,15 @@ abstract class AppLocalizations {
 
   // -- Calculator screen --
   String get historyHere;
+  String get keypadShow;
+  String get keypadHide;
+  String get graphOptions;
+  String get startTry;
+  String get startTour;
+  String get inputAsText;
+  String get inputAsFormula;
+  String get historyAsText;
+  String get historyAsFormulas;
   String get historyLabel;
   String get clearButton;
   String get clearHistory;
@@ -112,9 +121,7 @@ abstract class AppLocalizations {
   String get graphNoRealValues;
   String get graphRetry;
   String graphingTitle(int count);
-  String functionAdded(int slot);
   String functionRemoved(int slot);
-  String functionUpdated(int slot);
   String functionEditing(int slot);
   String get functionActions;
   String get functionEdit;
@@ -137,7 +144,6 @@ abstract class AppLocalizations {
   String get enterFunctionPrompt;
 
   // -- Analysis hub --
-  String get analysisModulesTitle;
   String get moduleCurveSketching;
   String get moduleCurveSketchingSubtitle;
   String get modulePlanes;
@@ -150,8 +156,6 @@ abstract class AppLocalizations {
   String get module3DSubtitle;
   String get module3DFunctionLabel;
   String get module3DRangeLabel;
-  String get module3DResample;
-  String get module3DTapPlot;
 
   // -- P9-A2: 3D Scene module --
   String get module3DScene;
@@ -214,7 +218,6 @@ abstract class AppLocalizations {
 
   // -- P9-A5c.3: Conic Section → 3D Scene bridge --
   String get conicOpenIn3DScene;
-  String get conicLiftNotAConic;
 
   // -- P9-A6: parametric surfaces + curves --
   String get scene3DAddParametricSurface;
@@ -238,9 +241,11 @@ abstract class AppLocalizations {
   String get funcCtxSolve;
   String get funcCtxCopy;
   // -- Function editor --
-  String get funcEditorTitle;
   String get funcEditorDone;
-  String get funcEditorSelectFirst;
+  String get settingsGroupAppearance;
+  String get settingsGroupData;
+  String get settingsGroupRecognition;
+  String get funcEditorAdd;
   String get funcEditorAnalyzeTooltip;
   String get funcEditorGraphTooltip;
   // -- Unit dimension labels (used in the Unit Converter dialog) --
@@ -255,29 +260,20 @@ abstract class AppLocalizations {
   String get planeRepCoordinate;
   String get planeRepParametric;
   // -- Generic action buttons --
-  String get buttonAnalyze;
-  String get buttonClassify;
   // -- Curve analysis input + results --
-  String get curveAnalysisEnterFunction;
-  String get curveResultWarnings;
   String get curveResultDerivatives;
-  String get curveResultKeyPoints;
   String get curveResultYIntercept;
   String get curveResultRoots;
   String get curveResultExtrema;
   String get curveResultInflectionPoints;
-  String get curveResultNoExtrema;
-  String get curveResultNoInflection;
-  String curveAnalysisOfFunction(String function);
-  String curveResultPointPrefix(String point);
-  // -- Classifications from the analysis engine (rendered via the
-  //    `translateClassification` helper below) --
+  // -- Kinds of points in curve sketching --
+  String get extremumSaddlePoint;
+  String get curveNone;
+  String curveSearched(String from, String to);
+  String get curveEnterFunctionOfX;
   String get extremumLocalMinimum;
   String get extremumLocalMaximum;
   String get extremumCriticalPoint;
-  String get extremumInflectionPoint;
-  String get extremumNoCriticalPoints;
-  String get extremumConstantConcavity;
   // -- Statistics screen --
   String get statisticsTitle;
   String get statsTabDescriptive;
@@ -304,7 +300,6 @@ abstract class AppLocalizations {
   // -- Settings --
   String get settingsTitle;
   String get settingsNumberFormat;
-  String get settingsNumberFormatAuto;
   String get settingsNumberFormatInteger;
   String get settingsNumberFormatOneDecimal;
   String get settingsNumberFormatTwoDecimal;
@@ -320,8 +315,6 @@ abstract class AppLocalizations {
   String get settingsThemeSystem;
   String get settingsThemeLight;
   String get settingsThemeDark;
-  String get settingsLayoutTitle;
-  String get settingsLayoutBody;
 
   // -- About screen --
   String get aboutTitle;
@@ -415,6 +408,19 @@ abstract class AppLocalizations {
   /// [name] was called with the wrong number of arguments.
   String errorWrongArity(String name);
 
+  /// Adding or comparing `km` and `s`.
+  String errorUnitsDiffer(String a, String b);
+  String errorCannotConvert(String from, String to);
+  String errorUsage(String signature);
+  String errorNeedsPlainNumber(String unit);
+  String get errorOutsideDomain;
+  String errorUnknownTarget(String name);
+
+  /// Stands for a unit in the messages above.
+  String errorNumberAmbiguous(String number, String first, String second);
+  String errorNotANumber(String number);
+  String get errorPlainNumber;
+
   String get errorNativeRequired;
 
   /// Web-specific variant of [errorNativeRequired]: the browser build
@@ -452,6 +458,20 @@ abstract class AppLocalizations {
   String get historyEntryCopyLatexSubtitle;
   String get historyEntryReuse;
   String get historyEntryCopied;
+  String get historyEntryInsertResult;
+  String get historyEntryInsertExpression;
+  String get historyEntryDelete;
+  String get historyEntryDeleted;
+  String get undo;
+  String get numberFormatAutomatic;
+  String get numberFormatFixed;
+  String get numberFormatScientific;
+  String get numberFormatEngineering;
+  String settingsSignificantDigits(int n);
+  String get settingsDigitGrouping;
+  String get settingsDecimalComma;
+  String get settingsSecondResult;
+  String get settingsSecondResultNone;
 
   // Round 91: Store result as variable / function (right-click /
   // long-press on a Calculator history row or a Notepad result).
@@ -472,18 +492,19 @@ abstract class AppLocalizations {
 
   // -- Settings tile labels for the new entries --
   String get settingsExportData;
-  String get settingsExportDataSubtitle;
   String get settingsHelp;
-  String get settingsHelpSubtitle;
 
   // -- High contrast + text scale --
   String get settingsHighContrast;
-  String get settingsHighContrastSubtitle;
   String get settingsTextScale;
 
   // -- Exact integer mode (arbitrary-precision results) --
   String get settingsExactIntegerMode;
   String get settingsExactIntegerModeSubtitle;
+  String get settingsAngleMode;
+  String get angleRadians;
+  String get angleDegrees;
+  String get angleGradians;
   String exactIntegerBadge(int digits);
   String get exactIntegerTapToCopy;
 
@@ -750,9 +771,17 @@ abstract class AppLocalizations {
   String get workedExamplesCatUnits;
   String get workedExamplesCatConstraints;
   String get settingsWorkedExamples;
-  String get settingsWorkedExamplesSubtitle;
 
   // -- Function reference (Round 96 P6) --
+  String get libraryTitle;
+  String get librarySearchHint;
+  String get librarySyntax;
+  String get libraryFunctions;
+  String get libraryConstants;
+  String get libraryUnits;
+  String get libraryRecent;
+  String get libraryInsert;
+  String get resultFormats;
   String get functionRefTitle;
   String get functionRefSearchHint;
   String get functionRefEmpty;
@@ -785,7 +814,6 @@ abstract class AppLocalizations {
   String get functionRefCatUnits;
   String get functionRefCatLogic;
   String get settingsFunctionRef;
-  String get settingsFunctionRefSubtitle;
 
   // -- Import data --
   String get importDataTitle;
@@ -796,7 +824,6 @@ abstract class AppLocalizations {
   String get importDataNotObject;
   String get importDataApplied;
   String get settingsImportData;
-  String get settingsImportDataSubtitle;
 
   // -- User-defined functions --
   String get userFunctionsTitle;
@@ -813,7 +840,6 @@ abstract class AppLocalizations {
   String get userFunctionsBody;
   String get userFunctionsBodyRequired;
   String get settingsUserFunctions;
-  String get settingsUserFunctionsSubtitle;
 
   // -- Onboarding tour (first-launch overlay) --
   String get onboardingSkip;
@@ -843,7 +869,6 @@ abstract class AppLocalizations {
   String get aboutComingSoon;
   String get aboutThisApp;
   String get settingsReplayTour;
-  String get settingsReplayTourSubtitle;
 
   // -- Step-engine plain-language notes (V2). Returns a localized
   //    sentence for the given key, interpolating `note.params`.
@@ -1132,7 +1157,6 @@ abstract class AppLocalizations {
   String get statsSignificanceLevel;
   String get conicNotAConicSentence;
   String get conicEquationHeading;
-  String conicDiscriminant(String value);
   String conicType(String kind);
   String conicRotationAngle(String radians, String degrees);
   String conicCenter(String x, String y);
@@ -1148,7 +1172,6 @@ abstract class AppLocalizations {
   String get conicKindHyperbola;
   String get conicKindDegenerate;
   String get conicKindNotAConic;
-  String planeError(String error);
   String get planeCoordinateFormHeading;
   String planeNormalVector(String vector);
   String planeUnitNormal(String vector);
@@ -1161,9 +1184,6 @@ abstract class AppLocalizations {
   String get planePointP;
   String get planeDirectionU;
   String get planeDirectionV;
-  String get curvePleaseEnterFunction;
-  String curveAnalysisError(String error);
-  String curveSavedVariable(String name, String value);
   String get curveAllSlotsFullTitle;
   String get curveWhichFunctionReplace;
   String curveReplacedSlot(int slot);
@@ -1259,34 +1279,16 @@ abstract class AppLocalizations {
   String get notepadKindFunction;
   String get notepadKindConstant;
   String settingsWorkflowOpenFailed(String error);
-  String get settingsHighContrastSemantic;
-  String get settingsTextScaleSemantic;
-  String get settingsExactIntegersSemantic;
-  String get settingsAutoBindSolveSemantic;
-  String get settingsTourSemantic;
-  String get settingsStartTourSemantic;
-  String get settingsUserFunctionsSemantic;
-  String get settingsOpenSemantic;
-  String get settingsWorkedExamplesSemantic;
-  String get settingsFunctionReferenceSemantic;
-  String get settingsExportSemantic;
-  String get settingsBackupSemantic;
-  String get settingsBackupsSubtitle;
   String get settingsOcrModelsTitle;
   String get settingsOcrModelsSubtitle;
-  String get settingsDiagnosticsSemantic;
-  String get settingsRunDiagnosticsSemantic;
   String get settingsDiagnosticPassed;
   String get settingsDiagnosticFailed;
-  String get settingsSyncSemantic;
-  String get settingsAboutSemantic;
   String get bannerDownloadAppSemantic;
   String get actionCopy;
   String get examplesSearchSemantic;
   String resultEvidenceOriginalDomain(String domain);
   String get aboutFullPrivacyPolicy;
   String get aboutSourceCode;
-  String get crashReportsSemantic;
   String get crashReportsTitle;
   String crashReportsCount(int count);
   String get crashReportsSubtitle;
@@ -1463,46 +1465,4 @@ class AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
 
   @override
   bool shouldReload(AppLocalizationsDelegate old) => false;
-}
-
-extension AppLocalizationsExtensions on AppLocalizations {
-  /// Best-effort translation of engine-emitted classification strings
-  /// (e.g. "Local Minimum: (x, y)" → "Lokales Minimum: (x, y)"). Patterns
-  /// match case-sensitively against the well-known English markers the
-  /// analysis engine produces; unrecognized text passes through.
-  ///
-  /// Long markers (sentences) are tried before short labels so a string
-  /// like "No inflection points found" doesn't get partially clobbered
-  /// by the short labels.
-  String translateClassification(String raw) {
-    // Round 71: the analysis engine sometimes emits
-    // "No inflection points (f''(x) = <value> ≠ 0)" — the
-    // parenthetical value is dynamic, so a literal map entry
-    // can't catch it. Reduce the whole sentence to the
-    // translated "no inflection points" before falling through
-    // to the literal-replacement table below.
-    if (raw.startsWith("No inflection points (f''(x)") ||
-        raw.startsWith('No inflection points (f\'\'(x)')) {
-      return curveResultNoInflection;
-    }
-    if (raw.startsWith(
-        'Error: Cannot find inflection points without second derivative')) {
-      return curveResultNoInflection;
-    }
-    final replacements = <String, String>{
-      'Function has constant concavity (f\'\'(x) = 0 everywhere)':
-          extremumConstantConcavity,
-      'No critical points found': extremumNoCriticalPoints,
-      'No inflection points found': curveResultNoInflection,
-      'Local Minimum': extremumLocalMinimum,
-      'Local Maximum': extremumLocalMaximum,
-      'Critical Point': extremumCriticalPoint,
-      'Inflection Point': extremumInflectionPoint,
-    };
-    var out = raw;
-    for (final entry in replacements.entries) {
-      if (out.contains(entry.key)) out = out.replaceAll(entry.key, entry.value);
-    }
-    return out;
-  }
 }

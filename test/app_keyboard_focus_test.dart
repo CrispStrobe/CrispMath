@@ -2,6 +2,8 @@
 // When focus falls back to a scope, the shell must hand it back to the
 // active pane, or typed keys are silently dropped.
 
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:crisp_math/engine/app_state.dart';
 import 'package:crisp_math/main.dart';
 import 'package:crisp_math/widgets/latex_input_field.dart';
@@ -49,4 +51,24 @@ void main() {
     await openTab(tester, 'Functions');
     expect(FocusManager.instance.primaryFocus, isNot(isA<FocusScopeNode>()));
   });
+
+  testWidgets('a tooltip does not outlive its screen', (tester) async {
+    await tester.pumpWidget(const CrispMathApp());
+    await tester.pumpAndSettle();
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    final tooltip = find.text('Evaluate\nShortcut: Enter');
+    await mouse
+        .moveTo(tester.getCenter(find.byKey(const ValueKey('evaluate'))));
+    await tester.pumpAndSettle(const Duration(milliseconds: 600));
+    expect(tooltip, findsOneWidget);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit3);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Evaluate\nShortcut: Enter', skipOffstage: false),
+        findsNothing);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 }

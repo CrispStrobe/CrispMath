@@ -1,4 +1,3 @@
-import 'result_evidence.dart';
 // lib/engine/app_state.dart
 //
 // Singleton app state with a small persistence layer on top of
@@ -20,13 +19,16 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../utils/exact_integer.dart';
 import '../utils/expression_preprocessing_utils.dart';
 import '../utils/latex_conversion_utils.dart';
+import '../utils/result_style.dart';
+import 'calc/calc_evaluator.dart';
+import 'calc/calc_hint.dart';
 import 'notepad.dart';
 import 'linked_graph.dart';
 import 'notepad_plot.dart';
 import 'graph_viewport.dart';
+import 'result_evidence.dart';
 import 'scene_3d/scene_object.dart';
 import 'scene_3d/scene_state.dart';
 
@@ -56,6 +58,13 @@ class CalculationEntry {
   /// rounding error (`8/3` shown as `2.66666666667`, then `Ans*3`
   /// yielding `8.00000000001` instead of `8`).
   final String? rawResult;
+
+  /// The result before formatting, where neither [result] nor [rawResult]
+  /// has it.
+  final String? unformatted;
+
+  /// The angle unit at the time, if it decided the result.
+  final CalcAngleMode? angleMode;
   final HistoryEntryType type;
   final DateTime lastModified;
 
@@ -63,6 +72,8 @@ class CalculationEntry {
     required this.expression,
     required this.result,
     this.rawResult,
+    this.unformatted,
+    this.angleMode,
     this.resultEvidence,
     this.type = HistoryEntryType.calculation,
     DateTime? lastModified,
@@ -71,11 +82,32 @@ class CalculationEntry {
   /// What `Ans` should resolve to: full precision when available.
   String get ansValue => rawResult ?? result;
 
+  /// The entry in the style [now] instead of [before].
+  CalculationEntry restyled(ResultStyle before, ResultStyle now) {
+    final raw = rawResult;
+    final source = unformatted ??
+        (raw != null && before.format(raw) == result ? raw : result);
+    final formatted = now.format(source);
+    if (formatted == result) return this;
+    return CalculationEntry(
+      expression: expression,
+      result: formatted,
+      rawResult: raw ?? source,
+      unformatted: raw == null || raw == source ? null : source,
+      angleMode: angleMode,
+      resultEvidence: resultEvidence,
+      type: type,
+      lastModified: lastModified,
+    );
+  }
+
   Map<String, dynamic> toJson() => {
         'e': expression,
         'r': result,
         if (resultEvidence != null) 'evidence': resultEvidence!.toJson(),
         if (rawResult != null) 'raw': rawResult,
+        if (unformatted != null) 'u': unformatted,
+        if (angleMode != null) 'angle': angleMode!.name,
         't': type.name,
         'lm': lastModified.toIso8601String(),
       };
@@ -84,6 +116,10 @@ class CalculationEntry {
         expression: j['e'] as String? ?? '',
         result: j['r'] as String? ?? '',
         rawResult: j['raw'] as String?,
+        unformatted: j['u'] as String?,
+        angleMode: CalcAngleMode.values
+            .where((m) => m.name == j['angle'])
+            .firstOrNull,
         resultEvidence: ResultEvidence.fromJson(j['evidence']),
         type: HistoryEntryType.values.firstWhere(
           (v) => v.name == j['t'],
@@ -207,12 +243,21 @@ class AppState extends ChangeNotifier {
   static const _kLocale = 'crisp.locale';
   static const _kNumberFormat = 'crisp.numberFormat';
   static const _kDecimalPlaces = 'crisp.decimalPlaces';
+  static const _kResultNotation = 'crisp.resultNotation';
+  static const _kResultDigits = 'crisp.resultDigits';
+  static const _kDigitGrouping = 'crisp.digitGrouping';
+  static const _kDecimalComma = 'crisp.decimalComma';
+  static const _kSecondResult = 'crisp.secondResult';
   static const _kThemeMode = 'crisp.themeMode';
   static const _kHistory = 'crisp.history';
   static const _kVariables = 'crisp.variables';
   static const _kFunctions = 'crisp.functions';
   static const _kParameters = 'crisp.parameters';
   static const _kExactIntegerMode = 'crisp.exactIntegerMode';
+  static const _kAngleMode = 'crisp.angleMode';
+  static const _kCalculatorAsText = 'crisp.calculatorAsText';
+  static const _kCalculatorKeypad = 'crisp.calculatorKeypad';
+  static const _kLibraryRecents = 'crisp.libraryRecents';
   static const _kOnboardingDismissed = 'crisp.onboardingDismissed';
   static const _kAutoBindSolve = 'crisp.autoBindSolve';
   static const _kUserFunctions = 'crisp.userFunctions';
@@ -262,6 +307,24 @@ class AppState extends ChangeNotifier {
   int _decimalPlaces = -1;
   int get decimalPlaces => _decimalPlaces;
 
+  ResultNotation _resultNotation = ResultNotation.automatic;
+  int _resultDigits = ResultStyle.defaultDigits;
+  DigitGrouping _digitGrouping = DigitGrouping.none;
+  bool _decimalComma = false;
+  SecondResult _secondResult = SecondResult.none;
+
+  /// The form shown below each result.
+  SecondResult get secondResultForm => _secondResult;
+
+  /// How results look, here and in the notepad.
+  ResultStyle get resultStyle => ResultStyle(
+      notation: _resultNotation,
+      decimalPlaces: _decimalPlaces,
+      digits: _resultDigits,
+      exactIntegers: _exactIntegerMode,
+      grouping: _digitGrouping,
+      decimalComma: _decimalComma);
+
   ThemeMode _themeMode = ThemeMode.dark;
   ThemeMode get themeMode => _themeMode;
 
@@ -279,6 +342,21 @@ class AppState extends ChangeNotifier {
   /// for big factorials).
   bool _exactIntegerMode = true;
   bool get exactIntegerMode => _exactIntegerMode;
+
+  /// How numeric trigonometry reads a plain number. Symbolic algebra, graphs
+  /// and calculus always use radians.
+  CalcAngleMode _angleMode = CalcAngleMode.radians;
+  bool _calculatorAsText = true;
+  bool _calculatorKeypad = false;
+  CalcAngleMode get angleMode => _angleMode;
+
+  /// What the extended calculator language may refer to.
+  CalcScope get calcScope => CalcScope(
+        variables: userVariables,
+        functions: userFunctions.map((name, f) =>
+            MapEntry(name, CalcUserFunction(f.params, f.body))),
+        angleMode: _angleMode,
+      );
 
   /// True once the user has completed or skipped the first-launch tour
   /// (or pressed "Don't show again" from the Settings re-trigger). The
@@ -333,8 +411,17 @@ class AppState extends ChangeNotifier {
     _locale = const Locale('en');
     _numberFormat = NumberDisplayFormat.auto;
     _decimalPlaces = -1;
+    _resultNotation = ResultNotation.automatic;
+    _resultDigits = ResultStyle.defaultDigits;
+    _digitGrouping = DigitGrouping.none;
+    _decimalComma = false;
+    _secondResult = SecondResult.none;
     _themeMode = ThemeMode.dark;
     _exactIntegerMode = true;
+    _angleMode = CalcAngleMode.radians;
+    _calculatorAsText = true;
+    _calculatorKeypad = false;
+    _libraryRecents = const [];
     _onboardingDismissed = false;
     _textScale = 1.0;
     _highContrast = false;
@@ -380,6 +467,19 @@ class AppState extends ChangeNotifier {
       }
       final dp = _prefs!.getInt(_kDecimalPlaces);
       if (dp != null) _decimalPlaces = dp;
+      _resultNotation =
+          _named(ResultNotation.values, _prefs!.getString(_kResultNotation)) ??
+              ResultNotation.automatic;
+      _resultDigits = (_prefs!.getInt(_kResultDigits) ??
+              ResultStyle.defaultDigits)
+          .clamp(ResultStyle.minDigits, ResultStyle.maxDigits);
+      _digitGrouping =
+          _named(DigitGrouping.values, _prefs!.getString(_kDigitGrouping)) ??
+              DigitGrouping.none;
+      _decimalComma = _prefs!.getBool(_kDecimalComma) ?? false;
+      _secondResult =
+          _named(SecondResult.values, _prefs!.getString(_kSecondResult)) ??
+              SecondResult.none;
       final themeName = _prefs!.getString(_kThemeMode);
       if (themeName != null) {
         _themeMode = ThemeMode.values.firstWhere(
@@ -393,6 +493,13 @@ class AppState extends ChangeNotifier {
       if (hc != null) _highContrast = hc;
       final exactMode = _prefs!.getBool(_kExactIntegerMode);
       if (exactMode != null) _exactIntegerMode = exactMode;
+      _calculatorAsText = _prefs!.getBool(_kCalculatorAsText) ?? true;
+      _calculatorKeypad = _prefs!.getBool(_kCalculatorKeypad) ?? false;
+      final angle = _prefs!.getString(_kAngleMode);
+      _angleMode = CalcAngleMode.values.where((m) => m.name == angle).firstOrNull ??
+          CalcAngleMode.radians;
+      _libraryRecents = List.unmodifiable(
+          _prefs!.getStringList(_kLibraryRecents) ?? const <String>[]);
       final onboarded = _prefs!.getBool(_kOnboardingDismissed);
       if (onboarded != null) _onboardingDismissed = onboarded;
       final autoBind = _prefs!.getBool(_kAutoBindSolve);
@@ -599,7 +706,7 @@ class AppState extends ChangeNotifier {
     final dp = _enumToDecimalPlaces(format);
     if (_numberFormat == format && _decimalPlaces == dp) return;
     _numberFormat = format;
-    _decimalPlaces = dp;
+    _restyle(() => _decimalPlaces = dp);
     _prefs?.setString(_kNumberFormat, format.name);
     _prefs?.setInt(_kDecimalPlaces, dp);
     _notify({AppStateDomain.settings});
@@ -612,7 +719,7 @@ class AppState extends ChangeNotifier {
   /// (the Settings slider goes 0–10).
   void setDecimalPlaces(int n) {
     if (_decimalPlaces == n) return;
-    _decimalPlaces = n;
+    _restyle(() => _decimalPlaces = n);
     // Keep the legacy enum in sync for serialization parity and
     // for any consumer that still reads `numberFormat`. Anything
     // outside the enum's range maps to `auto`.
@@ -620,6 +727,59 @@ class AppState extends ChangeNotifier {
     _prefs?.setInt(_kDecimalPlaces, n);
     _prefs?.setString(_kNumberFormat, _numberFormat.name);
     _notify({AppStateDomain.settings});
+  }
+
+  static T? _named<T extends Enum>(List<T> values, Object? name) =>
+      values.where((v) => v.name == name).firstOrNull;
+
+  void setResultNotation(ResultNotation notation) {
+    if (_resultNotation == notation) return;
+    _restyle(() => _resultNotation = notation);
+    _prefs?.setString(_kResultNotation, notation.name);
+    _notify({AppStateDomain.settings});
+  }
+
+  /// Significant digits of results that have no fixed number of decimals.
+  void setResultDigits(int digits) {
+    digits = digits.clamp(ResultStyle.minDigits, ResultStyle.maxDigits);
+    if (_resultDigits == digits) return;
+    _restyle(() => _resultDigits = digits);
+    _prefs?.setInt(_kResultDigits, digits);
+    _notify({AppStateDomain.settings});
+  }
+
+  void setDigitGrouping(DigitGrouping grouping) {
+    if (_digitGrouping == grouping) return;
+    _digitGrouping = grouping;
+    _prefs?.setString(_kDigitGrouping, grouping.name);
+    _notify({AppStateDomain.settings});
+  }
+
+  void setDecimalComma(bool enabled) {
+    if (_decimalComma == enabled) return;
+    _decimalComma = enabled;
+    _prefs?.setBool(_kDecimalComma, enabled);
+    _notify({AppStateDomain.settings});
+  }
+
+  void setSecondResult(SecondResult form) {
+    if (_secondResult == form) return;
+    _secondResult = form;
+    _prefs?.setString(_kSecondResult, form.name);
+    _notify({AppStateDomain.settings});
+  }
+
+  /// Changes the style and shows past results in it, from their full values.
+  void _restyle(void Function() change) {
+    final before = resultStyle;
+    change();
+    final now = resultStyle;
+    if (history.isEmpty) return;
+    _editHistory((target) {
+      for (var i = 0; i < target.length; i++) {
+        target[i] = target[i].restyled(before, now);
+      }
+    });
   }
 
   static int _enumToDecimalPlaces(NumberDisplayFormat f) {
@@ -672,8 +832,34 @@ class AppState extends ChangeNotifier {
 
   void setExactIntegerMode(bool enabled) {
     if (_exactIntegerMode == enabled) return;
-    _exactIntegerMode = enabled;
+    _restyle(() => _exactIntegerMode = enabled);
     _prefs?.setBool(_kExactIntegerMode, enabled);
+    _notify({AppStateDomain.settings});
+  }
+
+  /// Whether the calculator input is a text field on computers. Phones and
+  /// tablets start with the math field, which needs no on-screen keyboard.
+  bool get calculatorAsText => _calculatorAsText;
+
+  /// Whether a computer shows the on-screen keypad. Touch devices always do.
+  bool get calculatorKeypad => _calculatorKeypad;
+
+  void setCalculatorKeypad(bool shown) {
+    if (_calculatorKeypad == shown) return;
+    _calculatorKeypad = shown;
+    _prefs?.setBool(_kCalculatorKeypad, shown);
+  }
+
+  void setCalculatorAsText(bool asText) {
+    if (_calculatorAsText == asText) return;
+    _calculatorAsText = asText;
+    _prefs?.setBool(_kCalculatorAsText, asText);
+  }
+
+  void setAngleMode(CalcAngleMode mode) {
+    if (_angleMode == mode) return;
+    _angleMode = mode;
+    _prefs?.setString(_kAngleMode, mode.name);
     _notify({AppStateDomain.settings});
   }
 
@@ -976,7 +1162,31 @@ class AppState extends ChangeNotifier {
   /// navigation + insertion happen on the next listener tick.
   void requestInsertExpression(String expression) {
     _pendingInsertExpression = expression;
+    _pendingInsertAtCursor = false;
     _notify({AppStateDomain.navigation});
+  }
+
+  /// Like [requestInsertExpression], but adds [snippet] at the cursor and
+  /// keeps what is already typed. `|` marks where the cursor goes.
+  void requestInsertSnippet(String snippet) {
+    _pendingInsertExpression = snippet;
+    _pendingInsertAtCursor = true;
+    _notify({AppStateDomain.navigation});
+  }
+
+  bool _pendingInsertAtCursor = false;
+
+  /// Whether the pending insertion is a snippet for the cursor position.
+  bool get pendingInsertAtCursor => _pendingInsertAtCursor;
+
+  /// Library entries by id, the one used last first.
+  List<String> _libraryRecents = const [];
+  List<String> get libraryRecents => _libraryRecents;
+
+  void rememberLibraryEntry(String id) {
+    _libraryRecents = List.unmodifiable(
+        [id, ..._libraryRecents.where((other) => other != id)].take(10));
+    _prefs?.setStringList(_kLibraryRecents, _libraryRecents);
   }
 
   /// One-shot read: returns the pending expression and clears the slot.
@@ -1113,62 +1323,19 @@ class AppState extends ChangeNotifier {
   /// its current value, defaulting to 1.0 the first time it's seen.
   final Map<int, Map<String, double>> functionParameters = {};
 
-  String formatNumber(String numberString) {
-    // Big-int literal handling: `100!`'s 158-digit result, etc.
-    //   - Exact integer mode ON  → preserve the full digit string.
-    //   - Exact integer mode OFF → render as compact scientific
-    //     notation (`9.332622e+157`). The previous fall-through
-    //     to `double.tryParse` + `number.round().toString()`
-    //     silently clamped huge doubles to int64 max
-    //     (`9223372036854775807`), which looked correct but was
-    //     completely wrong; scientific notation is the documented
-    //     "off" behavior per the Settings subtitle.
-    final digitCount = ExactInteger.digitCount(numberString);
-    if (digitCount > 15) {
-      if (_exactIntegerMode) return numberString.trim();
-      final n = double.tryParse(numberString);
-      return n == null ? numberString.trim() : n.toStringAsExponential(6);
-    }
+  /// [text] in the chosen notation and precision. Digit groups and a decimal
+  /// comma are added by [showResult], since this text is calculated with.
+  String formatNumber(String text) => resultStyle.format(text);
 
-    final number = double.tryParse(numberString);
-    if (number == null) return numberString;
-
-    if (_decimalPlaces < 0) {
-      // Auto: integer-shaped doubles stay integers; everything else is
-      // rounded to 12 significant digits. The engine carries ~15
-      // digits, so the 3 hidden guard digits absorb float noise the
-      // way hardware calculators do: `2.66666666666667 * 3` computes
-      // to `8.00000000000001` but displays as `8`.
-      return number == number.roundToDouble()
-          ? number.round().toString()
-          : _trimTrailingZeros(number.toStringAsPrecision(12));
-    }
-    final n = _decimalPlaces.clamp(0, 15);
-    if (n == 0) return number.round().toString();
-    return number.toStringAsFixed(n);
-  }
-
-  /// Strips trailing fraction zeros from a `toStringAsPrecision` result:
-  /// `"8.00000000000"` → `"8"`, and in scientific notation the mantissa
-  /// is trimmed (`"1.50000000000e-10"` → `"1.5e-10"`).
-  static String _trimTrailingZeros(String s) {
-    var eIdx = s.indexOf('e');
-    if (eIdx < 0) eIdx = s.indexOf('E');
-    if (eIdx >= 0) {
-      var mant = s.substring(0, eIdx);
-      if (!mant.contains('.')) return s;
-      mant = mant.replaceAll(RegExp(r'0+$'), '').replaceAll(RegExp(r'\.$'), '');
-      return '$mant${s.substring(eIdx)}';
-    }
-    if (!s.contains('.')) return s;
-    return s.replaceAll(RegExp(r'0+$'), '').replaceAll(RegExp(r'\.$'), '');
-  }
+  /// A stored result as it is displayed.
+  String showResult(String text) => resultStyle.show(text);
 
   void addHistoryEntry(
     String expression,
     String result, {
     HistoryEntryType type = HistoryEntryType.calculation,
     ResultEvidence? resultEvidence,
+    String? ansValue,
   }) {
     final formatted = formatNumber(result);
     final entry = CalculationEntry(
@@ -1177,7 +1344,13 @@ class AppState extends ChangeNotifier {
       resultEvidence: resultEvidence,
       // Keep the engine's unrounded string when formatting changed
       // it, so `Ans` can chain at full precision.
-      rawResult: formatted == result ? null : result,
+      rawResult: ansValue ?? (formatted == result ? null : result),
+      unformatted: ansValue == null || formatted == result ? null : result,
+      angleMode: type == HistoryEntryType.calculation &&
+              !result.startsWith('Error') &&
+              usesAngleUnit(expression, scope: calcScope)
+          ? _angleMode
+          : null,
       type: type,
     );
     void addTo(List<CalculationEntry> target) {
@@ -1190,14 +1363,48 @@ class AppState extends ChangeNotifier {
     for (final edits in _pendingHistoryReplacements) {
       edits.add(addTo);
     }
-    if (!_historyPersistScheduled) {
-      _historyPersistScheduled = true;
-      Future.microtask(() {
-        _historyPersistScheduled = false;
-        _persistHistory();
-      });
-    }
+    _schedulePersistHistory();
     _notify({AppStateDomain.history});
+  }
+
+  void _schedulePersistHistory() {
+    if (_historyPersistScheduled) return;
+    _historyPersistScheduled = true;
+    Future.microtask(() {
+      _historyPersistScheduled = false;
+      _persistHistory();
+    });
+  }
+
+  /// Applies [edit] now, and again to a history that is about to replace this
+  /// one.
+  void _editHistory(void Function(List<CalculationEntry> target) edit) {
+    edit(history);
+    for (final edits in _pendingHistoryReplacements) {
+      edits.add(edit);
+    }
+    _schedulePersistHistory();
+    _notify({AppStateDomain.history});
+  }
+
+  /// Removes one calculation and returns where it was, or -1.
+  int removeHistoryEntry(CalculationEntry entry) {
+    final index = history.indexOf(entry);
+    if (index >= 0) _editHistory((target) => target.remove(entry));
+    return index;
+  }
+
+  /// Puts back what [removeHistoryEntry] took from [index].
+  void restoreHistoryEntry(int index, CalculationEntry entry) {
+    if (history.contains(entry)) return;
+    // Calculations made in the meantime are newer and stay in front.
+    final after = index < history.length ? index : history.length;
+    var at = after;
+    while (at < history.length &&
+        history[at].lastModified.isAfter(entry.lastModified)) {
+      at++;
+    }
+    _editHistory((target) => target.insert(at.clamp(0, target.length), entry));
   }
 
   bool _historyPersistScheduled = false;
@@ -1692,6 +1899,29 @@ class AppState extends ChangeNotifier {
       setExactIntegerMode(json['exactIntegerMode'] as bool);
       imported.add('exact integer mode');
     }
+    if (json['decimalPlaces'] case final int places) {
+      setDecimalPlaces(places.clamp(-1, 15));
+    }
+    if (_named(ResultNotation.values, json['resultNotation'])
+        case final notation?) {
+      setResultNotation(notation);
+    }
+    if (json['resultDigits'] case final int digits) setResultDigits(digits);
+    if (_named(DigitGrouping.values, json['digitGrouping'])
+        case final grouping?) {
+      setDigitGrouping(grouping);
+    }
+    if (json['decimalComma'] case final bool comma) setDecimalComma(comma);
+    if (_named(SecondResult.values, json['secondResult']) case final form?) {
+      setSecondResult(form);
+    }
+    final angle = CalcAngleMode.values
+        .where((m) => m.name == json['angleMode'])
+        .firstOrNull;
+    if (angle != null) {
+      setAngleMode(angle);
+      imported.add('angle mode');
+    }
     if (json['history'] is List) {
       final newEntries = <CalculationEntry>[];
       for (final raw in (json['history'] as List)) {
@@ -1707,7 +1937,8 @@ class AppState extends ChangeNotifier {
           // Deduplicate by expression + result, taking newest
           final dedup = <String, CalculationEntry>{};
           for (final e in allEntries) {
-            final key = '${e.expression}|${e.result}';
+            // Two devices may round the same result differently.
+            final key = '${e.expression}|${e.ansValue}';
             if (!dedup.containsKey(key) ||
                 dedup[key]!.lastModified.isBefore(e.lastModified)) {
               dedup[key] = e;
@@ -1865,6 +2096,13 @@ class AppState extends ChangeNotifier {
       'textScale': _textScale,
       'highContrast': _highContrast,
       'exactIntegerMode': _exactIntegerMode,
+      'decimalPlaces': _decimalPlaces,
+      'resultNotation': _resultNotation.name,
+      'resultDigits': _resultDigits,
+      'digitGrouping': _digitGrouping.name,
+      'decimalComma': _decimalComma,
+      'secondResult': _secondResult.name,
+      'angleMode': _angleMode.name,
       'userFunctions':
           userFunctions.values.map((f) => f.toJson()).toList(growable: false),
       'history': history.map((e) => e.toJson()).toList(),

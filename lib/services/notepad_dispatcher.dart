@@ -1,5 +1,6 @@
 import '../engine/result_evidence.dart';
 import 'package:dart_csp/dart_csp.dart';
+import '../engine/calc/calc_evaluator.dart';
 import '../engine/calculator_engine.dart';
 import '../engine/currency_evaluator.dart';
 import '../engine/date_time_evaluator.dart';
@@ -8,6 +9,7 @@ import '../engine/numeric_fallback.dart';
 import '../engine/unit_expression.dart';
 import '../utils/expression_preprocessing_utils.dart';
 import '../utils/latex_conversion_utils.dart';
+import '../utils/number_separators.dart';
 import 'engine_service.dart';
 import 'integral_arguments.dart';
 
@@ -16,6 +18,7 @@ import 'integral_arguments.dart';
 class NotepadDispatcher {
   NotepadDispatcher(
       {required this.formatNumber,
+      this.angleMode,
       this.yieldLocalWork = true,
       CalculatorEngine? engine,
       Future<String> Function(String)? evaluateExpression,
@@ -34,6 +37,7 @@ class NotepadDispatcher {
                 : null);
   final CalculatorEngine _engine;
   final String Function(String) formatNumber;
+  final CalcAngleMode Function()? angleMode;
   final Future<String> Function(String) evaluateExpression;
   final Future<String> Function(EngineOp) runOperation;
   final Future<ComputedResult> Function(EngineOp)? runDetailedOperation;
@@ -75,6 +79,12 @@ class NotepadDispatcher {
           const ResultEvidence(
               ResultAccuracy.unknown, ComputationMethod.calendar));
     }
+
+    final numbers = readNumbers(preprocessed);
+    if (numbers.problem case final String problem) {
+      return ComputedResult('Error: $problem', null);
+    }
+    preprocessed = numbers.text;
 
     final integerSum = _smallIntegerSum(preprocessed);
     if (integerSum != null) {
@@ -132,6 +142,13 @@ class NotepadDispatcher {
     // function name. Bypasses SymEngine entirely.
     final precisionResult = _engine.tryEvaluatePrecisionCall(preNative);
     if (precisionResult != null) {
+      if (precisionResult.startsWith('Error')) {
+        // Without the native library `besselj(0, 1)` still has an answer.
+        final own = ExtendedCalculator.evaluate(preNative);
+        if (!own.isError) {
+          return ComputedResult(formatNumber(own.text), own.evidence);
+        }
+      }
       return ComputedResult(formatNumber(precisionResult), null);
     }
 
@@ -160,6 +177,16 @@ class NotepadDispatcher {
     if (unitResult == null && preNative.contains('(')) {
       final stripped = preNative.replaceAll('(', '').replaceAll(')', '');
       unitResult = UnitExpressionEvaluator.tryEvaluate(stripped);
+    }
+    // Everything the unit route cannot read: constants with units, statistics,
+    // number bases, `where`, `to` conversions, …
+    final extended = unitResult == null || unitResult.startsWith('Error')
+        ? ExtendedCalculator.tryEvaluate(ifFolded ?? preprocessed,
+            scope: CalcScope(angleMode: angleMode?.call() ?? CalcAngleMode.radians))
+        : null;
+    if (extended != null && (unitResult == null || !extended.isError)) {
+      return ComputedResult(
+          formatNumber(extended.text), extended.evidence);
     }
     if (unitResult != null) {
       return ComputedResult(

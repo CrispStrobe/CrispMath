@@ -72,14 +72,22 @@ class WorkspaceBackup {
   static Map<String, dynamic> normalize(Map<String, dynamic> raw) {
     final result = <String, dynamic>{'version': 1};
     try {
-      for (final key in ['locale', 'numberFormat', 'themeMode']) {
+      for (final key in [
+        'locale', 'numberFormat', 'themeMode', 'angleMode', //
+        'resultNotation', 'digitGrouping', 'secondResult',
+      ]) {
         if (raw.containsKey(key)) result[key] = raw[key] as String;
       }
       if (raw.containsKey('currentNotepadDocId')) {
         result['currentNotepadDocId'] = raw['currentNotepadDocId'] as String?;
       }
-      for (final key in ['highContrast', 'exactIntegerMode']) {
+      for (final key in [
+        'highContrast', 'exactIntegerMode', 'decimalComma', //
+      ]) {
         if (raw.containsKey(key)) result[key] = raw[key] as bool;
+      }
+      for (final key in ['decimalPlaces', 'resultDigits']) {
+        if (raw.containsKey(key)) result[key] = raw[key] as int;
       }
       if (raw.containsKey('textScale')) {
         final value = (raw['textScale'] as num).toDouble();

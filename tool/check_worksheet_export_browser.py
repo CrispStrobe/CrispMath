@@ -29,7 +29,7 @@ async def check(args):
                   const raw = localStorage.getItem('flutter.crisp.notepadDoc.export-snapshot');
                   return raw && JSON.parse(JSON.parse(raw)).l[2].r === '4';
                 }''')
-                await page.get_by_role('button', name='Link line to graph', exact=True).nth(1).click()
+                await page.get_by_role('button', name='Link line to graph', exact=True).first.click()
                 await page.get_by_role('button', name=re.compile(r'^Notepad')).click()
                 await page.get_by_role('button', name='Document menu', exact=True).click()
                 await page.locator('[aria-label="Worksheet export preview"]').click()

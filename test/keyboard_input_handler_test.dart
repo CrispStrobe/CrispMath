@@ -28,7 +28,8 @@ KeyEvent _char(String c) {
   );
 }
 
-bool _dispatch(KeyEvent event, _Sink s, {bool multiplicationAsCdot = true}) {
+bool _dispatch(KeyEvent event, _Sink s,
+    {bool multiplicationAsCdot = true, String percent = '/100'}) {
   return KeyboardInputHandler.handleKeyboardInput(
     event,
     (text) => s.inserted += text,
@@ -37,10 +38,12 @@ bool _dispatch(KeyEvent event, _Sink s, {bool multiplicationAsCdot = true}) {
     () => s.executes++,
     (_) => s.cursorMoves++,
     multiplicationAsCdot: multiplicationAsCdot,
+    percent: percent,
   );
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
   group('action keys', () {
     test('Enter triggers execute', () {
       final s = _Sink();
@@ -116,6 +119,24 @@ void main() {
       final s = _Sink();
       _dispatch(_char('*'), s, multiplicationAsCdot: false);
       expect(s.inserted, equals('*'));
+    });
+
+    test('% stays for the calculator, which reads percentages', () {
+      final s = _Sink();
+      expect(_dispatch(_char('%'), s, percent: '%'), isTrue);
+      expect(s.inserted, '%');
+    });
+
+    testWidgets('Ctrl+V types no letter, AltGr types its character',
+        (tester) async {
+      final s = _Sink();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      expect(_dispatch(_char('v'), s), isFalse);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.altRight);
+      expect(_dispatch(_char('['), s), isTrue);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.altRight);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      expect(s.inserted, '[');
     });
 
     test('% becomes /100', () {

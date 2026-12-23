@@ -72,15 +72,8 @@ async def check(args):
             try:
                 await bootstrap(page, args.url)
                 await page.get_by_role('button', name=re.compile(r'^Notepad')).click()
-                write = page.get_by_role('button', name=re.compile(r'^Write math'))
-                # A phone's compact toolbar exposes handwriting in its menu.
-                # Do not choose from a transient desktop semantics node while
-                # the first responsive layout is still replacing that toolbar.
-                if width < 600:
-                    await page.get_by_role('button', name='Document menu', exact=True).click()
-                    await page.locator('[aria-label="Write math"]').click()
-                else:
-                    await write.click()
+                await page.get_by_role('button', name='Document menu', exact=True).click()
+                await page.get_by_role('menuitem', name='Write math', exact=True).click()
                 paper = page.get_by_role('button', name='Handwriting canvas', exact=True)
                 await paper.wait_for()
                 await next_frames(page)

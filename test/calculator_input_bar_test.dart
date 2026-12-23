@@ -1,10 +1,8 @@
 // test/calculator_input_bar_test.dart
 //
-// Round 108: the calculator input bar is responsive — the action
-// toolbar (reset focus, backspace, ◀/▶, =/EXE) sits left of the field
-// on wide layouts and drops beneath a full-width field on phone widths.
-// These tests pin both layouts (no overflow either way) and that the
-// action callbacks fire.
+// The calculator input: on touch devices a row of editing keys below the
+// field, on a computer one box with the field, its value and `=`. There is one
+// key for the result on screen, so it leaves the bar where the keypad has it.
 
 import 'package:crisp_math/controllers/latex_controller.dart';
 import 'package:crisp_math/widgets/calculator_input_bar.dart';
@@ -18,6 +16,7 @@ Future<void> _pump(WidgetTester tester, Size size,
     VoidCallback? onResetFocus,
     VoidCallback? onFieldTap,
     bool? webInputForTesting,
+    bool Function(double width)? evaluateBelow,
     String preview = ''}) async {
   await tester.binding.setSurfaceSize(size);
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -32,6 +31,7 @@ Future<void> _pump(WidgetTester tester, Size size,
             onFieldTap: onFieldTap,
             resultPreview: preview,
             webInputForTesting: webInputForTesting,
+            evaluateBelow: evaluateBelow,
           ),
         ],
       ),
@@ -159,54 +159,51 @@ void main() {
     expect(restoredFocus, 1);
     expect(tester.takeException(), isNull);
   });
-  testWidgets('phone width: field stacks above the toolbar, no overflow',
+  final evaluate = find.byKey(const ValueKey('evaluate'));
+
+  testWidgets('touch: the editing keys are below the field', (tester) async {
+    for (final size in const [Size(375, 812), Size(1000, 800)]) {
+      final controller = LatexController();
+      addTearDown(controller.dispose);
+      await _pump(tester, size, controller: controller);
+      final field = tester.getBottomLeft(find.byType(LatexInputField)).dy;
+      for (final key in [
+        evaluate,
+        find.byIcon(Icons.backspace_outlined),
+        find.byIcon(Icons.chevron_left),
+        find.byIcon(Icons.chevron_right),
+      ]) {
+        expect(tester.getTopLeft(key).dy, greaterThanOrEqualTo(field));
+      }
+    }
+  });
+
+  testWidgets('computer: only the field, its value and one key', (tester) async {
+    final controller = LatexController();
+    addTearDown(controller.dispose);
+    await _pump(tester, const Size(1000, 800),
+        controller: controller, preview: '4');
+    expect(find.byType(IconButton), findsNothing);
+    final field = tester.getRect(find.byType(LatexInputField));
+    expect(tester.getTopLeft(evaluate).dx, greaterThan(field.left + 500));
+    final value = tester.getRect(find.text('= 4'));
+    expect(value.left, moreOrLessEquals(field.left, epsilon: 1));
+    expect(value.top, greaterThanOrEqualTo(field.bottom));
+  }, variant: TargetPlatformVariant.desktop());
+
+  testWidgets('the key for the result leaves the bar to the keypad',
       (tester) async {
     final controller = LatexController();
     addTearDown(controller.dispose);
-    await _pump(tester, const Size(375, 812), controller: controller);
-
-    // All five actions plus the field render.
-    expect(find.byType(CalculatorInputBar), findsOneWidget);
-    expect(find.byIcon(Icons.keyboard_return), findsOneWidget);
-    expect(find.byIcon(Icons.backspace_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.chevron_left), findsOneWidget);
-    expect(find.byIcon(Icons.chevron_right), findsOneWidget);
-    expect(find.byIcon(Icons.refresh), findsOneWidget);
-
-    // Stacked: the field's row is ABOVE the toolbar's = button.
-    final fieldY = tester.getTopLeft(find.byType(LatexInputField)).dy;
-    final evalY = tester.getTopLeft(find.byIcon(Icons.keyboard_return)).dy;
-    expect(fieldY, lessThan(evalY),
-        reason: 'field should sit above the toolbar on phone widths');
-    // No RenderFlex overflow was thrown (pumpAndSettle would have failed).
-  });
-
-  testWidgets('wide width: toolbar sits left of the field on one row',
-      (tester) async {
-    final controller = LatexController();
-    addTearDown(controller.dispose);
-    await _pump(tester, const Size(1000, 800), controller: controller);
-
-    // Single row: the = button is to the LEFT of the field, same row.
-    final evalX = tester.getTopLeft(find.byIcon(Icons.keyboard_return)).dx;
-    final fieldX = tester.getTopLeft(find.byType(LatexInputField)).dx;
-    expect(evalX, lessThan(fieldX),
-        reason: 'toolbar should sit left of the field on wide layouts');
-  });
-
-  testWidgets('evaluate + reset callbacks fire', (tester) async {
     var evaluated = 0;
-    var reset = 0;
-    final controller = LatexController();
-    addTearDown(controller.dispose);
     await _pump(tester, const Size(375, 812),
         controller: controller,
         onEvaluate: () => evaluated++,
-        onResetFocus: () => reset++);
-
-    await tester.tap(find.byIcon(Icons.keyboard_return));
-    await tester.tap(find.byIcon(Icons.refresh));
+        evaluateBelow: (width) => width > 500);
+    await tester.tap(evaluate);
     expect(evaluated, 1);
-    expect(reset, 1);
+    await _pump(tester, const Size(600, 812),
+        controller: controller, evaluateBelow: (width) => width > 500);
+    expect(evaluate, findsNothing);
   });
 }

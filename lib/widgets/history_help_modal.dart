@@ -337,7 +337,7 @@ class HistoryRowHelpModal extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                '= ${entry.result}',
+                '= ${AppState().showResult(entry.result)}',
                 style: TextStyle(
                   fontFamily: 'monospace',
                   color: Theme.of(context).colorScheme.primary,
