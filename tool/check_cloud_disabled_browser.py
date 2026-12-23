@@ -128,7 +128,7 @@ async def check(args):
                         await dialog.get_by_role('button', name='Workspace backups', exact=True).wait_for()
                         await dismiss_sync(page)
                         off_settings = page.get_by_role('button',
-                            name='Sync Cloud Sync Off · local work needs no account Open', exact=True)
+                            name='Cloud Sync Off · local work needs no account', exact=True)
                         await expect(off_settings).to_have_count(1)
                         await expect(off_settings).to_be_visible()
 

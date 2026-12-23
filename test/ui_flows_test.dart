@@ -192,7 +192,8 @@ void main() {
       await _pumpApp(tester);
       await _gotoSettings(tester);
 
-      // Tap the German radio in the Language card.
+      await tester.tap(find.text('Language'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Deutsch'));
       await tester.pumpAndSettle();
 

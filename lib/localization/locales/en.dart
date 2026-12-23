@@ -187,11 +187,7 @@ class EnLocalizations implements AppLocalizations {
   @override
   String graphingTitle(int count) => 'Graphing ($count functions)';
   @override
-  String functionAdded(int slot) => 'Function added to Y$slot';
-  @override
   String functionRemoved(int slot) => 'Removed Y$slot';
-  @override
-  String functionUpdated(int slot) => 'Updated Y$slot';
   @override
   String functionEditing(int slot) =>
       'Editing Y$slot: press Enter to save';
@@ -236,8 +232,6 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get enterFunctionPrompt => 'Enter a function below to start graphing.';
 
-  @override
-  String get analysisModulesTitle => 'Analysis Modules';
   @override
   String get moduleCurveSketching => 'Curve Sketching';
   @override
@@ -483,11 +477,19 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get funcCtxCopy => 'Copy expression';
   @override
-  String get funcEditorTitle => 'Function Editor (Y=)';
+  String get settingsGroupAppearance => 'Appearance';
+
+  @override
+  String get settingsGroupData => 'Data';
+
+  @override
+  String get settingsGroupRecognition => 'Scanning and assistant';
+
+  @override
+  String get funcEditorAdd => 'Add function';
+
   @override
   String get funcEditorDone => 'Done';
-  @override
-  String get funcEditorSelectFirst => 'Please select a function field to edit.';
   @override
   String get funcEditorAnalyzeTooltip => 'Analyze this function';
   @override
@@ -628,14 +630,6 @@ class EnLocalizations implements AppLocalizations {
   String get settingsThemeLight => 'Light';
   @override
   String get settingsThemeDark => 'Dark';
-  @override
-  String get settingsLayoutTitle => 'Layout';
-  @override
-  String get settingsLayoutBody =>
-      'CrispMath adapts to window width: bottom nav on phones, a side rail on '
-      'tablets and desktop. Above ~760 px the calculator keypad drops its tab '
-      'bar and shows every function key at once.';
-
   @override
   String get aboutTitle => 'About CrispMath';
   @override
@@ -938,19 +932,9 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get settingsExportData => 'Export data';
   @override
-  String get settingsExportDataSubtitle =>
-      'Copy everything stored on this device (history, variables, settings).';
-  @override
   String get settingsHelp => 'Help & function reference';
   @override
-  String get settingsHelpSubtitle =>
-      'Supported functions, matrix syntax, and step-by-step triggers.';
-
-  @override
   String get settingsHighContrast => 'High contrast';
-  @override
-  String get settingsHighContrastSubtitle =>
-      'Stronger colors and borders for accessibility.';
   @override
   String get settingsTextScale => 'Text size';
 
@@ -962,9 +946,6 @@ class EnLocalizations implements AppLocalizations {
       '(e.g. 100! = 158 digits). Off: round to double precision.';
   @override
   String get settingsAngleMode => 'Angle unit';
-  @override
-  String get settingsAngleModeSubtitle =>
-      'Used by sin, cos, tan and their inverses for plain numbers in calculations. Graphs, calculus and symbolic algebra stay in radians.';
   @override
   String get angleRadians => 'Radians';
   @override
@@ -1673,10 +1654,6 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get settingsWorkedExamples => 'Worked examples library';
   @override
-  String get settingsWorkedExamplesSubtitle =>
-      'Now also reachable from the open-book icon at the top of the '
-      'Calculator and Notepad screens. Tap here for the full library.';
-  @override
   String get libraryTitle => 'Calculator library';
   @override
   String get librarySearchHint => 'Search functions, constants and units';
@@ -1731,11 +1708,6 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get settingsFunctionRef => 'Function reference';
   @override
-  String get settingsFunctionRefSubtitle =>
-      'Browse every CrispMath function: signature, examples, related '
-      'functions, and a paste-into-calculator shortcut.';
-
-  @override
   String get importDataTitle => 'Import data';
   @override
   String get importDataSubtitle =>
@@ -1757,10 +1729,6 @@ class EnLocalizations implements AppLocalizations {
   String get importDataApplied => 'Imported';
   @override
   String get settingsImportData => 'Import data';
-  @override
-  String get settingsImportDataSubtitle =>
-      'Paste a JSON payload from a previous export to restore.';
-
   @override
   String get userFunctionsTitle => 'User-defined functions';
   @override
@@ -1795,11 +1763,6 @@ class EnLocalizations implements AppLocalizations {
   String get userFunctionsBodyRequired => 'Function body required';
   @override
   String get settingsUserFunctions => 'User-defined functions';
-  @override
-  String get settingsUserFunctionsSubtitle =>
-      'Define named functions like f(x) = x^2 + 1 and reuse them in any '
-      'expression.';
-
   @override
   String get onboardingSkip => 'Skip';
   @override
@@ -1878,10 +1841,6 @@ class EnLocalizations implements AppLocalizations {
       'this app';
   @override
   String get settingsReplayTour => 'Replay onboarding tour';
-  @override
-  String get settingsReplayTourSubtitle =>
-      'Show the first-launch tour again next time you open the app.';
-
   @override
   String get helpTitle => 'Help';
   @override
@@ -2865,47 +2824,13 @@ class EnLocalizations implements AppLocalizations {
   @override
   String settingsWorkflowOpenFailed(String error) => 'Could not open workflow: $error';
   @override
-  String get settingsHighContrastSemantic => 'High contrast';
-  @override
-  String get settingsTextScaleSemantic => 'Text scale';
-  @override
-  String get settingsExactIntegersSemantic => 'Exact integers';
-  @override
-  String get settingsAutoBindSolveSemantic => 'Auto bind solve';
-  @override
-  String get settingsTourSemantic => 'Tour';
-  @override
-  String get settingsStartTourSemantic => 'Start tour';
-  @override
-  String get settingsUserFunctionsSemantic => 'User functions';
-  @override
-  String get settingsOpenSemantic => 'Open';
-  @override
-  String get settingsWorkedExamplesSemantic => 'Worked examples';
-  @override
-  String get settingsFunctionReferenceSemantic => 'Function reference';
-  @override
-  String get settingsExportSemantic => 'Export';
-  @override
-  String get settingsBackupSemantic => 'Backup';
-  @override
-  String get settingsBackupsSubtitle => 'Files, restore and transfer between devices';
-  @override
   String get settingsOcrModelsTitle => 'Math OCR Models';
   @override
   String get settingsOcrModelsSubtitle => 'Download models for equation recognition';
   @override
-  String get settingsDiagnosticsSemantic => 'Diagnostics';
-  @override
-  String get settingsRunDiagnosticsSemantic => 'Run diagnostics';
-  @override
   String get settingsDiagnosticPassed => 'Passed';
   @override
   String get settingsDiagnosticFailed => 'Failed';
-  @override
-  String get settingsSyncSemantic => 'Sync';
-  @override
-  String get settingsAboutSemantic => 'About';
   @override
   String get bannerDownloadAppSemantic => 'Download app';
   @override
@@ -2918,8 +2843,6 @@ class EnLocalizations implements AppLocalizations {
   String get aboutFullPrivacyPolicy => 'Full privacy policy';
   @override
   String get aboutSourceCode => 'Source code:';
-  @override
-  String get crashReportsSemantic => 'Crash reports';
   @override
   String get crashReportsTitle => 'Crash Reports';
   @override

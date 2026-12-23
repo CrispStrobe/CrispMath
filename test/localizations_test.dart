@@ -64,7 +64,6 @@ void main() {
 
       test('analysis hub + settings', () {
         for (final s in [
-          t.analysisModulesTitle,
           t.moduleCurveSketching,
           t.modulePlanes,
           t.moduleConics,
@@ -85,9 +84,8 @@ void main() {
           t.funcCtxIntegrate,
           t.funcCtxSolve,
           t.funcCtxCopy,
-          t.funcEditorTitle,
           t.funcEditorDone,
-          t.funcEditorSelectFirst,
+          t.funcEditorAdd,
           t.funcEditorAnalyzeTooltip,
           t.funcEditorGraphTooltip,
           t.unitDimLength,
@@ -145,7 +143,9 @@ void main() {
           t.settingsLanguageSpanish,
           t.settingsTheme,
           t.settingsThemeSystem,
-          t.settingsLayoutBody,
+          t.settingsGroupAppearance,
+          t.settingsGroupData,
+          t.settingsGroupRecognition,
           t.matrixDiagnosticsTitle,
           t.matrixDiagnosticsSubtitle,
         ]) {
@@ -171,7 +171,6 @@ void main() {
 
       test('templated methods produce well-formed strings', () {
         expect(t.graphingTitle(3).trim(), isNotEmpty);
-        expect(t.functionAdded(1).trim(), isNotEmpty);
         expect(t.functionRemoved(2).trim(), isNotEmpty);
         expect(t.solveFor(1).trim(), isNotEmpty);
         expect(t.whereY(1, 'x^2').trim(), isNotEmpty);
@@ -227,9 +226,7 @@ void main() {
           t.historyEntryReuse,
           t.historyEntryCopied,
           t.settingsExportData,
-          t.settingsExportDataSubtitle,
           t.settingsHelp,
-          t.settingsHelpSubtitle,
           t.helpTitle,
           t.helpFunctionsHeading,
           t.helpMatrixHeading,
@@ -255,7 +252,6 @@ void main() {
           t.libraryInsert,
           t.resultFormats,
           t.settingsAngleMode,
-          t.settingsAngleModeSubtitle,
           t.angleRadians,
           t.angleDegrees,
           t.angleGradians,
@@ -440,7 +436,6 @@ void main() {
           t.workedExamplesCatUnits,
           t.workedExamplesCatConstraints,
           t.settingsWorkedExamples,
-          t.settingsWorkedExamplesSubtitle,
         ]) {
           expect(s.trim(), isNotEmpty);
         }
@@ -456,7 +451,6 @@ void main() {
           t.importDataNotObject,
           t.importDataApplied,
           t.settingsImportData,
-          t.settingsImportDataSubtitle,
         ]) {
           expect(s.trim(), isNotEmpty);
         }
@@ -478,7 +472,6 @@ void main() {
           t.userFunctionsBody,
           t.userFunctionsBodyRequired,
           t.settingsUserFunctions,
-          t.settingsUserFunctionsSubtitle,
         ]) {
           expect(s.trim(), isNotEmpty);
         }
@@ -499,7 +492,6 @@ void main() {
           t.onboardingAnalysisTitle,
           t.onboardingAnalysisBody,
           t.settingsReplayTour,
-          t.settingsReplayTourSubtitle,
         ]) {
           expect(s.trim(), isNotEmpty);
         }

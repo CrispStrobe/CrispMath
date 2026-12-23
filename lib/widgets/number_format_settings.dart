@@ -35,6 +35,10 @@ class NumberFormatSettings extends StatelessWidget {
 
   static const _examples = ['1234567.89125', '0.00012345678'];
 
+  /// How a number looks with the chosen format.
+  static String example(AppState state) => state.resultStyle
+      .show(state.resultStyle.format(_examples.first));
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
       listenable: AppState().settingsChanges,

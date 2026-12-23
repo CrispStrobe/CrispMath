@@ -121,9 +121,7 @@ abstract class AppLocalizations {
   String get graphNoRealValues;
   String get graphRetry;
   String graphingTitle(int count);
-  String functionAdded(int slot);
   String functionRemoved(int slot);
-  String functionUpdated(int slot);
   String functionEditing(int slot);
   String get functionActions;
   String get functionEdit;
@@ -146,7 +144,6 @@ abstract class AppLocalizations {
   String get enterFunctionPrompt;
 
   // -- Analysis hub --
-  String get analysisModulesTitle;
   String get moduleCurveSketching;
   String get moduleCurveSketchingSubtitle;
   String get modulePlanes;
@@ -247,9 +244,11 @@ abstract class AppLocalizations {
   String get funcCtxSolve;
   String get funcCtxCopy;
   // -- Function editor --
-  String get funcEditorTitle;
   String get funcEditorDone;
-  String get funcEditorSelectFirst;
+  String get settingsGroupAppearance;
+  String get settingsGroupData;
+  String get settingsGroupRecognition;
+  String get funcEditorAdd;
   String get funcEditorAnalyzeTooltip;
   String get funcEditorGraphTooltip;
   // -- Unit dimension labels (used in the Unit Converter dialog) --
@@ -328,8 +327,6 @@ abstract class AppLocalizations {
   String get settingsThemeSystem;
   String get settingsThemeLight;
   String get settingsThemeDark;
-  String get settingsLayoutTitle;
-  String get settingsLayoutBody;
 
   // -- About screen --
   String get aboutTitle;
@@ -507,20 +504,16 @@ abstract class AppLocalizations {
 
   // -- Settings tile labels for the new entries --
   String get settingsExportData;
-  String get settingsExportDataSubtitle;
   String get settingsHelp;
-  String get settingsHelpSubtitle;
 
   // -- High contrast + text scale --
   String get settingsHighContrast;
-  String get settingsHighContrastSubtitle;
   String get settingsTextScale;
 
   // -- Exact integer mode (arbitrary-precision results) --
   String get settingsExactIntegerMode;
   String get settingsExactIntegerModeSubtitle;
   String get settingsAngleMode;
-  String get settingsAngleModeSubtitle;
   String get angleRadians;
   String get angleDegrees;
   String get angleGradians;
@@ -790,7 +783,6 @@ abstract class AppLocalizations {
   String get workedExamplesCatUnits;
   String get workedExamplesCatConstraints;
   String get settingsWorkedExamples;
-  String get settingsWorkedExamplesSubtitle;
 
   // -- Function reference (Round 96 P6) --
   String get libraryTitle;
@@ -834,7 +826,6 @@ abstract class AppLocalizations {
   String get functionRefCatUnits;
   String get functionRefCatLogic;
   String get settingsFunctionRef;
-  String get settingsFunctionRefSubtitle;
 
   // -- Import data --
   String get importDataTitle;
@@ -845,7 +836,6 @@ abstract class AppLocalizations {
   String get importDataNotObject;
   String get importDataApplied;
   String get settingsImportData;
-  String get settingsImportDataSubtitle;
 
   // -- User-defined functions --
   String get userFunctionsTitle;
@@ -862,7 +852,6 @@ abstract class AppLocalizations {
   String get userFunctionsBody;
   String get userFunctionsBodyRequired;
   String get settingsUserFunctions;
-  String get settingsUserFunctionsSubtitle;
 
   // -- Onboarding tour (first-launch overlay) --
   String get onboardingSkip;
@@ -892,7 +881,6 @@ abstract class AppLocalizations {
   String get aboutComingSoon;
   String get aboutThisApp;
   String get settingsReplayTour;
-  String get settingsReplayTourSubtitle;
 
   // -- Step-engine plain-language notes (V2). Returns a localized
   //    sentence for the given key, interpolating `note.params`.
@@ -1308,34 +1296,16 @@ abstract class AppLocalizations {
   String get notepadKindFunction;
   String get notepadKindConstant;
   String settingsWorkflowOpenFailed(String error);
-  String get settingsHighContrastSemantic;
-  String get settingsTextScaleSemantic;
-  String get settingsExactIntegersSemantic;
-  String get settingsAutoBindSolveSemantic;
-  String get settingsTourSemantic;
-  String get settingsStartTourSemantic;
-  String get settingsUserFunctionsSemantic;
-  String get settingsOpenSemantic;
-  String get settingsWorkedExamplesSemantic;
-  String get settingsFunctionReferenceSemantic;
-  String get settingsExportSemantic;
-  String get settingsBackupSemantic;
-  String get settingsBackupsSubtitle;
   String get settingsOcrModelsTitle;
   String get settingsOcrModelsSubtitle;
-  String get settingsDiagnosticsSemantic;
-  String get settingsRunDiagnosticsSemantic;
   String get settingsDiagnosticPassed;
   String get settingsDiagnosticFailed;
-  String get settingsSyncSemantic;
-  String get settingsAboutSemantic;
   String get bannerDownloadAppSemantic;
   String get actionCopy;
   String get examplesSearchSemantic;
   String resultEvidenceOriginalDomain(String domain);
   String get aboutFullPrivacyPolicy;
   String get aboutSourceCode;
-  String get crashReportsSemantic;
   String get crashReportsTitle;
   String crashReportsCount(int count);
   String get crashReportsSubtitle;

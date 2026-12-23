@@ -4,6 +4,7 @@ import '../widgets/linked_source_dialog.dart';
 import '../engine/linked_graph.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import '../engine/graph_inspection.dart';
 import '../engine/graph_viewport.dart';
@@ -23,10 +24,24 @@ import '../utils/keyboard_input_handler.dart';
 import '../utils/latex_conversion_utils.dart';
 import '../screens/curve_analysis_input_screen.dart';
 import '../widgets/calculator_keypad.dart';
+import '../widgets/calculator_input_bar.dart' show typesOnKeyboard;
+import '../widgets/function_text_field.dart';
 import '../widgets/latex_input_field.dart';
 
 /// 2D plot modes (roadmap C5.2).
 enum PlotMode { cartesian, parametric, polar, implicit, vectorField }
+
+/// The colour of the curve and of its name in every list.
+Color graphFunctionColor(int index) => const [
+      Colors.blue,
+      Colors.red,
+      Colors.green,
+      Colors.purple,
+      Colors.orange,
+      Colors.teal,
+      Colors.pink,
+      Colors.brown,
+    ][index % 8];
 
 class GraphingScreen extends StatefulWidget {
   const GraphingScreen({super.key});
@@ -41,6 +56,7 @@ class GraphingScreenState extends State<GraphingScreen>
   final LatexController _latexController = LatexController();
   final FocusNode _screenFocusNode = FocusNode(); // For keyboard listener
   final _traceFocus = FocusNode();
+  final _editorFocus = FocusNode();
   late final TabController _tabController;
 
   // FIX: Start with input unfocused. Focus will be given by MainScreen on tab switch.
@@ -84,6 +100,7 @@ class GraphingScreenState extends State<GraphingScreen>
   @override
   void initState() {
     super.initState();
+    _latexController.plainText = typesOnKeyboard;
     _tabController = TabController(length: 5, vsync: this);
     _appState.graphChanges.addListener(_handleGraphRequest);
     _handleGraphRequest();
@@ -150,9 +167,18 @@ class GraphingScreenState extends State<GraphingScreen>
         return;
       }
       setState(() => _isInputFocused = true);
-      _screenFocusNode.requestFocus();
+      // A browser settles with the first focused text field whether those work
+      // with a screen reader, so opening the tab does not focus one yet.
+      if (kIsWeb && !SemanticsBinding.instance.semanticsEnabled) {
+        _screenFocusNode.requestFocus();
+      } else {
+        _focusInput();
+      }
     }
   }
+
+  void _focusInput() =>
+      (typesOnKeyboard ? _editorFocus : _screenFocusNode).requestFocus();
 
   /// Plot-mode selector (roadmap C5.2) + expression inputs for the
   /// active non-cartesian mode. Cartesian keeps the classic Y1..Y10 UI.
@@ -244,6 +270,7 @@ class GraphingScreenState extends State<GraphingScreen>
     _latexController.dispose();
     _screenFocusNode.dispose();
     _traceFocus.dispose();
+    _editorFocus.dispose();
     _paramXCtrl.dispose();
     _paramYCtrl.dispose();
     _polarCtrl.dispose();
@@ -255,12 +282,13 @@ class GraphingScreenState extends State<GraphingScreen>
   }
 
   void _onButtonPressed(String value) {
+    if (typesOnKeyboard) _editorFocus.requestFocus();
     if (!_isInputFocused) {
       debugPrint(
         "DEBUG: Input field not focused. Focusing now via button press.",
       );
       setState(() => _isInputFocused = true);
-      _screenFocusNode.requestFocus();
+      _focusInput();
     }
 
     switch (value) {
@@ -296,6 +324,24 @@ class GraphingScreenState extends State<GraphingScreen>
         _latexController.insert(value);
         break;
     }
+  }
+
+  KeyEventResult _onKey(FocusNode _, KeyEvent event) {
+    if (!typesOnKeyboard) {
+      return _handleKeyboardInput(event)
+          ? KeyEventResult.handled
+          : KeyEventResult.ignored;
+    }
+    // Escape and the arrows move through the app as usual until typing starts.
+    if (_latexController.text.isEmpty && (event.character ?? '').trim().isEmpty) {
+      return KeyEventResult.ignored;
+    }
+    final used = FunctionTextField.type(
+        event, _latexController, _editorFocus, _addFunction);
+    if (used == KeyEventResult.handled && !_isInputFocused) {
+      setState(() => _isInputFocused = true);
+    }
+    return used;
   }
 
   bool _handleKeyboardInput(KeyEvent event) {
@@ -343,13 +389,13 @@ class GraphingScreenState extends State<GraphingScreen>
             ...activeFunctionIndices.map(
               (index) => ListTile(
                 leading: CircleAvatar(
-                  backgroundColor: _getColorForFunction(
+                  backgroundColor: graphFunctionColor(
                     index,
                   ).withValues(alpha: 0.2),
                   child: Text(
                     'Y${index + 1}',
                     style: TextStyle(
-                      color: _getColorForFunction(index),
+                      color: graphFunctionColor(index),
                       fontWeight: FontWeight.bold,
                     ),
                   ),
@@ -415,18 +461,12 @@ class GraphingScreenState extends State<GraphingScreen>
     if (editing != null) {
       _recordGraph();
       _appState.updateFunction(editing, textToAdd);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(t.functionUpdated(editing + 1)),
-          duration: const Duration(seconds: 2),
-        ),
-      );
       _latexController.clear();
       setState(() {
         _editingSlot = null;
         _isInputFocused = true;
       });
-      _screenFocusNode.requestFocus();
+      _focusInput();
       return;
     }
 
@@ -436,15 +476,11 @@ class GraphingScreenState extends State<GraphingScreen>
     if (emptySlotIndex != -1) {
       _recordGraph();
       _appState.updateFunction(emptySlotIndex, textToAdd);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(t.functionAdded(emptySlotIndex + 1)),
-          duration: const Duration(seconds: 2),
-        ),
-      );
+      // The curve and its name below the graph show it; a message would cover
+      // the input.
       _latexController.clear();
       setState(() => _isInputFocused = true);
-      _screenFocusNode.requestFocus();
+      _focusInput();
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -505,7 +541,7 @@ class GraphingScreenState extends State<GraphingScreen>
       _editingSlot = slot;
       _isInputFocused = true;
     });
-    _screenFocusNode.requestFocus();
+    _focusInput();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(t.functionEditing(slot + 1)),
@@ -751,19 +787,6 @@ class GraphingScreenState extends State<GraphingScreen>
     );
   }
 
-  Color _getColorForFunction(int index) {
-    const colors = [
-      Colors.blue,
-      Colors.red,
-      Colors.green,
-      Colors.purple,
-      Colors.orange,
-      Colors.teal,
-      Colors.pink,
-      Colors.brown,
-    ];
-    return colors[index % colors.length];
-  }
 
 
   /// Reading a curve stays in the bar; what sets up the plot is in the menu.
@@ -870,11 +893,12 @@ class GraphingScreenState extends State<GraphingScreen>
 
   @override
   Widget build(BuildContext context) {
-    return KeyboardListener(
+    return Focus(
       focusNode: _screenFocusNode,
+      includeSemantics: false,
       // autofocus off — let MainScreen drive focus explicitly so we don't have
       // multiple panes fighting for primary focus on the wide-screen layout.
-      onKeyEvent: _handleKeyboardInput,
+      onKeyEvent: _onKey,
       child: ListenableBuilder(
         listenable: _appState.graphChanges,
         builder: (context, child) {
@@ -1026,7 +1050,7 @@ class GraphingScreenState extends State<GraphingScreen>
                                 yRatio: _yRatio,
                                 scale: _scale,
                                 offset: _offset,
-                                getColorForFunction: _getColorForFunction,
+                                getColorForFunction: graphFunctionColor,
                                 ink: Theme.of(context).colorScheme.onSurface,
                                 paper: Theme.of(context).colorScheme.surface,
                                 showAnnotations: _showAnnotations,
@@ -1076,9 +1100,9 @@ class GraphingScreenState extends State<GraphingScreen>
                               );
                               setState(() {
                                 _isInputFocused = true;
-                                _showKeypad = true;
+                                _showKeypad |= !typesOnKeyboard;
                               });
-                              _screenFocusNode.requestFocus();
+                              _focusInput();
                             },
                             child: Container(
                               height: 50,
@@ -1086,13 +1110,18 @@ class GraphingScreenState extends State<GraphingScreen>
                                 horizontal: 12.0,
                               ),
                               decoration: BoxDecoration(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .surfaceContainer,
                                 border: Border.all(
                                   color: _isInputFocused
                                       ? Theme.of(context).colorScheme.primary
-                                      : Colors.grey.shade700,
-                                  width: _isInputFocused ? 2 : 1,
+                                      : Theme.of(context)
+                                          .colorScheme
+                                          .outlineVariant,
+                                  width: 1.5,
                                 ),
-                                borderRadius: BorderRadius.circular(8.0),
+                                borderRadius: BorderRadius.circular(12.0),
                               ),
                               child: Row(
                                 children: [
@@ -1101,9 +1130,16 @@ class GraphingScreenState extends State<GraphingScreen>
                                     style: TextStyle(fontSize: 18),
                                   ),
                                   Expanded(
-                                    child: LatexInputField(
-                                      controller: _latexController,
-                                    ),
+                                    child: typesOnKeyboard
+                                        ? FunctionTextField(
+                                            controller: _latexController,
+                                            focusNode: _editorFocus,
+                                            onSubmitted: _addFunction,
+                                          )
+                                        : LatexInputField(
+                                            controller: _latexController,
+                                            alignment: Alignment.centerLeft,
+                                          ),
                                   ),
                                 ],
                               ),
@@ -1111,7 +1147,7 @@ class GraphingScreenState extends State<GraphingScreen>
                           ),
                         ),
                         const SizedBox(width: 12),
-                        ElevatedButton.icon(
+                        FilledButton.tonalIcon(
                           icon: const Icon(Icons.add_chart),
                           label: Text(AppLocalizations.of(context).plotButton),
                           onPressed: _addFunction,
@@ -1192,7 +1228,7 @@ class GraphingScreenState extends State<GraphingScreen>
           final funcText = activeFunctions[index];
           final originalIndex = activeFunctionIndices[index];
           final yLabel = 'Y${originalIndex + 1}';
-          final color = _getColorForFunction(originalIndex);
+          final color = graphFunctionColor(originalIndex);
           final params = paramsPerSlot[originalIndex] ?? const <String>[];
           return Container(
             margin: const EdgeInsets.only(right: 12),

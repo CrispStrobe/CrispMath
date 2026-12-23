@@ -1,3 +1,22 @@
+## 23 December 2026 — Calm functions, analysis and settings, and formulas drawn right
+
+The function editor lists the functions in use and a line to add one, instead of ten
+boxes over a keypad. Typing starts a new function. The keypad appears while one is
+edited, on a computer only where the calculator shows it too, and has a backspace and
+cursor keys on a phone, which it lacked. On a computer a function is typed as text
+here and below the graph, with selection and paste; `x^3/4` used to appear there as
+red LaTeX. Leaving the tab keeps what was typed. Looking at a function that is linked
+to the notepad no longer cuts the link.
+
+Settings are five groups of one-line rows, with a menu for each choice. The analysis
+modules stand side by side where there is room. Plotting a function shows no message
+over the input any more.
+
+Formulas follow the order of operations. The calculator, its history, the notepad and
+the function editor drew `x^3/4` as x to the power ¾, `1.5/2` as `1.` with the
+fraction 5/2, and an infinity sign in `foot`. Results were not affected. What can be
+read in two ways, such as `1/2x`, is drawn as it was typed.
+
 ## 23 December 2026 — A calm calculator surface
 
 On a computer the calculator is now the history and one input field with its value

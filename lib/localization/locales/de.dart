@@ -191,11 +191,7 @@ class DeLocalizations implements AppLocalizations {
   @override
   String graphingTitle(int count) => 'Graphen ($count Funktionen)';
   @override
-  String functionAdded(int slot) => 'Funktion zu Y$slot hinzugefügt';
-  @override
   String functionRemoved(int slot) => 'Y$slot entfernt';
-  @override
-  String functionUpdated(int slot) => 'Y$slot aktualisiert';
   @override
   String functionEditing(int slot) =>
       'Y$slot wird bearbeitet: Eingabe zum Speichern';
@@ -241,8 +237,6 @@ class DeLocalizations implements AppLocalizations {
   String get enterFunctionPrompt =>
       'Funktion unten eingeben, um sie zu zeichnen.';
 
-  @override
-  String get analysisModulesTitle => 'Analyse-Module';
   @override
   String get moduleCurveSketching => 'Kurvendiskussion';
   @override
@@ -490,12 +484,19 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get funcCtxCopy => 'Ausdruck kopieren';
   @override
-  String get funcEditorTitle => 'Funktionseditor (Y=)';
+  String get settingsGroupAppearance => 'Darstellung';
+
+  @override
+  String get settingsGroupData => 'Daten';
+
+  @override
+  String get settingsGroupRecognition => 'Scannen und Assistent';
+
+  @override
+  String get funcEditorAdd => 'Funktion hinzufügen';
+
   @override
   String get funcEditorDone => 'Fertig';
-  @override
-  String get funcEditorSelectFirst =>
-      'Bitte ein Funktionsfeld zum Bearbeiten auswählen.';
   @override
   String get funcEditorAnalyzeTooltip => 'Diese Funktion analysieren';
   @override
@@ -637,14 +638,6 @@ class DeLocalizations implements AppLocalizations {
   String get settingsThemeLight => 'Hell';
   @override
   String get settingsThemeDark => 'Dunkel';
-  @override
-  String get settingsLayoutTitle => 'Layout';
-  @override
-  String get settingsLayoutBody =>
-      'CrispMath passt sich an die Fensterbreite an: untere Navigation auf '
-      'Smartphones, Seitenleiste auf Tablets und Desktop. Ab ~760 px zeigt die '
-      'Tastatur alle Funktionstasten gleichzeitig (ohne Reiter).';
-
   @override
   String get aboutTitle => 'Über CrispMath';
   @override
@@ -950,19 +943,9 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get settingsExportData => 'Daten exportieren';
   @override
-  String get settingsExportDataSubtitle =>
-      'Alles auf diesem Gerät Gespeicherte kopieren (Verlauf, Variablen, Einstellungen).';
-  @override
   String get settingsHelp => 'Hilfe & Funktionsreferenz';
   @override
-  String get settingsHelpSubtitle =>
-      'Unterstützte Funktionen, Matrix-Syntax und Schritt-für-Schritt-Auslöser.';
-
-  @override
   String get settingsHighContrast => 'Hoher Kontrast';
-  @override
-  String get settingsHighContrastSubtitle =>
-      'Stärkere Farben und Rahmen für bessere Lesbarkeit.';
   @override
   String get settingsTextScale => 'Textgröße';
 
@@ -974,9 +957,6 @@ class DeLocalizations implements AppLocalizations {
       'anzeigen (z. B. 100! = 158 Ziffern). Aus: auf double-Genauigkeit runden.';
   @override
   String get settingsAngleMode => 'Winkeleinheit';
-  @override
-  String get settingsAngleModeSubtitle =>
-      'Gilt für sin, cos, tan und ihre Umkehrfunktionen bei reinen Zahlen. Graphen, Analysis und symbolische Algebra rechnen immer im Bogenmaß.';
   @override
   String get angleRadians => 'Bogenmaß';
   @override
@@ -3281,10 +3261,6 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get settingsWorkedExamples => 'Bibliothek mit Beispielaufgaben';
   @override
-  String get settingsWorkedExamplesSubtitle =>
-      'Jetzt auch über das Buchsymbol oben im Rechner und im Notizblock '
-      'erreichbar. Hier tippen für die vollständige Bibliothek.';
-  @override
   String get libraryTitle => 'Rechner-Bibliothek';
   @override
   String get librarySearchHint => 'Funktionen, Konstanten und Einheiten suchen';
@@ -3339,11 +3315,6 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get settingsFunctionRef => 'Funktionsreferenz';
   @override
-  String get settingsFunctionRefSubtitle =>
-      'Jede CrispMath-Funktion durchstöbern: Signatur, Beispiele, '
-      'verwandte Funktionen und ein Schnellzugriff in den Rechner.';
-
-  @override
   String get importDataTitle => 'Daten importieren';
   @override
   String get importDataSubtitle =>
@@ -3365,10 +3336,6 @@ class DeLocalizations implements AppLocalizations {
   String get importDataApplied => 'Importiert';
   @override
   String get settingsImportData => 'Daten importieren';
-  @override
-  String get settingsImportDataSubtitle =>
-      'Füge ein JSON aus einem früheren Export zum Wiederherstellen ein.';
-
   @override
   String get userFunctionsTitle => 'Benutzerdefinierte Funktionen';
   @override
@@ -3405,11 +3372,6 @@ class DeLocalizations implements AppLocalizations {
   String get userFunctionsBodyRequired => 'Funktionsrumpf erforderlich';
   @override
   String get settingsUserFunctions => 'Benutzerdefinierte Funktionen';
-  @override
-  String get settingsUserFunctionsSubtitle =>
-      'Definiere benannte Funktionen wie f(x) = x^2 + 1 und nutze sie '
-      'in jedem Ausdruck wieder.';
-
   @override
   String get onboardingSkip => 'Überspringen';
   @override
@@ -3490,10 +3452,6 @@ class DeLocalizations implements AppLocalizations {
       'diese App';
   @override
   String get settingsReplayTour => 'Einführungstour erneut anzeigen';
-  @override
-  String get settingsReplayTourSubtitle =>
-      'Die Erststart-Tour beim nächsten Öffnen der App noch einmal zeigen.';
-
   @override
   String get helpTitle => 'Hilfe';
   @override
@@ -4484,47 +4442,13 @@ class DeLocalizations implements AppLocalizations {
   @override
   String settingsWorkflowOpenFailed(String error) => 'Workflow konnte nicht geöffnet werden: $error';
   @override
-  String get settingsHighContrastSemantic => 'Hoher Kontrast';
-  @override
-  String get settingsTextScaleSemantic => 'Textgröße';
-  @override
-  String get settingsExactIntegersSemantic => 'Exakte Ganzzahlen';
-  @override
-  String get settingsAutoBindSolveSemantic => 'Lösungen automatisch zuweisen';
-  @override
-  String get settingsTourSemantic => 'Tour';
-  @override
-  String get settingsStartTourSemantic => 'Tour starten';
-  @override
-  String get settingsUserFunctionsSemantic => 'Eigene Funktionen';
-  @override
-  String get settingsOpenSemantic => 'Öffnen';
-  @override
-  String get settingsWorkedExamplesSemantic => 'Beispielaufgaben';
-  @override
-  String get settingsFunctionReferenceSemantic => 'Funktionsreferenz';
-  @override
-  String get settingsExportSemantic => 'Exportieren';
-  @override
-  String get settingsBackupSemantic => 'Sicherung';
-  @override
-  String get settingsBackupsSubtitle => 'Dateien, Wiederherstellung und Übertragung zwischen Geräten';
-  @override
   String get settingsOcrModelsTitle => 'Mathe-OCR-Modelle';
   @override
   String get settingsOcrModelsSubtitle => 'Modelle zur Formelerkennung herunterladen';
   @override
-  String get settingsDiagnosticsSemantic => 'Diagnose';
-  @override
-  String get settingsRunDiagnosticsSemantic => 'Diagnose ausführen';
-  @override
   String get settingsDiagnosticPassed => 'Bestanden';
   @override
   String get settingsDiagnosticFailed => 'Fehlgeschlagen';
-  @override
-  String get settingsSyncSemantic => 'Synchronisierung';
-  @override
-  String get settingsAboutSemantic => 'Über';
   @override
   String get bannerDownloadAppSemantic => 'App herunterladen';
   @override
@@ -4537,8 +4461,6 @@ class DeLocalizations implements AppLocalizations {
   String get aboutFullPrivacyPolicy => 'Vollständige Datenschutzerklärung';
   @override
   String get aboutSourceCode => 'Quellcode:';
-  @override
-  String get crashReportsSemantic => 'Absturzberichte';
   @override
   String get crashReportsTitle => 'Absturzberichte';
   @override
