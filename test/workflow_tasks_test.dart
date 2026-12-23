@@ -21,6 +21,25 @@ void main() {
     expect(tasks.map((t) => t['kind']).toSet(),
         {'engine', 'document', 'graph', 'export'});
   });
+  test('an exact reference accepts its decimal and nothing near it', () {
+    for (final (input, actual, expected, passes) in [
+      ('0.001+0.009', '0.01', '1/100', true),
+      ('(-0.5)^3', '-0.125', '-1/8', true),
+      ('1/(0.125+0.2)', '3.07692307692308', '40/13', true),
+      // One digit off, the wrong sign, cut instead of rounded, too short.
+      ('0.001+0.009', '0.0100000000000001', '1/100', false),
+      ('(-0.5)^3', '0.125', '-1/8', false),
+      ('1/(0.125+0.2)', '3.07692307692307', '40/13', false),
+      ('1/(0.125+0.2)', '3.0769', '40/13', false),
+      ('1/(0.125+0.2)', '3.07692307692308 + 0.0*I', '40/13', false),
+      // The right digits for another question, and a fraction asked for.
+      ('1/(0.125+0.3)', '3.07692307692308', '40/13', false),
+      ('1/100', '0.01', '1/100', false),
+    ]) {
+      expect(WorkflowTasks.exactInDecimal(input, actual, expected), passes,
+          reason: '$input = $actual for $expected');
+    }
+  });
   test(
       'independent comparison accepts notation but rejects wrong and complex answers',
       () async {

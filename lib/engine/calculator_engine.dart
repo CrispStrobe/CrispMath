@@ -263,7 +263,9 @@ class CalculatorEngine {
         return numeric;
       }
     }
-    final result = _bridgeCall('evaluate', (b) => b.evaluate(expression));
+    // The bridge writes some real numbers as `3.0769 + 0.0*I`.
+    final result = _bridgeCall('evaluate', (b) => b.evaluate(expression))
+        .replaceFirstMapped(_reRealWithZeroI, (m) => m[1]!);
     // If the WASM bridge crashed (RuntimeError / Aborted), try the
     // pure-Dart fallback before surfacing the error. Common on web
     // when the WASM module hits an assertion on certain inputs.
@@ -324,6 +326,8 @@ class CalculatorEngine {
     }
   }
 
+  static final _reRealWithZeroI = RegExp(
+      r'^\s*([+-]?\d+(?:\.\d*)?(?:[eE][+-]?\d+)?)\s*[+-]\s*-?0(?:\.0*)?\s*\*\s*I\s*$');
   static final _reZeroI = RegExp(r'\s*[+\-]\s*0(\.0*)?\s*\*?\s*I\b');
   static final _reImag = RegExp(r'\s*[+\-]\s*[^+\-]*I[^+\-]*');
   static final _reSpace = RegExp(r'\s+');

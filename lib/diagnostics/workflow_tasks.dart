@@ -6,6 +6,7 @@ import '../engine/graph_sampling.dart';
 import '../engine/notepad.dart';
 import '../engine/notepad_evaluator.dart';
 import '../engine/notepad_export.dart';
+import '../engine/exact_constant.dart';
 import '../engine/numeric_fallback.dart';
 import '../engine/rational_domain.dart';
 import '../engine/symbolic_expr.dart';
@@ -110,7 +111,10 @@ class WorkflowTasks {
             ? result.value.startsWith('Error') &&
                 result.value.contains(task['errorContains'])
             : task['exact'] == true
-                ? result.value == task['expected']
+                ? result.value == task['expected'] ||
+                    task['operation'] == 'evaluate' &&
+                        exactInDecimal(
+                            args[0], result.value, task['expected'] as String)
                 : task['operation'] == 'solve'
                     ? _solveMatches(result.value, task['expected'] as String, args[1])
                     : _matches(result.value, task['expected']);
@@ -343,6 +347,33 @@ class WorkflowTasks {
         };
     }
     throw StateError('Unhandled task');
+  }
+
+  /// The calculator answers `0.001+0.009` as `0.01`, where the reference states
+  /// the exact value 1/100. That is the same number, compared here without any
+  /// tolerance. A reference that has no finite decimal, such as 40/13, needs
+  /// both the exact fraction from the exact evaluator and an answer that is
+  /// this fraction correctly rounded to at least twelve digits.
+  static bool exactInDecimal(String input, String actual, String expected) {
+    if (!RegExp(r'\d\.\d|\.\d').hasMatch(input)) return false;
+    final fraction = RegExp(r'^(-?\d+)/(\d+)$').firstMatch(expected);
+    final decimal = RegExp(r'^(-?)(\d+)\.(\d+)$').firstMatch(actual);
+    if (fraction == null || decimal == null) return false;
+    final exact =
+        Rational(BigInt.parse(fraction[1]!), BigInt.parse(fraction[2]!));
+    final places = decimal[3]!.length;
+    final scale = BigInt.from(10).pow(places);
+    final digits = BigInt.parse('${decimal[1]}${decimal[2]}${decimal[3]}');
+    final shown = Rational(digits, scale);
+    if (shown == exact) return true;
+    if (terminatingDecimal(exact) != null ||
+        digits.abs().toString().length < 12 ||
+        ExactConstantEvaluator.evaluate(input) != expected) {
+      return false;
+    }
+    // At most half a unit in the last place shown.
+    final error = (shown - exact).abs;
+    return error.numerator * BigInt.two * scale <= error.denominator;
   }
 
   /// Algebraic equality alone cannot certify that factoring actually happened.

@@ -1,3 +1,14 @@
+## 23 December 2026 — The audits accept decimals that are exactly right
+
+Since decimal input is answered in decimal (27 November), the macOS build and the
+Pages check failed on five frozen references that state a fraction: `0.001+0.009` gave
+`0.01`, the reference says `1/100`. The references are unchanged. An exact reference now
+also accepts the decimal that is the same number, compared without tolerance; one
+without a finite decimal, such as 40/13, needs the exact fraction from the exact
+evaluator and an answer correctly rounded to at least twelve digits. All 789 frozen
+tasks pass on the native Linux engine. The engine no longer returns `+ 0.0*I` behind a
+real number.
+
 ## 23 December 2026 — Calm functions, analysis and settings, and formulas drawn right
 
 The function editor lists the functions in use and a line to add one, instead of ten
