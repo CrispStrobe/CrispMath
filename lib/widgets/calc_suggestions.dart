@@ -175,6 +175,9 @@ class _CalcSuggestionsState extends State<CalcSuggestions> {
             names: widget.scopeNames,
             scope: widget.scope?.call() ?? const CalcScope(),
             prepare: widget.prepare);
+    // Below a notepad line the list covers the next one, where a click would
+    // turn a finished `bar` into `barye`.
+    if (!widget.above && (_list?.finished ?? false)) _list = null;
     _call = _list == null ? callAt(value.text, cursor.start) : null;
     _chosen = null;
     if (_list == null && _call == null) {

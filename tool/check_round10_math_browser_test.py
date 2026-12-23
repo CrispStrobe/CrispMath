@@ -44,6 +44,19 @@ class RoundTenReferencesTest(unittest.TestCase):
         for patch in [{'f':['a']},{'r':'a-b'},{'evidence':{}},{'evidence':{'sourceDomain':'a-b ≠ 0'}}]:
             with self.assertRaises(AssertionError):validate_result(case,{**line,**patch})
 
+    def test_decimal_answer_is_correctly_rounded_or_exact(self):
+        case,line=self.line('reciprocal-exact-decimals','3.07692307692')
+        validate_result(case,line)
+        validate_result(case,{**line,'r':'40/13','evidence':{'accuracy':'exact'}})
+        for patch in [{'r':'3.07692307693'},{'r':'3.07692307691'},{'r':'-3.07692307692'},
+                      {'r':'3.0769230769'},{'r':'3.08'},{'r':'40/13'},{'r':'41/13'},
+                      {'evidence':{'accuracy':'exact'}}]:
+            with self.subTest(patch=patch),self.assertRaises(AssertionError):
+                validate_result(case,{**line,**patch})
+        # An input without decimals has no reason to be rounded.
+        case,line=self.line('scaled-radical-limit','0.250000000001')
+        with self.assertRaises(AssertionError):validate_result(case,line)
+
     def test_principal_complex_branch_and_every_root(self):
         case,line=self.line('principal-nonreal-square','3.0-4.0I')
         validate_result(case,line)

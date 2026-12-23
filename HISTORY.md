@@ -1,3 +1,13 @@
+## 23 December 2026 — A finished notepad line leaves the next one free
+
+After `1 atm in bar` the notepad still offered `barye`, in a list over the next line: a
+click there changed the unit instead of moving on. The published-site check found it. A
+conversion to a complete unit now shows no list in the notepad. The calculator, where
+the list opens upwards, still offers `mi` after `5 km to m`.
+
+The round-ten browser check accepts `3.07692307692` for 40/13 when the input is decimal,
+by the rule the workflow audit already follows. Its reference is unchanged.
+
 ## 23 December 2026 — Curve sketching that is right, and calm analysis pages
 
 Curve sketching gave wrong answers. It calculated on with text formatted for display,

@@ -170,6 +170,21 @@ def validate_domain(domain):
     assert coefficients==multivariate_coefficients('a+b'),domain
 
 
+def correctly_rounded(source,result,exact):
+    """A decimal input is answered in decimal: 40/13 as 3.07692307692.
+
+    As in the workflow audit, this holds only for a reference without a finite
+    decimal, and for at least twelve digits, off by half a unit in the last.
+    """
+    match=re.fullmatch(r'-?(\d+)\.(\d+)',result)
+    if not match or not re.search(r'\d\.\d|\.\d',source):return False
+    rest=exact.denominator
+    for prime in (2,5):
+        while rest%prime==0:rest//=prime
+    if rest==1 or len((match[1]+match[2]).lstrip('0'))<12:return False
+    return abs(Fraction(result)-exact)*2*10**len(match[2])<=1
+
+
 def validate_result(case,line):
     name,source,expected=case
     assert line.get('s')==source,(case,line)
@@ -179,7 +194,7 @@ def validate_result(case,line):
         return
     assert not line.get('e'),(case,line)
     result=line.get('r');assert isinstance(result,str) and result and not result.startswith('Error'),(case,line)
-    evidence=line.get('evidence') or {};free=set()
+    evidence=line.get('evidence') or {};free=set();rounded=False
     if isinstance(expected,tuple):
         kind=expected[0]
         if kind=='complex':assert complex_components(result)==tuple(Fraction(v)for v in expected[1:]),(case,line)
@@ -216,9 +231,13 @@ def validate_result(case,line):
             assert result.endswith(suffix) and scalar(result[:-len(suffix)].strip())==Fraction(expected[1]),(case,line)
             assert evidence.get('method')=='unitConversion',(case,line)
         else:raise AssertionError(('Unknown independent reference',case))
-    else:assert scalar(result)==Fraction(expected),(case,line)
+    else:
+        rounded=correctly_rounded(source,result,Fraction(expected))
+        assert rounded or scalar(result)==Fraction(expected),(case,line)
+        # A rounded answer must not be passed off as exact.
+        if rounded:assert evidence.get('accuracy')!='exact',(case,line)
     assert set(line.get('f') or [])==free,(case,line)
-    if name in EXACT_CASES:assert evidence.get('accuracy')=='exact',(case,line)
+    if name in EXACT_CASES and not rounded:assert evidence.get('accuracy')=='exact',(case,line)
     if source.startswith('limit('):
         assert (evidence.get('method'),evidence.get('accuracy')) in {('symbolicEvaluation','symbolic'),('numericFallback','approximate')},(case,line)
 
