@@ -9,10 +9,14 @@ class CalculatorButton extends StatelessWidget {
   final String text;
   final VoidCallback onPressed;
 
+  /// Less space around the label, for narrow keys.
+  final bool compact;
+
   const CalculatorButton({
     super.key,
     required this.text,
     required this.onPressed,
+    this.compact = false,
   });
 
   // Glyph-only buttons get a spoken description for screen readers
@@ -23,7 +27,7 @@ class CalculatorButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.all(4.0),
+      padding: EdgeInsets.all(compact ? 1 : 4),
       child: Semantics(
         // Override the auto-derived label with a screen-reader-friendly
         // form for glyph-only buttons; fall back to the visible text
@@ -35,10 +39,10 @@ class CalculatorButton extends StatelessWidget {
           onPressed: onPressed,
           style: FilledButton.styleFrom(
             shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(compact ? 12 : 16)),
             backgroundColor: _getButtonColor(text),
             foregroundColor: Colors.white,
-            padding: const EdgeInsets.all(12),
+            padding: EdgeInsets.all(compact ? 4 : 12),
           ),
           child: FittedBox(
             fit: BoxFit.scaleDown,

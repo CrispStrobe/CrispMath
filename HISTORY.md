@@ -13,6 +13,19 @@ line, which before happened only after the next typed character.
 On the web, the Impressum link covered the Settings tab in tab bar layouts. The app
 now leaves a 28 px strip at the bottom of the page to it.
 
+After a pause in typing, the calculator names a mistake that more typing will not
+repair, such as adding kilometres to seconds. The most common messages of the
+extended language are translated. While a result depends on the angle unit, the unit
+is shown beside the preview; it and the toolbar label open the choice.
+
+On narrow screens the calculator toolbar is one row, with scanning, handwriting and
+examples in the menu. Long results use a smaller size before they wrap.
+
+The number pad showed only its first five rows, so `x`, `^`, `sqrt`, `frac` and `π`
+could not be reached at any window size, nor could most keys of the Advanced tab.
+The number pad now fits all its keys, with new ones for `to`, units, `±`, `°` and
+`,`, and the Advanced tab scrolls.
+
 ## 23 December 2026 — Extended calculator language
 
 A pure-Dart evaluator covers the functions, units and notations of SpeedCrunch

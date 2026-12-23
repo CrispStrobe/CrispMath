@@ -786,6 +786,24 @@ class EnLocalizations implements AppLocalizations {
   String errorUnknownFunction(String name) =>
       '\u0022$name\u0022 isn\'t a function this app knows. Check the spelling.';
   @override
+  String errorUnitsDiffer(String a, String b) =>
+      '$a and $b do not measure the same thing.';
+  @override
+  String errorCannotConvert(String from, String to) =>
+      'Cannot convert $from to $to.';
+  @override
+  String errorUsage(String signature) => 'Usage: $signature';
+  @override
+  String errorNeedsPlainNumber(String unit) =>
+      'A plain number is needed here, not $unit.';
+  @override
+  String get errorOutsideDomain => 'There is no result for this argument.';
+  @override
+  String errorUnknownTarget(String name) =>
+      'Unknown unit or format: $name';
+  @override
+  String get errorPlainNumber => 'a plain number';
+  @override
   String errorWrongArity(String name) =>
       '\u0022$name\u0022 was given the wrong number of arguments.';
   @override
@@ -2266,6 +2284,8 @@ class EnLocalizations implements AppLocalizations {
   String get graphUndefined => 'undefined';
   @override
   String? keypadSpokenLabel(String key) => switch (key) {
+        'to' => 'convert to',
+        'units' => 'units',
         '⌫' => 'backspace',
         '±' => 'plus or minus',
         '√' => 'square root',
@@ -2293,6 +2313,10 @@ class EnLocalizations implements AppLocalizations {
       };
   @override
   String? keypadKeyHint(String key) => switch (key) {
+        '±' => 'Uncertainty, e.g. 5 ± 0.2',
+        'to' => 'Convert, e.g. 5 km to mi or 255 to hex',
+        '°' => 'Degrees, e.g. sin(30°)',
+        'units' => 'Choose a unit',
         'C' => 'Clear the input',
         'Ans' => 'Insert the last answer',
         '%' => 'Percent: 20% = 0.2, 50 + 10% = 55',

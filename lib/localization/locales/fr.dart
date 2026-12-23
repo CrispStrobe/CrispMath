@@ -801,6 +801,24 @@ class FrLocalizations implements AppLocalizations {
   String errorUnknownFunction(String name) =>
       '\u0022$name\u0022 n\'est pas une fonction connue. Vérifiez l\'orthographe.';
   @override
+  String errorUnitsDiffer(String a, String b) =>
+      '$a et $b ne mesurent pas la même chose.';
+  @override
+  String errorCannotConvert(String from, String to) =>
+      'Impossible de convertir $from en $to.';
+  @override
+  String errorUsage(String signature) => 'Syntaxe : $signature';
+  @override
+  String errorNeedsPlainNumber(String unit) =>
+      'Il faut ici un nombre sans unité, pas $unit.';
+  @override
+  String get errorOutsideDomain => 'Il n’y a pas de résultat pour cet argument.';
+  @override
+  String errorUnknownTarget(String name) =>
+      'Unité ou format inconnu : $name';
+  @override
+  String get errorPlainNumber => 'un nombre sans unité';
+  @override
   String errorWrongArity(String name) =>
       '\u0022$name\u0022 a reçu un nombre d\'arguments incorrect.';
   @override
@@ -3825,6 +3843,8 @@ class FrLocalizations implements AppLocalizations {
   String get graphUndefined => 'indéfini';
   @override
   String? keypadSpokenLabel(String key) => switch (key) {
+        'to' => 'convertir en',
+        'units' => 'unités',
         '⌫' => 'retour arrière',
         '±' => 'plus ou moins',
         '√' => 'racine carrée',
@@ -3852,6 +3872,10 @@ class FrLocalizations implements AppLocalizations {
       };
   @override
   String? keypadKeyHint(String key) => switch (key) {
+        '±' => 'Incertitude, p. ex. 5 ± 0.2',
+        'to' => 'Convertir, p. ex. 5 km to mi ou 255 to hex',
+        '°' => 'Degrés, p. ex. sin(30°)',
+        'units' => 'Choisir une unité',
         'C' => 'Effacer la saisie',
         'Ans' => 'Insérer le dernier résultat',
         '%' => 'Pourcentage : 20% = 0,2 ; 50 + 10% = 55',

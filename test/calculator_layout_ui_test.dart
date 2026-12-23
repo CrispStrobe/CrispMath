@@ -1,0 +1,237 @@
+// Hints, the angle unit, the phone toolbar, long results and the keypad on the
+// real calculator screen.
+
+import 'package:crisp_math/engine/app_state.dart';
+import 'package:crisp_math/engine/calc/calc_evaluator.dart';
+import 'package:crisp_math/localization/app_localizations.dart';
+import 'package:crisp_math/screens/calculator_screen.dart';
+import 'package:crisp_math/widgets/calculator_button.dart';
+import 'package:crisp_math/widgets/calculator_input_bar.dart';
+import 'package:crisp_math/widgets/calculator_keypad.dart';
+import 'package:crisp_math/widgets/fitted_result_text.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+final _problem = find.byKey(const ValueKey('input-problem'));
+final _inputAngle = find.byKey(const ValueKey('angle-mode-input'));
+
+void main() {
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({'crisp.onboardingDismissed': true});
+    await AppState().load(force: true);
+  });
+
+  CalculatorInputBar bar(WidgetTester tester) =>
+      tester.widget<CalculatorInputBar>(find.byType(CalculatorInputBar));
+
+  Future<void> open(WidgetTester tester, Size size,
+      {String language = 'en', double textScale = 1}) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = textScale;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpWidget(MaterialApp(
+        locale: Locale(language),
+        localizationsDelegates: const [
+          AppLocalizationsDelegate(),
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: const [Locale('en'), Locale('de')],
+        home: const Scaffold(body: CalculatorScreen())));
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> enter(WidgetTester tester, String text) async {
+    bar(tester).controller
+      ..clear()
+      ..insert(text);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump();
+  }
+
+  Future<void> press(WidgetTester tester, String key) async {
+    final button = find.byWidgetPredicate(
+        (w) => w is CalculatorButton && w.text == key);
+    await tester.tap(button.first);
+    await tester.pumpAndSettle();
+  }
+
+  const phone = Size(360, 640), desktop = Size(1200, 900);
+
+  testWidgets('a mistake is named after a pause and goes with the next key',
+      (tester) async {
+    await open(tester, phone);
+    await enter(tester, '5 km + 3 s');
+    expect(_problem, findsNothing, reason: 'still typing');
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(
+        tester.widget<Text>(_problem).data, 'km and s do not measure the same thing.');
+    bar(tester).controller.insert('*');
+    await tester.pump();
+    expect(_problem, findsNothing);
+    await tester.pump(const Duration(seconds: 2));
+    expect(_problem, findsNothing, reason: 'unfinished');
+    await enter(tester, '5 km + 3 m');
+    await tester.pump(const Duration(seconds: 2));
+    expect(_problem, findsNothing);
+    expect(bar(tester).resultPreview, '5.003 km');
+  });
+
+  testWidgets('hints are translated', (tester) async {
+    await open(tester, phone, language: 'de');
+    await enter(tester, '5 km + 3 s');
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(find.text('km und s messen nicht dasselbe.'), findsOneWidget);
+  });
+
+  testWidgets('the angle unit appears beside results that depend on it',
+      (tester) async {
+    await open(tester, phone);
+    await enter(tester, '2+2');
+    expect(_inputAngle, findsNothing);
+    await enter(tester, 'sin(30)');
+    expect(_inputAngle, findsOneWidget);
+    expect(bar(tester).resultPreview, startsWith('-0.988'));
+    await tester.tap(_inputAngle);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('angle:degrees')));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pump();
+    expect(AppState().angleMode, CalcAngleMode.degrees);
+    expect(bar(tester).resultPreview, '0.5', reason: 'recalculated');
+    expect(find.text('DEG'), findsNWidgets(2));
+  });
+
+  testWidgets('phone: one toolbar row, the rest in the menu', (tester) async {
+    AppState().addHistoryEntry('2+2', '4');
+    await open(tester, phone);
+    final angle = tester.getCenter(find.byKey(const ValueKey('angle-mode')));
+    final format =
+        tester.getCenter(find.byKey(const ValueKey('history-format')));
+    expect(angle.dy, format.dy);
+    expect(find.byIcon(Icons.camera_alt_outlined), findsNothing);
+    expect(find.byIcon(Icons.draw_outlined), findsNothing);
+    await tester.tap(find.byType(PopupMenuButton<String>));
+    await tester.pumpAndSettle();
+    expect(find.text('Scan math'), findsOneWidget);
+    expect(find.text('Write math'), findsOneWidget);
+    await tester.tap(find.text('Worked examples'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('wide: every tool stays visible', (tester) async {
+    AppState().addHistoryEntry('2+2', '4');
+    await open(tester, desktop);
+    expect(find.byIcon(Icons.camera_alt_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.draw_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.menu_book_outlined), findsOneWidget);
+    expect(find.byType(SegmentedButton<bool>), findsOneWidget);
+  });
+
+  testWidgets('long results shrink, longer ones wrap in full', (tester) async {
+    Future<double> size(String result) async {
+      AppState().clearHistory();
+      AppState().addHistoryEntry('a', result);
+      await open(tester, phone);
+      expect(tester.takeException(), isNull);
+      final text = tester.widget<Text>(find.descendant(
+          of: find.byType(FittedResultText), matching: find.byType(Text)));
+      expect(text.data, '= $result');
+      expect(text.maxLines, isNull);
+      return text.style!.fontSize!;
+    }
+
+    expect(await size('4'), 28);
+    final medium = await size('1234.567 kg');
+    expect(medium, lessThan(28));
+    expect(await size('x + ' * 40), 18);
+  });
+
+  testWidgets('large text: hint and toolbar do not overflow', (tester) async {
+    AppState().addHistoryEntry('2+2', '4');
+    await open(tester, const Size(390, 844), textScale: 2);
+    await enter(tester, 'sin(5 km)');
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pump();
+    expect(_problem, findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  for (final size in const [phone, Size(390, 844), desktop]) {
+    testWidgets('${size.width}: every number key is on screen', (tester) async {
+      await open(tester, size);
+      final pad = tester.getRect(find.byType(CalculatorKeypad));
+      final keys = <String>{};
+      for (final e in find
+          .descendant(
+              of: find.byType(CalculatorKeypad),
+              matching: find.byType(CalculatorButton))
+          .evaluate()) {
+        final key = (e.widget as CalculatorButton).text;
+        final rect = tester.getRect(find.byWidget(e.widget));
+        if (rect.bottom <= pad.bottom && rect.right <= pad.right) keys.add(key);
+      }
+      expect(
+          keys,
+          containsAll([
+            for (var i = 0; i < 10; i++) '$i', //
+            'x', '^', 'sqrt', 'frac', 'π', 'to', 'units', '±', '°', ',',
+          ]));
+    });
+  }
+
+  testWidgets('the last advanced key can be scrolled to', (tester) async {
+    await open(tester, phone);
+    await tester.ensureVisible(find.text('Advanced'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Advanced'));
+    await tester.pumpAndSettle();
+    final last = find.byWidgetPredicate(
+        (w) => w is CalculatorButton && w.text == 'if');
+    expect(last, findsNothing);
+    await tester.scrollUntilVisible(last, 120,
+        scrollable: find.descendant(
+            of: find.byType(GridView).last, matching: find.byType(Scrollable)));
+    await tester.pumpAndSettle();
+    await tester.tap(last);
+    await tester.pumpAndSettle();
+    expect(bar(tester).controller.text, startsWith('if('));
+  });
+
+  testWidgets('to, ±, ° and units build an input', (tester) async {
+    await open(tester, phone);
+    for (final key in ['5', '±', '1']) {
+      await press(tester, key);
+    }
+    expect(bar(tester).controller.text, '5±1');
+    await press(tester, 'units');
+    expect(find.byType(AlertDialog), findsOneWidget);
+    await tester.enterText(find.byType(TextField).last, 'kilometer');
+    await tester.pumpAndSettle();
+    await tester.tap(find
+        .descendant(
+            of: find.byType(AlertDialog), matching: find.byType(ListTile))
+        .first);
+    await tester.pumpAndSettle();
+    final withUnit = bar(tester).controller.text;
+    expect(withUnit, startsWith('5±1'));
+    expect(withUnit.length, greaterThan(3));
+    await press(tester, 'to');
+    expect(bar(tester).controller.text, '$withUnit to ');
+
+    bar(tester).controller.clear();
+    AppState().addHistoryEntry('250+5', '255');
+    await press(tester, 'to');
+    expect(bar(tester).controller.text, 'Ans to ');
+  });
+}

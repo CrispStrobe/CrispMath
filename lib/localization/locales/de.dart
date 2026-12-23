@@ -798,6 +798,24 @@ class DeLocalizations implements AppLocalizations {
   String errorUnknownFunction(String name) =>
       '\u0022$name\u0022 ist keine bekannte Funktion. Bitte die Schreibweise prüfen.';
   @override
+  String errorUnitsDiffer(String a, String b) =>
+      '$a und $b messen nicht dasselbe.';
+  @override
+  String errorCannotConvert(String from, String to) =>
+      '$from lässt sich nicht in $to umrechnen.';
+  @override
+  String errorUsage(String signature) => 'Aufruf: $signature';
+  @override
+  String errorNeedsPlainNumber(String unit) =>
+      'Hier wird eine reine Zahl gebraucht, nicht $unit.';
+  @override
+  String get errorOutsideDomain => 'Für dieses Argument gibt es kein Ergebnis.';
+  @override
+  String errorUnknownTarget(String name) =>
+      'Unbekannte Einheit oder Darstellung: $name';
+  @override
+  String get errorPlainNumber => 'eine reine Zahl';
+  @override
   String errorWrongArity(String name) =>
       '\u0022$name\u0022 wurde mit der falschen Anzahl von Argumenten aufgerufen.';
   @override
@@ -3885,6 +3903,8 @@ class DeLocalizations implements AppLocalizations {
   String get graphUndefined => 'undefiniert';
   @override
   String? keypadSpokenLabel(String key) => switch (key) {
+        'to' => 'umrechnen in',
+        'units' => 'Einheiten',
         '⌫' => 'Rücktaste',
         '±' => 'plus minus',
         '√' => 'Quadratwurzel',
@@ -3912,6 +3932,10 @@ class DeLocalizations implements AppLocalizations {
       };
   @override
   String? keypadKeyHint(String key) => switch (key) {
+        '±' => 'Unsicherheit, z. B. 5 ± 0.2',
+        'to' => 'Umrechnen, z. B. 5 km to mi oder 255 to hex',
+        '°' => 'Grad, z. B. sin(30°)',
+        'units' => 'Einheit auswählen',
         'C' => 'Eingabe löschen',
         'Ans' => 'Letztes Ergebnis einfügen',
         '%' => 'Prozent: 20% = 0,2; 50 + 10% = 55',

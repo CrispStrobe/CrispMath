@@ -19,7 +19,9 @@ import 'package:flutter/material.dart';
 
 import '../controllers/latex_controller.dart';
 import '../engine/calc/calc_evaluator.dart';
+import '../engine/calc/calc_hint.dart';
 import '../localization/app_localizations.dart';
+import 'angle_mode_button.dart';
 import 'calc_suggestions.dart';
 import 'latex_input_field.dart';
 import '../localization/workflow_localizations.dart';
@@ -51,6 +53,8 @@ class CalculatorInputBar extends StatefulWidget {
     this.suggestionScope,
     this.prepareSource,
     this.resultPreview = '',
+    this.problem = '',
+    this.onAngleMode,
     this.stackBelowWidth = 480,
     this.webInputForTesting,
   });
@@ -83,6 +87,13 @@ class CalculatorInputBar extends StatefulWidget {
 
   /// Live "= …" preview shown under the field; hidden when empty.
   final String resultPreview;
+
+  /// Why the input has no result, shown in place of the preview.
+  final String problem;
+
+  /// Changes the angle unit. It is shown next to the preview while the result
+  /// depends on it.
+  final ValueChanged<CalcAngleMode>? onAngleMode;
 
   /// Layouts narrower than this (logical px) stack the field above the
   /// toolbar; wider ones keep the single-row form. Phone widths top out
@@ -293,13 +304,65 @@ class _CalculatorInputBarState extends State<CalculatorInputBar> {
 
         // Always reserve the preview row, so the field does not jump up
         // when a preview appears (and back down when it disappears).
-        final preview = Container(
-          height: 28,
-          alignment: Alignment.centerRight,
-          child: widget.resultPreview.isEmpty
-              ? null
-              : Text('= ${widget.resultPreview}',
-                  style: TextStyle(fontSize: 20, color: Colors.grey[600])),
+        final rowHeight = MediaQuery.textScalerOf(context).scale(28);
+        final Widget message;
+        if (widget.resultPreview.isNotEmpty) {
+          final text = '= ${widget.resultPreview}';
+          message = Text(text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                  fontSize: text.length > 28 ? 15 : 20,
+                  color: Colors.grey[600]));
+        } else if (widget.problem.isNotEmpty) {
+          message = Semantics(
+            liveRegion: true,
+            child: Tooltip(
+              message: widget.problem,
+              excludeFromSemantics: true,
+              child: Text(widget.problem,
+                  key: const ValueKey('input-problem'),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
+                  style: TextStyle(
+                      fontSize: 12,
+                      height: 1.1,
+                      color: Theme.of(context).colorScheme.error)),
+            ),
+          );
+        } else {
+          message = const SizedBox.shrink();
+        }
+        final preview = SizedBox(
+          height: rowHeight,
+          child: Row(
+            children: [
+              if (widget.onAngleMode != null)
+                ListenableBuilder(
+                  listenable: controller,
+                  builder: (context, _) {
+                    final scope =
+                        widget.suggestionScope?.call() ?? const CalcScope();
+                    if (!usesAngleUnit(controller.text, scope: scope)) {
+                      return const SizedBox.shrink();
+                    }
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: AngleModeButton(
+                          key: const ValueKey('angle-mode-input'),
+                          strong: true,
+                          mode: scope.angleMode,
+                          onChanged: widget.onAngleMode!),
+                    );
+                  },
+                ),
+              Expanded(
+                  child: Align(
+                      alignment: Alignment.centerRight, child: message)),
+            ],
+          ),
         );
 
         if (stack) {
@@ -322,7 +385,7 @@ class _CalculatorInputBarState extends State<CalculatorInputBar> {
         }
 
         return Container(
-          height: 120,
+          height: 92 + rowHeight,
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 8.0),
           child: Column(

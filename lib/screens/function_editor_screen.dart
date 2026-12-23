@@ -169,6 +169,7 @@ class FunctionEditorScreenState extends State<FunctionEditorScreen>
         break;
       // --- LaTeX Template Insertions ---
       case '/':
+      case 'frac':
         _activeController.insert(r'\frac{}{}', cursorOffsetFromEnd: -3);
         break;
       case 'sqrt':

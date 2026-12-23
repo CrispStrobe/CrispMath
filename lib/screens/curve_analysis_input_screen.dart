@@ -85,6 +85,7 @@ class _CurveAnalysisInputScreenState extends State<CurveAnalysisInputScreen>
         _latexController.moveCursor(1);
         break;
       case '/':
+      case 'frac':
         _latexController.insert(r'\frac{}{}', cursorOffsetFromEnd: -3);
         break;
       case 'sqrt':

@@ -415,6 +415,17 @@ abstract class AppLocalizations {
   /// [name] was called with the wrong number of arguments.
   String errorWrongArity(String name);
 
+  /// Adding or comparing `km` and `s`.
+  String errorUnitsDiffer(String a, String b);
+  String errorCannotConvert(String from, String to);
+  String errorUsage(String signature);
+  String errorNeedsPlainNumber(String unit);
+  String get errorOutsideDomain;
+  String errorUnknownTarget(String name);
+
+  /// Stands for a unit in the messages above.
+  String get errorPlainNumber;
+
   String get errorNativeRequired;
 
   /// Web-specific variant of [errorNativeRequired]: the browser build

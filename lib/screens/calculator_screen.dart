@@ -1,4 +1,8 @@
 import '../engine/result_evidence.dart';
+import '../engine/calc/calc_hint.dart';
+import '../engine/calc/calc_library.dart';
+import '../widgets/angle_mode_button.dart';
+import '../widgets/fitted_result_text.dart';
 import '../services/engine_dispatch.dart';
 import '../services/integral_arguments.dart';
 import '../services/linear_system_arguments.dart';
@@ -164,6 +168,8 @@ class CalculatorScreenState extends State<CalculatorScreen>
     // here, MainScreen routes us, and we drain the slot on the next
     // listener fire).
     _appState.addListener(_consumePendingInsert);
+    _shownAngleMode = _appState.angleMode;
+    _appState.addListener(_onAngleModeChanged);
     // On web the WASM bridge loads asynchronously; repaint once it's ready
     // so availability-dependent chrome stays consistent. (History is a log
     // of past calculations and is intentionally not rewritten; new
@@ -255,6 +261,9 @@ class CalculatorScreenState extends State<CalculatorScreen>
     _resultPreview.dispose();
     appRouteObserver.unsubscribe(this);
     _appState.removeListener(_consumePendingInsert);
+    _appState.removeListener(_onAngleModeChanged);
+    _problemDelay?.cancel();
+    _inputProblem.dispose();
     nativeBridgeStatusListenable.removeListener(_onBridgeStatusChanged);
     _tabController.dispose();
     _latexController.removeListener(_onInputChanged);
@@ -462,6 +471,16 @@ class CalculatorScreenState extends State<CalculatorScreen>
     _calculatorFocusNode.requestFocus();
   }
 
+  Future<void> _writeMath() async {
+    final expr = await showHandwritingInputDialog(context);
+    if (expr == null || expr.isEmpty || !mounted) return;
+    _latexController.clear();
+    _latexController.insert(expr);
+  }
+
+  void _openExamples() => showDialog<void>(
+      context: context, builder: (_) => const WorkedExamplesDialog());
+
   /// Insert an expression from an external source (shared link, worked
   /// example, etc.) into the calculator input.
   void insertExpression(String expr) {
@@ -497,14 +516,19 @@ class CalculatorScreenState extends State<CalculatorScreen>
     }
     // Isolate Math.tex rendering trees so blinking cursors and active inputs
     // don't force a repaint of complex history formulas.
+    // A formula cannot wrap, so a long one scrolls.
     return RepaintBoundary(
-      child: Math.tex(
-        latex,
-        textStyle: TextStyle(fontSize: 20, color: Colors.grey[500]),
-        onErrorFallback: (err) => Text(
-          expression,
-          style: TextStyle(fontSize: 20, color: Colors.grey[500]),
-          textAlign: TextAlign.right,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        reverse: true,
+        child: Math.tex(
+          latex,
+          textStyle: TextStyle(fontSize: 20, color: Colors.grey[500]),
+          onErrorFallback: (err) => Text(
+            expression,
+            style: TextStyle(fontSize: 20, color: Colors.grey[500]),
+            textAlign: TextAlign.right,
+          ),
         ),
       ),
     );
@@ -534,11 +558,22 @@ class CalculatorScreenState extends State<CalculatorScreen>
   }
 
   /// Called whenever the input text changes.
-  Future<String> _computeLivePreviewAsync() async {
+  /// The value of the input, or why it can have none.
+  Future<({String text, String problem})> _computeLivePreviewAsync() async {
+    const nothing = (text: "", problem: "");
+    ({String text, String problem}) shown(String text) =>
+        (text: text, problem: "");
+    ({String text, String problem}) wrong(String error, {required bool ours}) =>
+        (
+          text: "",
+          problem: problemWhileTyping(_latexController.text,
+              _latexController.selection.extentOffset, error,
+              ours: ours)
+        );
     final text = _latexController.text;
-    if (text.isEmpty) return "";
+    if (text.isEmpty) return nothing;
     // `5 km to` still waits for its unit and is no product with a name "to".
-    if (RegExp(r'(?:\s(?:to|as)|->|→)\s*$').hasMatch(text)) return "";
+    if (RegExp(r'(?:\s(?:to|as)|->|→)\s*$').hasMatch(text)) return nothing;
     try {
       // Same LaTeX → engine syntax conversion as _calculate; the raw field
       // text (`2\cdot 3`, `\frac{1}{2}`) does not parse, so without it the
@@ -546,28 +581,34 @@ class CalculatorScreenState extends State<CalculatorScreen>
       final expr = LatexConversionUtils.fromLatex(text);
       // Assignments / definitions (`x = 3`, `f(x) = …`) only make sense on
       // submit; previewing them printed a misleading parse error.
-      if (RegExp(r'(?<![<>=!])=(?!=)').hasMatch(expr)) return "";
+      if (RegExp(r'(?<![<>=!])=(?!=)').hasMatch(expr)) return nothing;
       final source =
           ExpressionPreprocessingUtils.substituteAns(expr, _appState);
       if (_engine.tryEvaluatePrecisionCall(source) == null) {
         final unit = UnitExpressionEvaluator.tryEvaluate(source);
-        if (unit != null && !unit.startsWith('Error')) return unit;
+        if (unit != null && !unit.startsWith('Error')) return shown(unit);
         // A random draw would differ from the submitted one.
-        if (text.contains('rand')) return "";
+        if (text.contains('rand')) return nothing;
         final extended = _evaluateExtended(text, maxSteps: 20000);
-        if (extended != null) return extended.isError ? "" : extended.text;
+        if (extended != null) {
+          return extended.isError
+              ? wrong(extended.text, ours: true)
+              : shown(extended.text);
+        }
       }
       // The preview runs on the UI thread between keystrokes. Work the
       // submit path would offload (integrate, factor, matrices, long
       // input, big factorials) would freeze typing here, so it is only
       // computed on submit.
-      if (EngineService.shouldRunAsync(source)) return "";
+      if (EngineService.shouldRunAsync(source)) return nothing;
       final result = _engine.evaluate(source);
       // A half-typed expression (`2*`) is normal while typing: show nothing
       // rather than "= Error: …" under the field.
-      return result.startsWith('Error') ? "" : result;
+      return result.startsWith('Error')
+          ? wrong(result, ours: false)
+          : shown(result);
     } catch (_) {
-      return "";
+      return nothing;
     }
   }
 
@@ -605,14 +646,32 @@ class CalculatorScreenState extends State<CalculatorScreen>
 
   void _scheduleLivePreview() {
     _livePreviewDebounce?.cancel();
+    _problemDelay?.cancel();
+    _inputProblem.value = '';
     _livePreviewDebounce = Timer(const Duration(milliseconds: 150), () async {
       final revision = _inputRevision;
       final preview = await _computeLivePreviewAsync();
       // Drop a preview for text that has since been edited.
-      if (mounted && revision == _inputRevision) {
-        _resultPreview.value = preview;
-      }
+      if (!mounted || revision != _inputRevision) return;
+      _resultPreview.value = preview.text;
+      if (preview.problem.isEmpty) return;
+      // A mistake is only worth a word once typing has paused.
+      _problemDelay = Timer(const Duration(milliseconds: 850), () {
+        if (mounted && revision == _inputRevision) {
+          _inputProblem.value = preview.problem;
+        }
+      });
     });
+  }
+
+  Timer? _problemDelay;
+  final ValueNotifier<String> _inputProblem = ValueNotifier('');
+
+  late CalcAngleMode _shownAngleMode;
+  void _onAngleModeChanged() {
+    if (_shownAngleMode == _appState.angleMode || !mounted) return;
+    setState(() => _shownAngleMode = _appState.angleMode);
+    _scheduleLivePreview();
   }
 
   /// Recover from a stuck HardwareKeyboard state. Hot reload, a brief
@@ -973,6 +1032,17 @@ class CalculatorScreenState extends State<CalculatorScreen>
 
       case 'Ans':
         _latexController.insert('Ans');
+        break;
+
+      case 'to':
+        _insertSnippet(' to |');
+        break;
+
+      case 'units':
+        await showDialog<void>(
+            context: context,
+            builder: (_) => CalculatorLibraryDialog(
+                initialKind: LibraryKind.units, onInsert: _insertSnippet));
         break;
 
       // === Advanced Mathematical Functions ===
@@ -2940,9 +3010,16 @@ class CalculatorScreenState extends State<CalculatorScreen>
                         // history-specific controls (LaTeX/Plain toggle,
                         // search, clear) only render once there's history
                         // to act on.
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 8),
+                        // Narrow screens keep one row: scanning, handwriting
+                        // and examples move to the menu, and the history
+                        // format becomes a single button.
+                        LayoutBuilder(builder: (context, constraints) {
+                          final narrow = constraints.maxWidth < 600;
+                          return Container(
+                          alignment: Alignment.centerRight,
+                          padding: EdgeInsets.symmetric(
+                              horizontal: narrow ? 8 : 16,
+                              vertical: narrow ? 0 : 8),
                           // Round 108: a plain Row overflowed (~90px) on
                           // narrow phones once the history controls (LaTeX/Plain
                           // toggle, search, clear) appeared alongside the four
@@ -2956,25 +3033,12 @@ class CalculatorScreenState extends State<CalculatorScreen>
                             runSpacing: 4,
                             children: [
                               // Angle unit of numeric trigonometry
-                              Tooltip(
-                                message: '${AppLocalizations.of(context).settingsAngleMode}: '
-                                    '${switch (_appState.angleMode) {
-                                  CalcAngleMode.radians => AppLocalizations.of(context).angleRadians,
-                                  CalcAngleMode.degrees => AppLocalizations.of(context).angleDegrees,
-                                  CalcAngleMode.gradians => AppLocalizations.of(context).angleGradians,
-                                }}',
-                                child: TextButton(
+                              Padding(
+                                padding: const EdgeInsets.only(right: 4),
+                                child: AngleModeButton(
                                   key: const ValueKey('angle-mode'),
-                                  onPressed: () => setState(() =>
-                                      _appState.setAngleMode(CalcAngleMode
-                                              .values[
-                                          (_appState.angleMode.index + 1) %
-                                              CalcAngleMode.values.length])),
-                                  child: Text(switch (_appState.angleMode) {
-                                    CalcAngleMode.radians => 'RAD',
-                                    CalcAngleMode.degrees => 'DEG',
-                                    CalcAngleMode.gradians => 'GRAD',
-                                  }),
+                                  mode: _appState.angleMode,
+                                  onChanged: _appState.setAngleMode,
                                 ),
                               ),
                               IconButton(
@@ -2991,7 +3055,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
                                         const CalculatorLibraryDialog()),
                               ),
                               // OCR camera button
-                              IconButton(
+                              if (!narrow) IconButton(
                                 icon: Icon(Icons.camera_alt_outlined,
                                     size: 20,
                                     semanticLabel: AppLocalizations.of(context)
@@ -3001,39 +3065,35 @@ class CalculatorScreenState extends State<CalculatorScreen>
                                 onPressed: () => _launchOcr(context),
                               ),
                               // Handwriting input
-                              IconButton(
+                              if (!narrow) IconButton(
                                 icon: Icon(Icons.draw_outlined,
                                     size: 20,
                                     semanticLabel: AppLocalizations.of(context)
                                         .calcWriteMath),
                                 tooltip:
                                     AppLocalizations.of(context).calcWriteMath,
-                                onPressed: () async {
-                                  final expr =
-                                      await showHandwritingInputDialog(context);
-                                  if (expr != null && expr.isNotEmpty) {
-                                    _latexController.clear();
-                                    _latexController.insert(expr);
-                                  }
-                                },
+                                onPressed: _writeMath,
                               ),
-                              IconButton(
+                              if (!narrow) IconButton(
                                 icon: Icon(Icons.menu_book_outlined,
                                     size: 20,
                                     semanticLabel: AppLocalizations.of(context)
                                         .workedExamplesTitle),
                                 tooltip: AppLocalizations.of(context)
                                     .workedExamplesTitle,
-                                onPressed: () => showDialog<void>(
-                                  context: context,
-                                  builder: (_) => const WorkedExamplesDialog(),
-                                ),
+                                onPressed: _openExamples,
                               ),
                               PopupMenuButton<String>(
                                 tooltip: WorkflowLocalizations.of(context)
                                     .text(WorkflowLabel.calculatorMenu),
                                 onSelected: (value) {
-                                  if (value == 'commands') {
+                                  if (value == 'scan') {
+                                    _launchOcr(context);
+                                  } else if (value == 'write') {
+                                    _writeMath();
+                                  } else if (value == 'examples') {
+                                    _openExamples();
+                                  } else if (value == 'commands') {
                                     widget.onOpenCommands?.call();
                                   } else if (value == 'history') {
                                     _toggleHistorySearch();
@@ -3046,6 +3106,23 @@ class CalculatorScreenState extends State<CalculatorScreen>
                                   }
                                 },
                                 itemBuilder: (context) => [
+                                  if (narrow) ...[
+                                    PopupMenuItem(
+                                      value: 'scan',
+                                      child: Text(AppLocalizations.of(context)
+                                          .calcScanMath),
+                                    ),
+                                    PopupMenuItem(
+                                      value: 'write',
+                                      child: Text(AppLocalizations.of(context)
+                                          .calcWriteMath),
+                                    ),
+                                    PopupMenuItem(
+                                      value: 'examples',
+                                      child: Text(AppLocalizations.of(context)
+                                          .workedExamplesTitle),
+                                    ),
+                                  ],
                                   if (widget.onOpenCommands != null)
                                     PopupMenuItem(
                                       value: 'commands',
@@ -3109,7 +3186,22 @@ class CalculatorScreenState extends State<CalculatorScreen>
                                   );
                                 },
                               ),
-                              if (_appState.history.isNotEmpty) ...[
+                              if (_appState.history.isNotEmpty && narrow)
+                                IconButton(
+                                  key: const ValueKey('history-format'),
+                                  icon: Icon(
+                                      _showLatexHistory
+                                          ? Icons.text_fields
+                                          : Icons.functions,
+                                      size: 20),
+                                  tooltip: _showLatexHistory
+                                      ? AppLocalizations.of(context)
+                                          .calcIconPlainText
+                                      : 'LaTeX',
+                                  onPressed: () => setState(() =>
+                                      _showLatexHistory = !_showLatexHistory),
+                                )
+                              else if (_appState.history.isNotEmpty) ...[
                                 const SizedBox(width: 8),
                                 // The rows below are self-evidently the
                                 // history; the "History:" caption only ate
@@ -3141,7 +3233,8 @@ class CalculatorScreenState extends State<CalculatorScreen>
                               ],
                             ],
                           ),
-                        ),
+                        );
+                        }),
 
                         if (_historySearchOpen && _appState.history.isNotEmpty)
                           Padding(
@@ -3265,16 +3358,18 @@ class CalculatorScreenState extends State<CalculatorScreen>
                                         // second text line under every long result.
                                         // It rides on the value as a tooltip now: the
                                         // value itself is already tap-to-copy.
-                                        final resultBody = Text(
+                                        final resultBody = FittedResultText(
                                           isError ||
                                                   EngineErrorFormatter
                                                       .isStatus(entry.result)
                                               ? display
                                               : '= $shownResult',
+                                          sizes: isError
+                                              ? const [16]
+                                              : isBigInt
+                                                  ? const [18]
+                                                  : const [28, 22, 18],
                                           style: TextStyle(
-                                            fontSize: isError
-                                                ? 16
-                                                : (isBigInt ? 18 : 28),
                                             color: isError
                                                 ? Theme.of(context)
                                                     .colorScheme
@@ -3284,8 +3379,6 @@ class CalculatorScreenState extends State<CalculatorScreen>
                                                 ? FontStyle.italic
                                                 : FontStyle.normal,
                                           ),
-                                          textAlign: TextAlign.right,
-                                          softWrap: true,
                                         );
                                         final row = HelpTarget(
                                           onHelpTap: () =>
@@ -3381,9 +3474,10 @@ class CalculatorScreenState extends State<CalculatorScreen>
                   // Wide layouts keep the toolbar left of the field; phone
                   // widths stack the field full-width above the toolbar so long
                   // numbers have room.
-                  ValueListenableBuilder<String>(
-                    valueListenable: _resultPreview,
-                    builder: (context, resultPreview, _) => CalculatorInputBar(
+                  ListenableBuilder(
+                    listenable:
+                        Listenable.merge([_resultPreview, _inputProblem]),
+                    builder: (context, _) => CalculatorInputBar(
                       controller: _latexController,
                       onResetFocus: _resetFocus,
                       onFieldTap: _calculatorFocusNode.requestFocus,
@@ -3400,7 +3494,12 @@ class CalculatorScreenState extends State<CalculatorScreen>
                           _calculate(_latexController.text);
                         }
                       },
-                      resultPreview: resultPreview,
+                      resultPreview: _resultPreview.value,
+                      problem: _inputProblem.value.isEmpty
+                          ? ''
+                          : EngineErrorFormatter.format(_inputProblem.value,
+                              AppLocalizations.of(context)),
+                      onAngleMode: _appState.setAngleMode,
                     ),
                   ),
 
@@ -3418,6 +3517,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
                           _handleMemoryAction, // Pass button handler
                       onGoToGraphing: widget.onGoToGraphing,
                       onGoToAnalysis: widget.onGoToAnalysis,
+                      extendedKeys: true,
                     ),
                   ),
                 ],

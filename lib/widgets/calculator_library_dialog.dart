@@ -13,7 +13,13 @@ import '../localization/workflow_localizations.dart';
 
 class CalculatorLibraryDialog extends StatefulWidget {
   const CalculatorLibraryDialog(
-      {super.key, this.initialSearch = '', this.onInsert});
+      {super.key,
+      this.initialSearch = '',
+      this.initialKind,
+      this.onInsert});
+
+  /// The category shown first; null shows everything.
+  final LibraryKind? initialKind;
   final String initialSearch;
 
   /// Receives the chosen snippet (`|` marks the cursor); by default it goes
@@ -27,7 +33,7 @@ class CalculatorLibraryDialog extends StatefulWidget {
 
 class _CalculatorLibraryDialogState extends State<CalculatorLibraryDialog> {
   late final _search = TextEditingController(text: widget.initialSearch);
-  LibraryKind? _kind;
+  late LibraryKind? _kind = widget.initialKind;
 
   @override
   void dispose() {

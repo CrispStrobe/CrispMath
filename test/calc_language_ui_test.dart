@@ -84,6 +84,8 @@ void main() {
     expect(find.text('RAD'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('angle-mode')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('angle:degrees')));
+    await tester.pumpAndSettle();
     expect(find.text('DEG'), findsOneWidget);
     expect(AppState().angleMode, CalcAngleMode.degrees);
     expect(await submit(tester, 'sin(30)'), '0.5');

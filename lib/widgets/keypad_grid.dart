@@ -61,7 +61,7 @@ String _firstSentence(String text) {
 /// non-null id calls `onHelpTap(id)` instead of the normal press
 /// handler. Buttons without a matching id still render the
 /// help-mode outline but stay functional on tap.
-class KeypadGrid extends StatelessWidget {
+class KeypadGrid extends StatefulWidget {
   final List<String> buttons;
   final void Function(String) onButtonPressed;
 
@@ -73,48 +73,74 @@ class KeypadGrid extends StatelessWidget {
   /// button is tapped in help mode.
   final void Function(String refId)? onHelpTap;
 
+  /// Keys per row. A null value means 4, or more when there are many keys and
+  /// room for them.
+  final int? columns;
+
   const KeypadGrid({
     super.key,
     required this.buttons,
     required this.onButtonPressed,
     this.helpRefIdFor,
     this.onHelpTap,
+    this.columns,
   });
 
   @override
+  State<KeypadGrid> createState() => _KeypadGridState();
+}
+
+class _KeypadGridState extends State<KeypadGrid> {
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    // This LayoutBuilder creates a perfectly responsive grid that fills the available space.
+    // Up to five rows fill the available space. More rows scroll, and the last
+    // visible one is cut in half to show that there are more.
+    final buttons = widget.buttons;
+    final helpRefIdFor = widget.helpRefIdFor;
+    final onHelpTap = widget.onHelpTap;
     return LayoutBuilder(
       builder: (context, constraints) {
         // Scale spacing and padding down when the available area is tight
         // (e.g. graphing screen where the keypad shares space with the plot).
         final compact = constraints.maxHeight < 280;
-        final double crossAxisSpacing = compact ? 4 : 10;
+        final columns = widget.columns ??
+            (buttons.length <= 20
+                ? 4
+                : (constraints.maxWidth / 110).floor().clamp(4, 10));
+        final narrow = constraints.maxWidth < columns * 90;
+        final double crossAxisSpacing = compact || narrow ? 4 : 10;
         final double mainAxisSpacing = compact ? 4 : 10;
         final double pad = compact ? 4 : 12;
-        final double horizontalPadding = pad * 2;
-        final double verticalPadding = pad * 2;
+        final double sidePad = narrow ? 4 : pad;
 
-        final double cellWidth = (constraints.maxWidth -
-                horizontalPadding -
-                (3 * crossAxisSpacing)) /
-            4;
-        final double cellHeight =
-            (constraints.maxHeight - verticalPadding - (4 * mainAxisSpacing)) /
-                5;
+        final cellWidth = (constraints.maxWidth -
+                sidePad * 2 -
+                (columns - 1) * crossAxisSpacing) /
+            columns;
+        final rows = (buttons.length / columns).ceil();
+        final scrolls = rows > 5;
+        final fitted = scrolls
+            ? (constraints.maxHeight - pad - 4 * mainAxisSpacing) / 4.5
+            : (constraints.maxHeight - pad * 2 - 4 * mainAxisSpacing) / 5;
+        final cellHeight = fitted.isFinite && fitted > 1 ? fitted : 1.0;
 
-        // Prevent division-by-zero or negative aspect ratio if constraints are not ready.
-        final double aspectRatio =
-            (cellHeight > 0 && cellWidth > 0) ? cellWidth / cellHeight : 1.0;
-
-        return GridView.builder(
-          padding: EdgeInsets.all(pad),
-          physics: const NeverScrollableScrollPhysics(),
+        final grid = GridView.builder(
+          controller: _scroll,
+          padding: EdgeInsets.symmetric(horizontal: sidePad, vertical: pad),
+          physics: scrolls ? null : const NeverScrollableScrollPhysics(),
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 4,
+            crossAxisCount: columns,
             crossAxisSpacing: crossAxisSpacing,
             mainAxisSpacing: mainAxisSpacing,
-            childAspectRatio: aspectRatio,
+            mainAxisExtent: cellHeight,
           ),
           itemCount: buttons.length,
           itemBuilder: (context, index) {
@@ -122,7 +148,8 @@ class KeypadGrid extends StatelessWidget {
             final refId = helpRefIdFor?.call(buttonText);
             Widget button = CalculatorButton(
               text: buttonText,
-              onPressed: () => onButtonPressed(buttonText),
+              compact: cellWidth < 70,
+              onPressed: () => widget.onButtonPressed(buttonText),
             );
             final tooltip = keypadTooltipMessage(context, buttonText, refId);
             if (tooltip != null) {
@@ -140,11 +167,15 @@ class KeypadGrid extends StatelessWidget {
             return HelpTarget(
               padding: EdgeInsets.zero,
               borderRadius: const Radius.circular(16),
-              onHelpTap: refId == null ? null : () => onHelpTap!(refId),
+              onHelpTap: refId == null ? null : () => onHelpTap(refId),
               child: button,
             );
           },
         );
+        return scrolls
+            ? Scrollbar(
+                controller: _scroll, thumbVisibility: true, child: grid)
+            : grid;
       },
     );
   }

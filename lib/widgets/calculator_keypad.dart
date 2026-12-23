@@ -162,6 +162,7 @@ class CalculatorKeypad extends StatefulWidget {
     this.memory,
     this.onMemoryAction,
     this.forceCompact = false,
+    this.extendedKeys = false,
     this.onGoToGraphing,
     this.onGoToAnalysis,
   });
@@ -186,6 +187,9 @@ class CalculatorKeypad extends StatefulWidget {
   /// Force the tab-bar layout even when there's room to spread out.
   final bool forceCompact;
 
+  /// Adds `to`, `units`, `±`, `°` and `,` to the number pad.
+  final bool extendedKeys;
+
   @override
   State<CalculatorKeypad> createState() => _CalculatorKeypadState();
 }
@@ -200,33 +204,25 @@ class _CalculatorKeypadState extends State<CalculatorKeypad> {
   // movement, backspace, and EXE live in the always-visible input
   // toolbar (see `calculator_screen.dart`), so the per-tab grids stay
   // focused on operators/functions rather than navigation widgets.
-  static const List<String> _numKeys = [
-    'C',
-    'Ans',
-    '%',
-    '/',
-    '7',
-    '8',
-    '9',
-    '*',
-    '4',
-    '5',
-    '6',
-    '-',
-    '1',
-    '2',
-    '3',
-    '+',
-    '0',
-    '.',
-    '(',
-    ')',
-    'x',
-    '^',
-    'sqrt',
-    'frac',
-    'π',
+  static const List<List<String>> _numRows = [
+    ['x', 'C', 'Ans', '%', '/'],
+    ['^', '7', '8', '9', '*'],
+    ['sqrt', '4', '5', '6', '-'],
+    ['frac', '1', '2', '3', '+'],
+    ['π', '0', '.', '(', ')'],
   ];
+
+  /// First column of the number pad where the extended language is available.
+  static const List<String> _extendedColumn = ['to', 'units', '±', '°', ','];
+
+  List<String> get _numKeys => [
+        for (final (i, row) in _numRows.indexed) ...[
+          if (widget.extendedKeys) _extendedColumn[i],
+          ...row,
+        ],
+      ];
+  int get _numColumns => widget.extendedKeys ? 6 : 5;
+
   static const List<String> _trigKeys = [
     'sin',
     'cos',
@@ -424,6 +420,7 @@ class _CalculatorKeypadState extends State<CalculatorKeypad> {
             children: [
               KeypadGrid(
                 buttons: _numKeys,
+                columns: _numColumns,
                 onButtonPressed: widget.onButtonPressed,
                 helpRefIdFor: (text) => kNumKeyHelpRefId[text],
                 onHelpTap: (refId) => showKeypadHelpPopover(context, refId),
@@ -534,6 +531,7 @@ class _CalculatorKeypadState extends State<CalculatorKeypad> {
     };
     return KeypadGrid(
       buttons: _keysFor(kind),
+      columns: kind == _PaneKind.num ? _numColumns : null,
       onButtonPressed: widget.onButtonPressed,
       helpRefIdFor: (text) => helpMap[text],
       onHelpTap: (refId) => showKeypadHelpPopover(context, refId),
