@@ -1,3 +1,19 @@
+## 23 December 2026 — Notes, earlier answers, decibels and more calendars
+
+` # note` after a calculation is ignored and kept in the history. Before, only some
+inputs accepted it: `2+3 # note` was an error. `ans2` to `ans5` are the results
+before the last one, and `ans` works like `Ans`.
+
+dB, bel and neper are units of their own, and dBm, dBW, dBV, dBmV, dBμV, dBu and
+dBSPL are levels: `30 dBm + 3 dB` is `33 dBm`, `30 dBm - 20 dBm` is `10 dB`, and
+`2 W to dBm` converts. Adding two levels is refused as ambiguous; `levelsum` adds
+their powers. `powerlevel`, `fieldlevel`, `powerratio` and `fieldratio` go between
+ratios and decibels.
+
+Dates convert to the Persian, Chinese (1901 to 2099), Egyptian and Milanković
+calendars. New are also the masses of the W, Z and Higgs bosons and of the quarks,
+the Pauli matrices and the karat.
+
 ## 23 December 2026 — Clickable history and a lasting result format
 
 A click on a past expression or result puts it at the cursor. It keeps its value

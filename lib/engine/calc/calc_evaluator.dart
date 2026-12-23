@@ -12,6 +12,7 @@
 
 import 'dart:math' as math;
 
+import '../../utils/expression_editing.dart' show splitNote;
 import '../result_evidence.dart';
 import 'calc_constants.dart';
 import 'calc_convert.dart';
@@ -143,10 +144,7 @@ class ExtendedCalculator {
   static String plainText(String input) {
     var s = input.trim();
     // `… # note` is a comment, as in Qalculate; `?` stays free for CSP input.
-    final comment = s.indexOf(' #');
-    if (comment > 0 && !s.substring(0, comment).contains('"')) {
-      s = s.substring(0, comment).trimRight();
-    }
+    s = splitNote(s).$1.trimRight();
     if (!s.contains(r'\') && !s.contains('{')) return s;
     s = s
         .replaceAll(r'\left', '')
@@ -593,7 +591,7 @@ class CalcEnv {
       case '^' || '.^':
         return powQuantity(x, y);
       case 'unit':
-        if (y.hasOffset) {
+        if (y.isAbsolute) {
           if (!x.isPlain) {
             return multiplyQuantities(x, y);
           }

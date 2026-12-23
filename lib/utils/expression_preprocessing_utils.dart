@@ -678,14 +678,16 @@ class ExpressionPreprocessingUtils {
 
   /// Resolve the calculator's answer before any specialized dispatch.
   static String substituteAns(String expression, AppState appState) {
-    final ansPattern = RegExp(r'(?<![A-Za-z0-9_])Ans(?![A-Za-z0-9_])');
+    final ansPattern = RegExp(r'(?<![A-Za-z0-9_])[Aa]ns([1-5]?)(?![A-Za-z0-9_])');
+    // `ans2` is the result before the last one. A variable of that name wins.
+    bool isAnswer(Match m) => !appState.userVariables.containsKey(m[0]);
     // User-defined and graph functions can introduce Ans during expansion.
     // Only adopt the expansion here when it actually needs Ans resolution;
     // otherwise preserve the normal dispatch path unchanged.
     final expanded = preprocessExpression(expression, appState);
-    var result = ansPattern.hasMatch(expanded) ? expanded : expression;
+    var result = ansPattern.allMatches(expanded).any(isAnswer) ? expanded : expression;
 
-    if (ansPattern.hasMatch(result)) {
+    if (ansPattern.allMatches(result).any(isAnswer)) {
       // History is newest first. Errors and status messages aren't answers.
       final answers = appState.history.where((entry) {
         final value = entry.ansValue.trim();
@@ -694,15 +696,19 @@ class ExpressionPreprocessingUtils {
             !value.startsWith('⚠') &&
             !value.startsWith('Stored ') &&
             !value.startsWith('Defined ');
+      }).take(5).toList();
+      result = result.replaceAllMapped(ansPattern, (m) {
+        if (!isAnswer(m)) return m[0]!;
+        final back = int.parse(m[1]!.isEmpty ? '1' : m[1]!);
+        if (answers.length < back) throw MissingAnsException();
+        final value = extractNumericFromSolveResult(answers[back - 1].ansValue);
+        // Preserve the value as a unit under multiplication, division and
+        // powers.
+        final isUnsignedNumber =
+            RegExp(r'^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$')
+                .hasMatch(value.trim());
+        return isUnsignedNumber ? value : '($value)';
       });
-      if (answers.isEmpty) throw MissingAnsException();
-      final cleanResult = extractNumericFromSolveResult(answers.first.ansValue);
-      // Preserve the value as a unit under multiplication, division and powers.
-      final isUnsignedNumber =
-          RegExp(r'^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$')
-              .hasMatch(cleanResult.trim());
-      result = result.replaceAll(
-          ansPattern, isUnsignedNumber ? cleanResult : '($cleanResult)');
     }
     return result;
   }

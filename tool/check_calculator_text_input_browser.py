@@ -19,6 +19,8 @@ CALCULATIONS = [
     ('1,234.5*2', '1234.5*2', '2469'),
     ('(7,5+1)*2', '(7.5+1)*2', '17'),
     ('(2+3', '(2+3)', '5'),
+    ('ans2+ans # sum', 'ans2+ans # sum', '22'),
+    ('30 dBm + 3 dB', '30 dBm + 3 dB', '33 dBm'),
     # Refused rather than read as 1.234, or as 1.2 times 0.3.
     ('1,234*2', '1,234*2', 'Error: 1,234 is ambiguous: write 1234 or 1.234'),
     ('1.2.3', '1.2.3', 'Error: 1.2.3 is not a number: check its separators'),

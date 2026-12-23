@@ -367,7 +367,8 @@ const List<(String, String)> _quantityFormats = [
 const List<(String, String)> _dateFormats = [
   ('unix', 'Unix timestamp'), //
   ('utc', ''), ('hebrew', ''), ('islamic', ''), ('julian', ''), //
-  ('coptic', ''), ('ethiopian', ''), ('indian', ''),
+  ('coptic', ''), ('ethiopian', ''), ('indian', ''), ('persian', ''), //
+  ('chinese', ''), ('egyptian', ''), ('milankovic', ''),
 ];
 
 CompletionList? _completeTarget(

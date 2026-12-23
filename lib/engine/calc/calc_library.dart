@@ -63,6 +63,7 @@ const List<(String, String, String, String, String)> _syntax = [
   ('value to time | sexagesimal | latitude | longitude', 'Sixtieths of hours or degrees.', '7.25 to time', '7:15', ' to time'),
   ('z to polar | cis | phasor | exp', 'Forms of a complex number. a∠φ enters one.', '3 + 4i to phasor', '5∠0.927295218002', ' to polar'),
   ('expression where x = …, y = …', 'Values for this line only.', 'x^2 + y where x = 3, y = 4', '13', ' where x = '),
+  ('level + gain in dB', 'dBm, dBW, dBV, dBu and dBSPL are levels; dB and Np are differences between them.', '30 dBm + 3 dB', '33 dBm', ' dB'),
   ('value ± uncertainty', 'Standard uncertainty, carried through the calculation to first order.', '(5 ± 0.2) cm * 2', '(10.00 ± 0.40) cm', ' ± '),
   ('a mod b, a rem b, a // b', 'Remainder with the sign of b, remainder with the sign of a, whole quotient.', '-7 mod 5', '3', ' mod '),
   ('n!, n!!', 'Factorial and double factorial; more marks take larger steps.', '7!!', '105', '!'),
@@ -70,7 +71,7 @@ const List<(String, String, String, String, String)> _syntax = [
   ('.* ./ .^', 'Element by element.', '[1, 2] .* [3, 4]', '[3, 8]', ' .* '),
   ('a ∥ b', 'Parallel sum, as for resistors.', '10 Ω ∥ 15 Ω', '6 Ω', ' ∥ '),
   ('year-month-day + time', 'Dates. today, tomorrow, yesterday and now are known.', '2026-01-31 + 1 month', '2026-02-28', 'today'),
-  ('date to calendar or zone', 'unix, utc+2, julian, islamic, hebrew, coptic, ethiopian or indian.', '2026-06-01 to hebrew', '16 Sivan 5786', ' to hebrew'),
+  ('date to calendar or zone', 'unix, utc+2, julian, islamic, hebrew, persian, chinese, indian, coptic, ethiopian, egyptian or milankovic.', '2026-06-01 to hebrew', '16 Sivan 5786', ' to hebrew'),
   ('h:mm:ss and d° m′ s″', 'Times and angles in sixtieths.', '10:31 + 8:30 to time', '19:01', ' to sexagesimal'),
   ('… # comment', 'Text after " #" is ignored.', '5 km + 300 m # the way home', '5.3 km', ' # '),
 ];
@@ -132,7 +133,7 @@ final Map<Dim, String> _kinds = {
     ('daraf', 'elastance'), ('kat', 'catalytic activity'), ('molar', 'concentration'), //
     ('Oe', 'magnetic field strength'), ('debye', 'electric dipole moment'), //
     ('kayser', 'wavenumber'), ('roentgen', 'radiation exposure'), //
-    ('bps', 'data rate'), ('cfm', 'volume flow'), //
+    ('Np', 'level'), ('bps', 'data rate'), ('cfm', 'volume flow'), //
     ('mpg', 'fuel economy'), ('P', 'viscosity'), ('St', 'kinematic viscosity'), //
   ])
     if (CalcUnits.byName(symbol) case final CalcUnit u) u.dim: kind,

@@ -182,7 +182,7 @@ void main() {
       'factor(x^2 - 1)', 'limit(sin(x)/x, x, 0)', 'taylor(exp(x), x, 0, 5)', //
       'sum(k^2, k, 1, n)', 'gcd(12, 18)', 'det([1, 2; 3, 4])', //
       '[1, 2, 3] * 2', 'max(sqrt(2), 1)', '2026-06-01', '80 + 15%', //
-      '10 dB', 'true and false', 'piecewise((1, x > 0))', 'dsolve(y\' = y)', //
+      '10 cB', 'true and false', 'piecewise((1, x > 0))', 'dsolve(y\' = y)', //
       'x km', 'mean(x)', '', '   ', ')(', '5 +', '0xZZ', '"abc"', //
     ]) {
       expect(run(input), isNull, reason: input);

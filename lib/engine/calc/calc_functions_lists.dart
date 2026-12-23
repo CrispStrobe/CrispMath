@@ -563,6 +563,15 @@ final List<CalcFunction> listFunctions = [
     if (rows * columns > _maxItems) throw const CalcError('the matrix would be too large');
     return _toMatrix([for (var i = 0; i < rows; i++) [for (var j = 0; j < columns; j++) i + j * rows < v.length ? v[i + j * rows] : _zero]]);
   }),
+  fn('pauli', 'Matrices', 'pauli(n)', 'Pauli matrix 1, 2 or 3 (x, y, z).', 'pauli(2)', '[[0, -i], [i, 0]]', (env, a) {
+    final i = Quantity(Num.complex(0, 1)), minusI = Quantity(Num.complex(0, -1));
+    return _toMatrix(switch (asInt(a[0])) {
+      1 => [[_zero, _one], [_one, _zero]],
+      2 => [[_zero, minusI], [i, _zero]],
+      3 => [[_one, _zero], [_zero, Quantity.int(-1)]],
+      _ => throw const CalcError('there are three Pauli matrices'),
+    });
+  }),
   fn('identity', 'Matrices', 'identity(n)', 'Identity matrix of size n, or of the size of a matrix.', 'identity(2)', '[[1, 0], [0, 1]]', (env, a) {
     final n = a[0] is ListValue ? _square(a[0]).length : asInt(a[0], max: 100);
     if (n < 1) throw const CalcError('the size must be at least 1');

@@ -307,10 +307,10 @@ const Map<String, (String, String, String)> libraryTexts = {
     'Dates. today, tomorrow, yesterday et now sont reconnus.',
     'Fechas. Se reconocen today, tomorrow, yesterday y now.',
   ),
-  'unix, utc+2, julian, islamic, hebrew, coptic, ethiopian or indian.': (
-    'unix, utc+2, julian, islamic, hebrew, coptic, ethiopian oder indian.',
-    'unix, utc+2, julian, islamic, hebrew, coptic, ethiopian ou indian.',
-    'unix, utc+2, julian, islamic, hebrew, coptic, ethiopian o indian.',
+  'unix, utc+2, julian, islamic, hebrew, persian, chinese, indian, coptic, ethiopian, egyptian or milankovic.': (
+    'unix, utc+2, julian, islamic, hebrew, persian, chinese, indian, coptic, ethiopian, egyptian oder milankovic.',
+    'unix, utc+2, julian, islamic, hebrew, persian, chinese, indian, coptic, ethiopian, egyptian ou milankovic.',
+    'unix, utc+2, julian, islamic, hebrew, persian, chinese, indian, coptic, ethiopian, egyptian o milankovic.',
   ),
   'Times and angles in sixtieths.': (
     'Zeiten und Winkel in Sechzigsteln.',
@@ -3478,5 +3478,150 @@ const Map<String, (String, String, String)> libraryTexts = {
     'Unix-Zeitstempel',
     'horodatage Unix',
     'marca de tiempo Unix',
+  ),
+  'Levels': (
+    'Pegel',
+    'Niveaux',
+    'Niveles',
+  ),
+  'level': (
+    'Pegel',
+    'niveau',
+    'nivel',
+  ),
+  'dBm, dBW, dBV, dBu and dBSPL are levels; dB and Np are differences between them.': (
+    'dBm, dBW, dBV, dBu und dBSPL sind Pegel; dB und Np sind Unterschiede zwischen ihnen.',
+    'dBm, dBW, dBV, dBu et dBSPL sont des niveaux ; dB et Np sont des écarts entre eux.',
+    'dBm, dBW, dBV, dBu y dBSPL son niveles; dB y Np son diferencias entre ellos.',
+  ),
+  'Level of a power ratio, 10·log10, in dB.': (
+    'Pegel eines Leistungsverhältnisses, 10·log10, in dB.',
+    'Niveau d’un rapport de puissances, 10·log10, en dB.',
+    'Nivel de una relación de potencias, 10·log10, en dB.',
+  ),
+  'Level of a ratio of voltages, pressures or other amplitudes, 20·log10, in dB.': (
+    'Pegel eines Verhältnisses von Spannungen, Drücken oder anderen Amplituden, 20·log10, in dB.',
+    'Niveau d’un rapport de tensions, de pressions ou d’autres amplitudes, 20·log10, en dB.',
+    'Nivel de una relación de tensiones, presiones u otras amplitudes, 20·log10, en dB.',
+  ),
+  'Power ratio behind a level.': (
+    'Leistungsverhältnis zu einem Pegel.',
+    'Rapport de puissances correspondant à un niveau.',
+    'Relación de potencias de un nivel.',
+  ),
+  'Amplitude ratio behind a level.': (
+    'Amplitudenverhältnis zu einem Pegel.',
+    'Rapport d’amplitudes correspondant à un niveau.',
+    'Relación de amplitudes de un nivel.',
+  ),
+  'Level of independent sources together, adding their powers.': (
+    'Gesamtpegel unabhängiger Quellen; ihre Leistungen werden addiert.',
+    'Niveau total de sources indépendantes, dont les puissances s’ajoutent.',
+    'Nivel conjunto de fuentes independientes, sumando sus potencias.',
+  ),
+  'Pauli matrix 1, 2 or 3 (x, y, z).': (
+    'Pauli-Matrix 1, 2 oder 3 (x, y, z).',
+    'Matrice de Pauli 1, 2 ou 3 (x, y, z).',
+    'Matriz de Pauli 1, 2 o 3 (x, y, z).',
+  ),
+  'neper': (
+    'Neper',
+    'néper',
+    'néper',
+  ),
+  'decibel': (
+    'Dezibel',
+    'décibel',
+    'decibelio',
+  ),
+  'bel': (
+    'Bel',
+    'bel',
+    'belio',
+  ),
+  'decibel above 1 mW': (
+    'Dezibel über 1 mW',
+    'décibel au-dessus de 1 mW',
+    'decibelio sobre 1 mW',
+  ),
+  'decibel above 1 W': (
+    'Dezibel über 1 W',
+    'décibel au-dessus de 1 W',
+    'decibelio sobre 1 W',
+  ),
+  'decibel above 1 V': (
+    'Dezibel über 1 V',
+    'décibel au-dessus de 1 V',
+    'decibelio sobre 1 V',
+  ),
+  'decibel above 1 mV': (
+    'Dezibel über 1 mV',
+    'décibel au-dessus de 1 mV',
+    'decibelio sobre 1 mV',
+  ),
+  'decibel above 1 μV': (
+    'Dezibel über 1 μV',
+    'décibel au-dessus de 1 μV',
+    'decibelio sobre 1 μV',
+  ),
+  'decibel above 0.775 V': (
+    'Dezibel über 0,775 V',
+    'décibel au-dessus de 0,775 V',
+    'decibelio sobre 0,775 V',
+  ),
+  'sound pressure level (above 20 μPa)': (
+    'Schalldruckpegel (über 20 μPa)',
+    'niveau de pression acoustique (au-dessus de 20 μPa)',
+    'nivel de presión sonora (sobre 20 μPa)',
+  ),
+  'karat (parts of gold in 24)': (
+    'Karat (Goldanteile von 24)',
+    'carat (parts d’or sur 24)',
+    'quilate (partes de oro de 24)',
+  ),
+  'W boson mass': (
+    'Masse des W-Bosons',
+    'masse du boson W',
+    'masa del bosón W',
+  ),
+  'Z boson mass': (
+    'Masse des Z-Bosons',
+    'masse du boson Z',
+    'masa del bosón Z',
+  ),
+  'Higgs boson mass': (
+    'Masse des Higgs-Bosons',
+    'masse du boson de Higgs',
+    'masa del bosón de Higgs',
+  ),
+  'up quark mass': (
+    'Masse des Up-Quarks',
+    'masse du quark up',
+    'masa del quark up',
+  ),
+  'down quark mass': (
+    'Masse des Down-Quarks',
+    'masse du quark down',
+    'masa del quark down',
+  ),
+  'strange quark mass': (
+    'Masse des Strange-Quarks',
+    'masse du quark strange',
+    'masa del quark strange',
+  ),
+  'charm quark mass': (
+    'Masse des Charm-Quarks',
+    'masse du quark charm',
+    'masa del quark charm',
+  ),
+  'bottom quark mass': (
+    'Masse des Bottom-Quarks',
+    'masse du quark bottom',
+    'masa del quark bottom',
+  ),
+  'top quark mass': (
+    'Masse des Top-Quarks',
+    'masse du quark top',
+    'masa del quark top',
   ),
 };

@@ -9,12 +9,12 @@ here and does the same job; it does not mean that every option matches.
 | Reference list | Covered | Not covered |
 | --- | --- | --- |
 | SpeedCrunch functions | 151 of 151 | |
-| SpeedCrunch units | 155 of 158 | `karat`, imperial tablespoon and teaspoon |
+| SpeedCrunch units | 156 of 158 | imperial tablespoon and teaspoon |
 | Qalculate! functions | 413 of 424 | listed below |
-| Qalculate! units | 281 of 434 by its spelling | about 105 currencies, logarithmic units; the rest have another spelling here |
+| Qalculate! units | 281 of 434 by its spelling | about 105 currencies; the rest have another spelling here |
 | Qalculate! variables | 87 of 194 by its spelling | listed below; most physical constants have another spelling here |
 
-The new language adds 471 functions, 74 physical constants and 353 units, not
+The new language adds 477 functions, 83 physical constants and 364 units, not
 counting prefixes. **Calculator library** (calculator toolbar, notepad menu,
 function reference and command palette) searches all of them, with an example each,
 and inserts an entry at the cursor. The same names are suggested while typing: Tab
@@ -58,6 +58,8 @@ input and graphs always use radians.
 | `h` | hour; the Planck constant is `planck` |
 | `20 °C + 5 °C` | refused, because it is ambiguous |
 | `1,500 km` | refused; `1500` or `1.500` is clear. `1,234,567` is accepted |
+| `30 dBm + 3 dB` | 33 dBm; `30 dBm + 30 dBm` is refused, `levelsum` adds the powers |
+| `100 to dB` | refused; `powerlevel` uses 10·log10 and `fieldlevel` 20·log10 |
 | `percentile` | type 7 (as in spreadsheets) unless another type 1–9 is given |
 | Physical constants | exact values without uncertainty; `codata(name)` includes it |
 | `extremum` | numeric, needs an interval; Qalculate! solves symbolically |
@@ -75,11 +77,10 @@ input and graphs always use radians.
 - **Qalculate! functions:** `multilimit`, `export`, `load`, `save`, `command`,
   `message`, `warning`, `title`, `latex`, `register`, `stack`. RPN mode is
   missing altogether. Running commands from an expression is left out on purpose.
-- **Units:** dB, bel, neper, dBm and dBW.
-- **Variables:** quark and boson masses, Pauli matrices, the unit-pair relations
-  such as `Hz_to_J`, `ans2` to `ans5`, `uptime`. Masses in MeV/c² or u come from
-  a conversion.
-- **Calendars:** Persian, Chinese, Egyptian and Milanković.
+- **Variables:** the unit-pair relations such as `Hz_to_J`, and `uptime`. Masses
+  in MeV/c² or u come from a conversion. `ans2` to `ans5` work in the
+  calculator; the notepad refers to lines instead.
+- **Calendars:** the Chinese one covers 1901 to 2099.
 - **Element data** has mass, name, number and density, without melting and
   boiling points.
 - **Bases** must be whole numbers from 2 to 62.
@@ -92,6 +93,9 @@ input and graphs always use radians.
   30 digits. The generators are in
   [tool/calc_references](../tool/calc_references).
 - `test/calc_catalogue_test.dart`: the example of every function.
+- `test/calc_levels_calendars_test.dart`: levels, particle masses from the
+  Particle Data Group 2024, Chinese dates against lunardate, and Persian dates
+  against the equinox computed by ephem.
 - `test/calc_language_test.dart`: syntax, errors, runaway input, and the inputs
   that must stay with the established routes.
 - `test/calc_units_test.dart`: agreement with the unit converter and the

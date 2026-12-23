@@ -142,10 +142,47 @@ const _indianMonths = [
   'Ashvin', 'Kartika', 'Agrahayana', 'Pausha', 'Magha', 'Phalguna',
 ];
 
-bool isCalendarName(String name) => const {
-      'gregorian', 'julian', 'islamic', 'hebrew', 'coptic', 'ethiopian', //
-      'indian',
-    }.contains(name);
+const _persianMonths = [
+  'Farvardin', 'Ordibehesht', 'Khordad', 'Tir', 'Mordad', 'Shahrivar', //
+  'Mehr', 'Aban', 'Azar', 'Dey', 'Bahman', 'Esfand',
+];
+const _egyptianMonths = [
+  'Thoth', 'Phaophi', 'Athyr', 'Choiak', 'Tybi', 'Mechir', 'Phamenoth', //
+  'Pharmuthi', 'Pachon', 'Payni', 'Epiphi', 'Mesore', 'Epagomenae',
+];
+const _animals = [
+  'Rat', 'Ox', 'Tiger', 'Rabbit', 'Dragon', 'Snake', 'Horse', 'Goat', //
+  'Monkey', 'Rooster', 'Dog', 'Pig',
+];
+
+/// The Chinese years from 1901: the leap month in the lowest four bits (0 for
+/// none), then one bit per month, set for 30 days instead of 29. Written by
+/// tool/calc_references/calendars.py.
+const _chineseYears = [
+  0x7520, 0xea50, 0x164a5, 0x64b0, 0xa9b0, 0x15564, 0x56a0, 0xb590, 0x17522, //
+  0x7520, 0x1b256, 0xb250, 0xa4b0, 0x14ab5, 0x2ad0, 0x56b0, 0xb692, 0xda90, //
+  0x1d927, 0xe920, 0xd250, 0x1a4d5, 0xa560, 0x2b60, 0x15b54, 0x6d40, 0xea90, //
+  0x1e922, 0xe920, 0xd266, 0x52b0, 0xa570, 0x12b65, 0xb5a0, 0x6d40, 0xec93, //
+  0x7490, 0x16937, 0xa930, 0x52b0, 0xa5b6, 0xaad0, 0x56a0, 0x1b554, 0xba40, //
+  0xb490, 0x1a932, 0xa950, 0x152d7, 0x5360, 0xaad0, 0x15aa5, 0x5b20, 0xda50, //
+  0x1d4a3, 0xd4a0, 0xa958, 0xa970, 0x5560, 0xab56, 0xad50, 0x6d20, 0xea54, //
+  0xea50, 0x64a0, 0xc973, 0xa9b0, 0x155a7, 0x56a0, 0xb690, 0x17525, 0xb520, //
+  0xb250, 0x164b4, 0xa4b0, 0x14ab8, 0x2ad0, 0x56d0, 0xb696, 0xda90, 0xd920, //
+  0x1d254, 0xd250, 0x1a4da, 0xa560, 0x2b60, 0x5b56, 0x6d50, 0xea90, 0x1e925, //
+  0xe920, 0xd260, 0xa563, 0xa570, 0x14d68, 0x35a0, 0x6d50, 0x16c95, 0x7490, //
+  0x6930, 0x152b4, 0x52b0, 0xa5b0, 0x155a2, 0x56a0, 0x1b557, 0xba40, 0xb490, //
+  0x1a935, 0xa950, 0x52d0, 0xaad4, 0xab50, 0x15aa9, 0x5d20, 0xda50, 0x1d4a6, //
+  0xd4a0, 0xc950, 0x152e4, 0x5560, 0xab50, 0x15b22, 0x6d20, 0xea56, 0x7250, //
+  0x64b0, 0xc975, 0xcab0, 0x55a0, 0xad63, 0xb690, 0x1752b, 0xb520, 0xb250, //
+  0x1a4b6, 0xa4b0, 0x4ab0, 0x55b5, 0x5ad0, 0xb6a0, 0x1b522, 0xd920, 0x1d257, //
+  0xd250, 0xa550, 0x14ad5, 0x4b60, 0x5b50, 0xdaa3, 0xec90, 0x1e928, 0xe920, //
+  0xd260, 0xa566, 0xa570, 0x5560, 0x6d54, 0x7550, 0x7490, 0xe933, 0x6930, //
+  0x152b7, 0x52b0, 0xa5b0, 0x155a5, 0x56a0, 0xb650, 0x174a4, 0xb4a0, 0x1a958, //
+  0xa950, 0x52d0, 0xaad6, 0xab50, 0x5aa0, 0xba54, 0xda50, 0xd4a0, 0x1c953, //
+  0xc960, 0x194e7, 0x5560, 0xab50, 0x15b25, 0x6d20, 0xea50, 0xe4a4, 0x68b0, //
+  0xc978, 0x4ab0, 0x55b0, 0xad66, 0xb6a0, 0x7520, 0x17254, 0xb450, 0xa8b0, //
+  0x149b2, //
+];
 
 /// [t] written in another calendar, or null for an unknown calendar name.
 String? formatInCalendar(DateTime t, String name) {
@@ -174,6 +211,20 @@ String? formatInCalendar(DateTime t, String name) {
     case 'ethiopian':
       parts = _alexandrian(day, 1724221);
       months = _ethiopianMonths;
+    case 'persian':
+      parts = _persian(day);
+      months = _persianMonths;
+    case 'egyptian':
+      // Years of 365 days from the first one of Nabonassar.
+      final n = day - 1448638;
+      parts = (n ~/ 365 + 1, n % 365 ~/ 30 + 1, n % 365 % 30 + 1);
+      if (n < 0) throw const CalcError('the Egyptian years begin in 747 BC');
+      months = _egyptianMonths;
+    case 'chinese':
+      return _chinese(day);
+    case 'milankovic' || 'milanković':
+      parts = _milankovic(day);
+      return '${parts.$1}-${two(parts.$2)}-${two(parts.$3)} (Milanković)';
     case 'indian':
       parts = _indian(t);
       months = _indianMonths;
@@ -189,6 +240,79 @@ String? formatInCalendar(DateTime t, String name) {
   final e = c - 1461 * d ~/ 4;
   final m = (5 * e + 2) ~/ 153;
   return (d - 4800 + m ~/ 10, m + 3 - 12 * (m ~/ 10), e - (153 * m + 2) ~/ 5 + 1);
+}
+
+String _chinese(int jd) {
+  var day = jd - 2415435; // 1901-02-19
+  for (var i = 0; day >= 0 && i < _chineseYears.length; i++) {
+    final leap = _chineseYears[i] & 15;
+    for (var m = 0; m < (leap == 0 ? 12 : 13); m++) {
+      final length = 29 + (_chineseYears[i] >> (4 + m) & 1);
+      if (day >= length) {
+        day -= length;
+        continue;
+      }
+      final isLeap = leap != 0 && m == leap;
+      final month = leap != 0 && m >= leap ? m : m + 1;
+      final year = 1901 + i;
+      return '${isLeap ? 'leap month' : 'month'} $month, day ${day + 1}, '
+          '$year (${_animals[(year - 4) % 12]})';
+    }
+  }
+  throw const CalcError('the Chinese calendar is known here from 1901 to 2099');
+}
+
+/// Milanković's calendar: century years are leap years if they leave 200 or
+/// 600 modulo 900, so it parts from the Gregorian one in 2800.
+(int, int, int) _milankovic(int jd) {
+  // Years are counted from 1 March.
+  int start(int y) {
+    final c = y ~/ 100;
+    return 1721120 + 365 * y + y ~/ 4 - c + (2 * c + 6) ~/ 9;
+  }
+
+  var year = (jd - 1721120) ~/ 365;
+  while (start(year) > jd) {
+    year--;
+  }
+  final n = jd - start(year);
+  final m = (5 * n + 2) ~/ 153;
+  return (year + m ~/ 10, (m + 2) % 12 + 1, n - (153 * m + 2) ~/ 5 + 1);
+}
+
+/// Persian (solar Hijri) calendar with Borkowski's rule, which gives the day
+/// of the equinox in Tehran.
+(int, int, int) _persian(int jd) {
+  final g = DateTime.fromMillisecondsSinceEpoch((jd - 2440588) * 86400000,
+      isUtc: true);
+  var year = g.year - 621;
+  if (year < 1 || year > 3176) {
+    throw const CalcError('the Persian calendar is known here from 622 to 3797');
+  }
+  if (jd < _nowruz(year)) year--;
+  final n = jd - _nowruz(year);
+  final month = n < 186 ? n ~/ 31 : 6 + (n - 186) ~/ 30;
+  return (year, month + 1, n - (month < 6 ? month * 31 : 6 + month * 30) + 1);
+}
+
+int _nowruz(int year) {
+  const breaks = [
+    -61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181, 1210, 1635, 2060, 2097, //
+    2192, 2262, 2324, 2394, 2456, 3178,
+  ];
+  final g = year + 621;
+  var leaps = -14, i = 0, jump = 0;
+  while (true) {
+    jump = breaks[i + 1] - breaks[i];
+    if (year < breaks[i + 1]) break;
+    leaps += jump ~/ 33 * 8 + jump % 33 ~/ 4;
+    i++;
+  }
+  final n = year - breaks[i];
+  leaps += n ~/ 33 * 8 + (n % 33 + 3) ~/ 4;
+  if (jump % 33 == 4 && jump - n == 4) leaps++;
+  final gregorian = g ~/ 4 - (g ~/ 100 + 1) * 3 ~/ 4 - 150;
+  return julianDayNumber(DateTime.utc(g, 3, 20 + leaps - gregorian));
 }
 
 /// Tabular (civil) Islamic calendar; observed dates may differ by a day.

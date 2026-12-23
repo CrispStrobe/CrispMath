@@ -18,7 +18,7 @@ class Dim {
   const Dim._(this._e);
   static const int one60 = 60;
   static const List<String> baseSymbols = [
-    'm', 'kg', 's', 'A', 'K', 'mol', 'cd', 'bit', 'USD', //
+    'm', 'kg', 's', 'A', 'K', 'mol', 'cd', 'bit', 'USD', 'Np', //
   ];
   static final Dim none = Dim._(List.filled(baseSymbols.length, 0));
   static Dim base(int index) => Dim._(
@@ -69,7 +69,7 @@ enum PrefixMode { none, si, binary }
 
 class CalcUnit {
   const CalcUnit(this.symbol, this.name, this.scale, this.dim,
-      {this.offset, this.prefixes = PrefixMode.none, this.baseUnit});
+      {this.offset, this.decibels, this.prefixes = PrefixMode.none, this.baseUnit});
 
   final String symbol;
   final String name;
@@ -80,14 +80,44 @@ class CalcUnit {
 
   /// Added after scaling; only °C and °F have one.
   final Num? offset;
+
+  /// Decibels per power of ten, for a level above [scale] such as dBm: 10 for
+  /// powers, 20 for voltages and pressures.
+  final int? decibels;
+
+  /// Whether zero in this unit is a point on a scale and not "nothing".
+  bool get isAbsolute => offset != null || decibels != null;
   final PrefixMode prefixes;
 
   /// The unprefixed unit this was derived from, when prefixed.
   final CalcUnit? baseUnit;
 
-  Num toBase(Num v) => offset == null ? v * scale : v * scale + offset!;
-  Num fromBase(Num v) => offset == null ? v / scale : (v - offset!) / scale;
+  Num toBase(Num v) => switch (decibels) {
+        final int k => scale * fromDecibels(v, k),
+        _ => offset == null ? v * scale : v * scale + offset!,
+      };
+  Num fromBase(Num v) => switch (decibels) {
+        final int k => toDecibels(v / scale, k),
+        _ => offset == null ? v / scale : (v - offset!) / scale,
+      };
 }
+
+/// The level of [ratio] in dB; [k] is 10 for powers and 20 for amplitudes.
+Num toDecibels(Num ratio, int k) {
+  final r = ratio.real;
+  if (r <= 0) throw const CalcError('a level needs a ratio above zero');
+  final power = (math.log(r) / math.ln10).round();
+  if (!ratio.isUncertain && power.abs() < 300 && r == double.parse('1e$power')) {
+    return Num.int(k * power);
+  }
+  return ratio.map((x) => k * math.log(x) / math.ln10, (x) => k / x / math.ln10);
+}
+
+/// The ratio behind a level of [db] decibels.
+Num fromDecibels(Num db, int k) => db.isUncertain
+    ? db.map((x) => math.pow(10, x / k).toDouble(),
+        (x) => math.pow(10, x / k) * math.ln10 / k)
+    : Num.int(10).pow(db / Num.int(k));
 
 /// A product of unit powers, e.g. `kg·m/s²`. Exponents are in sixtieths.
 class UnitExpr {
@@ -116,9 +146,10 @@ class UnitExpr {
   static Num _exponent(int e60) =>
       Num.rational(Rational(BigInt.from(e60), BigInt.from(Dim.one60)));
 
-  Num toBase(Num v) => single?.offset != null ? single!.toBase(v) : v * scale;
+  Num toBase(Num v) =>
+      single?.isAbsolute == true ? single!.toBase(v) : v * scale;
   Num fromBase(Num v) =>
-      single?.offset != null ? single!.fromBase(v) : v / scale;
+      single?.isAbsolute == true ? single!.fromBase(v) : v / scale;
 
   /// Combine with [o] raised to [sign]. A repeated dimension reuses the unit
   /// already present, so `5 km * 200 m` is an area in km², not km·m.
@@ -478,7 +509,19 @@ const List<(String, String, String, String)> _definitions = [
   ('cup_imp', 'imperial cup', '10 fl_oz_UK', ''),
   ('cup_jp', 'Japanese cup', '0.2 L', ''),
   ('tablespoon_au|tbsp_au', 'Australian tablespoon', '0.02 L', ''),
+  // Levels: differences first, then levels above a reference (`@`).
+  ('Np|neper|nepers', 'neper', '#9', ''),
+  ('dB|decibel|decibels', 'decibel', 'ln10/20 Np', ''),
+  ('bel|bels', 'bel', '10 dB', ''),
+  ('dBm|dBmW', 'decibel above 1 mW', '0.001 W', '@10'),
+  ('dBW', 'decibel above 1 W', '1 W', '@10'),
+  ('dBV', 'decibel above 1 V', '1 V', '@20'),
+  ('dBmV', 'decibel above 1 mV', '0.001 V', '@20'),
+  ('dBμV|dBµV|dBuV', 'decibel above 1 μV', '0.000001 V', '@20'),
+  ('dBu', 'decibel above 0.775 V', 'sqrt(0.6) V', '@20'),
+  ('dBSPL|dB_SPL', 'sound pressure level (above 20 μPa)', '0.00002 Pa', '@20'),
   // Counting
+  ('karat|karats', 'karat (parts of gold in 24)', '1/24', ''),
   ('dozen|dozens', 'dozen', '12', ''),
   ('gross', 'gross', '144', ''),
   ('score|scores', 'score', '20', ''),
@@ -542,9 +585,11 @@ class CalcUnits {
       final binary = flags.contains('b');
       final unit = CalcUnit(names.first, name, scale, dim,
           offset: flags.startsWith('+') ? _factor(flags.substring(1)) : null,
+          decibels:
+              flags.startsWith('@') ? int.parse(flags.substring(1)) : null,
           prefixes: binary
               ? PrefixMode.binary
-              : flags.isEmpty || flags.startsWith('+')
+              : flags.isEmpty || flags.startsWith('+') || flags.startsWith('@')
                   ? PrefixMode.none
                   : PrefixMode.si);
       for (final n in names) {
@@ -587,6 +632,10 @@ class CalcUnits {
         return Num.real(math.pi / 180);
       case 'pi/200':
         return Num.real(math.pi / 200);
+      case 'ln10/20':
+        return Num.real(math.ln10 / 20);
+      case 'sqrt(0.6)':
+        return Num.real(math.sqrt(0.6));
       case '1/ln2':
         return Num.real(1 / math.ln2);
       case 'log2(3)':

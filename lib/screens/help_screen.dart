@@ -256,7 +256,7 @@ const _functionGroups = <_Group>[
     _Fn('simplify(e)', 'Reduce e to canonical form'),
     _Fn('subst(e, x, v)', 'Substitute v for x in e'),
     _Fn('gcd / lcm', 'gcd(a, b), lcm(a, b)'),
-    _Fn('Ans', 'Last result'),
+    _Fn('Ans', 'Last result; ans2 to ans5 are the ones before it'),
   ]),
   _Group('Calculus', [
     _Fn('d/dx(f)', 'Derivative of f with respect to x'),

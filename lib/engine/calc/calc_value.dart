@@ -25,7 +25,7 @@ class Quantity extends CalcValue {
   final bool bare;
 
   bool get isPlain => unit.isEmpty;
-  bool get hasOffset => unit.single?.offset != null;
+  bool get isAbsolute => unit.single?.isAbsolute == true;
   Num get base => unit.toBase(n);
   Dim get dim => unit.dim;
 }
@@ -90,9 +90,21 @@ String _describe(Quantity q) =>
 const _temperatureHint =
     'temperature arithmetic is ambiguous with offset units (°C, °F); use K';
 
+const _levelHint =
+    'levels such as dBm are logarithmic; convert them first, or use levelsum';
+
+CalcError _absolute(Quantity a, Quantity b) => CalcError(
+    a.unit.single?.decibels != null || b.unit.single?.decibels != null
+        ? _levelHint
+        : _temperatureHint);
+
 /// [q] expressed in [target], which must measure the same thing.
 Quantity convertTo(Quantity q, UnitExpr target) {
   if (q.dim != target.dim) {
+    if (q.isPlain && target.dim == levelDim) {
+      throw const CalcError('use powerlevel(x) or fieldlevel(x) for the level '
+          'of a ratio of powers or of amplitudes');
+    }
     throw CalcError('cannot convert ${_describe(q)} to '
         '${target.isEmpty ? 'a plain number' : target}');
   }
@@ -100,12 +112,26 @@ Quantity convertTo(Quantity q, UnitExpr target) {
   return Quantity(target.fromBase(q.base), target);
 }
 
+/// The dimension of dB and Np.
+final Dim levelDim = Dim.base(9);
+final UnitExpr _decibel = UnitExpr.of(CalcUnits.byName('dB')!);
+
 Quantity addQuantities(Quantity a, Quantity b, {bool subtract = false}) {
+  // `30 dBm + 3 dB` is amplified, `30 dBm - 20 dBm` is a difference in dB.
+  final k = a.unit.single?.decibels, k2 = b.unit.single?.decibels;
+  if (k != null && b.dim == levelDim) {
+    final by = convertTo(b, _decibel).n;
+    return Quantity(subtract ? a.n - by : a.n + by, a.unit);
+  }
+  if (k2 != null && a.dim == levelDim && !subtract) return addQuantities(b, a);
+  if (subtract && k != null && k2 != null && a.dim == b.dim) {
+    return Quantity(a.n - convertTo(b, a.unit).n, _decibel);
+  }
   if (a.dim != b.dim) {
     throw CalcError('cannot ${subtract ? 'subtract' : 'add'} '
         '${_describe(a)} and ${_describe(b)}');
   }
-  if (a.hasOffset || b.hasOffset) throw const CalcError(_temperatureHint);
+  if (a.isAbsolute || b.isAbsolute) throw _absolute(a, b);
   // A plain number next to an angle counts as radians.
   final unit = a.unit;
   final right = b.unit.toString() == unit.toString()
@@ -118,10 +144,8 @@ Quantity multiplyQuantities(Quantity a, Quantity b, {bool divide = false}) {
   if (a.unit.isEmpty && b.unit.isEmpty) {
     return Quantity(divide ? a.n / b.n : a.n * b.n);
   }
-  if (a.hasOffset && !a.bare && !b.isPlain ||
-      b.hasOffset && !b.bare ||
-      a.hasOffset && !a.bare) {
-    throw const CalcError(_temperatureHint);
+  if (a.isAbsolute && !a.bare || b.isAbsolute && !b.bare) {
+    throw _absolute(a, b);
   }
   final unit = a.unit.combine(b.unit, divide ? -1 : 1);
   final n = divide ? a.n / b.n : a.n * b.n;
@@ -143,7 +167,7 @@ Quantity powQuantity(Quantity a, Quantity e) {
   }
   final exponent = e.unit.isEmpty ? e.n : e.base;
   if (a.unit.isEmpty) return Quantity(a.n.pow(exponent));
-  if (a.hasOffset && !a.bare) throw const CalcError(_temperatureHint);
+  if (a.isAbsolute && !a.bare) throw _absolute(a, a);
   final sixtieths = exponent * Num.int(Dim.one60);
   if (!exponent.isReal || !sixtieths.isInteger) {
     if (a.dim.isNone) return Quantity(a.base.pow(exponent));
@@ -160,7 +184,7 @@ Quantity powQuantity(Quantity a, Quantity e) {
 /// Base-unit expression for [dim], e.g. `m²·kg/s³`.
 UnitExpr baseUnits(Dim dim) => UnitExpr([
       // kg first reads naturally (kg·m/s²).
-      for (final i in const [1, 0, 2, 3, 4, 5, 6, 7, 8])
+      for (final i in const [1, 0, 2, 3, 4, 5, 6, 7, 8, 9])
         if (dim[i] != 0) (CalcUnits.byName(Dim.baseSymbols[i])!, dim[i]),
     ]);
 

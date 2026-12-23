@@ -254,6 +254,9 @@ class CalculatorScreenState extends State<CalculatorScreen>
 
   final _suggestionKeys = SuggestionKeys();
 
+  /// ` # note` behind the input that is being calculated.
+  String _submittedNote = '';
+
   void _insertSnippet(String snippet) {
     // ` to hex` on an empty line is about the last result.
     if (_latexController.text.isEmpty &&
@@ -625,7 +628,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
         secondForm: _appState.secondResultForm,
         onMenu: () => _showHistoryEntryMenu(context, entry),
         onHelp: () => _showHistoryHelpModal(context, entry),
-        onUseExpression: () => _useOperand(entry.expression),
+        onUseExpression: () => _useOperand(splitNote(entry.expression).$1),
         onUseResult: _valueOf(entry) == null
             ? null
             : () => _useOperand(_valueOf(entry)!),
@@ -717,7 +720,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
               _latexController.selection.extentOffset, error,
               ours: ours)
         );
-    final input = of ?? _latexController.text;
+    final (input, _) = splitNote(of ?? _latexController.text);
     if (input.isEmpty) return nothing;
     final numbers = readNumbers(input);
     if (numbers.problem case final String problem) {
@@ -1582,6 +1585,12 @@ class CalculatorScreenState extends State<CalculatorScreen>
     _latexController.clear();
   }
 
+  /// Adds a result of the submitted input, with the note that was typed.
+  void _record(String expression, String result,
+          {ResultEvidence? resultEvidence, String? ansValue}) =>
+      _appState.addHistoryEntry('$expression$_submittedNote', result,
+          resultEvidence: resultEvidence, ansValue: ansValue);
+
   Future<void> _calculate(String expression) async {
     _traceInput('calculate-called', expression: expression);
     // Preserve submission order while keeping the shared result evidence
@@ -1599,12 +1608,13 @@ class CalculatorScreenState extends State<CalculatorScreen>
     _resultEvidence = null;
     if (kDebugMode) debugPrint('CALC: "$expression"');
     try {
-      final numbers = readNumbers(expression);
+      final (code, note) = splitNote(expression);
+      _submittedNote = note;
+      final numbers = readNumbers(code);
       if (numbers.problem case final String problem) {
         setState(() {
-          _appState.addHistoryEntry(
-              LatexConversionUtils.latexToReadable(expression),
-              'Error: $problem');
+          _record(
+              LatexConversionUtils.latexToReadable(code), 'Error: $problem');
           _finishSubmittedInput();
         });
         return;
@@ -1736,7 +1746,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
       if (precisionResult != null) {
         if (!mounted) return;
         setState(() {
-          _appState.addHistoryEntry(expression, precisionResult!);
+          _record(expression, precisionResult!);
           _finishSubmittedInput(justCalculated: true);
         });
         return;
@@ -1754,7 +1764,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
         if (extended != null && (unitResult == null || !extended.isError)) {
           if (!mounted) return;
           setState(() {
-            _appState.addHistoryEntry(
+            _record(
                 LatexConversionUtils.latexToReadable(expression), extended.text,
                 ansValue: extended.raw, resultEvidence: extended.evidence);
             _finishSubmittedInput(justCalculated: true, clearPreview: true);
@@ -1765,7 +1775,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
       if (unitResult != null) {
         if (!mounted) return;
         setState(() {
-          _appState.addHistoryEntry(expression, unitResult);
+          _record(expression, unitResult);
           _finishSubmittedInput(justCalculated: true);
         });
         return;
@@ -1862,7 +1872,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
       _traceInput('calculate-result',
           expression: expression, resultIsFour: result == '4');
       setState(() {
-        _appState.addHistoryEntry(
+        _record(
             LatexConversionUtils.latexToReadable(expression), result,
             resultEvidence: _resultEvidence);
         _finishSubmittedInput(justCalculated: true, clearPreview: true);
@@ -1870,7 +1880,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
     } on MissingAnsException {
       if (!mounted) return;
       setState(() {
-        _appState.addHistoryEntry(expression, 'Error: No Ans in memory');
+        _record(expression, 'Error: No Ans in memory');
         _finishSubmittedInput(justCalculated: true, clearPreview: true);
       });
     } catch (e) {
@@ -1878,7 +1888,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
       if (kDebugMode) debugPrint('CALC: error: $e');
       if (!mounted) return;
       setState(() =>
-          _appState.addHistoryEntry(expression, 'Error: ${e.toString()}'));
+          _record(expression, 'Error: ${e.toString()}'));
     } finally {
       _traceInput('calculate-finished', expression: expression);
       _calculationPending = null;
@@ -1943,7 +1953,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
     final slot = _appState.graphFunctions.indexWhere((f) => f.isEmpty);
     if (slot < 0) {
       setState(() {
-        _appState.addHistoryEntry(
+        _record(
             originalExpression, 'Error: all Y slots are full');
         _finishSubmittedInput();
       });
@@ -1951,7 +1961,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
     }
     _appState.updateFunction(slot, body);
     setState(() {
-      _appState.addHistoryEntry(
+      _record(
         originalExpression,
         'Stored Y${slot + 1} ($name): $body',
       );
@@ -2000,7 +2010,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
       if (extended != null && !extended.isError) {
         _appState.setVariable(name, extended.raw ?? extended.text);
         setState(() {
-          _appState.addHistoryEntry(
+          _record(
               originalExpression, "Stored $name = ${extended.text}");
           _finishSubmittedInput(justCalculated: true);
         });
@@ -2030,13 +2040,13 @@ class CalculatorScreenState extends State<CalculatorScreen>
       if (normalizedValue != "Error" && !normalizedValue.contains("Error")) {
         _appState.setVariable(name, normalizedValue);
         setState(() {
-          _appState.addHistoryEntry(
+          _record(
               originalExpression, "Stored $name = $normalizedValue");
           _finishSubmittedInput(justCalculated: true);
         });
       } else {
         setState(() {
-          _appState.addHistoryEntry(
+          _record(
               originalExpression, "Error: Could not evaluate $valueExpression");
           _finishSubmittedInput();
         });
@@ -2045,7 +2055,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
       rethrow;
     } catch (e) {
       setState(() {
-        _appState.addHistoryEntry(
+        _record(
             originalExpression, "Error: Invalid assignment");
         _finishSubmittedInput();
       });
@@ -2073,7 +2083,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
     _appState
         .setUserFunction(UserFunction(name: name, params: params, body: body));
     setState(() {
-      _appState.addHistoryEntry(
+      _record(
           originalExpression, 'Defined $name(${params.join(', ')})');
       _finishSubmittedInput(justCalculated: true);
     });
@@ -2094,12 +2104,12 @@ class CalculatorScreenState extends State<CalculatorScreen>
             functionIndex < _appState.graphFunctions.length) {
           _appState.updateFunction(functionIndex, convertedExpression);
           setState(() {
-            _appState.addHistoryEntry(
+            _record(
                 originalExpression, "Stored Y${functionIndex + 1}");
             _finishSubmittedInput(justCalculated: true);
           });
         } else {
-          setState(() => _appState.addHistoryEntry(
+          setState(() => _record(
               originalExpression, "Error: Invalid function index"));
         }
       } else if (functionType == 'F') {
@@ -2110,18 +2120,18 @@ class CalculatorScreenState extends State<CalculatorScreen>
             functionIndex < _appState.graphFunctions.length) {
           _appState.updateFunction(functionIndex, convertedExpression);
           setState(() {
-            _appState.addHistoryEntry(
+            _record(
                 originalExpression, 'Stored Y${functionIndex + 1} (F → Y)');
             _finishSubmittedInput(justCalculated: true);
           });
         } else {
-          setState(() => _appState.addHistoryEntry(
+          setState(() => _record(
               originalExpression, 'Error: Invalid function index'));
         }
       }
     } catch (e) {
       setState(() {
-        _appState.addHistoryEntry(
+        _record(
             originalExpression, "Error: Invalid function definition");
         _finishSubmittedInput();
       });

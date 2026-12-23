@@ -364,12 +364,17 @@ void main() {
         NotepadLine.fresh(source: 'a = 2 m / 3'),
         NotepadLine.fresh(source: 'a*3000'),
       ]);
+    // A slow machine calculates in slices and shows no result in between.
+    Future<void> settle() async {
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
     await tester.pumpWidget(const MaterialApp(home: NotepadScreen()));
     await tester.pump();
     s.setDecimalPlaces(2);
-    for (var i = 0; i < 20; i++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
+    await settle();
     final semantics = tester.ensureSemantics();
     String label(int i) => tester
         .widget<Semantics>(
@@ -381,7 +386,7 @@ void main() {
     expect(label(1), '2000.00 m', reason: '0.67*3000 would be 2010');
     s.setDigitGrouping(DigitGrouping.separator);
     s.setDecimalPlaces(1);
-    await tester.pump();
+    await settle();
     expect(label(1), '2,000.0 m');
     semantics.dispose();
   });

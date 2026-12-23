@@ -84,7 +84,7 @@ inside the app.
 
 What SpeedCrunch and Qalculate! users expect, in pure Dart on every platform:
 number bases and bit operations, unit algebra with physical constants, `to …`
-conversions, uncertainties (`5 ± 0.2`), `where`, statistics, distributions,
+conversions, decibels, uncertainties (`5 ± 0.2`), `where`, statistics, distributions,
 finance, calendars, geometry and special functions. Radians, degrees or gradians.
 The **Calculator library** searches all functions, constants and units and
 inserts them at the cursor, in the calculator and the notepad. Both suggest names
@@ -345,7 +345,7 @@ docs/                # audits, findings and per-release evidence
 
 The repository treats behaviour, not compilation, as the deliverable:
 
-- **<!-- AUTO:test_file_count -->296<!-- /AUTO:test_file_count --> test files** across unit, widget, integration and native suites.
+- **<!-- AUTO:test_file_count -->297<!-- /AUTO:test_file_count --> test files** across unit, widget, integration and native suites.
 - **789 accumulated math cases** audited independently across native Linux,
   WebAssembly and packaged macOS, plus 52 round-eleven references exercised
   through real desktop and phone UI checks — see `docs/round11-math-audit-52.md`.

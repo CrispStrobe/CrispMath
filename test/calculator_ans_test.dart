@@ -63,4 +63,48 @@ void main() {
     await submit(tester, 'Ans*2');
     expect(AppState().history.first.result, '4');
   });
+
+  testWidgets('ans2 to ans5 are the results before the last one',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: CalculatorScreen()));
+    await tester.pumpAndSettle();
+    for (final value in ['7', '11', '-3', '20']) {
+      AppState().addHistoryEntry(value, value);
+    }
+    AppState().addHistoryEntry('1/0', 'Error: division by zero');
+    await submit(tester, 'ans + 2*Ans2 + 10*ans4');
+    expect(AppState().history.first.result, '84');
+    await submit(tester, 'ans1^2 - Ans3^2');
+    expect(AppState().history.first.result, '7047');
+    AppState().clearHistory();
+    AppState().addHistoryEntry('4', '4');
+    await submit(tester, 'ans2 + 1');
+    expect(AppState().history.first.result, 'Error: No Ans in memory');
+    // A variable with that name keeps its meaning.
+    AppState().setVariable('ans2', '50');
+    await submit(tester, 'ans2 + 1');
+    expect(AppState().history.first.result, '51');
+  });
+
+  testWidgets('a note stays with the calculation and out of it',
+      (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: CalculatorScreen()));
+    await tester.pumpAndSettle();
+    const results = {
+      '2+3 # apples (1,234': '5',
+      'x = 4 # width': 'Stored x = 4',
+      '(2+3*2 # open': '8',
+      '1/3+1/6 # part': '1/2',
+      '2*z+z # symbols': '3z',
+      '5 km + 300 m # way home': '5.3 km',
+    };
+    for (final MapEntry(key: input, value: result) in results.entries) {
+      await submit(tester, input);
+      expect(AppState().history.first.result, result, reason: input);
+      expect(AppState().history.first.expression, endsWith(input.split('#').last),
+          reason: input);
+    }
+    await submit(tester, '6*7');
+    expect(AppState().history.first.expression, '6*7');
+  });
 }

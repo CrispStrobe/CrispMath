@@ -584,6 +584,41 @@ const _drillLetters = [
   '.368', '.377', '.386', '.397', '.404', '.413',
 ];
 
+Num _db(CalcValue v) {
+  final q = asQuantity(v);
+  if (q.dim != levelDim) throw const CalcError('a level in dB or Np is required');
+  return convertTo(q, _u('dB')).n;
+}
+
+/// [value] over an optional reference of the same kind.
+Num _ratioOf(List<CalcValue> a) {
+  if (a.length < 2) return asNum(a[0]);
+  return asNum(multiplyQuantities(asQuantity(a[0]), asQuantity(a[1]), divide: true));
+}
+
+final List<CalcFunction> _levels = [
+  fn('powerlevel', 'Levels', 'powerlevel(ratio[, reference])', 'Level of a power ratio, 10·log10, in dB.', 'powerlevel(50 W, 2 W)', '13.9794000867 dB',
+      (env, a) => Quantity(toDecibels(_ratioOf(a), 10), _u('dB'))),
+  fn('fieldlevel', 'Levels', 'fieldlevel(ratio[, reference])', 'Level of a ratio of voltages, pressures or other amplitudes, 20·log10, in dB.', 'fieldlevel(10)', '20 dB',
+      (env, a) => Quantity(toDecibels(_ratioOf(a), 20), _u('dB'))),
+  fn('powerratio', 'Levels', 'powerratio(level)', 'Power ratio behind a level.', 'powerratio(20 dB)', '100', (env, a) => Quantity(fromDecibels(_db(a[0]), 10))),
+  fn('fieldratio', 'Levels', 'fieldratio(level)', 'Amplitude ratio behind a level.', 'fieldratio(20 dB)', '10', (env, a) => Quantity(fromDecibels(_db(a[0]), 20))),
+  fn('levelsum', 'Levels', 'levelsum(level, …)', 'Level of independent sources together, adding their powers.', 'levelsum(60 dBSPL, 60 dBSPL)', '63.0102999566 dBSPL', (env, a) {
+    final items = [for (final v in a) ...v is ListValue ? v.items : [v]];
+    final unit = asQuantity(items.first).unit;
+    var sum = Num.zero;
+    for (final v in items) {
+      final q = asQuantity(v);
+      if (q.dim != levelDim && q.unit.single?.decibels == null) {
+        throw const CalcError('levels such as dB or dBm are required');
+      }
+      sum = sum + fromDecibels(q.dim == levelDim ? _db(q) : convertTo(q, unit).n, 10);
+    }
+    final total = Quantity(toDecibels(sum, 10), unit);
+    return total.dim == levelDim ? convertTo(Quantity(total.n, _u('dB')), unit) : total;
+  }),
+];
+
 final List<CalcFunction> _everyday = [
   fn('bmi', 'Everyday', 'bmi(weight, height)', 'Body mass index in kg/m².', 'round(bmi(127 lb, 5 ft 4 in), 1)', '21.8', (env, a) {
     final w = convertTo(asQuantity(a[0]), _u('kg')).n, h = convertTo(asQuantity(a[1]), _u('m')).n;
@@ -694,5 +729,6 @@ final List<CalcFunction> appliedFunctions = [
   ..._geometry,
   ..._uncertainty,
   ..._data,
+  ..._levels,
   ..._everyday,
 ];
