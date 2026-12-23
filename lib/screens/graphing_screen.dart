@@ -40,6 +40,7 @@ class GraphingScreenState extends State<GraphingScreen>
   final AppState _appState = AppState();
   final LatexController _latexController = LatexController();
   final FocusNode _screenFocusNode = FocusNode(); // For keyboard listener
+  final _traceFocus = FocusNode();
   late final TabController _tabController;
 
   // FIX: Start with input unfocused. Focus will be given by MainScreen on tab switch.
@@ -141,6 +142,13 @@ class GraphingScreenState extends State<GraphingScreen>
   void requestFocus() {
     debugPrint("DEBUG: GraphingScreen - requestFocus() called by parent.");
     if (mounted) {
+      // The arrow keys belong to the trace while there is one.
+      if (_tracing &&
+          _plotMode == PlotMode.cartesian &&
+          _appState.graphFunctions.any((f) => f.isNotEmpty)) {
+        _traceFocus.requestFocus();
+        return;
+      }
       setState(() => _isInputFocused = true);
       _screenFocusNode.requestFocus();
     }
@@ -235,6 +243,7 @@ class GraphingScreenState extends State<GraphingScreen>
     debugPrint("DEBUG: GraphingScreen disposing.");
     _latexController.dispose();
     _screenFocusNode.dispose();
+    _traceFocus.dispose();
     _paramXCtrl.dispose();
     _paramYCtrl.dispose();
     _polarCtrl.dispose();
@@ -993,6 +1002,7 @@ class GraphingScreenState extends State<GraphingScreen>
                             _plotSize = constraints.biggest;
                             return _SampledGraph(
                               interacting: _interacting,
+                              traceFocus: _traceFocus,
                               traceIndex: _tracing &&
                                       _plotMode == PlotMode.cartesian &&
                                       activeFunctionIndices.isNotEmpty
@@ -1825,14 +1835,18 @@ class _SampledGraph extends StatefulWidget {
   final GraphPainter painter;
   final bool interacting;
   final int? traceIndex;
+  final FocusNode traceFocus;
   const _SampledGraph(
-      {required this.painter, required this.interacting, this.traceIndex});
+      {required this.painter,
+      required this.interacting,
+      required this.traceFocus,
+      this.traceIndex});
   @override
   State<_SampledGraph> createState() => _SampledGraphState();
 }
 
 class _SampledGraphState extends State<_SampledGraph> {
-  final _traceFocus = FocusNode();
+  FocusNode get _traceFocus => widget.traceFocus;
   int? _traceSample;
   final _cache = <String, GraphSamples>{};
   GraphSamples _samples = const GraphSamples();
@@ -1866,7 +1880,6 @@ class _SampledGraphState extends State<_SampledGraph> {
   @override
   void dispose() {
     _timer?.cancel();
-    _traceFocus.dispose();
     _generation++;
     super.dispose();
   }

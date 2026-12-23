@@ -49,7 +49,13 @@ async def capture(args):
                         await editor.fill(expression)
                         await editor.press('Enter')
                         await page.wait_for_function("expected=>JSON.parse(JSON.parse(localStorage.getItem('flutter.crisp.history')))[0].r===expected", arg=result)
-                    await page.get_by_role('button', name='Math preview', exact=True).click()
+                    # Phones have a button for the formula view, computers a menu item.
+                    preview = page.get_by_role('button', name='Math preview', exact=True)
+                    if await preview.count():
+                        await preview.click()
+                    else:
+                        await page.get_by_role('button', name='Calculator menu', exact=True).click()
+                        await page.get_by_role('menuitem', name='Write as a formula', exact=True).click()
                     await page.evaluate('document.activeElement.blur()')
                     await page.mouse.move(1, 1)
                     await page.wait_for_timeout(500)

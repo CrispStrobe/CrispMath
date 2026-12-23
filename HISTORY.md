@@ -21,6 +21,11 @@ and graph toolbars keep what is needed all the time and move the rest to a menu;
 is on the plot. Grid and numbers of a graph follow the theme, so they can be read in
 the light one. The legal notice link is plain text in the same place.
 
+A tooltip that was open when switching tabs with the keyboard stayed on the screen,
+and took the keyboard focus along at the next click: the arrow keys then no longer
+stepped along a traced curve. Tooltips now close with their tab, and a graph gives
+the focus back to the trace.
+
 ## 23 December 2026 — Notes, earlier answers, decibels and more calendars
 
 ` # note` after a calculation is ignored and kept in the history. Before, only some

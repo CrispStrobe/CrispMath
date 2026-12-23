@@ -150,7 +150,8 @@ async def measure_profile(browser, name, profile, args, results):
         calculations = []
         for index in range(args.trials):
             expression = f'{31+index}+37'
-            await page.get_by_role('button', name='clear', exact=True).click()
+            # Computers show no keypad until asked; Escape clears everywhere.
+            await page.keyboard.press('Escape')
             await next_frames(page)
             await page.keyboard.type(expression, delay=50)
             await next_frames(page)

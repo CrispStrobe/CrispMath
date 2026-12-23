@@ -3,6 +3,7 @@ import 'package:crisp_math/engine/app_state.dart';
 import 'package:crisp_math/main.dart';
 import 'package:crisp_math/screens/graphing_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -51,6 +52,17 @@ void main() {
     await tester.pump();
     expect(traceX(), lessThan(tapped));
     await gesture.up();
+    // A closed menu or a control that disappears leaves nothing focused. The
+    // arrow keys then still step along the curve.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump();
+    await tester.pump();
+    for (var i = 0; i < 2; i++) {
+      final stepped = traceX();
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+      expect(traceX(), greaterThan(stepped));
+    }
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
   });

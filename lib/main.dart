@@ -414,6 +414,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     FocusManager.instance.removeListener(_restoreLostFocus);
+    _fadingTimer?.cancel();
     AppleWorkflowBridge.stop();
     WidgetsBinding.instance.removeObserver(this);
     unawaited(AppState().flushPersistence());
@@ -458,8 +459,20 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     }
   }
 
+  int? _fadingTab;
+  Timer? _fadingTimer;
+
   void _select(int i) {
     if (i == _selectedIndex) return;
+    // A hidden tab does not animate, so its open tooltip would stay on the
+    // screen, and take the keyboard focus along at the next click. Let the
+    // tab run until the tooltip has faded.
+    if (Tooltip.dismissAllToolTips()) {
+      _fadingTab = _selectedIndex;
+      _fadingTimer?.cancel();
+      _fadingTimer = Timer(const Duration(milliseconds: 200),
+          () => setState(() => _fadingTab = null));
+    }
     setState(() {
       _selectedIndex = i;
       _visitedTabs.add(i);
@@ -622,7 +635,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         children: [
           for (var i = 0; i < _screens.length; i++)
             TickerMode(
-              enabled: i == _selectedIndex,
+              enabled: i == _selectedIndex || i == _fadingTab,
               child: _visitedTabs.contains(i)
                   ? _screens[i]
                   : const SizedBox.shrink(),
