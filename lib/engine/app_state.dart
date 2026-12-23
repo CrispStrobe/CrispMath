@@ -215,6 +215,7 @@ class AppState extends ChangeNotifier {
   static const _kParameters = 'crisp.parameters';
   static const _kExactIntegerMode = 'crisp.exactIntegerMode';
   static const _kAngleMode = 'crisp.angleMode';
+  static const _kLibraryRecents = 'crisp.libraryRecents';
   static const _kOnboardingDismissed = 'crisp.onboardingDismissed';
   static const _kAutoBindSolve = 'crisp.autoBindSolve';
   static const _kUserFunctions = 'crisp.userFunctions';
@@ -351,6 +352,7 @@ class AppState extends ChangeNotifier {
     _themeMode = ThemeMode.dark;
     _exactIntegerMode = true;
     _angleMode = CalcAngleMode.radians;
+    _libraryRecents = const [];
     _onboardingDismissed = false;
     _textScale = 1.0;
     _highContrast = false;
@@ -412,6 +414,8 @@ class AppState extends ChangeNotifier {
       final angle = _prefs!.getString(_kAngleMode);
       _angleMode = CalcAngleMode.values.where((m) => m.name == angle).firstOrNull ??
           CalcAngleMode.radians;
+      _libraryRecents = List.unmodifiable(
+          _prefs!.getStringList(_kLibraryRecents) ?? const <String>[]);
       final onboarded = _prefs!.getBool(_kOnboardingDismissed);
       if (onboarded != null) _onboardingDismissed = onboarded;
       final autoBind = _prefs!.getBool(_kAutoBindSolve);
@@ -1002,7 +1006,31 @@ class AppState extends ChangeNotifier {
   /// navigation + insertion happen on the next listener tick.
   void requestInsertExpression(String expression) {
     _pendingInsertExpression = expression;
+    _pendingInsertAtCursor = false;
     _notify({AppStateDomain.navigation});
+  }
+
+  /// Like [requestInsertExpression], but adds [snippet] at the cursor and
+  /// keeps what is already typed. `|` marks where the cursor goes.
+  void requestInsertSnippet(String snippet) {
+    _pendingInsertExpression = snippet;
+    _pendingInsertAtCursor = true;
+    _notify({AppStateDomain.navigation});
+  }
+
+  bool _pendingInsertAtCursor = false;
+
+  /// Whether the pending insertion is a snippet for the cursor position.
+  bool get pendingInsertAtCursor => _pendingInsertAtCursor;
+
+  /// Library entries by id, the one used last first.
+  List<String> _libraryRecents = const [];
+  List<String> get libraryRecents => _libraryRecents;
+
+  void rememberLibraryEntry(String id) {
+    _libraryRecents = List.unmodifiable(
+        [id, ..._libraryRecents.where((other) => other != id)].take(10));
+    _prefs?.setStringList(_kLibraryRecents, _libraryRecents);
   }
 
   /// One-shot read: returns the pending expression and clears the slot.

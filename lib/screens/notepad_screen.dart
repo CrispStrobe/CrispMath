@@ -64,7 +64,8 @@ import '../utils/expression_preprocessing_utils.dart';
 import '../utils/math_display_utils.dart';
 import '../widgets/boolean_chip.dart';
 import '../widgets/mini_plot_widget.dart';
-import '../widgets/notepad_autocomplete.dart';
+import '../widgets/calc_suggestions.dart';
+import '../widgets/calculator_library_dialog.dart';
 import '../widgets/syntax_highlighting_controller.dart';
 import '../widgets/function_reference_dialog.dart';
 import '../widgets/help_target.dart';
@@ -485,7 +486,7 @@ class NotepadScreenState extends State<NotepadScreen> {
     }
   }
 
-  void _appendLine(NotepadDocument doc, {String source = ''}) {
+  void _appendLine(NotepadDocument doc, {String source = '', int? cursor}) {
     _dismissPendingLineUndo(doc);
     final line = NotepadLine.fresh(source: source);
     doc.lines.add(line);
@@ -501,7 +502,7 @@ class NotepadScreenState extends State<NotepadScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _currentDoc?.id != doc.id) return;
       _controllers[line.id]?.selection =
-          TextSelection.collapsed(offset: source.length);
+          TextSelection.collapsed(offset: cursor ?? source.length);
       _focusNodes[line.id]?.requestFocus();
       _scrollToLineId(line.id);
     });
@@ -677,12 +678,51 @@ class NotepadScreenState extends State<NotepadScreen> {
         !canReferenceNotepadLine(doc.lines[sourceIndex])) {
       return;
     }
-    final token = resultReferenceToken(chosen);
+    _insertAt(doc, destination, resultReferenceToken(chosen));
+  }
+
+  /// Opens the calculator library; a chosen entry goes to the cursor.
+  Future<void> openLibrary() async {
+    // Called without a menu, which would have remembered the cursor already.
+    if (_referenceInsertionTarget == null) _rememberReferenceInsertionTarget();
+    final destination = _referenceInsertionTarget;
+    _referenceInsertionTarget = null;
+    await _pickFromLibrary(destination);
+  }
+
+  Future<void> _pickFromLibrary(
+      ({String documentId, String lineId, TextSelection selection})?
+          destination) async {
+    final doc = _currentDoc;
+    if (doc == null) return;
+    String? chosen;
+    await showDialog<void>(
+      context: context,
+      builder: (_) =>
+          CalculatorLibraryDialog(onInsert: (snippet) => chosen = snippet),
+    );
+    // Resume editing only after the dialog has released its focus scope.
+    await WidgetsBinding.instance.endOfFrame;
+    if (chosen == null || !mounted || !identical(_currentDoc, doc)) return;
+    _insertAt(doc, destination, chosen!, snippet: true);
+  }
+
+  /// Puts [text] at [destination], or on a new line when that is gone. A
+  /// [snippet] marks the new cursor position with `|`.
+  void _insertAt(
+      NotepadDocument doc,
+      ({String documentId, String lineId, TextSelection selection})?
+          destination,
+      String text,
+      {bool snippet = false}) {
     final destinationIndex = destination?.documentId == doc.id
         ? doc.lines.indexWhere((line) => line.id == destination!.lineId)
         : -1;
     if (destinationIndex < 0) {
-      _appendLine(doc, source: token);
+      final value = insertSnippet(TextEditingValue.empty, text);
+      snippet
+          ? _appendLine(doc, source: value.text, cursor: value.selection.start)
+          : _appendLine(doc, source: text);
       return;
     }
     final line = doc.lines[destinationIndex];
@@ -695,12 +735,18 @@ class NotepadScreenState extends State<NotepadScreen> {
     final end = selection.isValid
         ? selection.end.clamp(start, controller.text.length)
         : start;
-    final text = controller.text.replaceRange(start, end, token);
-    controller.value = TextEditingValue(
-      text: text,
-      selection: TextSelection.collapsed(offset: start + token.length),
-    );
-    _onLineEdited(doc, line, text, destinationIndex);
+    final value = snippet
+        ? insertSnippet(
+            TextEditingValue(
+                text: controller.text,
+                selection: TextSelection(baseOffset: start, extentOffset: end)),
+            text)
+        : TextEditingValue(
+            text: controller.text.replaceRange(start, end, text),
+            selection: TextSelection.collapsed(offset: start + text.length),
+          );
+    controller.value = value;
+    _onLineEdited(doc, line, value.text, destinationIndex);
     _scrollToLineId(line.id);
   }
 
@@ -2107,6 +2153,8 @@ class NotepadScreenState extends State<NotepadScreen> {
                 child: Text('${WorkflowLocalizations.of(context)
                     .text(WorkflowLabel.references)}…'),
               ),
+            if (doc != null)
+              PopupMenuItem(value: 'library', child: Text('${t.libraryTitle}…')),
             if (widget.onOpenCommands != null)
               PopupMenuItem(
                 value: 'search-commands',
@@ -2239,6 +2287,10 @@ class NotepadScreenState extends State<NotepadScreen> {
     _referenceInsertionTarget = null;
     if (value == 'references') {
       await _showReferences(referenceDestination);
+      return;
+    }
+    if (value == 'library') {
+      await _pickFromLibrary(referenceDestination);
       return;
     }
     if (value == 'template-picker') {

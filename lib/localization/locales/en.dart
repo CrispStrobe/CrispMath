@@ -1621,6 +1621,12 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get libraryUnits => 'Units';
   @override
+  String get libraryRecent => 'Recently used';
+  @override
+  String get libraryInsert => 'Insert at the cursor';
+  @override
+  String get resultFormats => 'Other formats';
+  @override
   String get functionRefTitle => 'Function reference';
   @override
   String get functionRefSearchHint => 'Search functions…';

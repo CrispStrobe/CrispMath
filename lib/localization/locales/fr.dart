@@ -3169,6 +3169,12 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get libraryUnits => 'Unités';
   @override
+  String get libraryRecent => 'Récemment utilisés';
+  @override
+  String get libraryInsert => 'Insérer à la position du curseur';
+  @override
+  String get resultFormats => 'Autres formats';
+  @override
   String get functionRefTitle => 'Référence des fonctions';
   @override
   String get functionRefSearchHint => 'Rechercher des fonctions…';

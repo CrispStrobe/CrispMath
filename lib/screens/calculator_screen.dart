@@ -35,9 +35,12 @@ import '../widgets/memory_dialogs.dart';
 import '../widgets/function_picker_dialogs.dart';
 import '../widgets/progress_overlay.dart';
 import '../widgets/steps_dialog.dart';
+import '../widgets/calc_suggestions.dart';
 import '../widgets/calculator_library_dialog.dart';
+import '../widgets/result_format_bar.dart';
 import '../widgets/worked_examples_dialog.dart';
 import '../engine/step_engine.dart';
+import '../engine/calc/calc_completion.dart';
 import '../engine/calc/calc_evaluator.dart';
 import '../engine/unit_expression.dart';
 
@@ -210,11 +213,41 @@ class CalculatorScreenState extends State<CalculatorScreen>
   }
 
   void _consumePendingInsert() {
+    final atCursor = _appState.pendingInsertAtCursor;
     final expr = _appState.consumePendingInsert();
     if (expr == null || !mounted) return;
-    _latexController.clear();
-    _latexController.insert(expr);
+    if (atCursor) {
+      _insertSnippet(expr);
+    } else {
+      _latexController.clear();
+      _latexController.insert(expr);
+    }
     _calculatorFocusNode.requestFocus();
+  }
+
+  /// Adds another form of [entry] as the newest result; what is being typed
+  /// stays.
+  void _convertResult(CalculationEntry entry, ResultFormat format) {
+    _appState.addHistoryEntry(
+        '${entry.ansValue} to ${format.target}', format.outcome.text,
+        ansValue: format.outcome.raw, resultEvidence: format.outcome.evidence);
+  }
+
+  final _suggestionKeys = SuggestionKeys();
+
+  void _insertSnippet(String snippet) {
+    // ` to hex` on an empty line is about the last result.
+    if (_latexController.text.isEmpty &&
+        RegExp(r'^[ !]').hasMatch(snippet) &&
+        snippet != ' # ' &&
+        _appState.history.isNotEmpty) {
+      _latexController.insert('Ans');
+    }
+    _latexController.setEditingValue(insertSnippet(
+        TextEditingValue(
+            text: _latexController.text,
+            selection: _latexController.selection),
+        snippet));
   }
 
   @override
@@ -504,6 +537,8 @@ class CalculatorScreenState extends State<CalculatorScreen>
   Future<String> _computeLivePreviewAsync() async {
     final text = _latexController.text;
     if (text.isEmpty) return "";
+    // `5 km to` still waits for its unit and is no product with a name "to".
+    if (RegExp(r'(?:\s(?:to|as)|->|→)\s*$').hasMatch(text)) return "";
     try {
       // Same LaTeX → engine syntax conversion as _calculate; the raw field
       // text (`2\cdot 3`, `\frac{1}{2}`) does not parse, so without it the
@@ -631,6 +666,9 @@ class CalculatorScreenState extends State<CalculatorScreen>
     });
   }
 
+  /// The last key the suggestions used, which must not also move the focus.
+  KeyEvent? _suggestionEvent;
+
   bool _handleKeyboardInput(KeyEvent event) {
     KeyboardInputHandler.debugKeyboardInput(event);
 
@@ -649,6 +687,11 @@ class CalculatorScreenState extends State<CalculatorScreen>
     final primary = FocusManager.instance.primaryFocus;
     if (primary != null && primary != _calculatorFocusNode) {
       return false;
+    }
+
+    if (_suggestionKeys.handle(event)) {
+      _suggestionEvent = event;
+      return true;
     }
 
     // Handle Enter key specifically to prevent tab switching
@@ -2865,7 +2908,13 @@ class CalculatorScreenState extends State<CalculatorScreen>
       },
       child: Stack(
         children: [
-          KeyboardListener(
+          Focus(
+            canRequestFocus: false,
+            skipTraversal: true,
+            onKeyEvent: (_, event) => identical(event, _suggestionEvent)
+                ? KeyEventResult.handled
+                : KeyEventResult.ignored,
+            child: KeyboardListener(
             focusNode: _calculatorFocusNode,
             // autofocus is off on purpose: MainScreen calls requestFocus() when this
             // becomes the active pane. Two KeyboardListener(autofocus: true) instances
@@ -3238,7 +3287,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
                                           textAlign: TextAlign.right,
                                           softWrap: true,
                                         );
-                                        return HelpTarget(
+                                        final row = HelpTarget(
                                           onHelpTap: () =>
                                               _showHistoryHelpModal(
                                                   context, entry),
@@ -3295,6 +3344,23 @@ class CalculatorScreenState extends State<CalculatorScreen>
                                             ),
                                           ),
                                         );
+                                        if (isError ||
+                                            !identical(entry,
+                                                _appState.history.first)) {
+                                          return row;
+                                        }
+                                        return Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.stretch,
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            row,
+                                            ResultFormatBar(
+                                                entry: entry,
+                                                onConvert: (f) =>
+                                                    _convertResult(entry, f)),
+                                          ],
+                                        );
                                       }),
                                     );
                                   },
@@ -3321,6 +3387,12 @@ class CalculatorScreenState extends State<CalculatorScreen>
                       controller: _latexController,
                       onResetFocus: _resetFocus,
                       onFieldTap: _calculatorFocusNode.requestFocus,
+                      fieldFocus: _calculatorFocusNode,
+                      suggestionKeys: _suggestionKeys,
+                      suggestionScope: () => _appState.calcScope,
+                      prepareSource: (source) =>
+                          ExpressionPreprocessingUtils.substituteAns(
+                              source, _appState),
                       onEvaluate: () => _onButtonPressed('EXE'),
                       onTextSubmitted: () {
                         _traceInput('screen-text-submitted');
@@ -3351,7 +3423,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
                 ],
               ),
             ),
-          ),
+          )),
           if (_isDragging)
             Positioned.fill(
               child: Container(

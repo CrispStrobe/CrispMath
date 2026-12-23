@@ -15,8 +15,10 @@ here and does the same job; it does not mean that every option matches.
 | Qalculate! variables | 87 of 194 by its spelling | listed below; most physical constants have another spelling here |
 
 The new language adds 471 functions, 74 physical constants and 353 units, not
-counting prefixes. **Calculator library** (calculator toolbar, function
-reference and command palette) searches all of them, with an example each.
+counting prefixes. **Calculator library** (calculator toolbar, notepad menu,
+function reference and command palette) searches all of them, with an example each,
+and inserts an entry at the cursor. The same names are suggested while typing: Tab
+or a tap accepts, the arrow keys choose, and Enter still calculates.
 
 ## How it works
 

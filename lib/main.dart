@@ -541,6 +541,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     } else if (target == 'units') {
       await showDialog<void>(
           context: context, builder: (_) => const UnitConverterDialog());
+    } else if (target == 'library' && _selectedIndex == _kNotepad) {
+      await _notepadKey.currentState?.openLibrary();
     } else if (target == 'library') {
       await showDialog<void>(
           context: context, builder: (_) => const CalculatorLibraryDialog());

@@ -373,10 +373,14 @@ class _NotepadLineRow extends StatelessWidget {
     if (dense || heading) return _enterStartsNewRow(textField);
     // The autocomplete sits inside, so it sees Enter first and consumes it
     // when accepting a suggestion; only an unused Enter starts a new row.
-    final withAutocomplete = _enterStartsNewRow(NotepadAutocompleteOverlay(
+    final withAutocomplete = _enterStartsNewRow(CalcSuggestions(
       controller: controller,
       focusNode: focusNode,
       scopeNames: _scopeNames,
+      scope: () => CalcScope(
+          variables: buildNotepadScope(document),
+          angleMode: appState.angleMode),
+      onAccepted: onChanged,
       child: textField,
     ));
     // Wrap in DragTarget so dragged results can be dropped into this line.

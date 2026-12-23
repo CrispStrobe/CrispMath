@@ -8,11 +8,17 @@ import 'package:flutter/material.dart';
 import '../engine/app_state.dart';
 import '../engine/calc/calc_library.dart';
 import '../localization/app_localizations.dart';
+import '../localization/calc_library_texts.dart';
 import '../localization/workflow_localizations.dart';
 
 class CalculatorLibraryDialog extends StatefulWidget {
-  const CalculatorLibraryDialog({super.key, this.initialSearch = ''});
+  const CalculatorLibraryDialog(
+      {super.key, this.initialSearch = '', this.onInsert});
   final String initialSearch;
+
+  /// Receives the chosen snippet (`|` marks the cursor); by default it goes
+  /// to the calculator.
+  final void Function(String snippet)? onInsert;
 
   @override
   State<CalculatorLibraryDialog> createState() =>
@@ -33,7 +39,6 @@ class _CalculatorLibraryDialogState extends State<CalculatorLibraryDialog> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final results = searchCalcLibrary(_search.text, _kind);
     String label(LibraryKind? kind) => switch (kind) {
           null => t.workedExamplesCatAll,
           LibraryKind.syntax => t.librarySyntax,
@@ -41,6 +46,23 @@ class _CalculatorLibraryDialogState extends State<CalculatorLibraryDialog> {
           LibraryKind.constants => t.libraryConstants,
           LibraryKind.units => t.libraryUnits,
         };
+    final language = Localizations.localeOf(context).languageCode;
+    final results = searchCalcLibrary(
+        _search.text, _kind, (text) => libraryTextFor(language, text));
+    final recent = [
+      if (_search.text.trim().isEmpty)
+        for (final id in AppState().libraryRecents)
+          ...calcLibrary.where(
+              (e) => e.id == id && (_kind == null || e.kind == _kind)),
+    ];
+    final rows = <Widget Function()>[
+      if (recent.isNotEmpty) ...[
+        () => _heading(theme, t.libraryRecent),
+        for (final e in recent) () => _row(theme, t, e),
+        () => _heading(theme, label(_kind)),
+      ],
+      for (final e in results) () => _row(theme, t, e),
+    ];
     return AlertDialog(
       title: Text(t.libraryTitle),
       content: SizedBox(
@@ -81,10 +103,9 @@ class _CalculatorLibraryDialogState extends State<CalculatorLibraryDialog> {
               child: results.isEmpty
                   ? Center(child: Text(t.functionRefEmpty))
                   : ListView.separated(
-                      itemCount: results.length,
+                      itemCount: rows.length,
                       separatorBuilder: (_, __) => const Divider(height: 1),
-                      itemBuilder: (context, i) =>
-                          _row(theme, t, results[i]),
+                      itemBuilder: (context, i) => rows[i](),
                     ),
             ),
           ],
@@ -99,6 +120,18 @@ class _CalculatorLibraryDialogState extends State<CalculatorLibraryDialog> {
     );
   }
 
+  Widget _heading(ThemeData theme, String text) => Padding(
+        padding: const EdgeInsets.fromLTRB(0, 12, 0, 4),
+        child: Semantics(
+            header: true, child: Text(text, style: theme.textTheme.titleSmall)),
+      );
+
+  void _insert(LibraryEntry e) {
+    AppState().rememberLibraryEntry(e.id);
+    Navigator.of(context).pop();
+    (widget.onInsert ?? AppState().requestInsertSnippet)(e.insert);
+  }
+
   Widget _row(ThemeData theme, AppLocalizations t, LibraryEntry e) {
     const mono = TextStyle(fontFamily: 'monospace', fontSize: 13);
     final result = e.result;
@@ -108,9 +141,10 @@ class _CalculatorLibraryDialogState extends State<CalculatorLibraryDialog> {
       title: Text(e.title, style: mono),
       subtitle: Text.rich(TextSpan(children: [
         TextSpan(
-            text: e.group.isEmpty
-                ? e.description
-                : '${e.description} · ${e.group}'),
+            text: [e.description, e.group]
+                .where((s) => s.isNotEmpty)
+                .map((s) => libraryText(context, s))
+                .join(' · ')),
         if (result != null && result.isNotEmpty)
           TextSpan(
               text: e.kind == LibraryKind.constants
@@ -119,14 +153,11 @@ class _CalculatorLibraryDialogState extends State<CalculatorLibraryDialog> {
               style: mono.copyWith(
                   fontSize: 12, color: theme.colorScheme.primary)),
       ])),
+      onTap: () => _insert(e),
       trailing: IconButton(
-        icon: Icon(Icons.input,
-            size: 18, semanticLabel: t.functionRefTryInCalculator),
-        tooltip: t.functionRefTryInCalculator,
-        onPressed: () {
-          AppState().requestInsertExpression(e.example);
-          Navigator.of(context).pop();
-        },
+        icon: Icon(Icons.add, size: 18, semanticLabel: t.libraryInsert),
+        tooltip: t.libraryInsert,
+        onPressed: () => _insert(e),
       ),
     );
   }

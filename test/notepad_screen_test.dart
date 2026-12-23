@@ -24,7 +24,7 @@ import 'package:crisp_math/main.dart';
 import 'package:crisp_math/services/document_history.dart';
 import 'package:crisp_math/services/engine_service.dart';
 import 'package:crisp_math/widgets/boolean_chip.dart';
-import 'package:crisp_math/widgets/notepad_autocomplete.dart';
+import 'package:crisp_math/widgets/calc_suggestions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -218,7 +218,7 @@ void main() {
         home: Scaffold(
           body: StatefulBuilder(builder: (context, setState) {
             rebuild = setState;
-            return NotepadAutocompleteOverlay(
+            return CalcSuggestions(
               controller: controller,
               focusNode: editorFocus,
               scopeNames: names,
@@ -231,7 +231,7 @@ void main() {
       await tester.enterText(find.byType(TextField), 'si');
       await tester.pump();
       final listener = find.descendant(
-          of: find.byType(NotepadAutocompleteOverlay),
+          of: find.byType(CalcSuggestions),
           matching: find.byWidgetPredicate(
               (w) =>
                   w is Focus &&

@@ -18,7 +18,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../controllers/latex_controller.dart';
+import '../engine/calc/calc_evaluator.dart';
 import '../localization/app_localizations.dart';
+import 'calc_suggestions.dart';
 import 'latex_input_field.dart';
 import '../localization/workflow_localizations.dart';
 
@@ -44,6 +46,10 @@ class CalculatorInputBar extends StatefulWidget {
     required this.onEvaluate,
     this.onTextSubmitted,
     this.onFieldTap,
+    this.fieldFocus,
+    this.suggestionKeys,
+    this.suggestionScope,
+    this.prepareSource,
     this.resultPreview = '',
     this.stackBelowWidth = 480,
     this.webInputForTesting,
@@ -64,6 +70,16 @@ class CalculatorInputBar extends StatefulWidget {
   /// (keys arrive through the screen's KeyboardListener), so the screen
   /// uses this to take keyboard focus back after it went elsewhere.
   final VoidCallback? onFieldTap;
+
+  /// Has focus while keys reach the math field; suggestions follow it.
+  final FocusNode? fieldFocus;
+
+  /// Receives the keys of the math field for the open suggestions.
+  final SuggestionKeys? suggestionKeys;
+  final CalcScope Function()? suggestionScope;
+
+  /// Prepares what precedes `to` for reading its unit (`Ans`).
+  final String Function(String source)? prepareSource;
 
   /// Live "= …" preview shown under the field; hidden when empty.
   final String resultPreview;
@@ -232,7 +248,15 @@ class _CalculatorInputBarState extends State<CalculatorInputBar> {
           ),
         ];
 
-        final field = Container(
+        final field = CalcSuggestions(
+            // The editor mirrors the math field, so one list serves both.
+            controller: _editor,
+            focusNode: _plain ? _editorFocus : widget.fieldFocus ?? _editorFocus,
+            above: true,
+            keys: widget.suggestionKeys,
+            scope: widget.suggestionScope,
+            prepare: widget.prepareSource,
+            child: Container(
           alignment: Alignment.centerRight,
           constraints: const BoxConstraints(minHeight: 60),
           child: _plain
@@ -265,7 +289,7 @@ class _CalculatorInputBarState extends State<CalculatorInputBar> {
                     child: LatexInputField(controller: controller),
                   ),
                 ),
-        );
+        ));
 
         // Always reserve the preview row, so the field does not jump up
         // when a preview appears (and back down when it disappears).

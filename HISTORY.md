@@ -1,3 +1,15 @@
+## 23 December 2026 — Suggestions, library insertion and result formats
+
+The calculator now suggests names while typing, in the math field and the text
+editor, from the same list as the notepad: functions with their arguments,
+constants, units, and after `5 km to` only units of that quantity. Library entries
+go to the cursor instead of replacing the input. The newest result has buttons for
+other forms, such as hexadecimal, prime factors or miles.
+
+In the notepad, Enter no longer accepts a suggestion unless the arrow keys chose
+it; Tab and a tap do. Accepting one there now also updates and recalculates the
+line, which before happened only after the next typed character.
+
 ## 23 December 2026 — Extended calculator language
 
 A pure-Dart evaluator covers the functions, units and notations of SpeedCrunch

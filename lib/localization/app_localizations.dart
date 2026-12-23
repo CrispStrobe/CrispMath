@@ -764,6 +764,9 @@ abstract class AppLocalizations {
   String get libraryFunctions;
   String get libraryConstants;
   String get libraryUnits;
+  String get libraryRecent;
+  String get libraryInsert;
+  String get resultFormats;
   String get functionRefTitle;
   String get functionRefSearchHint;
   String get functionRefEmpty;

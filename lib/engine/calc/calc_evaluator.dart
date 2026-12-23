@@ -80,7 +80,17 @@ class ExtendedCalculator {
       _run(input, scope, true) ??
       const CalcOutcome('Error: the expression has names without a value');
 
-  static CalcOutcome? _run(String input, CalcScope scope, bool force) {
+  /// The value behind [input] for tools that offer something to do with it;
+  /// null when there is none. [force] also reads what the CAS would take.
+  static CalcValue? valueOf(String input,
+      {CalcScope scope = const CalcScope(), bool force = false}) {
+    CalcValue? value;
+    final outcome = _run(input, scope, force, (v) => value = v);
+    return outcome == null || outcome.isError ? null : value;
+  }
+
+  static CalcOutcome? _run(String input, CalcScope scope, bool force,
+      [void Function(CalcValue)? onValue]) {
     var claimed = force;
     try {
       final source = plainText(input);
@@ -109,6 +119,7 @@ class ExtendedCalculator {
           ? value
           : convertValue(env, value, program.target!, program.expression);
       final plain = shown is ShownValue ? shown.plain : null;
+      onValue?.call(shown);
       return CalcOutcome(formatValue(shown),
           raw: plain == null ? null : formatValue(plain),
           isExact: _exact(shown.plain));

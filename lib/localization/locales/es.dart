@@ -3141,6 +3141,12 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get libraryUnits => 'Unidades';
   @override
+  String get libraryRecent => 'Usados recientemente';
+  @override
+  String get libraryInsert => 'Insertar en la posición del cursor';
+  @override
+  String get resultFormats => 'Otros formatos';
+  @override
   String get functionRefTitle => 'Referencia de funciones';
   @override
   String get functionRefSearchHint => 'Buscar funciones…';

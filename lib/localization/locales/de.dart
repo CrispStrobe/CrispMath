@@ -3229,6 +3229,12 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get libraryUnits => 'Einheiten';
   @override
+  String get libraryRecent => 'Zuletzt verwendet';
+  @override
+  String get libraryInsert => 'An der Schreibmarke einfügen';
+  @override
+  String get resultFormats => 'Andere Darstellungen';
+  @override
   String get functionRefTitle => 'Funktionsreferenz';
   @override
   String get functionRefSearchHint => 'Funktionen durchsuchen…';
