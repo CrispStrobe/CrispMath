@@ -9,6 +9,7 @@ import '../engine/numeric_fallback.dart';
 import '../engine/unit_expression.dart';
 import '../utils/expression_preprocessing_utils.dart';
 import '../utils/latex_conversion_utils.dart';
+import '../utils/number_separators.dart';
 import 'engine_service.dart';
 import 'integral_arguments.dart';
 
@@ -78,6 +79,12 @@ class NotepadDispatcher {
           const ResultEvidence(
               ResultAccuracy.unknown, ComputationMethod.calendar));
     }
+
+    final numbers = readNumbers(preprocessed);
+    if (numbers.problem case final String problem) {
+      return ComputedResult('Error: $problem', null);
+    }
+    preprocessed = numbers.text;
 
     final integerSum = _smallIntegerSum(preprocessed);
     if (integerSum != null) {

@@ -4,6 +4,7 @@
 // The parser also records which constructs it saw, so the evaluator can hand
 // ordinary algebra (`2x + 3`, `sin(pi/4)`) back to the CAS untouched.
 
+import '../../utils/number_separators.dart';
 import '../polynomial.dart' show Rational;
 import 'calc_number.dart';
 import 'calc_units.dart';
@@ -131,20 +132,22 @@ const Set<String> _establishedLetters = {
 };
 
 class CalcParser {
-  CalcParser(String source, {required this.isVariable, required this.isFunction})
-      : source = _decimalCommas(source.trim()),
-        ambiguousNumber = _grouped.firstMatch(source)?[0] {
-    if (this.source.length > 4096) throw const CalcDecline('too long');
+  CalcParser(String source,
+      {required bool Function(String) isVariable,
+      required bool Function(String) isFunction})
+      : this._(readNumbers(source.trim()), isVariable, isFunction);
+
+  CalcParser._(NumberReading numbers, this.isVariable, this.isFunction)
+      : source = _decimalCommas(numbers.text),
+        numberProblem = numbers.problem {
+    if (source.length > 4096) throw const CalcDecline('too long');
     _tokenize();
   }
 
-  /// `1,500` is 1.5 in half of the world and 1500 in the other half.
-  static final _grouped = RegExp(r'(?<![\d.,(\[;])\b[1-9]\d{0,2},\d{3}(?![\d,])(?=[^\]);,]*$)');
-
   final String source;
 
-  /// A number whose comma cannot be read with certainty.
-  final String? ambiguousNumber;
+  /// A number whose separators cannot be read with certainty.
+  final String? numberProblem;
   final bool Function(String) isVariable;
   final bool Function(String) isFunction;
   final Set<CalcFeature> features = {};
@@ -172,9 +175,6 @@ class CalcParser {
   /// parentheses whose arguments are separated by `;`.
   static String _decimalCommas(String s) {
     if (!s.contains(',')) return s;
-    // Two groups of three can only be thousands.
-    s = s.replaceAllMapped(RegExp(r'(?<![\d.,(\[])\b\d{1,3}(?:,\d{3}){2,}(?![\d,])(?=[^\]);]*$)'),
-        (m) => m[0]!.replaceAll(',', ''));
     final out = s.split('');
     final stack = <({int open, String kind, List<int> commas, bool semicolon})>[
       (open: -1, kind: '(', commas: [], semicolon: true)

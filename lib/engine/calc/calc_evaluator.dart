@@ -105,9 +105,8 @@ class ExtendedCalculator {
       if (!signals.claims && !force) return null;
       claimed = signals.certain || force;
       env.unitsInPlay = signals.units;
-      if (parser.ambiguousNumber case final String n) {
-        throw CalcError('$n is ambiguous: write ${n.replaceAll(',', '')} '
-            'or ${n.replaceAll(',', '.')}');
+      if (parser.numberProblem case final String problem) {
+        throw CalcError(problem);
       }
       program.bindings
           .forEach((name, node) => env.locals[name] = env.eval(node));

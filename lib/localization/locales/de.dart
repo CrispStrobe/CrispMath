@@ -814,6 +814,12 @@ class DeLocalizations implements AppLocalizations {
   String errorUnknownTarget(String name) =>
       'Unbekannte Einheit oder Darstellung: $name';
   @override
+  String errorNumberAmbiguous(String number, String first, String second) =>
+      '$number lässt sich auf zwei Arten lesen. Bitte $first oder $second schreiben.';
+  @override
+  String errorNotANumber(String number) =>
+      '$number ist keine Zahl. Bitte Punkte und Kommas prüfen.';
+  @override
   String get errorPlainNumber => 'eine reine Zahl';
   @override
   String errorWrongArity(String name) =>

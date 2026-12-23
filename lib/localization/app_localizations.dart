@@ -424,6 +424,8 @@ abstract class AppLocalizations {
   String errorUnknownTarget(String name);
 
   /// Stands for a unit in the messages above.
+  String errorNumberAmbiguous(String number, String first, String second);
+  String errorNotANumber(String number);
   String get errorPlainNumber;
 
   String get errorNativeRequired;

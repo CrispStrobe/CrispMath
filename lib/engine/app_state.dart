@@ -215,6 +215,7 @@ class AppState extends ChangeNotifier {
   static const _kParameters = 'crisp.parameters';
   static const _kExactIntegerMode = 'crisp.exactIntegerMode';
   static const _kAngleMode = 'crisp.angleMode';
+  static const _kCalculatorAsText = 'crisp.calculatorAsText';
   static const _kLibraryRecents = 'crisp.libraryRecents';
   static const _kOnboardingDismissed = 'crisp.onboardingDismissed';
   static const _kAutoBindSolve = 'crisp.autoBindSolve';
@@ -286,6 +287,7 @@ class AppState extends ChangeNotifier {
   /// How numeric trigonometry reads a plain number. Symbolic algebra, graphs
   /// and calculus always use radians.
   CalcAngleMode _angleMode = CalcAngleMode.radians;
+  bool _calculatorAsText = true;
   CalcAngleMode get angleMode => _angleMode;
 
   /// What the extended calculator language may refer to.
@@ -352,6 +354,7 @@ class AppState extends ChangeNotifier {
     _themeMode = ThemeMode.dark;
     _exactIntegerMode = true;
     _angleMode = CalcAngleMode.radians;
+    _calculatorAsText = true;
     _libraryRecents = const [];
     _onboardingDismissed = false;
     _textScale = 1.0;
@@ -411,6 +414,7 @@ class AppState extends ChangeNotifier {
       if (hc != null) _highContrast = hc;
       final exactMode = _prefs!.getBool(_kExactIntegerMode);
       if (exactMode != null) _exactIntegerMode = exactMode;
+      _calculatorAsText = _prefs!.getBool(_kCalculatorAsText) ?? true;
       final angle = _prefs!.getString(_kAngleMode);
       _angleMode = CalcAngleMode.values.where((m) => m.name == angle).firstOrNull ??
           CalcAngleMode.radians;
@@ -698,6 +702,16 @@ class AppState extends ChangeNotifier {
     _exactIntegerMode = enabled;
     _prefs?.setBool(_kExactIntegerMode, enabled);
     _notify({AppStateDomain.settings});
+  }
+
+  /// Whether the calculator input is a text field on computers. Phones and
+  /// tablets start with the math field, which needs no on-screen keyboard.
+  bool get calculatorAsText => _calculatorAsText;
+
+  void setCalculatorAsText(bool asText) {
+    if (_calculatorAsText == asText) return;
+    _calculatorAsText = asText;
+    _prefs?.setBool(_kCalculatorAsText, asText);
   }
 
   void setAngleMode(CalcAngleMode mode) {

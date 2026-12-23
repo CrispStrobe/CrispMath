@@ -5,7 +5,7 @@ import json
 import re
 from pathlib import Path
 from playwright.async_api import async_playwright, expect
-from benchmark_workflows import bootstrap, context_for, next_frames
+from benchmark_workflows import bootstrap, context_for, next_frames, open_text_editor
 from check_feature_browser import labels, read_text
 
 async def check(args):
@@ -24,8 +24,7 @@ async def check(args):
         output.mkdir(parents=True, exist_ok=True)
         try:
             await bootstrap(page, args.url)
-            await page.get_by_role('button', name='Edit expression', exact=True).click()
-            editor = page.get_by_role('textbox', name='Expression', exact=True)
+            editor = await open_text_editor(page)
             await editor.click()
             await next_frames(page)
             await editor.fill('(3+4)*5')

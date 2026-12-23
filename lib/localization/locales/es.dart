@@ -812,6 +812,12 @@ class EsLocalizations implements AppLocalizations {
   String errorUnknownTarget(String name) =>
       'Unidad o formato desconocido: $name';
   @override
+  String errorNumberAmbiguous(String number, String first, String second) =>
+      '$number se puede leer de dos maneras. Escribe $first o $second.';
+  @override
+  String errorNotANumber(String number) =>
+      '$number no es un número. Revisa los puntos y las comas.';
+  @override
   String get errorPlainNumber => 'un número sin unidad';
   @override
   String errorWrongArity(String name) =>

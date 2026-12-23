@@ -14,7 +14,7 @@ def load_checker():
     setattr(playwright_api, 'async_playwright', None)
     setattr(playwright_api, 'expect', None)
     benchmark = types.ModuleType('benchmark_workflows')
-    for name in ('bootstrap', 'context_for', 'next_frames'):
+    for name in ('bootstrap', 'context_for', 'next_frames', 'open_text_editor'):
         setattr(benchmark, name, None)
     statistics = types.ModuleType('check_round6_statistics_browser')
     setattr(statistics, 'real_click', None)

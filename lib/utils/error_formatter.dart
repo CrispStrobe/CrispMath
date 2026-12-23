@@ -79,6 +79,14 @@ class EngineErrorFormatter {
     if (conversion != null && !message.contains('"')) {
       return t.errorCannotConvert(unit(conversion[1]!), unit(conversion[2]!));
     }
+    final twoWays =
+        RegExp(r'^(.+) is ambiguous: write (.+) or (.+)$').firstMatch(message);
+    if (twoWays != null) {
+      return t.errorNumberAmbiguous(twoWays[1]!, twoWays[2]!, twoWays[3]!);
+    }
+    final noNumber = RegExp(r'^(.+) is not a number: check its separators$')
+        .firstMatch(message);
+    if (noNumber != null) return t.errorNotANumber(noNumber[1]!);
     if (message.startsWith('usage: ')) return t.errorUsage(message.substring(7));
     final needed =
         RegExp(r'^a plain number is required, not (.+)$').firstMatch(message);

@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 from urllib.parse import urljoin
 from playwright.async_api import async_playwright
-from benchmark_workflows import bootstrap, context_for, next_frames
+from benchmark_workflows import bootstrap, context_for, next_frames, open_text_editor
 
 PROFILES = [
     ('iphone', {'viewport': {'width': 440, 'height': 956}, 'has_touch': True, 'cpu': 1}),
@@ -42,8 +42,7 @@ async def capture(args):
                     deployed = await context.request.get(urljoin(args.url, 'build-info.json'))
                     observed_source = (await deployed.json())['source']
                     assert observed_source == args.source, f'Gallery source mismatch: {observed_source}'
-                    await page.get_by_role('button', name='Edit expression', exact=True).click()
-                    editor = page.get_by_role('textbox', name='Expression', exact=True)
+                    editor = await open_text_editor(page)
                     for expression, result in [('integrate(x^2,(x,0,1))', '1/3')]:
                         await editor.click()
                         await next_frames(page)

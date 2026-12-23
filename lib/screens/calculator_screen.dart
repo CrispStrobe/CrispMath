@@ -13,6 +13,7 @@ import 'dart:async';
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 
@@ -51,9 +52,13 @@ import '../engine/unit_expression.dart';
 // Utils imports
 import '../services/engine_service.dart';
 import '../services/calculator_history_file.dart';
+import '../utils/browser_focus.dart'
+    if (dart.library.js_interop) '../utils/browser_focus_web.dart';
 import '../utils/exact_integer.dart';
+import '../utils/expression_editing.dart';
 import '../utils/keyboard_input_handler.dart';
 import '../utils/latex_conversion_utils.dart';
+import '../utils/number_separators.dart';
 import '../utils/error_formatter.dart';
 import '../utils/expression_preprocessing_utils.dart';
 import '../utils/math_display_utils.dart';
@@ -83,7 +88,12 @@ class CalculatorScreen extends StatefulWidget {
       this.onGoToAnalysis,
       this.onOpenCommands,
       this.engineOpForTesting,
-      this.historyFileOpenForTesting});
+      this.historyFileOpenForTesting,
+      this.webInputForTesting});
+
+  /// Overrides whether the editor waits for a sign of use, as in a browser.
+  @visibleForTesting
+  final bool? webInputForTesting;
 
   /// Overrides the engine operation boundary in deterministic widget tests.
   @visibleForTesting
@@ -121,6 +131,8 @@ class CalculatorScreenState extends State<CalculatorScreen>
   late TabController _tabController;
   final LatexController _latexController = LatexController();
   final FocusNode _calculatorFocusNode = FocusNode(); // Dedicated focus node
+  final FocusNode _editorFocusNode = FocusNode();
+  late bool _asText = typesOnKeyboard && _appState.calculatorAsText;
 
   // A notifier, not screen state: the preview updates after every pause in
   // typing, and a screen-wide setState rebuilt the history list and keypad
@@ -170,6 +182,8 @@ class CalculatorScreenState extends State<CalculatorScreen>
     _appState.addListener(_consumePendingInsert);
     _shownAngleMode = _appState.angleMode;
     _appState.addListener(_onAngleModeChanged);
+    SemanticsBinding.instance.addSemanticsEnabledListener(_wakeEditor);
+    _releaseBrowserFocus = keepBrowserFocus(() => _editorFocusNode.hasFocus);
     // On web the WASM bridge loads asynchronously; repaint once it's ready
     // so availability-dependent chrome stays consistent. (History is a log
     // of past calculations and is intentionally not rewritten; new
@@ -177,7 +191,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
     nativeBridgeStatusListenable.addListener(_onBridgeStatusChanged);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _calculatorFocusNode.requestFocus();
+      _focusInput();
       _consumePendingInsert();
     });
   }
@@ -205,7 +219,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
     if (!mounted) return;
     // The route that was on top of us just popped — re-grab focus
     // for the hardware-keyboard listener.
-    _calculatorFocusNode.requestFocus();
+    _focusInput();
   }
 
   void _onHistorySearchChanged() {
@@ -228,7 +242,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
       _latexController.clear();
       _latexController.insert(expr);
     }
-    _calculatorFocusNode.requestFocus();
+    _focusInput();
   }
 
   /// Adds another form of [entry] as the newest result; what is being typed
@@ -269,6 +283,9 @@ class CalculatorScreenState extends State<CalculatorScreen>
     _latexController.removeListener(_onInputChanged);
     _latexController.dispose();
     _calculatorFocusNode.dispose();
+    _editorFocusNode.dispose();
+    SemanticsBinding.instance.removeSemanticsEnabledListener(_wakeEditor);
+    _releaseBrowserFocus();
     _historySearchDebounce?.cancel();
     _livePreviewDebounce?.cancel();
     _historySearchController.dispose();
@@ -466,9 +483,62 @@ class CalculatorScreenState extends State<CalculatorScreen>
     _latexController.insert(expression);
   }
 
+  /// The keyboard goes to the text editor where there is one; otherwise this
+  /// screen receives the keys for the math field.
+  void _focusInput() =>
+      (_typesText && _editorReady ? _editorFocusNode : _calculatorFocusNode)
+          .requestFocus();
+
+  late final void Function() _releaseBrowserFocus;
+
+  bool get _typesText => typesOnKeyboard && _asText;
+
+  /// In a browser Flutter decides with the first focused text field whether
+  /// text fields work with a screen reader. Focusing one while the page still
+  /// loads would come before the screen reader asks, and lock it out of every
+  /// field. So the editor waits for a key, the mouse or the screen reader.
+  late bool _editorReady = !(widget.webInputForTesting ?? kIsWeb) ||
+      SemanticsBinding.instance.semanticsEnabled;
+
+  void _wakeEditor() {
+    if (_editorReady || !mounted) return;
+    _editorReady = true;
+    if (_typesText && _calculatorFocusNode.hasPrimaryFocus) _focusInput();
+  }
+
+  int _recalled = -1;
+  String? _recalledText;
+  String _draft = '';
+
+  /// Puts an older (-1) or newer (1) calculation into the input. Past the
+  /// newest one comes back what was being typed.
+  void _recall(int direction) {
+    final past = <String>[];
+    for (final entry in _appState.history) {
+      if (past.isEmpty || past.last != entry.expression) {
+        past.add(entry.expression);
+      }
+    }
+    final current = _latexController.text;
+    if (_recalledText == null || current != _recalledText) {
+      _recalled = -1;
+      _draft = current;
+    }
+    final next = _recalled - direction;
+    if (next < -1 || next >= past.length) return;
+    _recalled = next;
+    // `-5` from the history is no continuation of the last answer.
+    _justCalculated = false;
+    _suggestionKeys.quietly(() {
+      _latexController.clear();
+      _latexController.insert(next < 0 ? _draft : past[next]);
+    });
+    _recalledText = _latexController.text;
+  }
+
   /// Allows parent widgets to request focus for the input field.
   void requestFocus() {
-    _calculatorFocusNode.requestFocus();
+    _focusInput();
   }
 
   Future<void> _writeMath() async {
@@ -570,8 +640,12 @@ class CalculatorScreenState extends State<CalculatorScreen>
               _latexController.selection.extentOffset, error,
               ours: ours)
         );
-    final text = _latexController.text;
-    if (text.isEmpty) return nothing;
+    if (_latexController.text.isEmpty) return nothing;
+    final numbers = readNumbers(_latexController.text);
+    if (numbers.problem case final String problem) {
+      return wrong('Error: $problem', ours: true);
+    }
+    final text = closeBrackets(numbers.text);
     // `5 km to` still waits for its unit and is no product with a name "to".
     if (RegExp(r'(?:\s(?:to|as)|->|→)\s*$').hasMatch(text)) return nothing;
     try {
@@ -721,12 +795,13 @@ class CalculatorScreenState extends State<CalculatorScreen>
     if (!mounted) return;
     FocusManager.instance.primaryFocus?.unfocus();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _calculatorFocusNode.requestFocus();
+      if (mounted) _focusInput();
     });
   }
 
-  /// The last key the suggestions used, which must not also move the focus.
-  KeyEvent? _suggestionEvent;
+  /// The last key used here, which must not also move the focus or be typed
+  /// by the browser.
+  KeyEvent? _consumedEvent;
 
   bool _handleKeyboardInput(KeyEvent event) {
     KeyboardInputHandler.debugKeyboardInput(event);
@@ -749,9 +824,22 @@ class CalculatorScreenState extends State<CalculatorScreen>
     }
 
     if (_suggestionKeys.handle(event)) {
-      _suggestionEvent = event;
+      _consumedEvent = event;
       return true;
     }
+    if (_typesText && event.logicalKey != LogicalKeyboardKey.tab) {
+      // The first key arrives here. Consumed, or the browser would type it
+      // into the editor a second time.
+      _wakeEditor();
+      _focusInput();
+      final used = _editMathField(event);
+      if (used) _consumedEvent = event;
+      return used;
+    }
+    return _editMathField(event);
+  }
+
+  bool _editMathField(KeyEvent event) {
 
     // Handle Enter key specifically to prevent tab switching
     if (event.logicalKey == LogicalKeyboardKey.enter ||
@@ -762,6 +850,26 @@ class CalculatorScreenState extends State<CalculatorScreen>
       }
     }
 
+    if (event is! KeyUpEvent) {
+      switch (event.logicalKey) {
+        case LogicalKeyboardKey.arrowUp:
+          _recall(-1);
+          return true;
+        case LogicalKeyboardKey.arrowDown:
+          _recall(1);
+          return true;
+        case LogicalKeyboardKey.home:
+          _latexController.moveToStart();
+          return true;
+        case LogicalKeyboardKey.end:
+          _latexController.moveToEnd();
+          return true;
+        case LogicalKeyboardKey.delete:
+          _latexController.delete();
+          return true;
+      }
+    }
+
     return KeyboardInputHandler.handleKeyboardInput(
       event,
       (text) => _latexController.insert(text),
@@ -769,6 +877,8 @@ class CalculatorScreenState extends State<CalculatorScreen>
       () => _latexController.clear(),
       () => _onButtonPressed("EXE"),
       (amount) => _latexController.moveCursor(amount),
+      percent: '%',
+      powerAsBraces: !_typesText,
     );
   }
 
@@ -791,7 +901,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
 
   void _onButtonPressed(String value) async {
     // Ensure focus stays on calculator
-    _calculatorFocusNode.requestFocus();
+    _focusInput();
 
     if (_justCalculated && _isOperator(value) && _appState.history.isNotEmpty) {
       _latexController.insert('Ans');
@@ -1339,6 +1449,18 @@ class CalculatorScreenState extends State<CalculatorScreen>
     _resultEvidence = null;
     if (kDebugMode) debugPrint('CALC: "$expression"');
     try {
+      final numbers = readNumbers(expression);
+      if (numbers.problem case final String problem) {
+        setState(() {
+          _appState.addHistoryEntry(
+              LatexConversionUtils.latexToReadable(expression),
+              'Error: $problem');
+          _finishSubmittedInput();
+        });
+        return;
+      }
+      // The history then shows how the numbers were read.
+      expression = closeBrackets(numbers.text);
       final trimmed = expression.trim();
 
       // `=(?!=)` keeps `name == value` out of the assignment route —
@@ -2832,7 +2954,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
         if (mounted && _historySearchOpen) _historySearchFocusNode.requestFocus();
       });
     } else {
-      _calculatorFocusNode.requestFocus();
+      _focusInput();
     }
   }
 
@@ -2962,7 +3084,13 @@ class CalculatorScreenState extends State<CalculatorScreen>
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Listener(
+        onPointerHover: (_) => _wakeEditor(),
+        onPointerDown: (_) => _wakeEditor(),
+        child: _buildScreen(context),
+      );
+
+  Widget _buildScreen(BuildContext context) {
     return DropTarget(
       onDragDone: (detail) async {
         setState(() => _isDragging = false);
@@ -2981,7 +3109,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
           Focus(
             canRequestFocus: false,
             skipTraversal: true,
-            onKeyEvent: (_, event) => identical(event, _suggestionEvent)
+            onKeyEvent: (_, event) => identical(event, _consumedEvent)
                 ? KeyEventResult.handled
                 : KeyEventResult.ignored,
             child: KeyboardListener(
@@ -2993,7 +3121,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
             onKeyEvent: (KeyEvent event) {
               final handled = _handleKeyboardInput(event);
               if (handled) {
-                _calculatorFocusNode.requestFocus();
+                _focusInput();
               }
             },
             child: SafeArea(
@@ -3480,8 +3608,24 @@ class CalculatorScreenState extends State<CalculatorScreen>
                     builder: (context, _) => CalculatorInputBar(
                       controller: _latexController,
                       onResetFocus: _resetFocus,
-                      onFieldTap: _calculatorFocusNode.requestFocus,
+                      onFieldTap: _focusInput,
                       fieldFocus: _calculatorFocusNode,
+                      editorFocus: _editorFocusNode,
+                      startAsText: _asText,
+                      onAsTextChanged: (asText) {
+                        _asText = asText;
+                        if (typesOnKeyboard) {
+                          _appState.setCalculatorAsText(asText);
+                        }
+                      },
+                      onRecall: _recall,
+                      onStrayKey: (event) {
+                        if (!_editMathField(event)) return false;
+                        // Leaving the editor and coming back with the next key
+                        // makes Flutter fetch the browser's focus again.
+                        _calculatorFocusNode.requestFocus();
+                        return true;
+                      },
                       suggestionKeys: _suggestionKeys,
                       suggestionScope: () => _appState.calcScope,
                       prepareSource: (source) =>

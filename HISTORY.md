@@ -1,3 +1,24 @@
+## 23 December 2026 — Numbers with separators and typing on computers
+
+`1.234,5*2` gave 1.234, because the general engine read a second separator as a new
+factor. The calculator, notepad and graphs now read numbers with clear separators
+(`1.234,5`, `1,234.5`, `1 234 567`) and refuse the others with an explanation:
+`1,234` and `1 234`, which have two readings, and `1.2.3`, which has none. A comma
+between function arguments or list items still separates them. `1,234*2`
+therefore no longer gives 2.468. A typed `%` now means the same as the `%` key:
+`50+10%` is 55, not 50.1.
+
+On computers, in the app and in the browser, the calculator starts with the text
+editor and draws the formula beside it. The clipboard, selection, undo, Home and
+End work there. ↑ and ↓ bring back earlier input. Brackets close themselves, and a
+bracket missing at the end is supplied, which the history shows. The keypad inserts
+text instead of LaTeX. The button beside the field still opens the math field, and
+the choice is remembered. Phones and tablets start with the math field as before.
+It now also understands ↑, ↓, Home, End and Delete, and Ctrl+V no longer types a v.
+
+In a browser the editor takes the keyboard with the first key or mouse movement.
+Taking it while the page loads would lock screen readers out of every text field.
+
 ## 23 December 2026 — Suggestions, library insertion and result formats
 
 The calculator now suggests names while typing, in the math field and the text

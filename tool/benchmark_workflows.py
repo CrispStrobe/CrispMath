@@ -80,8 +80,20 @@ async def bootstrap(page, url):
     await page.get_by_role('button', name=re.compile('Evaluate')).wait_for()
 
 
+async def open_text_editor(page):
+    """The calculator's text editor. Computers start with it, phones do not."""
+    editor = page.get_by_role('textbox', name='Expression', exact=True)
+    toggle = page.get_by_role('button', name='Edit expression', exact=True)
+    await editor.or_(toggle).first.wait_for()
+    if await toggle.count():
+        await toggle.click()
+    await editor.wait_for()
+    return editor
+
+
 async def context_for(browser, profile, document=None):
     options = {'viewport': profile['viewport'], 'has_touch': profile.get('has_touch', False),
+               'user_agent': profile.get('user_agent'),
                'permissions': ['clipboard-read', 'clipboard-write']}
     context = await browser.new_context(**options)
     preferences = {'crisp.onboardingDismissed': True, 'crisp.locale': 'en'}

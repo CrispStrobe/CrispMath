@@ -171,7 +171,8 @@ endpoint is not a claim that a model connection has been verified.
   together.
 - **Command palette** — `Ctrl`/`Cmd`+`K` searches screens, tools and function
   examples; arrow keys and Enter work throughout.
-- **Keyboard** — hardware input, calculator shortcuts and trace controls.
+- **Keyboard** — on computers the calculator is a text field with the formula drawn
+  beside it, earlier input on ↑ and ↓, and closing brackets; trace controls in graphs.
 - **Accessibility** — high-contrast theme, 80–150 % text scaling, semantic
   labels on controls and a keyboard-reachable result path.
 - **Localization** — English, German, French and Spanish, including function
@@ -343,7 +344,7 @@ docs/                # audits, findings and per-release evidence
 
 The repository treats behaviour, not compilation, as the deliverable:
 
-- **<!-- AUTO:test_file_count -->292<!-- /AUTO:test_file_count --> test files** across unit, widget, integration and native suites.
+- **<!-- AUTO:test_file_count -->294<!-- /AUTO:test_file_count --> test files** across unit, widget, integration and native suites.
 - **789 accumulated math cases** audited independently across native Linux,
   WebAssembly and packaged macOS, plus 52 round-eleven references exercised
   through real desktop and phone UI checks — see `docs/round11-math-audit-52.md`.

@@ -1,3 +1,4 @@
+import '../utils/number_separators.dart';
 import 'result_evidence.dart';
 // lib/engine/calculator_engine.dart
 //
@@ -313,7 +314,9 @@ class CalculatorEngine {
     final bessel = _besselForGraphing(expression);
     if (bessel != null) return bessel;
     try {
-      var clean = expression.trim().replaceAll(',', '.').replaceAll(' ', '');
+      final numbers = readNumbers(expression.trim());
+      if (numbers.problem != null) return 'Error';
+      var clean = numbers.text.replaceAll(',', '.').replaceAll(' ', '');
       final result = bridge.evaluate(clean);
       return _extractRealPartForGraphing(result);
     } catch (e) {

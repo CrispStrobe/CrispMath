@@ -817,6 +817,12 @@ class FrLocalizations implements AppLocalizations {
   String errorUnknownTarget(String name) =>
       'Unité ou format inconnu : $name';
   @override
+  String errorNumberAmbiguous(String number, String first, String second) =>
+      '$number peut se lire de deux façons. Écrivez $first ou $second.';
+  @override
+  String errorNotANumber(String number) =>
+      '$number n’est pas un nombre. Vérifiez les points et les virgules.';
+  @override
   String get errorPlainNumber => 'un nombre sans unité';
   @override
   String errorWrongArity(String name) =>

@@ -802,6 +802,12 @@ class EnLocalizations implements AppLocalizations {
   String errorUnknownTarget(String name) =>
       'Unknown unit or format: $name';
   @override
+  String errorNumberAmbiguous(String number, String first, String second) =>
+      '$number can be read in two ways. Write $first or $second.';
+  @override
+  String errorNotANumber(String number) =>
+      '$number is not a number. Check its points and commas.';
+  @override
   String get errorPlainNumber => 'a plain number';
   @override
   String errorWrongArity(String name) =>

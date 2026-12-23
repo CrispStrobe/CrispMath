@@ -1,0 +1,139 @@
+// lib/utils/expression_editing.dart
+//
+// Brackets while typing an expression as text: a closing bracket is added
+// behind the cursor, typed over when it is already there, and supplied at the
+// end of an expression that is submitted without it.
+
+import 'package:flutter/services.dart';
+
+import 'latex_conversion_utils.dart';
+import 'math_display_utils.dart';
+
+const Map<String, String> _closing = {'(': ')', '[': ']'};
+
+/// The brackets [text] leaves open, innermost first, as the closing ones to
+/// add. Null if a closing bracket fits none that is open: `[0, 1)`.
+String? missingBrackets(String text) {
+  final open = <String>[];
+  for (var i = 0; i < text.length; i++) {
+    final c = text[i];
+    if (_closing.containsKey(c)) {
+      open.add(_closing[c]!);
+    } else if (c == ')' || c == ']') {
+      if (open.isEmpty || open.removeLast() != c) return null;
+    }
+  }
+  return open.reversed.join();
+}
+
+/// `(2+3` as `(2+3)`. Anything else that is wrong with the brackets stays.
+String closeBrackets(String text) {
+  final missing = missingBrackets(text);
+  if (missing == null || missing.isEmpty) return text;
+  // An open brace or quotation mark ends somewhere else than at the end.
+  if ('{'.allMatches(text).length != '}'.allMatches(text).length ||
+      text.contains('"')) {
+    return text;
+  }
+  return '${text.trimRight()}$missing';
+}
+
+/// Closes brackets while typing.
+class BracketFormatter extends TextInputFormatter {
+  const BracketFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(
+      TextEditingValue oldValue, TextEditingValue newValue) {
+    final old = oldValue.selection, now = newValue.selection;
+    if (!old.isValid ||
+        !now.isValid ||
+        !now.isCollapsed ||
+        (newValue.composing.isValid && !newValue.composing.isCollapsed)) {
+      return newValue;
+    }
+    final before = oldValue.text.substring(0, old.start);
+    final after = oldValue.text.substring(old.end);
+
+    // Backspace between an empty pair removes both brackets.
+    if (old.isCollapsed &&
+        before.isNotEmpty &&
+        after.isNotEmpty &&
+        _closing[before[before.length - 1]] == after[0] &&
+        now.start == old.start - 1 &&
+        newValue.text == before.substring(0, before.length - 1) + after &&
+        missingBrackets(oldValue.text) == '') {
+      return TextEditingValue(
+          text: before.substring(0, before.length - 1) + after.substring(1),
+          selection: now);
+    }
+
+    if (now.start != old.start + 1 ||
+        newValue.text.length != before.length + 1 + after.length) {
+      return newValue;
+    }
+    final typed = newValue.text[old.start];
+    if (newValue.text != '$before$typed$after') return newValue;
+
+    if (_closing[typed] case final String close) {
+      final selected = oldValue.text.substring(old.start, old.end);
+      if (selected.isNotEmpty) {
+        return TextEditingValue(
+            text: '$before$typed$selected$close$after',
+            selection: TextSelection.collapsed(
+                offset: old.start + selected.length + 2));
+      }
+      if (!RegExp(r'^\s*(?:$|[)\],;])').hasMatch(after) ||
+          missingBrackets(newValue.text) == null ||
+          missingBrackets(newValue.text) == '') {
+        return newValue;
+      }
+      return TextEditingValue(
+          text: '$before$typed$close$after', selection: now);
+    }
+    if ((typed == ')' || typed == ']') &&
+        old.isCollapsed &&
+        after.startsWith(typed) &&
+        missingBrackets(oldValue.text) == '') {
+      return TextEditingValue(text: oldValue.text, selection: now);
+    }
+    return newValue;
+  }
+}
+
+/// What a key or dialog inserts into the math field, for the text editor:
+/// `\sin()` as `sin()`. A cursor [offset] into [latex] moves along.
+({String text, int offset}) plainInsertion(String latex, int offset) {
+  const templates = {
+    r'\frac{}{}': '(|)/()',
+    r'\frac{d}{dx}\bigg(\bigg)': 'd/dx(|)',
+    r'\sqrt{}': 'sqrt(|)',
+    '^{}': '^|',
+    '_{}': '_|',
+    r' \bmod ': ' mod |',
+    r'\cdot ': '*|',
+  };
+  if (templates[latex] case final String plain) {
+    return (text: plain.replaceFirst('|', ''), offset: plain.indexOf('|'));
+  }
+  if (!latex.contains(r'\') ||
+      latex.contains(r'\begin') ||
+      latex.contains(r'\text')) {
+    return (text: latex, offset: offset);
+  }
+  final text = LatexConversionUtils.fromLatex(latex);
+  final fromEnd = latex.length - offset;
+  return (text: text, offset: (text.length - fromEnd).clamp(0, text.length));
+}
+
+/// [text] typeset, or null if that would show nothing the text does not.
+String? drawnFormula(String text) {
+  final source = closeBrackets(text.trim());
+  if (source.isEmpty || source.length > 400) return null;
+  // Spaces mean nothing in LaTeX: `5 km to mi`.
+  final spaced = source.contains(r'\')
+      ? source
+      : source.replaceAll(RegExp(r'(?<=[\w)%]) (?!mod\b)(?=[A-Za-z])'), '~');
+  final latex = MathDisplayUtils.toHistoryDisplayLatex(spaced);
+  return RegExp(r'\\[A-Za-z]|\^').hasMatch(latex) ? latex : null;
+}

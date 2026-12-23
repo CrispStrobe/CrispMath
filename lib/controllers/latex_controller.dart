@@ -4,6 +4,8 @@
 
 import 'package:flutter/material.dart';
 
+import '../utils/expression_editing.dart';
+
 class LatexController extends ChangeNotifier {
   String _text = '';
   TextSelection _selection = const TextSelection.collapsed(offset: 0);
@@ -30,9 +32,44 @@ class LatexController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The input is edited as text: what keys and dialogs insert as LaTeX
+  /// arrives as `sin()` rather than `\sin()`.
+  bool plainText = false;
+
+  /// Turns LaTeX that is already there into text.
+  void toPlainText() {
+    if (!_text.contains(r'\') && !_text.contains('^{')) return;
+    final plain = plainInsertion(_text, _text.length);
+    setEditingValue(TextEditingValue(
+        text: plain.text,
+        selection: TextSelection.collapsed(offset: plain.text.length)));
+  }
+
+  /// Deletes the selection or the visible unit after the cursor.
+  void delete() {
+    if (!_selection.isValid) return;
+    if (!_selection.isCollapsed) return insert('');
+    final offset = _selection.baseOffset.clamp(0, _text.length);
+    if (offset == _text.length) return;
+    _text = _text.replaceRange(
+        offset, offset + _commandWidthAfter(offset), '');
+    notifyListeners();
+  }
+
+  void moveToStart() => _moveTo(0);
+  void moveToEnd() => _moveTo(_text.length);
+  void _moveTo(int offset) => setEditingValue(TextEditingValue(
+      text: _text, selection: TextSelection.collapsed(offset: offset)));
+
   /// Inserts text and optionally positions the cursor relative to the end of the insertion.
   void insert(String textToInsert, {int? cursorOffsetFromEnd}) {
     if (!_selection.isValid) return;
+    if (plainText) {
+      final plain = plainInsertion(
+          textToInsert, textToInsert.length + (cursorOffsetFromEnd ?? 0));
+      textToInsert = plain.text;
+      cursorOffsetFromEnd = plain.offset - plain.text.length;
+    }
 
     final start = _selection.start.clamp(0, _text.length);
     final end = _selection.end.clamp(0, _text.length);

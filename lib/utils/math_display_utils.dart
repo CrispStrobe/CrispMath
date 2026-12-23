@@ -101,11 +101,12 @@ class MathDisplayUtils {
     if (latex.contains(r'\')) {
       // Clean up any malformed LaTeX
       latex = latex.replaceAll(r'\|', ''); // Remove cursor artifacts
-      return latex;
+    } else {
+      // Apply full LaTeX conversion for plain text
+      latex = toLatexFormat(latex);
     }
-
-    // Apply full LaTeX conversion for plain text
-    return toLatexFormat(latex);
+    // A bare `%` starts a comment and would hide the rest.
+    return latex.replaceAll(RegExp(r'(?<!\\)%'), r'\%');
   }
 
   /// Formats mathematical results for display with LaTeX when appropriate

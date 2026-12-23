@@ -52,6 +52,16 @@ class SuggestionKeys {
   /// Whether the list used [event].
   bool handle(KeyEvent event) =>
       _state?._onKey(event) == KeyEventResult.handled;
+
+  /// Makes an edit the user did not type and that needs no suggestions.
+  void quietly(VoidCallback edit) {
+    final state = _state;
+    if (state == null) return edit();
+    state._quiet = true;
+    edit();
+    state._quiet = false;
+    state._close();
+  }
 }
 
 class CalcSuggestions extends StatefulWidget {
@@ -105,6 +115,7 @@ class _CalcSuggestionsState extends State<CalcSuggestions> {
   /// Chosen with the arrow keys; null until then.
   int? _chosen;
   TextEditingValue _last = TextEditingValue.empty;
+  bool _quiet = false;
 
   @override
   void initState() {
@@ -153,7 +164,7 @@ class _CalcSuggestionsState extends State<CalcSuggestions> {
     if (moved && value.selection == _last.selection) return;
     _last = value;
     final cursor = value.selection;
-    if (!widget.focusNode.hasFocus || !cursor.isValid || !cursor.isCollapsed) {
+    if (_quiet || !widget.focusNode.hasFocus || !cursor.isValid || !cursor.isCollapsed) {
       _close();
       return;
     }
