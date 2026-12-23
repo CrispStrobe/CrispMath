@@ -256,6 +256,7 @@ class AppState extends ChangeNotifier {
   static const _kExactIntegerMode = 'crisp.exactIntegerMode';
   static const _kAngleMode = 'crisp.angleMode';
   static const _kCalculatorAsText = 'crisp.calculatorAsText';
+  static const _kCalculatorKeypad = 'crisp.calculatorKeypad';
   static const _kLibraryRecents = 'crisp.libraryRecents';
   static const _kOnboardingDismissed = 'crisp.onboardingDismissed';
   static const _kAutoBindSolve = 'crisp.autoBindSolve';
@@ -346,6 +347,7 @@ class AppState extends ChangeNotifier {
   /// and calculus always use radians.
   CalcAngleMode _angleMode = CalcAngleMode.radians;
   bool _calculatorAsText = true;
+  bool _calculatorKeypad = false;
   CalcAngleMode get angleMode => _angleMode;
 
   /// What the extended calculator language may refer to.
@@ -418,6 +420,7 @@ class AppState extends ChangeNotifier {
     _exactIntegerMode = true;
     _angleMode = CalcAngleMode.radians;
     _calculatorAsText = true;
+    _calculatorKeypad = false;
     _libraryRecents = const [];
     _onboardingDismissed = false;
     _textScale = 1.0;
@@ -491,6 +494,7 @@ class AppState extends ChangeNotifier {
       final exactMode = _prefs!.getBool(_kExactIntegerMode);
       if (exactMode != null) _exactIntegerMode = exactMode;
       _calculatorAsText = _prefs!.getBool(_kCalculatorAsText) ?? true;
+      _calculatorKeypad = _prefs!.getBool(_kCalculatorKeypad) ?? false;
       final angle = _prefs!.getString(_kAngleMode);
       _angleMode = CalcAngleMode.values.where((m) => m.name == angle).firstOrNull ??
           CalcAngleMode.radians;
@@ -836,6 +840,15 @@ class AppState extends ChangeNotifier {
   /// Whether the calculator input is a text field on computers. Phones and
   /// tablets start with the math field, which needs no on-screen keyboard.
   bool get calculatorAsText => _calculatorAsText;
+
+  /// Whether a computer shows the on-screen keypad. Touch devices always do.
+  bool get calculatorKeypad => _calculatorKeypad;
+
+  void setCalculatorKeypad(bool shown) {
+    if (_calculatorKeypad == shown) return;
+    _calculatorKeypad = shown;
+    _prefs?.setBool(_kCalculatorKeypad, shown);
+  }
 
   void setCalculatorAsText(bool asText) {
     if (_calculatorAsText == asText) return;

@@ -167,9 +167,9 @@ endpoint is not a claim that a model connection has been verified.
 
 ### Workspace, layout and accessibility
 
-- **Adaptive layout** — bottom navigation below 720 px, a side rail from 720 px,
-  and a two-pane split from 1200 px so the calculator and a graph can be visible
-  together.
+- **Adaptive layout** — bottom navigation below 720 px and a side rail from
+  720 px. On a computer the calculator is history and one input field, with the
+  keypad on request; touch devices always show the keypad.
 - **Command palette** — `Ctrl`/`Cmd`+`K` searches screens, tools and function
   examples; arrow keys and Enter work throughout.
 - **Keyboard** — on computers the calculator is a text field with the formula drawn

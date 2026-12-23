@@ -1,3 +1,4 @@
+import '../widgets/calculator_input_bar.dart' show typesOnKeyboard;
 import '../widgets/result_evidence_badge.dart';
 // lib/screens/notepad_screen.dart
 //
@@ -1942,7 +1943,8 @@ class NotepadScreenState extends State<NotepadScreen> {
                   appBar: AppBar(
                     title: _buildTitle(doc),
                     actions: _buildActions(doc,
-                        compact: screenConstraints.maxWidth < 600),
+                        sidebar: screenConstraints.maxWidth >= 1000,
+                        roomy: screenConstraints.maxWidth >= 600),
                   ),
                   body: LayoutBuilder(
                     builder: (context, constraints) {
@@ -2021,101 +2023,21 @@ class NotepadScreenState extends State<NotepadScreen> {
     );
   }
 
-  List<Widget> _buildActions(NotepadDocument? doc, {bool compact = false}) {
+  List<Widget> _buildActions(NotepadDocument? doc, {required bool sidebar, required bool roomy}) {
     final t = AppLocalizations.of(context);
     return [
       // Round 108: module help — explains the live-formula model and the
       // `use` / `fzn:` / `Ans in <unit>` directives.
       const ModuleHelpButton(kind: ModuleHelpKind.notepad),
-      // Round 93 (P6): worked-examples library is now reachable from
-      // the notepad AppBar rather than buried in Settings. Always
-      // visible — discovery is the whole point of this round.
-      // Round 94 scopes the surface to notepad so module-bound
-      // categories (constraints / sudoku / statistics / units) are
-      // hidden from the filter row.
-      // OCR camera button
-      if (!compact)
+      // The document menu has everything else. Only a graph drawn from this
+      // worksheet is worth a button of its own, where there is room.
+      if (roomy && doc != null && _linkedSourceFor(doc) != null)
         IconButton(
-          icon: Icon(Icons.camera_alt_outlined,
-              semanticLabel: t.notepadScanMath),
-          tooltip: t.notepadScanMath,
-          onPressed: () => _launchNotepadOcr(context),
-        ),
-      // Handwriting input
-      if (!compact)
-        IconButton(
-          icon: Icon(Icons.draw_outlined, semanticLabel: t.notepadWriteMath),
-          tooltip: t.notepadWriteMath,
-          onPressed: () async {
-            final expr = await showHandwritingInputDialog(context);
-            if (expr == null || expr.isEmpty || !mounted) return;
-            final doc = _currentDoc;
-            if (doc != null) {
-              final line = NotepadLine.fresh(source: expr);
-              doc.lines.add(line);
-              _persistDoc(doc);
-              _scheduleRecalc(doc, doc.lines.length - 1);
-            }
-          },
-        ),
-      if (!compact)
-        IconButton(
-          icon: Icon(Icons.picture_as_pdf_outlined,
-              semanticLabel: t.notepadExportPdf),
-          tooltip: t.notepadExportAsPdf,
-          onPressed: () async {
-            if (_currentDoc == null) return;
-            final pdf = await exportToPdf(_currentDoc!,
-                format: _appState.formatNumber);
-            await Printing.layoutPdf(
-              onLayout: (format) async => pdf.save(),
-              name:
-                  _currentDoc!.name.isNotEmpty ? _currentDoc!.name : t.navNotepad,
-            );
-          },
-        ),
-      if (!compact)
-        IconButton(
-          icon: Icon(Icons.menu_book_outlined,
-              semanticLabel: t.workedExamplesTitle),
-          tooltip: t.workedExamplesTitle,
-          onPressed: () => showDialog<void>(
-            context: context,
-            builder: (_) => const WorkedExamplesDialog(
-              surface: WorkedExamplesSurface.notepad,
-            ),
-          ),
-        ),
-      // Worksheet-level actions live here as glyphs instead of a
-      // full-width button row: the same actions, no lost line. On a
-      // phone the app bar is already crowded, so these stay in the
-      // document menu instead of squeezing the title.
-      if (!compact && doc != null) ...[
-        IconButton(
-          icon: const Icon(Icons.history),
+          icon: const Icon(Icons.show_chart),
           tooltip: WorkflowLocalizations.of(context)
-              .text(WorkflowLabel.worksheetHistory),
-          onPressed: () => _onMenuSelected('document-history'),
+              .text(WorkflowLabel.worksheetGraph),
+          onPressed: () => _onMenuSelected('open-linked-graph'),
         ),
-        IconButton(
-          icon: const Icon(Icons.ios_share),
-          tooltip: WorkflowLocalizations.of(context)
-              .text(WorkflowLabel.worksheetExport),
-          onPressed: _previewExport,
-        ),
-        if (_linkedSourceFor(doc) != null)
-          IconButton(
-            icon: const Icon(Icons.show_chart),
-            tooltip: WorkflowLocalizations.of(context)
-                .text(WorkflowLabel.worksheetGraph),
-            onPressed: () {
-              final linked = _linkedSourceFor(doc);
-              if (linked == null) return;
-              _linkLine(
-                  doc, doc.lines.firstWhere((line) => line.id == linked.lineId));
-            },
-          ),
-      ],
       if (doc != null)
         IconButton(
           icon: const Icon(Icons.add),
@@ -2136,135 +2058,82 @@ class NotepadScreenState extends State<NotepadScreen> {
         onCanceled: () => _referenceInsertionTarget = null,
         onSelected: _onMenuSelected,
         itemBuilder: (context) {
-          final items = <PopupMenuEntry<String>>[
-            PopupMenuItem(value: 'new', child: Text(t.notepadNewDocument)),
-            if (doc != null)
+          final w = WorkflowLocalizations.of(context);
+          final scheme = Theme.of(context).colorScheme;
+          PopupMenuItem<String> item(String value, IconData icon, String label) =>
               PopupMenuItem(
-                value: 'search-document',
-                child: Text(WorkflowLocalizations.of(context)
-                    .text(WorkflowLabel.searchDocument)),
-              ),
-            if (doc != null)
-              PopupMenuItem(
-                value: 'references',
-                child: Text('${WorkflowLocalizations.of(context)
-                    .text(WorkflowLabel.references)}…'),
-              ),
-            if (doc != null)
-              PopupMenuItem(value: 'library', child: Text('${t.libraryTitle}…')),
-            if (widget.onOpenCommands != null)
-              PopupMenuItem(
-                value: 'search-commands',
-                child: Text(WorkflowLocalizations.of(context)
-                    .text(WorkflowLabel.searchCommands)),
-              ),
-            PopupMenuItem(value: 'explore-linked', child: Text(
-                WorkflowLocalizations.of(context).text(WorkflowLabel.exploreWorksheet))),
-            PopupMenuItem(value: 'open-file', child: Text(t.notepadOpenFile)),
-            if (doc != null)
-              PopupMenuItem(value: 'save-file', child: Text(t.notepadSaveFile)),
-            // Worksheet-level actions stay near the top: they are what the
-            // guided flows use, and a long menu pushes the tail off-screen.
-            if (doc != null) ...[
-              PopupMenuItem(
-                value: 'document-history',
-                child: Text(WorkflowLocalizations.of(context)
-                    .text(WorkflowLabel.worksheetHistory)),
-              ),
-              PopupMenuItem(
-                value: 'export-preview',
-                child: Text(WorkflowLocalizations.of(context)
-                    .text(WorkflowLabel.worksheetExport)),
-              ),
-              if (_linkedSourceFor(doc) != null)
-                PopupMenuItem(
-                  value: 'open-linked-graph',
-                  child: Text(WorkflowLocalizations.of(context)
-                      .text(WorkflowLabel.worksheetGraph)),
+                value: value,
+                height: typesOnKeyboard ? 34 : 44,
+                child: Row(
+                  children: [
+                    Icon(icon, size: 20, color: scheme.onSurfaceVariant),
+                    const SizedBox(width: 12),
+                    Flexible(child: Text(label)),
+                  ],
                 ),
+              );
+          return [
+            // The list of documents beside the page has these.
+            if (!sidebar) ...[
+              item('new', Icons.note_add_outlined, t.notepadNewDocument),
+              for (final d in _otherDocsForMenu())
+                item('open:${d.id}', Icons.description_outlined,
+                    t.notepadDisplayDocName(d.name)),
+              item('manage', Icons.folder_copy_outlined, t.notepadManageNotepads),
+              const PopupMenuDivider(),
             ],
-            if (compact) ...[
-              PopupMenuItem(value: 'scan', child: Text(t.notepadScanMath)),
-              PopupMenuItem(value: 'write', child: Text(t.notepadWriteMath)),
-              PopupMenuItem(
-                  value: 'examples', child: Text(t.workedExamplesTitle)),
+            if (doc != null) ...[
+              item('scan', Icons.camera_alt_outlined, t.notepadScanMath),
+              item('write', Icons.draw_outlined, t.notepadWriteMath),
+              item('references', Icons.link,
+                  '${w.text(WorkflowLabel.references)}…'),
+              item('library', Icons.manage_search, '${t.libraryTitle}…'),
+              item('search-document', Icons.search,
+                  w.text(WorkflowLabel.searchDocument)),
+              item('recalc', Icons.refresh, t.notepadRecalculateAll),
+              item(
+                  'toggle-latex',
+                  doc.useLatexInput
+                      ? Icons.check_box
+                      : Icons.check_box_outline_blank,
+                  t.notepadLatexInput),
+              if (AppState().crispAssistEnabled)
+                item('ai-translate', Icons.translate, t.notepadAiTranslate),
+              const PopupMenuDivider(),
+              item('document-history', Icons.history,
+                  w.text(WorkflowLabel.worksheetHistory)),
+              item('export-preview', Icons.ios_share,
+                  w.text(WorkflowLabel.worksheetExport)),
+              if (_linkedSourceFor(doc) != null)
+                item('open-linked-graph', Icons.show_chart,
+                    w.text(WorkflowLabel.worksheetGraph)),
+              item('export-pdf', Icons.picture_as_pdf_outlined,
+                  t.notepadExportPdf),
+              item('copy-markdown', Icons.copy, t.notepadCopyAsMarkdown),
+              item('save-file', Icons.save_outlined, t.notepadSaveFile),
             ],
-            // One entry instead of seven: the picker opens a dialog, which
-            // keeps this menu short enough to use without scrolling.
-            PopupMenuItem(
-              value: 'template-picker',
-              child: Text(
-                  '${WorkflowLocalizations.of(context).text(WorkflowLabel.insertTemplate)}…'),
-            ),
+            item('open-file', Icons.folder_open, t.notepadOpenFile),
+            const PopupMenuDivider(),
+            if (doc != null) ...[
+              item('rename', Icons.edit_outlined, t.notepadRename),
+              item('duplicate', Icons.control_point_duplicate,
+                  t.notepadDuplicate),
+              item('delete', Icons.delete_outline, t.notepadDeleteDocument),
+              const PopupMenuDivider(),
+            ],
+            item('template-picker', Icons.dashboard_customize_outlined,
+                '${w.text(WorkflowLabel.insertTemplate)}…'),
+            item('examples', Icons.menu_book_outlined, t.workedExamplesTitle),
+            item('explore-linked', Icons.lightbulb_outline,
+                w.text(WorkflowLabel.exploreWorksheet)),
+            // Listed with the other documents while it exists.
+            if (!_appState.notepadDocuments.containsKey(kWelcomeNotepadDocId))
+              item('open-welcome', Icons.waving_hand_outlined,
+                  t.notepadOpenWelcomeSample),
+            if (widget.onOpenCommands != null)
+              item('search-commands', Icons.keyboard_command_key,
+                  w.text(WorkflowLabel.searchCommands)),
           ];
-          final others = _otherDocsForMenu();
-          if (others.isNotEmpty) {
-            items.add(const PopupMenuDivider());
-            for (final d in others) {
-              items.add(PopupMenuItem(
-                value: 'open:${d.id}',
-                child: Text(t.notepadDisplayDocName(d.name)),
-              ));
-            }
-          }
-          items.add(const PopupMenuDivider());
-          items.add(PopupMenuItem(
-            value: 'open-welcome',
-            child: Text(t.notepadOpenWelcomeSample),
-          ));
-          items.add(PopupMenuItem(
-            value: 'manage',
-            child: Text(t.notepadManageNotepads),
-          ));
-          if (doc != null) {
-            items.add(const PopupMenuDivider());
-            items.add(PopupMenuItem(
-              value: 'recalc',
-              child: Text(t.notepadRecalculateAll),
-            ));
-            items.add(PopupMenuItem(
-              value: 'rename',
-              child: Text(t.notepadRename),
-            ));
-            items.add(PopupMenuItem(
-              value: 'duplicate',
-              child: Text(t.notepadDuplicate),
-            ));
-            items.add(PopupMenuItem(
-              value: 'copy-markdown',
-              child: Text(t.notepadCopyAsMarkdown),
-            ));
-            items.add(PopupMenuItem(
-              value: 'export-pdf',
-              child: Text(t.notepadExportPdf),
-            ));
-            if (AppState().crispAssistEnabled) {
-              items.add(PopupMenuItem(
-                value: 'ai-translate',
-                child: Text(t.notepadAiTranslate),
-              ));
-            }
-            items.add(PopupMenuItem(
-              value: 'toggle-latex',
-              child: Row(children: [
-                Icon(
-                    doc.useLatexInput
-                        ? Icons.check_box
-                        : Icons.check_box_outline_blank,
-                    size: 18,
-                    semanticLabel: doc.useLatexInput
-                        ? t.notepadChecked
-                        : t.notepadUnchecked),
-                const SizedBox(width: 8),
-                Flexible(child: Text(t.notepadLatexInput)),
-              ]),
-            ));
-            items.add(PopupMenuItem(
-              value: 'delete',
-              child: Text(t.notepadDeleteDocument),
-            ));
-          }
-          return items;
         },
         ),
       ),

@@ -362,8 +362,6 @@ async def check(args):
                         'name': name, 'lines': 'a=3\nf(t)=t^2+a\nf(4)'})
                     await page.goto(url, wait_until='domcontentloaded')
                     await semantics(page)
-                    await real_click(page, page.get_by_role('button', name='Skip', exact=True))
-                    await page.get_by_role('button', name='Skip', exact=True).wait_for(state='hidden')
                     await notepad(page)
                     await worksheet_result(page, name, 'a=3', '19')
                     stage = 'GUI login ' + profile

@@ -784,6 +784,8 @@ void main() {
     for (var i = 0; i < 2; i++) {
       await tester.tap(find.byTooltip('Document menu'));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Explore a linked worksheet'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Explore a linked worksheet'));
       final id = state.currentNotepadDocId!;
       created.add(id);
@@ -881,11 +883,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(doc.lines.first.source, isEmpty);
 
-      if (size.width > 600) {
-        expect(find.byTooltip('Document history'), findsOneWidget);
-        expect(find.byTooltip('Worksheet export preview'), findsOneWidget);
-        expect(find.byTooltip('View linked graph'), findsNothing);
-      }
       await tester.tap(find.byTooltip('Document menu'));
       await tester.pumpAndSettle();
       expect(find.text('Document history'), findsOneWidget);
@@ -1221,10 +1218,8 @@ void main() {
       await _bootApp(tester, size: const Size(1280, 800));
       await _gotoNotepad(tester);
 
-      await tester.tap(find.byTooltip('Document menu'));
-      await tester.pumpAndSettle();
-      await tester
-          .tap(find.widgetWithText(PopupMenuItem<String>, 'New document'));
+      // Listed beside the page, so the menu does not repeat it.
+      await tester.tap(find.text('New document'));
       await tester.pumpAndSettle();
 
       // Sequential naming (decision #8): `Untitled` is taken by the
@@ -1236,15 +1231,14 @@ void main() {
       expect(find.text('Untitled 2'), findsWidgets);
     });
 
-    testWidgets('Open Welcome sample switches to the Welcome doc',
+    testWidgets('the Welcome doc is one click away',
         (tester) async {
       await _bootApp(tester, size: const Size(1280, 800));
       await _gotoNotepad(tester);
 
-      await tester.tap(find.byTooltip('Document menu'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Open Welcome sample'));
-      await tester.pumpAndSettle();
+      await tester.tap(find.text('Welcome'));
+      // Its lines recalculate, which a test clock does not finish.
+      await tester.pump(const Duration(milliseconds: 300));
 
       expect(AppState().currentNotepadDocId, kWelcomeNotepadDocId);
       // AppBar title shows "Welcome".
@@ -1263,6 +1257,8 @@ void main() {
       await _gotoNotepad(tester);
       await tester.tap(find.byTooltip('Document menu'));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Open Welcome sample'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Open Welcome sample'));
       await tester.pumpAndSettle();
 
@@ -1277,10 +1273,8 @@ void main() {
       await _gotoNotepad(tester);
 
       // Create a doc we can safely delete.
-      await tester.tap(find.byTooltip('Document menu'));
-      await tester.pumpAndSettle();
-      await tester
-          .tap(find.widgetWithText(PopupMenuItem<String>, 'New document'));
+      // Listed beside the page, so the menu does not repeat it.
+      await tester.tap(find.text('New document'));
       await tester.pumpAndSettle();
       final state = AppState();
       final victimId = state.currentNotepadDocId!;
@@ -1565,10 +1559,9 @@ void main() {
       await _bootApp(tester, size: const Size(1280, 800));
       await _gotoNotepad(tester);
 
-      await tester.tap(find.byTooltip('Document menu'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Open Welcome sample'));
-      await tester.pumpAndSettle();
+      await tester.tap(find.text('Welcome'));
+      // Its lines recalculate, which a test clock does not finish.
+      await tester.pump(const Duration(milliseconds: 300));
 
       expect(AppState().currentNotepadDocId, kWelcomeNotepadDocId);
 

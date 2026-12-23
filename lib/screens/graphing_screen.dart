@@ -756,6 +756,109 @@ class GraphingScreenState extends State<GraphingScreen>
     return colors[index % colors.length];
   }
 
+
+  /// Reading a curve stays in the bar; what sets up the plot is in the menu.
+  List<Widget> _actions(bool hasFunctions) {
+    final t = AppLocalizations.of(context);
+    final curves = _plotMode == PlotMode.cartesian && hasFunctions;
+    return [
+      if (_undo.canUndo)
+        IconButton(
+            tooltip: t.graphUndoChange,
+            icon: const Icon(Icons.undo),
+            onPressed: _undoGraph),
+      if (curves) ...[
+        IconButton(
+            tooltip: t.graphTraceCurve,
+            isSelected: _tracing,
+            icon: Icon(_tracing ? Icons.gps_fixed : Icons.gps_not_fixed),
+            onPressed: () => setState(() => _tracing = !_tracing)),
+        IconButton(
+            tooltip: t.graphValueTable,
+            icon: const Icon(Icons.table_chart_outlined),
+            onPressed: _showValueTable),
+      ],
+      PopupMenuButton<VoidCallback>(
+        tooltip: t.graphOptions,
+        onSelected: (action) => action(),
+        itemBuilder: (_) => [
+          for (final (icon, label, action) in [
+            (Icons.crop_free, t.graphBounds, _editBounds),
+            if (hasFunctions)
+              (Icons.analytics_outlined, t.analyzeFunctions,
+                  _showAnalysisOptions),
+            if (hasFunctions)
+              (
+                Icons.bubble_chart_outlined,
+                _showAnnotations ? t.hideAnnotations : t.showAnnotations,
+                () => setState(() => _showAnnotations = !_showAnnotations)
+              ),
+            (
+              Icons.dialpad,
+              _showKeypad ? t.hideKeypad : t.showKeypad,
+              () => setState(() => _showKeypad = !_showKeypad)
+            ),
+            if (hasFunctions)
+              (Icons.clear_all, t.clearAllFunctions, _clearAllFunctions),
+          ])
+            PopupMenuItem(
+              value: action,
+              height: 40,
+              child: Row(
+                children: [
+                  Icon(icon,
+                      size: 20,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant),
+                  const SizedBox(width: 12),
+                  Flexible(child: Text(label)),
+                ],
+              ),
+            ),
+        ],
+      ),
+    ];
+  }
+
+  void _showValueTable() => showDialog<void>(
+        context: context,
+        builder: (_) => GraphValueTableDialog(functions: {
+          for (var i = 0; i < _appState.graphFunctions.length; i++)
+            if (_appState.graphFunctions[i].isNotEmpty)
+              i: ExpressionPreprocessingUtils.substituteParameters(
+                  _appState.graphFunctions[i],
+                  _appState.functionParameters[i] ?? {}),
+        }),
+      );
+
+  /// On the plot itself, as on a map.
+  Widget _zoomButtons(bool hasFunctions) {
+    final t = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+      color: scheme.surfaceContainer.withValues(alpha: 0.9),
+      borderRadius: BorderRadius.circular(10),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final (icon, label, action) in [
+            (Icons.add, t.zoomIn, _zoomIn),
+            (Icons.remove, t.zoomOut, _zoomOut),
+            if (_plotMode == PlotMode.cartesian && hasFunctions)
+              (Icons.fit_screen, t.graphFit, _fitting ? null : _fitGraph),
+            (Icons.center_focus_strong, t.resetView, _resetView),
+          ])
+            IconButton(
+              icon: Icon(icon, size: 20),
+              color: scheme.onSurfaceVariant,
+              tooltip: label,
+              onPressed: action,
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return KeyboardListener(
@@ -784,112 +887,7 @@ class GraphingScreenState extends State<GraphingScreen>
                   context,
                 ).graphingTitle(activeFunctions.length),
               ),
-              actions: [
-                SizedBox(
-                    width: MediaQuery.sizeOf(context).width < 720 ? 160 : 540,
-                    child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(children: [
-                          IconButton(
-                              tooltip: AppLocalizations.of(context).graphBounds,
-                              icon: const Icon(Icons.crop_free),
-                              onPressed: _editBounds),
-                          IconButton(
-                              tooltip: AppLocalizations.of(context).graphFit,
-                              icon: const Icon(Icons.fit_screen),
-                              onPressed: _plotMode == PlotMode.cartesian &&
-                                      activeFunctions.isNotEmpty &&
-                                      !_fitting
-                                  ? _fitGraph
-                                  : null),
-                          IconButton(
-                              tooltip: AppLocalizations.of(context).graphUndoChange,
-                              icon: const Icon(Icons.undo),
-                              onPressed: _undo.canUndo ? _undoGraph : null),
-                          if (_plotMode == PlotMode.cartesian &&
-                              activeFunctions.isNotEmpty)
-                            IconButton(
-                                tooltip: AppLocalizations.of(context).graphTraceCurve,
-                                icon: Icon(_tracing
-                                    ? Icons.gps_fixed
-                                    : Icons.gps_not_fixed),
-                                onPressed: () =>
-                                    setState(() => _tracing = !_tracing)),
-                          if (_plotMode == PlotMode.cartesian &&
-                              activeFunctions.isNotEmpty)
-                            IconButton(
-                                tooltip: AppLocalizations.of(context).graphValueTable,
-                                icon: const Icon(Icons.table_chart_outlined),
-                                onPressed: () => showDialog<void>(
-                                    context: context,
-                                    builder: (_) =>
-                                        GraphValueTableDialog(functions: {
-                                          for (final i in activeFunctionIndices)
-                                            i: ExpressionPreprocessingUtils
-                                                .substituteParameters(
-                                                    _appState.graphFunctions[i],
-                                                    _appState.functionParameters[
-                                                            i] ??
-                                                        {}),
-                                        }))),
-                          IconButton(
-                            onPressed: _zoomOut,
-                            icon: const Icon(Icons.zoom_out),
-                            tooltip: AppLocalizations.of(context).zoomOut,
-                          ),
-                          IconButton(
-                            onPressed: _zoomIn,
-                            icon: const Icon(Icons.zoom_in),
-                            tooltip: AppLocalizations.of(context).zoomIn,
-                          ),
-                          IconButton(
-                            onPressed: _resetView,
-                            icon: const Icon(Icons.center_focus_strong),
-                            tooltip: AppLocalizations.of(context).resetView,
-                          ),
-                          if (activeFunctions.isNotEmpty)
-                            IconButton(
-                              onPressed: _showAnalysisOptions,
-                              icon: const Icon(Icons.analytics),
-                              tooltip:
-                                  AppLocalizations.of(context).analyzeFunctions,
-                            ),
-                          if (activeFunctions.isNotEmpty)
-                            IconButton(
-                              onPressed: () => setState(
-                                  () => _showAnnotations = !_showAnnotations),
-                              icon: Icon(
-                                _showAnnotations
-                                    ? Icons.bubble_chart
-                                    : Icons.bubble_chart_outlined,
-                              ),
-                              tooltip: _showAnnotations
-                                  ? AppLocalizations.of(context).hideAnnotations
-                                  : AppLocalizations.of(context)
-                                      .showAnnotations,
-                            ),
-                          IconButton(
-                            onPressed: () {
-                              setState(() => _showKeypad = !_showKeypad);
-                            },
-                            icon: Icon(
-                              _showKeypad
-                                  ? Icons.keyboard_hide_outlined
-                                  : Icons.keyboard_outlined,
-                            ),
-                            tooltip: _showKeypad
-                                ? AppLocalizations.of(context).hideKeypad
-                                : AppLocalizations.of(context).showKeypad,
-                          ),
-                          if (activeFunctions.isNotEmpty)
-                            IconButton(
-                              onPressed: _clearAllFunctions,
-                              icon: const Icon(Icons.clear_all),
-                              tooltip: AppLocalizations.of(context)
-                                  .clearAllFunctions,
-                            ),
-                        ])))
-              ],
+              actions: _actions(activeFunctions.isNotEmpty),
             ),
             body: SafeArea(
               child: Column(
@@ -943,7 +941,10 @@ class GraphingScreenState extends State<GraphingScreen>
                   // --- Graph display area ---
                   Expanded(
                     flex: 3,
-                    child: GestureDetector(
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                    GestureDetector(
                       // The plot's raw pointer handlers own tracing and panning.
                       // A semantic tap button over the entire plot consumes web
                       // touch events before they reach those handlers.
@@ -981,9 +982,11 @@ class GraphingScreenState extends State<GraphingScreen>
                       child: ClipRect(
                         child: Container(
                           decoration: BoxDecoration(
-                            border: Border.all(
-                              color: Colors.grey.shade800,
-                              width: 1,
+                            border: Border(
+                              top: BorderSide(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .outlineVariant),
                             ),
                           ),
                           child: LayoutBuilder(builder: (context, constraints) {
@@ -1014,6 +1017,8 @@ class GraphingScreenState extends State<GraphingScreen>
                                 scale: _scale,
                                 offset: _offset,
                                 getColorForFunction: _getColorForFunction,
+                                ink: Theme.of(context).colorScheme.onSurface,
+                                paper: Theme.of(context).colorScheme.surface,
                                 showAnnotations: _showAnnotations,
                                 parameters: {
                                   for (final i in activeFunctionIndices)
@@ -1030,6 +1035,13 @@ class GraphingScreenState extends State<GraphingScreen>
                           }),
                         ),
                       ),
+                    ),
+                        Positioned(
+                          right: 12,
+                          bottom: 12,
+                          child: _zoomButtons(activeFunctions.isNotEmpty),
+                        ),
+                      ],
                     ),
                   ),
 
@@ -1305,6 +1317,9 @@ class GraphPainter extends CustomPainter {
   final String vfV;
   final Color specialColor;
 
+  /// Grid, axes and numbers are shades of [ink] on [paper].
+  final Color ink, paper;
+
   GraphPainter({
     this.samples = const GraphSamples(),
     this.tracePoint,
@@ -1327,6 +1342,8 @@ class GraphPainter extends CustomPainter {
     this.vfU = '',
     this.vfV = '',
     this.specialColor = const Color(0xFF26A69A),
+    this.ink = Colors.white,
+    this.paper = Colors.black,
   });
 
   GraphPainter withSamples(GraphSamples geometry, {PlotPt? tracePoint}) =>
@@ -1352,6 +1369,8 @@ class GraphPainter extends CustomPainter {
         vfU: vfU,
         vfV: vfV,
         specialColor: specialColor,
+        ink: ink,
+        paper: paper,
       );
 
   @override
@@ -1418,8 +1437,8 @@ class GraphPainter extends CustomPainter {
     double unit,
   ) {
     final gridPaint = Paint()
-      ..color = Colors.grey.shade700
-      ..strokeWidth = 0.5;
+      ..color = ink.withValues(alpha: 0.15)
+      ..strokeWidth = 1;
 
     final sx = graphGridStep(unit) * unit;
     final sy = graphGridStep(unit * yRatio) * unit * yRatio;
@@ -1433,8 +1452,8 @@ class GraphPainter extends CustomPainter {
 
   void _drawAxes(Canvas canvas, Size size, double centerX, double centerY) {
     final axisPaint = Paint()
-      ..color = Colors.grey.shade400
-      ..strokeWidth = 2.0;
+      ..color = ink.withValues(alpha: 0.6)
+      ..strokeWidth = 1.5;
 
     // X-axis
     canvas.drawLine(Offset(0, centerY), Offset(size.width, centerY), axisPaint);
@@ -1454,7 +1473,7 @@ class GraphPainter extends CustomPainter {
     double unit,
   ) {
     final textPainter = TextPainter(textDirection: TextDirection.ltr);
-    final textStyle = TextStyle(color: Colors.grey.shade300, fontSize: 10);
+    final textStyle = TextStyle(color: ink.withValues(alpha: 0.75), fontSize: 11);
 
     double getNiceStep(double idealStep) {
       if (idealStep <= 0) return 1.0;
@@ -1590,7 +1609,7 @@ class GraphPainter extends CustomPainter {
           color: color,
           fontSize: 11,
           fontWeight: FontWeight.w600,
-          backgroundColor: Colors.black.withValues(alpha: 0.55),
+          backgroundColor: paper.withValues(alpha: 0.7),
         ),
       );
       tp.layout();
@@ -1701,6 +1720,8 @@ class GraphPainter extends CustomPainter {
   bool shouldRepaint(covariant GraphPainter oldDelegate) {
     return oldDelegate.tracePoint != tracePoint ||
         !identical(oldDelegate.samples, samples) ||
+        oldDelegate.ink != ink ||
+        oldDelegate.paper != paper ||
         oldDelegate.scale != scale ||
         oldDelegate.yRatio != yRatio ||
         oldDelegate.offset != offset ||

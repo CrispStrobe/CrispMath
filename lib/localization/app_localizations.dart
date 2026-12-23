@@ -95,6 +95,15 @@ abstract class AppLocalizations {
 
   // -- Calculator screen --
   String get historyHere;
+  String get keypadShow;
+  String get keypadHide;
+  String get graphOptions;
+  String get startTry;
+  String get startTour;
+  String get inputAsText;
+  String get inputAsFormula;
+  String get historyAsText;
+  String get historyAsFormulas;
   String get historyLabel;
   String get clearButton;
   String get clearHistory;

@@ -1,6 +1,6 @@
 // lib/widgets/angle_mode_button.dart
 //
-// The current angle unit as a coloured label that opens the choice.
+// The current angle unit, a quiet label that opens the choice.
 
 import 'package:flutter/material.dart';
 
@@ -17,7 +17,7 @@ class AngleModeButton extends StatelessWidget {
   final CalcAngleMode mode;
   final ValueChanged<CalcAngleMode> onChanged;
 
-  /// Next to an input whose result depends on the unit.
+  /// The result of the input depends on the unit, so it stands out.
   final bool strong;
 
   static String abbreviation(CalcAngleMode mode) => switch (mode) {
@@ -35,7 +35,7 @@ class AngleModeButton extends StatelessWidget {
           CalcAngleMode.degrees => t.angleDegrees,
           CalcAngleMode.gradians => t.angleGradians,
         };
-    final ink = strong ? scheme.onTertiary : scheme.onSecondaryContainer;
+    final ink = strong ? scheme.onSecondaryContainer : scheme.onSurfaceVariant;
     return Material(
         type: MaterialType.transparency,
         child: PopupMenuButton<CalcAngleMode>(
@@ -52,22 +52,16 @@ class AngleModeButton extends StatelessWidget {
               ),
           ],
           child: Container(
-            height: strong ? 26 : 32,
+            height: 28,
             padding: const EdgeInsets.symmetric(horizontal: 10),
+            alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: strong ? scheme.tertiary : scheme.secondaryContainer,
+              color: strong ? scheme.secondaryContainer : null,
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.square_foot, size: 16, color: ink),
-                const SizedBox(width: 4),
-                Text(abbreviation(mode),
-                    style: TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.bold, color: ink)),
-              ],
-            ),
+            child: Text(abbreviation(mode),
+                style: TextStyle(
+                    fontSize: 13, fontWeight: FontWeight.w500, color: ink)),
           ),
         ));
   }

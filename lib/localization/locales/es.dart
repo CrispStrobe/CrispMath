@@ -143,6 +143,24 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get historyHere => 'El historial de cálculos aparecerá aquí.';
   @override
+  String get keypadShow => 'Mostrar el teclado';
+  @override
+  String get keypadHide => 'Ocultar el teclado';
+  @override
+  String get graphOptions => 'Opciones del gráfico';
+  @override
+  String get startTry => 'Probar';
+  @override
+  String get startTour => 'Ver el recorrido';
+  @override
+  String get inputAsText => 'Escribir como texto';
+  @override
+  String get inputAsFormula => 'Escribir como fórmula';
+  @override
+  String get historyAsText => 'Historial como texto';
+  @override
+  String get historyAsFormulas => 'Historial como fórmulas';
+  @override
   String get historyLabel => 'Historial:';
   @override
   String get clearButton => 'C';

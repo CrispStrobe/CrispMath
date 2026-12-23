@@ -145,6 +145,24 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get historyHere => 'Hier erscheint der Berechnungsverlauf.';
   @override
+  String get keypadShow => 'Tastenfeld einblenden';
+  @override
+  String get keypadHide => 'Tastenfeld ausblenden';
+  @override
+  String get graphOptions => 'Graph-Optionen';
+  @override
+  String get startTry => 'Beispiele';
+  @override
+  String get startTour => 'Tour starten';
+  @override
+  String get inputAsText => 'Als Text eingeben';
+  @override
+  String get inputAsFormula => 'Als Formel eingeben';
+  @override
+  String get historyAsText => 'Verlauf als Text zeigen';
+  @override
+  String get historyAsFormulas => 'Verlauf als Formeln zeigen';
+  @override
   String get historyLabel => 'Verlauf:';
   @override
   String get clearButton => 'C';

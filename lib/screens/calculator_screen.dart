@@ -1,13 +1,13 @@
 import '../engine/result_evidence.dart';
 import '../engine/calc/calc_hint.dart';
 import '../engine/calc/calc_library.dart';
-import '../widgets/angle_mode_button.dart';
 import '../services/engine_dispatch.dart';
 import '../services/integral_arguments.dart';
 import '../services/linear_system_arguments.dart';
 import '../widgets/result_evidence_badge.dart';
 // lib/screens/calculator_screen.dart
 
+import 'dart:math' as math;
 import 'dart:async';
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
@@ -63,6 +63,7 @@ import '../utils/expression_preprocessing_utils.dart';
 import '../utils/math_display_utils.dart';
 import '../utils/share_link.dart';
 import '../widgets/handwriting_input_dialog.dart';
+import '../widgets/start_examples.dart';
 import '../widgets/store_result_dialogs.dart';
 
 // Other imports
@@ -86,6 +87,7 @@ class CalculatorScreen extends StatefulWidget {
       this.onGoToGraphing,
       this.onGoToAnalysis,
       this.onOpenCommands,
+      this.onTour,
       this.engineOpForTesting,
       this.historyFileOpenForTesting,
       this.webInputForTesting});
@@ -114,6 +116,9 @@ class CalculatorScreen extends StatefulWidget {
   /// needs a full-width row above the tab body.
   final VoidCallback? onOpenCommands;
 
+  /// Optional: shows the tour, offered while the calculator is empty.
+  final VoidCallback? onTour;
+
   @override
   State<CalculatorScreen> createState() => CalculatorScreenState();
 }
@@ -128,6 +133,22 @@ class CalculatorScreenState extends State<CalculatorScreen>
   final Map<String, String> _memory = {};
 
   late TabController _tabController;
+  final GlobalKey<CalculatorInputBarState> _inputBar = GlobalKey();
+
+  /// Computers have a keyboard, so the on-screen keypad waits to be asked for.
+  late bool _keypad = !typesOnKeyboard || _appState.calculatorKeypad;
+
+  void _toggleKeypad() {
+    setState(() => _keypad = !_keypad);
+    _appState.setCalculatorKeypad(_keypad);
+    _focusInput();
+  }
+
+  /// Tries an example from the empty calculator.
+  void _useExample(String example) {
+    insertExpression(example);
+    _focusInput();
+  }
   final LatexController _latexController = LatexController();
   final FocusNode _calculatorFocusNode = FocusNode(); // Dedicated focus node
   final FocusNode _editorFocusNode = FocusNode();
@@ -596,16 +617,22 @@ class CalculatorScreenState extends State<CalculatorScreen>
         reverse: true,
         child: Math.tex(
           latex,
-          textStyle: TextStyle(fontSize: 20, color: Colors.grey[500]),
+          textStyle: _expressionStyle,
           onErrorFallback: (err) => Text(
             expression,
-            style: TextStyle(fontSize: 20, color: Colors.grey[500]),
-            textAlign: TextAlign.right,
+            style: _expressionStyle,
           ),
         ),
       ),
     );
   }
+
+  /// Lines start at the left on a computer, where the text is typed too.
+  bool get _atStart => typesOnKeyboard;
+
+  TextStyle get _expressionStyle => TextStyle(
+      fontSize: _atStart ? 17 : 20,
+      color: Theme.of(context).colorScheme.onSurfaceVariant);
 
   Widget _buildExpressionDisplay(String expression) {
     if (_showLatexHistory && expression.isNotEmpty) {
@@ -613,8 +640,8 @@ class CalculatorScreenState extends State<CalculatorScreen>
     }
     return Text(
       expression,
-      style: TextStyle(fontSize: 20, color: Colors.grey[500]),
-      textAlign: TextAlign.right,
+      style: _expressionStyle,
+      textAlign: _atStart ? TextAlign.left : TextAlign.right,
     );
   }
 
@@ -626,6 +653,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
         style: _appState.resultStyle,
         angleMode: _appState.angleMode,
         secondForm: _appState.secondResultForm,
+        atStart: _atStart,
         onMenu: () => _showHistoryEntryMenu(context, entry),
         onHelp: () => _showHistoryHelpModal(context, entry),
         onUseExpression: () => _useOperand(splitNote(entry.expression).$1),
@@ -3262,6 +3290,129 @@ class CalculatorScreenState extends State<CalculatorScreen>
         child: _buildScreen(context),
       );
 
+  Widget _buildKeypad() => CalculatorKeypad(
+        tabController: _tabController,
+        onButtonPressed: _onButtonPressed,
+        localizations: AppLocalizations.of(context),
+        appState: _appState,
+        onVariableTap: (name) => _latexController.insert(name),
+        memory: _memory,
+        onMemoryAction: _handleMemoryAction,
+        onGoToGraphing: widget.onGoToGraphing,
+        onGoToAnalysis: widget.onGoToAnalysis,
+        extendedKeys: true,
+      );
+
+  /// What is needed all the time stays visible, the rest is in one menu.
+  Widget _toolbar() {
+    final t = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          // While help mode is on, keys explain themselves instead of working;
+          // the way out must be in sight.
+          ListenableBuilder(
+            listenable: _appState.calculatorChanges,
+            builder: (context, _) => _appState.helpMode
+                ? IconButton(
+                    icon: Icon(Icons.help,
+                        size: 22, semanticLabel: t.calcIconDisableHelpMode),
+                    color: scheme.primary,
+                    tooltip: t.helpModeDisableTooltip,
+                    onPressed: _appState.toggleHelpMode,
+                  )
+                : const SizedBox.shrink(),
+          ),
+          IconButton(
+            key: const ValueKey('calculator-library'),
+            icon: Icon(Icons.manage_search,
+                size: 22, semanticLabel: t.libraryTitle),
+            color: scheme.onSurfaceVariant,
+            tooltip: t.libraryTitle,
+            onPressed: () => showDialog<void>(
+                context: context,
+                builder: (_) => const CalculatorLibraryDialog()),
+          ),
+          if (typesOnKeyboard)
+            IconButton(
+              key: const ValueKey('keypad-toggle'),
+              icon: const Icon(Icons.dialpad, size: 20),
+              color: _keypad ? scheme.primary : scheme.onSurfaceVariant,
+              tooltip: _keypad ? t.keypadHide : t.keypadShow,
+              onPressed: _toggleKeypad,
+            ),
+          _menu(),
+        ],
+      ),
+    );
+  }
+
+  Widget _menu() {
+    final scheme = Theme.of(context).colorScheme;
+    return PopupMenuButton<VoidCallback>(
+      icon: Icon(Icons.more_vert, size: 22, color: scheme.onSurfaceVariant),
+      tooltip:
+          WorkflowLocalizations.of(context).text(WorkflowLabel.calculatorMenu),
+      onSelected: (action) => action(),
+      itemBuilder: (context) {
+        final t = AppLocalizations.of(context);
+        final w = WorkflowLocalizations.of(context);
+        final history = _appState.history.isNotEmpty;
+        PopupMenuItem<VoidCallback> item(
+                IconData icon, String label, VoidCallback action) =>
+            PopupMenuItem(
+              value: action,
+              height: 40,
+              child: Row(
+                children: [
+                  Icon(icon, size: 20, color: scheme.onSurfaceVariant),
+                  const SizedBox(width: 12),
+                  Flexible(child: Text(label)),
+                ],
+              ),
+            );
+        final asText = _inputBar.currentState?.asText ?? _asText;
+        return [
+          item(Icons.camera_alt_outlined, t.calcScanMath,
+              () => _launchOcr(this.context)),
+          item(Icons.draw_outlined, t.calcWriteMath, _writeMath),
+          item(
+              asText ? Icons.functions : Icons.text_fields,
+              asText ? t.inputAsFormula : t.inputAsText,
+              () => _inputBar.currentState?.toggleEditor()),
+          const PopupMenuDivider(),
+          if (history) ...[
+            item(Icons.search, t.searchHistory, _toggleHistorySearch),
+            item(
+                _showLatexHistory ? Icons.text_fields : Icons.functions,
+                _showLatexHistory ? t.historyAsText : t.historyAsFormulas,
+                () => setState(() => _showLatexHistory = !_showLatexHistory)),
+            item(Icons.save_outlined, w.text(WorkflowLabel.saveHistoryFile),
+                _saveHistoryToFile),
+          ],
+          // Offered with an empty history too: that is exactly when a saved
+          // file is wanted.
+          item(Icons.folder_open, w.text(WorkflowLabel.openHistoryFile),
+              _openHistoryFromFile),
+          if (history)
+            item(Icons.delete_outline, t.clearHistory, _confirmClearHistory),
+          const PopupMenuDivider(),
+          item(Icons.numbers, t.settingsNumberFormat,
+              () => showResultFormatDialog(this.context)),
+          if (widget.onOpenCommands != null)
+            item(Icons.keyboard_command_key,
+                w.text(WorkflowLabel.searchCommands), widget.onOpenCommands!),
+          item(Icons.menu_book_outlined, t.workedExamplesTitle, _openExamples),
+          item(Icons.help_outline, t.calcIconHelpMode,
+              _appState.toggleHelpMode),
+        ];
+      },
+    );
+  }
+
   Widget _buildScreen(BuildContext context) {
     return DropTarget(
       onDragDone: (detail) async {
@@ -3297,252 +3448,24 @@ class CalculatorScreenState extends State<CalculatorScreen>
               }
             },
             child: SafeArea(
-              child: Column(
+              child: LayoutBuilder(builder: (context, constraints) {
+                // The keyboard of a phone takes the place of the keypad.
+                final keypad = _keypad && View.of(context).viewInsets.bottom == 0;
+                // In line with the text in the box of the input.
+                final margin =
+                    _atStart && constraints.maxWidth >= 480 ? 28.0 : 16.0;
+                // A phone on its side has no height for keys below the input.
+                final beside = keypad &&
+                    constraints.maxHeight < 480 &&
+                    constraints.maxWidth >= 600;
+                final column = Column(
                 children: [
                   // History display section
                   Expanded(
                     flex: 3,
                     child: Column(
                       children: [
-                        // Top toolbar. Round 93 (P6): the worked-examples
-                        // `(?)` icon lives here and is **always** visible,
-                        // so the container renders unconditionally now. The
-                        // history-specific controls (LaTeX/Plain toggle,
-                        // search, clear) only render once there's history
-                        // to act on.
-                        // Narrow screens keep one row: scanning, handwriting
-                        // and examples move to the menu, and the history
-                        // format becomes a single button.
-                        LayoutBuilder(builder: (context, constraints) {
-                          final narrow = constraints.maxWidth < 600;
-                          return Container(
-                          alignment: Alignment.centerRight,
-                          padding: EdgeInsets.symmetric(
-                              horizontal: narrow ? 8 : 16,
-                              vertical: narrow ? 0 : 8),
-                          // Round 108: a plain Row overflowed (~90px) on
-                          // narrow phones once the history controls (LaTeX/Plain
-                          // toggle, search, clear) appeared alongside the four
-                          // always-on action icons. Wrap keeps everything on one
-                          // right-aligned line on wide layouts (tablet/desktop)
-                          // and gracefully wraps the extras to a second line on
-                          // narrow ones instead of clipping.
-                          child: Wrap(
-                            alignment: WrapAlignment.end,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            runSpacing: 4,
-                            children: [
-                              // Angle unit of numeric trigonometry
-                              Padding(
-                                padding: const EdgeInsets.only(right: 4),
-                                child: AngleModeButton(
-                                  key: const ValueKey('angle-mode'),
-                                  mode: _appState.angleMode,
-                                  onChanged: _appState.setAngleMode,
-                                ),
-                              ),
-                              IconButton(
-                                key: const ValueKey('calculator-library'),
-                                icon: Icon(Icons.manage_search,
-                                    size: 20,
-                                    semanticLabel: AppLocalizations.of(context)
-                                        .libraryTitle),
-                                tooltip:
-                                    AppLocalizations.of(context).libraryTitle,
-                                onPressed: () => showDialog<void>(
-                                    context: context,
-                                    builder: (_) =>
-                                        const CalculatorLibraryDialog()),
-                              ),
-                              // OCR camera button
-                              if (!narrow) IconButton(
-                                icon: Icon(Icons.camera_alt_outlined,
-                                    size: 20,
-                                    semanticLabel: AppLocalizations.of(context)
-                                        .calcScanMath),
-                                tooltip:
-                                    AppLocalizations.of(context).calcScanMath,
-                                onPressed: () => _launchOcr(context),
-                              ),
-                              // Handwriting input
-                              if (!narrow) IconButton(
-                                icon: Icon(Icons.draw_outlined,
-                                    size: 20,
-                                    semanticLabel: AppLocalizations.of(context)
-                                        .calcWriteMath),
-                                tooltip:
-                                    AppLocalizations.of(context).calcWriteMath,
-                                onPressed: _writeMath,
-                              ),
-                              if (!narrow) IconButton(
-                                icon: Icon(Icons.menu_book_outlined,
-                                    size: 20,
-                                    semanticLabel: AppLocalizations.of(context)
-                                        .workedExamplesTitle),
-                                tooltip: AppLocalizations.of(context)
-                                    .workedExamplesTitle,
-                                onPressed: _openExamples,
-                              ),
-                              PopupMenuButton<String>(
-                                tooltip: WorkflowLocalizations.of(context)
-                                    .text(WorkflowLabel.calculatorMenu),
-                                onSelected: (value) {
-                                  if (value == 'scan') {
-                                    _launchOcr(context);
-                                  } else if (value == 'write') {
-                                    _writeMath();
-                                  } else if (value == 'examples') {
-                                    _openExamples();
-                                  } else if (value == 'commands') {
-                                    widget.onOpenCommands?.call();
-                                  } else if (value == 'history') {
-                                    _toggleHistorySearch();
-                                  } else if (value == 'save-history') {
-                                    _saveHistoryToFile();
-                                  } else if (value == 'open-history') {
-                                    _openHistoryFromFile();
-                                  } else if (value == 'result-format') {
-                                    showResultFormatDialog(context);
-                                  } else if (value == 'clear') {
-                                    _confirmClearHistory();
-                                  }
-                                },
-                                itemBuilder: (context) => [
-                                  if (narrow) ...[
-                                    PopupMenuItem(
-                                      value: 'scan',
-                                      child: Text(AppLocalizations.of(context)
-                                          .calcScanMath),
-                                    ),
-                                    PopupMenuItem(
-                                      value: 'write',
-                                      child: Text(AppLocalizations.of(context)
-                                          .calcWriteMath),
-                                    ),
-                                    PopupMenuItem(
-                                      value: 'examples',
-                                      child: Text(AppLocalizations.of(context)
-                                          .workedExamplesTitle),
-                                    ),
-                                  ],
-                                  if (widget.onOpenCommands != null)
-                                    PopupMenuItem(
-                                      value: 'commands',
-                                      child: Text(WorkflowLocalizations.of(context)
-                                          .text(WorkflowLabel.searchCommands)),
-                                    ),
-                                  if (_appState.history.isNotEmpty) ...[
-                                    PopupMenuItem(
-                                      value: 'history',
-                                      child: Text(AppLocalizations.of(context)
-                                          .searchHistory),
-                                    ),
-                                    PopupMenuItem(
-                                      value: 'save-history',
-                                      child: Text(WorkflowLocalizations.of(context)
-                                          .text(WorkflowLabel.saveHistoryFile)),
-                                    ),
-                                  ],
-                                  PopupMenuItem(
-                                    value: 'result-format',
-                                    child: Text(AppLocalizations.of(context)
-                                        .settingsNumberFormat),
-                                  ),
-                                  // Loading is offered even with an empty
-                                  // history: that is exactly when a saved file
-                                  // is wanted, and it keeps the menu non-empty
-                                  // on a fresh install.
-                                  PopupMenuItem(
-                                    value: 'open-history',
-                                    child: Text(WorkflowLocalizations.of(context)
-                                        .text(WorkflowLabel.openHistoryFile)),
-                                  ),
-                                  if (_appState.history.isNotEmpty)
-                                    PopupMenuItem(
-                                      value: 'clear',
-                                      child: Text(AppLocalizations.of(context)
-                                          .clearHistory),
-                                    ),
-                                ],
-                              ),
-                              // Round 101 (P6): help-mode toggle. Filled icon
-                              // + colored when active. Wrapping HelpTarget /
-                              // popovers land in Rounds 102-104.
-                              ListenableBuilder(
-                                listenable: _appState.calculatorChanges,
-                                builder: (context, _) {
-                                  final on = _appState.helpMode;
-                                  final t = AppLocalizations.of(context);
-                                  return IconButton(
-                                    icon: Icon(
-                                      on ? Icons.help : Icons.help_outline,
-                                      size: 20,
-                                      semanticLabel: on
-                                          ? t.calcIconDisableHelpMode
-                                          : t.calcIconHelpMode,
-                                      color: on
-                                          ? Theme.of(context)
-                                              .colorScheme
-                                              .primary
-                                          : null,
-                                    ),
-                                    tooltip: on
-                                        ? t.helpModeDisableTooltip
-                                        : t.helpModeEnableTooltip,
-                                    onPressed: _appState.toggleHelpMode,
-                                  );
-                                },
-                              ),
-                              if (_appState.history.isNotEmpty && narrow)
-                                IconButton(
-                                  key: const ValueKey('history-format'),
-                                  icon: Icon(
-                                      _showLatexHistory
-                                          ? Icons.text_fields
-                                          : Icons.functions,
-                                      size: 20),
-                                  tooltip: _showLatexHistory
-                                      ? AppLocalizations.of(context)
-                                          .calcIconPlainText
-                                      : 'LaTeX',
-                                  onPressed: () => setState(() =>
-                                      _showLatexHistory = !_showLatexHistory),
-                                )
-                              else if (_appState.history.isNotEmpty) ...[
-                                const SizedBox(width: 8),
-                                // The rows below are self-evidently the
-                                // history; the "History:" caption only ate
-                                // width on narrow screens.
-                                SegmentedButton<bool>(
-                                  segments: [
-                                    ButtonSegment<bool>(
-                                      value: false,
-                                      icon: Icon(Icons.text_fields,
-                                          size: 16,
-                                          semanticLabel:
-                                              AppLocalizations.of(context)
-                                                  .calcIconPlainText),
-                                    ),
-                                    const ButtonSegment<bool>(
-                                      value: true,
-                                      icon: Icon(Icons.functions,
-                                          size: 16, semanticLabel: 'LaTeX'),
-                                    ),
-                                  ],
-                                  selected: {_showLatexHistory},
-                                  onSelectionChanged: (Set<bool> newSelection) {
-                                    setState(() {
-                                      _showLatexHistory = newSelection.first;
-                                    });
-                                  },
-                                ),
-                                const SizedBox(width: 8),
-                              ],
-                            ],
-                          ),
-                        );
-                        }),
-
+                        _toolbar(),
                         if (_historySearchOpen && _appState.history.isNotEmpty)
                           Padding(
                             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -3587,11 +3510,23 @@ class CalculatorScreenState extends State<CalculatorScreen>
                               listenable: _appState.calculatorChanges,
                               builder: (context, child) {
                                 if (_appState.history.isEmpty) {
-                                  return Center(
-                                    child: Text(
-                                      AppLocalizations.of(context).historyHere,
-                                      style:
-                                          const TextStyle(color: Colors.grey),
+                                  return Align(
+                                    alignment: _atStart
+                                        ? Alignment.bottomLeft
+                                        : Alignment.bottomRight,
+                                    child: Padding(
+                                      padding: EdgeInsets.symmetric(
+                                          horizontal: margin,
+                                          vertical: 12),
+                                      child: StartExamples(
+                                        alignment: _atStart
+                                            ? WrapAlignment.start
+                                            : WrapAlignment.end,
+                                        onExample: _useExample,
+                                        onTour: _appState.onboardingDismissed
+                                            ? null
+                                            : widget.onTour,
+                                      ),
                                     ),
                                   );
                                 }
@@ -3619,8 +3554,10 @@ class CalculatorScreenState extends State<CalculatorScreen>
                                     child: Text(
                                       AppLocalizations.of(context)
                                           .historyNoMatches,
-                                      style:
-                                          const TextStyle(color: Colors.grey),
+                                      style: TextStyle(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant),
                                     ),
                                   );
                                 }
@@ -3631,8 +3568,9 @@ class CalculatorScreenState extends State<CalculatorScreen>
                                   itemBuilder: (context, index) {
                                     final entry = entries[index];
                                     return Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 24, vertical: 8),
+                                      padding: EdgeInsets.symmetric(
+                                          horizontal: margin,
+                                          vertical: 8),
                                       child: Column(
                                         crossAxisAlignment:
                                             CrossAxisAlignment.stretch,
@@ -3645,6 +3583,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
                                                   entry.result))
                                             ResultFormatBar(
                                                 entry: entry,
+                                                atStart: _atStart,
                                                 onConvert: (f) =>
                                                     _convertResult(entry, f)),
                                         ],
@@ -3658,21 +3597,22 @@ class CalculatorScreenState extends State<CalculatorScreen>
                     ),
                   ),
 
-                  const Divider(height: 1),
-
-                  // LaTeX input field + always-visible action row (reset focus,
-                  // backspace, ◀/▶, =/EXE) so the user never has to hunt for a
-                  // submit button across keypad tabs and can always recover from
-                  // a stuck focus state by tapping the refresh icon.
-                  // Round 108: responsive input area — see CalculatorInputBar.
-                  // Wide layouts keep the toolbar left of the field; phone
-                  // widths stack the field full-width above the toolbar so long
-                  // numbers have room.
                   ListenableBuilder(
                     listenable:
-                        Listenable.merge(
-                            [_resultPreview, _previewOf, _inputProblem]),
+                        Listenable.merge([
+                      _resultPreview,
+                      _previewOf,
+                      _inputProblem,
+                      _tabController,
+                    ]),
                     builder: (context, _) => CalculatorInputBar(
+                      key: _inputBar,
+                      keypad: keypad,
+                      // The number pad has the key.
+                      evaluateBelow: (width) =>
+                          keypad &&
+                          (width >= kSplitKeypadMinWidth ||
+                              _tabController.index == 0),
                       controller: _latexController,
                       onResetFocus: _resetFocus,
                       onFieldTap: _focusInput,
@@ -3716,25 +3656,23 @@ class CalculatorScreenState extends State<CalculatorScreen>
                     ),
                   ),
 
-                  // Keypad - Use the existing CalculatorKeypad widget
-                  Expanded(
-                    flex: 5,
-                    child: CalculatorKeypad(
-                      tabController: _tabController,
-                      onButtonPressed: _onButtonPressed,
-                      localizations: AppLocalizations.of(context),
-                      appState: _appState,
-                      onVariableTap: (name) => _latexController.insert(name),
-                      memory: _memory, // Pass memory
-                      onMemoryAction:
-                          _handleMemoryAction, // Pass button handler
-                      onGoToGraphing: widget.onGoToGraphing,
-                      onGoToAnalysis: widget.onGoToAnalysis,
-                      extendedKeys: true,
-                    ),
-                  ),
+                  if (beside)
+                    const SizedBox.shrink()
+                  else if (keypad && typesOnKeyboard)
+                    SizedBox(
+                      height: math.min(300, constraints.maxHeight * 0.5),
+                      child: _buildKeypad(),
+                    )
+                  else if (keypad)
+                    Expanded(flex: 5, child: _buildKeypad()),
                 ],
-              ),
+              );
+                if (!beside) return column;
+                return Row(children: [
+                  Expanded(child: column),
+                  Expanded(child: _buildKeypad()),
+                ]);
+              }),
             ),
           )),
           if (_isDragging)

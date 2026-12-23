@@ -5,17 +5,19 @@ import 'package:crisp_math/engine/app_state.dart';
 import 'package:crisp_math/engine/calc/calc_evaluator.dart';
 import 'package:crisp_math/localization/app_localizations.dart';
 import 'package:crisp_math/screens/calculator_screen.dart';
+import 'package:crisp_math/widgets/angle_mode_button.dart';
 import 'package:crisp_math/widgets/calculator_button.dart';
 import 'package:crisp_math/widgets/calculator_input_bar.dart';
 import 'package:crisp_math/widgets/calculator_keypad.dart';
 import 'package:crisp_math/widgets/fitted_result_text.dart';
+import 'package:crisp_math/widgets/start_examples.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 final _problem = find.byKey(const ValueKey('input-problem'));
-final _inputAngle = find.byKey(const ValueKey('angle-mode-input'));
+final _angle = find.byKey(const ValueKey('angle-mode'));
 
 void main() {
   setUp(() async {
@@ -91,15 +93,16 @@ void main() {
     expect(find.text('km und s messen nicht dasselbe.'), findsOneWidget);
   });
 
-  testWidgets('the angle unit appears beside results that depend on it',
+  testWidgets('the angle unit stands out beside results that depend on it',
       (tester) async {
     await open(tester, phone);
     await enter(tester, '2+2');
-    expect(_inputAngle, findsNothing);
+    bool strong() => tester.widget<AngleModeButton>(_angle).strong;
+    expect(strong(), isFalse);
     await enter(tester, 'sin(30)');
-    expect(_inputAngle, findsOneWidget);
+    expect(strong(), isTrue);
     expect(bar(tester).resultPreview, startsWith('-0.988'));
-    await tester.tap(_inputAngle);
+    await tester.tap(_angle);
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('angle:degrees')));
     await tester.pumpAndSettle();
@@ -107,36 +110,93 @@ void main() {
     await tester.pump();
     expect(AppState().angleMode, CalcAngleMode.degrees);
     expect(bar(tester).resultPreview, '0.5', reason: 'recalculated');
-    expect(find.text('DEG'), findsNWidgets(2));
+    expect(find.text('DEG'), findsOneWidget);
   });
 
-  testWidgets('phone: one toolbar row, the rest in the menu', (tester) async {
+  final menu = find.byTooltip('Calculator menu');
+  final toggle = find.byKey(const ValueKey('keypad-toggle'));
+  final evaluateKey = find.byWidgetPredicate((w) =>
+      w is CalculatorButton && w.text == CalculatorButton.evaluate ||
+      w.key == const ValueKey('evaluate'));
+
+  testWidgets('occasional tools are in one menu', (tester) async {
     AppState().addHistoryEntry('2+2', '4');
+    for (final size in const [phone, desktop]) {
+      await open(tester, size);
+      expect(find.byIcon(Icons.camera_alt_outlined), findsNothing);
+      expect(find.byIcon(Icons.help_outline), findsNothing);
+      await tester.tap(menu);
+      await tester.pumpAndSettle();
+      expect(find.text('Scan math'), findsOneWidget);
+      expect(find.text('Write math'), findsOneWidget);
+      expect(find.text('Search history'), findsOneWidget);
+      await tester.tap(find.text('Worked examples'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('help mode shows its way out', (tester) async {
     await open(tester, phone);
-    final angle = tester.getCenter(find.byKey(const ValueKey('angle-mode')));
-    final format =
-        tester.getCenter(find.byKey(const ValueKey('history-format')));
-    expect(angle.dy, format.dy);
-    expect(find.byIcon(Icons.camera_alt_outlined), findsNothing);
-    expect(find.byIcon(Icons.draw_outlined), findsNothing);
-    await tester.tap(find.byType(PopupMenuButton<String>));
+    await tester.tap(menu);
     await tester.pumpAndSettle();
-    expect(find.text('Scan math'), findsOneWidget);
-    expect(find.text('Write math'), findsOneWidget);
-    await tester.tap(find.text('Worked examples'));
+    await tester.tap(find.text('Help mode'));
     await tester.pumpAndSettle();
-    expect(find.byType(AlertDialog), findsOneWidget);
-    expect(tester.takeException(), isNull);
+    expect(AppState().helpMode, isTrue);
+    await tester.tap(find.byIcon(Icons.help));
+    await tester.pumpAndSettle();
+    expect(AppState().helpMode, isFalse);
+    expect(find.byIcon(Icons.help), findsNothing);
   });
 
-  testWidgets('wide: every tool stays visible', (tester) async {
-    AppState().addHistoryEntry('2+2', '4');
+  testWidgets('a computer shows the keypad when asked and remembers it',
+      (tester) async {
     await open(tester, desktop);
-    expect(find.byIcon(Icons.camera_alt_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.draw_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.menu_book_outlined), findsOneWidget);
-    expect(find.byType(SegmentedButton<bool>), findsOneWidget);
+    expect(find.byType(CalculatorKeypad), findsNothing);
+    expect(evaluateKey, findsOneWidget);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(find.byType(CalculatorKeypad), findsOneWidget);
+    expect(evaluateKey, findsOneWidget, reason: 'the number pad has it now');
+    await press(tester, '7');
+    await press(tester, '*');
+    await press(tester, '6');
+    await press(tester, CalculatorButton.evaluate);
+    expect(AppState().history.first.result, '42');
+    await AppState().load(force: true);
+    expect(AppState().calculatorKeypad, isTrue);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(find.byType(CalculatorKeypad), findsNothing);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+
+  testWidgets('touch: there is always one key for the result', (tester) async {
+    await open(tester, phone);
+    expect(toggle, findsNothing);
+    expect(evaluateKey, findsOneWidget);
+    await tester.tap(find.text('CAS'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('evaluate')), findsOneWidget);
   });
+
+  testWidgets('an empty calculator offers examples that work', (tester) async {
+    for (final example in StartExamples.examples) {
+      AppState().clearHistory();
+      await open(tester, desktop);
+      await tester.tap(find.text(example));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pump();
+      expect(bar(tester).controller.text, example);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump();
+      expect(_problem, findsNothing, reason: example);
+    }
+    AppState().addHistoryEntry('2+2', '4');
+    await tester.pumpAndSettle();
+    expect(find.byType(StartExamples), findsNothing);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
   testWidgets('long results shrink, longer ones wrap in full', (tester) async {
     Future<double> size(String result) async {
@@ -185,10 +245,24 @@ void main() {
           keys,
           containsAll([
             for (var i = 0; i < 10; i++) '$i', //
-            'x', '^', 'sqrt', 'frac', 'π', 'to', 'units', '±', '°', ',',
+            'x', '^', 'sqrt', 'frac', 'π', 'to', 'units', '±', ',', 'Ans',
+            CalculatorButton.evaluate,
           ]));
     });
   }
+
+  testWidgets('a phone on its side has the keypad beside the input',
+      (tester) async {
+    await open(tester, const Size(760, 340));
+    final keys = tester.getRect(find.byType(CalculatorKeypad));
+    expect(keys.left,
+        greaterThanOrEqualTo(tester.getRect(find.byType(CalculatorInputBar)).right));
+    final seven = find.byWidgetPredicate(
+        (w) => w is CalculatorButton && w.text == '7');
+    expect(tester.getSize(seven).height, greaterThan(40));
+    expect(evaluateKey, findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('the last advanced key can be scrolled to', (tester) async {
     await open(tester, phone);
@@ -208,7 +282,7 @@ void main() {
     expect(bar(tester).controller.text, startsWith('if('));
   });
 
-  testWidgets('to, ±, ° and units build an input', (tester) async {
+  testWidgets('to, ± and units build an input', (tester) async {
     await open(tester, phone);
     for (final key in ['5', '±', '1']) {
       await press(tester, key);

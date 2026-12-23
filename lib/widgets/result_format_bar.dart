@@ -12,9 +12,15 @@ import '../localization/calc_library_texts.dart';
 
 class ResultFormatBar extends StatefulWidget {
   const ResultFormatBar(
-      {super.key, required this.entry, required this.onConvert});
+      {super.key,
+      required this.entry,
+      required this.onConvert,
+      this.atStart = false});
   final CalculationEntry entry;
   final void Function(ResultFormat format) onConvert;
+
+  /// Under a result at the start of the line instead of at its end.
+  final bool atStart;
 
   @override
   State<ResultFormatBar> createState() => _ResultFormatBarState();
@@ -44,7 +50,8 @@ class _ResultFormatBarState extends State<ResultFormatBar> {
         child: Padding(
           padding: const EdgeInsets.only(top: 4),
           child: Wrap(
-            alignment: WrapAlignment.end,
+            alignment:
+                widget.atStart ? WrapAlignment.start : WrapAlignment.end,
             spacing: 8,
             children: [
               for (final f in _formats)
@@ -52,6 +59,12 @@ class _ResultFormatBarState extends State<ResultFormatBar> {
                   key: ValueKey('result-format:${f.target}'),
                   label: Text(libraryText(context, f.label)),
                   tooltip: '= ${AppState().showResult(f.outcome.text)}',
+                  labelStyle: TextStyle(
+                      fontSize: 13,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant),
+                  side: BorderSide.none,
+                  backgroundColor:
+                      Theme.of(context).colorScheme.surfaceContainer,
                   visualDensity: VisualDensity.compact,
                   onPressed: () => widget.onConvert(f),
                 ),

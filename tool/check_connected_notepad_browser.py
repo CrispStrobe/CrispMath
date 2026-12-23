@@ -200,7 +200,8 @@ async def inline_range(page, lo, hi):
 
 
 async def graph_bounds(page, *, change=None):
-    await button(page, 'Graph bounds')
+    await button(page, 'Graph options')
+    await popup_item(page, 'Graph bounds')
     result = {}
     for name in ['x minimum', 'x maximum', 'y minimum', 'y maximum']:
         field = page.get_by_role('textbox', name=name, exact=True)
@@ -257,7 +258,6 @@ async def check(args):
                 item['stage'] = 'enter worksheet through real controls'
                 await page.goto(args.url, wait_until='domcontentloaded')
                 await enable_semantics(page)
-                await button(page, 'Skip')
                 await page.get_by_role('button', name='Evaluate', exact=True).wait_for()
                 await page.keyboard.press('Control+2')
                 await page.get_by_role('textbox').first.wait_for()
@@ -296,7 +296,7 @@ async def check(args):
                 # This is the inline action before any graph link exists, so
                 # there is no duplicate worksheet-level toolbar button.
                 await button(page, 'View linked graph')
-                await page.get_by_role('button', name='Graph bounds', exact=True).wait_for()
+                await page.get_by_role('button', name='Graph options', exact=True).wait_for()
                 await page.wait_for_function("""id=>{
                   const raw=localStorage.getItem('flutter.crisp.graphLinks');
                   return raw&&Object.values(JSON.parse(JSON.parse(raw)))

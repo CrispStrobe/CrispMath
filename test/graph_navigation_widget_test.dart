@@ -49,7 +49,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Graphing').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Graph bounds'));
+    await tester.tap(find.byTooltip('Graph options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Graph bounds'));
     await tester.pumpAndSettle();
     final fields = find.byType(TextField);
     for (final (index, value) in ['-5', '5', '-100', '100'].indexed) {
@@ -86,7 +88,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Graphing').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Graph bounds'));
+    await tester.tap(find.byTooltip('Graph options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Graph bounds'));
     await tester.pumpAndSettle();
     final fields = find.byType(TextField);
     await tester.enterText(fields.at(0), '10');
@@ -101,11 +105,11 @@ void main() {
     await tester.enterText(fields.at(3), '100');
     await tester.tap(find.text('Apply bounds'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byTooltip('Undo graph change'));
     await tester.tap(find.byTooltip('Undo graph change'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byTooltip('Graph bounds'));
-    await tester.tap(find.byTooltip('Graph bounds'));
+    await tester.tap(find.byTooltip('Graph options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Graph bounds'));
     await tester.pumpAndSettle();
     expect(
         (tester.widget<TextField>(find.byType(TextField).at(0)))

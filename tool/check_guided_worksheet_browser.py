@@ -1,6 +1,6 @@
 """Create connected worksheets through real controls; edit, restore, export and reload.
 
-Onboarding is dismissed by its real Skip button. No preferences, documents,
+The first launch opens on the calculator, without a tour in the way. No preferences, documents,
 graphs, caches or results are injected. Storage is read-only evidence.
 """
 import argparse
@@ -78,6 +78,10 @@ async def check(args):
                     samples.append(sample)
                     if stable_popup_window(samples):
                         break
+                    if count == 1 and not sample['ready'] and sample.get('width'):
+                        # A long menu scrolls; reveal the item as a user would.
+                        await page.mouse.move(item['width'] - 60, item['height'] * .6)
+                        await page.mouse.wheel(0, -160 if sample['y'] < 0 else 160)
                     await next_frames(page)
                 else:
                     raise AssertionError('Popup item never became unique, unobscured and stable for 250ms')
@@ -85,15 +89,16 @@ async def check(args):
                 await next_frames(page)
                 await target.wait_for(state='hidden')
             async def worksheet_action(name):
-                # Wide layouts keep the action as an app-bar glyph; a phone
-                # hides it (and the graph link action) in the document menu.
-                if item['width'] < 600:
+                # The document menu has every action; wide layouts also show
+                # the linked graph as an app-bar glyph.
+                if item['width'] < 600 or name != 'View linked graph':
                     await menu(name)
                 else:
                     await button(name)
             async def edit(value):
                 field = page.get_by_role('textbox').first
                 await real_click(page, field)
+                await expect(field).to_be_focused()
                 await next_frames(page)
                 await field.fill(value)
                 await expect(field).to_have_value(value)
@@ -152,7 +157,6 @@ async def check(args):
                 await page.goto(args.url, wait_until='domcontentloaded')
                 await page.locator('canvas').first.wait_for(timeout=300000)
                 await page.locator('flt-semantics-placeholder').evaluate('(el)=>el.click()')
-                await button('Skip')
                 await page.get_by_role('button', name='Evaluate', exact=True).wait_for()
                 await page.keyboard.press('Control+2')
                 await page.get_by_role('textbox').first.wait_for()

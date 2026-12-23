@@ -201,7 +201,9 @@ void main() {
 
   testWidgets('the choice of the math field is remembered', (tester) async {
     await open(tester);
-    await tester.tap(find.byTooltip('Math preview'));
+    await tester.tap(find.byTooltip('Calculator menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Write as a formula'));
     await tester.pumpAndSettle();
     expect(find.byType(LatexInputField), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.digit7);
@@ -272,6 +274,7 @@ void main() {
 
   testWidgets('the keypad types text at the cursor and keeps the focus',
       (tester) async {
+    AppState().setCalculatorKeypad(true);
     await open(tester);
     await type(tester, '12');
     editor(tester).selection = const TextSelection.collapsed(offset: 1);

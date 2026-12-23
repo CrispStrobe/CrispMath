@@ -175,7 +175,6 @@ async def check(args):
                 item['stage'] = 'compute and use a result through its actual context menu'
                 await page.goto(args.url, wait_until='domcontentloaded')
                 await enable_semantics(page)
-                await button(page, 'Skip')
                 await page.get_by_role('button', name='Evaluate', exact=True).wait_for()
                 await page.keyboard.press('Control+2')
                 fields = page.get_by_role('textbox')

@@ -133,7 +133,8 @@ async def check(args):
                 print('Command search and keyboard routing verified', flush=True)
             if args.stage >= 4 and args.start_stage <= 4:
                 await page.get_by_role('button', name=re.compile(r'^Graphing')).click()
-                await page.get_by_role('button', name=re.compile(r'^Graph bounds\b')).click()
+                await page.get_by_role('button', name='Graph options', exact=True).click()
+                await page.get_by_role('menuitem', name='Graph bounds', exact=True).click()
                 await type_text(page, page.get_by_role('textbox', name='x minimum', exact=True), '10')
                 await type_text(page, page.get_by_role('textbox', name='x maximum', exact=True), '-10')
                 await page.get_by_role('button', name='Apply bounds', exact=True).click()
@@ -144,11 +145,13 @@ async def check(args):
                 await page.get_by_role('button', name=re.compile(r'^Fit graph\b')).click()
                 await page.wait_for_timeout(200)
                 await expect(page.get_by_role('button', name=re.compile(r'^Fit graph\b'))).to_be_enabled(timeout=90000)
-                await page.get_by_role('button', name=re.compile(r'^Graph bounds\b')).click()
+                await page.get_by_role('button', name='Graph options', exact=True).click()
+                await page.get_by_role('menuitem', name='Graph bounds', exact=True).click()
                 assert float(await read_text(page.get_by_role('textbox', name='y maximum', exact=True))) < 100
                 await page.get_by_role('button', name='Cancel', exact=True).click()
                 await page.get_by_role('button', name=re.compile(r'^Undo graph change\b')).click()
-                await page.get_by_role('button', name=re.compile(r'^Graph bounds\b')).click()
+                await page.get_by_role('button', name='Graph options', exact=True).click()
+                await page.get_by_role('menuitem', name='Graph bounds', exact=True).click()
                 assert float(await read_text(page.get_by_role('textbox', name='y maximum', exact=True))) == 100
                 await page.get_by_role('button', name='Cancel', exact=True).click()
                 await page.screenshot(path=str(Path(args.screenshots) / 'graph-navigation.png'))

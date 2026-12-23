@@ -199,8 +199,8 @@ void main() {
       await hover();
       expect(find.byTooltip('Delete'), findsOneWidget);
       // Beside the text rather than at the other end of a wide window.
-      final gap = tester.getTopLeft(find.text('= 1.333,33333333')).dx -
-          tester.getTopRight(find.byTooltip('Delete')).dx;
+      final gap = tester.getTopLeft(find.byTooltip('Copy result')).dx -
+          tester.getTopRight(find.text('= 1.333,33333333')).dx;
       expect(gap, inInclusiveRange(4, 40));
       await tester.tap(find.byTooltip('Copy result'));
       await tester.pump();

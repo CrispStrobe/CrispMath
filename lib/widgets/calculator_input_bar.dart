@@ -76,13 +76,15 @@ class CalculatorInputBar extends StatefulWidget {
     this.previewOf = '',
     this.problem = '',
     this.onAngleMode,
+    this.keypad = false,
+    this.evaluateBelow,
     this.stackBelowWidth = 480,
     this.webInputForTesting,
   });
 
   final LatexController controller;
 
-  /// Recovers from a stuck keyboard-focus state (the ↻ button).
+  /// Recovers from a stuck keyboard-focus state when the math field returns.
   final VoidCallback onResetFocus;
 
   /// Submits the current expression (the =/EXE button).
@@ -132,13 +134,18 @@ class CalculatorInputBar extends StatefulWidget {
   /// Why the input has no result, shown in place of the preview.
   final String problem;
 
-  /// Changes the angle unit. It is shown next to the preview while the result
-  /// depends on it.
+  /// Changes the angle unit. It stands out while the result depends on it.
   final ValueChanged<CalcAngleMode>? onAngleMode;
 
-  /// Layouts narrower than this (logical px) stack the field above the
-  /// toolbar; wider ones keep the single-row form. Phone widths top out
-  /// around 430pt, so the 480 default stacks all phones.
+  /// Whether a keypad is on screen, whose user needs a key to delete.
+  final bool keypad;
+
+  /// Whether a keypad of the given width has a key for the result now. There
+  /// is one way to evaluate on screen, not two.
+  final bool Function(double width)? evaluateBelow;
+
+  /// A computer keeps field and result in one box. Touch devices, and windows
+  /// narrower than this (logical px), have a row of editing keys below.
   final double stackBelowWidth;
 
   /// Overrides the web text-input configuration for focused widget tests.
@@ -146,10 +153,10 @@ class CalculatorInputBar extends StatefulWidget {
   final bool? webInputForTesting;
 
   @override
-  State<CalculatorInputBar> createState() => _CalculatorInputBarState();
+  State<CalculatorInputBar> createState() => CalculatorInputBarState();
 }
 
-class _CalculatorInputBarState extends State<CalculatorInputBar> {
+class CalculatorInputBarState extends State<CalculatorInputBar> {
   late final TextEditingController _editor;
   FocusNode? _ownFocus;
   FocusNode get _editorFocus =>
@@ -248,6 +255,12 @@ class _CalculatorInputBarState extends State<CalculatorInputBar> {
     if (_plain && typesOnKeyboard) widget.onFieldTap?.call();
   }
 
+  /// Whether the input is typed as text.
+  bool get asText => _plain;
+
+  /// Changes between the text editor and the math field.
+  void toggleEditor() => _toggleEditor();
+
   void _toggleEditor() {
     setState(() => _plain = !_plain);
     controller.plainText = _plain;
@@ -303,7 +316,7 @@ class _CalculatorInputBarState extends State<CalculatorInputBar> {
             padding: const EdgeInsets.only(left: 16),
             child: ExcludeSemantics(
               child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: maxWidth, maxHeight: 72),
+                constraints: BoxConstraints(maxWidth: maxWidth, maxHeight: 48),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerRight,
@@ -325,66 +338,58 @@ class _CalculatorInputBarState extends State<CalculatorInputBar> {
         },
       );
 
+  Widget _iconButton(IconData icon, String tooltip, VoidCallback onPressed) =>
+      IconButton(
+        icon: Icon(icon, size: 22),
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        tooltip: tooltip,
+        onPressed: onPressed,
+        visualDensity: VisualDensity.compact,
+      );
+
   @override
   Widget build(BuildContext context) {
     final t = WorkflowLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
     final shortcut = AppLocalizations.of(context).keypadTooltipShortcut;
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final stack = constraints.maxWidth < widget.stackBelowWidth;
-        final actions = <Widget>[
-          IconButton(
-            icon: Icon(_plain ? Icons.functions : Icons.edit_outlined),
-            tooltip: t.text(_plain
-                ? WorkflowLabel.mathPreview
-                : WorkflowLabel.editExpression),
-            onPressed: _toggleEditor,
-            visualDensity: VisualDensity.compact,
-          ),
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            tooltip: t.text(WorkflowLabel.resetFocus),
-            onPressed: widget.onResetFocus,
-            visualDensity: VisualDensity.compact,
-          ),
-          IconButton(
-            icon: const Icon(Icons.backspace_outlined),
-            tooltip: '${t.text(WorkflowLabel.backspace)}\n${shortcut('⌫')}',
-            onPressed: () => _press(controller.backspace),
-            visualDensity: VisualDensity.compact,
-          ),
-          IconButton(
-            icon: const Icon(Icons.chevron_left),
-            tooltip: '${t.text(WorkflowLabel.cursorLeft)}\n${shortcut('←')}',
-            onPressed: () => _press(() => controller.moveCursor(-1)),
-            visualDensity: VisualDensity.compact,
-          ),
-          IconButton(
-            icon: const Icon(Icons.chevron_right),
-            tooltip: '${t.text(WorkflowLabel.cursorRight)}\n${shortcut('→')}',
-            onPressed: () => _press(() => controller.moveCursor(1)),
-            visualDensity: VisualDensity.compact,
-          ),
-          Tooltip(
-            message: '${t.text(WorkflowLabel.evaluate)}\n${shortcut('Enter')}',
-            waitDuration: const Duration(milliseconds: 500),
-            excludeFromSemantics: true,
-            child: FilledButton.icon(
-              icon: const Icon(Icons.keyboard_return, size: 18),
-              label: Semantics(
-                  label: t.text(WorkflowLabel.evaluate),
-                  excludeSemantics: true,
-                  child: const Text('=')),
-              onPressed: widget.onEvaluate,
-              style: FilledButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              ),
-            ),
-          ),
-        ];
+        final stack = !typesOnKeyboard ||
+            constraints.maxWidth < widget.stackBelowWidth;
+        final backspace = _iconButton(
+            Icons.backspace_outlined,
+            '${t.text(WorkflowLabel.backspace)}\n${shortcut('⌫')}',
+            () => _press(controller.backspace));
+        final evaluate = (widget.evaluateBelow?.call(constraints.maxWidth) ??
+                false)
+            ? null
+            : Tooltip(
+                message:
+                    '${t.text(WorkflowLabel.evaluate)}\n${shortcut('Enter')}',
+                waitDuration: const Duration(milliseconds: 500),
+                excludeFromSemantics: true,
+                child: FilledButton(
+                  key: const ValueKey('evaluate'),
+                  onPressed: widget.onEvaluate,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(52, 40),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    padding: EdgeInsets.zero,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10)),
+                  ),
+                  child: Semantics(
+                      label: t.text(WorkflowLabel.evaluate),
+                      excludeSemantics: true,
+                      child: const Text('=', style: TextStyle(fontSize: 20))),
+                ),
+              );
+        // A computer reads from the left like any text, a phone from the
+        // right like a pocket calculator.
+        final side =
+            typesOnKeyboard ? Alignment.centerLeft : Alignment.centerRight;
+        final textAlign = typesOnKeyboard ? TextAlign.left : TextAlign.right;
 
         // One tree for both forms, so that the editor keeps its state.
         final field = Focus(
@@ -400,13 +405,14 @@ class _CalculatorInputBarState extends State<CalculatorInputBar> {
             scope: widget.suggestionScope,
             prepare: widget.prepareSource,
             child: Container(
-          alignment: Alignment.centerRight,
-          constraints: const BoxConstraints(minHeight: 60),
+          alignment: side,
+          constraints: BoxConstraints(minHeight: stack ? 60 : 48),
           child: _plain
               ? TextField(
                   controller: _editor,
                   focusNode: _editorFocus,
-                  style: typesOnKeyboard ? const TextStyle(fontSize: 22) : null,
+                  style: const TextStyle(fontSize: 22),
+                  textAlign: textAlign,
                   autocorrect: false,
                   enableSuggestions: false,
                   inputFormatters: const [BracketFormatter()],
@@ -426,8 +432,11 @@ class _CalculatorInputBarState extends State<CalculatorInputBar> {
                     _traceEditor('editor-submitted');
                     (widget.onTextSubmitted ?? widget.onEvaluate)();
                   },
-                  decoration: InputDecoration(
-                      labelText: t.text(WorkflowLabel.expression)),
+                  decoration: InputDecoration.collapsed(
+                      hintText: t.text(WorkflowLabel.expression),
+                      hintStyle: TextStyle(
+                          color: scheme.onSurfaceVariant
+                              .withValues(alpha: 0.6))),
                 )
               : GestureDetector(
                   behavior: HitTestBehavior.opaque,
@@ -435,7 +444,10 @@ class _CalculatorInputBarState extends State<CalculatorInputBar> {
                   child: SingleChildScrollView(
                     reverse: true,
                     scrollDirection: Axis.horizontal,
-                    child: LatexInputField(controller: controller),
+                    child: LatexInputField(
+                        controller: controller,
+                        alignment: side,
+                        fontSize: stack ? 40 : 24),
                   ),
                 ),
         )));
@@ -453,10 +465,10 @@ class _CalculatorInputBarState extends State<CalculatorInputBar> {
           message = Text(text,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.right,
+              textAlign: textAlign,
               style: TextStyle(
                   fontSize: text.length > 28 ? 15 : 20,
-                  color: Colors.grey[600]));
+                  color: scheme.onSurfaceVariant));
         } else if (widget.problem.isNotEmpty) {
           message = Semantics(
             liveRegion: true,
@@ -467,84 +479,102 @@ class _CalculatorInputBarState extends State<CalculatorInputBar> {
                   key: const ValueKey('input-problem'),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.right,
+                  textAlign: textAlign,
                   style: TextStyle(
-                      fontSize: 12,
-                      height: 1.1,
-                      color: Theme.of(context).colorScheme.error)),
+                      fontSize: 12, height: 1.1, color: scheme.error)),
             ),
           );
         } else {
           message = const SizedBox.shrink();
         }
         final preview = SizedBox(
-          height: rowHeight,
-          child: Row(
-            children: [
-              if (widget.onAngleMode != null)
-                ListenableBuilder(
-                  listenable: controller,
-                  builder: (context, _) {
-                    final scope =
-                        widget.suggestionScope?.call() ?? const CalcScope();
-                    if (!usesAngleUnit(controller.text, scope: scope)) {
-                      return const SizedBox.shrink();
-                    }
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: AngleModeButton(
-                          key: const ValueKey('angle-mode-input'),
-                          strong: true,
-                          mode: scope.angleMode,
-                          onChanged: widget.onAngleMode!),
-                    );
-                  },
-                ),
-              Expanded(
-                  child: Align(
-                      alignment: Alignment.centerRight, child: message)),
-            ],
-          ),
-        );
+            height: rowHeight, child: Align(alignment: side, child: message));
+        final angle = widget.onAngleMode == null
+            ? null
+            : ListenableBuilder(
+                listenable: controller,
+                builder: (context, _) {
+                  final scope =
+                      widget.suggestionScope?.call() ?? const CalcScope();
+                  return AngleModeButton(
+                      key: const ValueKey('angle-mode'),
+                      strong: usesAngleUnit(controller.text, scope: scope),
+                      mode: scope.angleMode,
+                      onChanged: widget.onAngleMode!);
+                },
+              );
 
         if (stack) {
-          return Container(
-            width: double.infinity,
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
-                SizedBox(width: double.infinity, child: field),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: actions,
-                ),
+                field,
                 preview,
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    if (angle != null) angle,
+                    _iconButton(
+                        _plain ? Icons.functions : Icons.keyboard_outlined,
+                        t.text(_plain
+                            ? WorkflowLabel.mathPreview
+                            : WorkflowLabel.editExpression),
+                        _toggleEditor),
+                    const Spacer(),
+                    _iconButton(
+                        Icons.chevron_left,
+                        '${t.text(WorkflowLabel.cursorLeft)}\n${shortcut('←')}',
+                        () => _press(() => controller.moveCursor(-1))),
+                    _iconButton(
+                        Icons.chevron_right,
+                        '${t.text(WorkflowLabel.cursorRight)}\n${shortcut('→')}',
+                        () => _press(() => controller.moveCursor(1))),
+                    backspace,
+                    if (evaluate != null) ...[
+                      const SizedBox(width: 8),
+                      evaluate,
+                    ],
+                  ],
+                ),
               ],
             ),
           );
         }
 
-        return Container(
-          height: 92 + rowHeight,
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 8.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: Row(
-                  children: [
-                    ...actions,
-                    const SizedBox(width: 8),
-                    Expanded(child: field),
-                    if (_plain) _formula(constraints.maxWidth * 0.35),
-                  ],
-                ),
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+          child: Material(
+            color: scheme.surfaceContainerLow,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: scheme.outlineVariant),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 10, 8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: field),
+                      if (_plain) _formula(constraints.maxWidth * 0.35),
+                      const SizedBox(width: 8),
+                      if (widget.keypad) backspace,
+                      if (evaluate != null) evaluate,
+                    ],
+                  ),
+                  Row(
+                    children: [
+                      Expanded(child: preview),
+                      if (angle != null) angle,
+                    ],
+                  ),
+                ],
               ),
-              preview,
-            ],
+            ),
           ),
         );
       },

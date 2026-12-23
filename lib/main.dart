@@ -6,7 +6,7 @@
 //
 // Layout:
 //   < 720 px  : bottom navigation bar
-//   >= 720 px : NavigationRail (extended above 1100 px)
+//   >= 720 px : NavigationRail
 
 import 'dart:async';
 
@@ -157,36 +157,76 @@ final _darkTheme = _buildDarkTheme();
 final _highContrastLightTheme = _buildHighContrastLightTheme();
 final _highContrastDarkTheme = _buildHighContrastDarkTheme();
 
-ThemeData _buildDarkTheme() {
-  return ThemeData.dark().copyWith(
-    primaryColor: Colors.blueAccent,
-    scaffoldBackgroundColor: const Color(0xFF1A1A1A),
-    appBarTheme: const AppBarTheme(
-      backgroundColor: Color(0xFF222222),
-      elevation: 0,
-    ),
-    colorScheme: const ColorScheme.dark().copyWith(
-      primary: Colors.blueAccent,
-      secondary: Colors.cyanAccent,
-    ),
-  );
-}
+/// Calm greys and one accent: colour marks what can be done next, not every
+/// control.
+ThemeData _buildTheme(ColorScheme scheme) => ThemeData(
+      colorScheme: scheme,
+      scaffoldBackgroundColor: scheme.surface,
+      appBarTheme: AppBarTheme(
+        backgroundColor: scheme.surface,
+        foregroundColor: scheme.onSurface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+      ),
+      dividerTheme: DividerThemeData(color: scheme.outlineVariant),
+      cardTheme: CardThemeData(
+        color: scheme.surfaceContainerLow,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      chipTheme: ChipThemeData(
+        side: BorderSide(color: scheme.outlineVariant),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: scheme.surfaceContainer,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: scheme.surfaceContainer,
+        surfaceTintColor: Colors.transparent,
+      ),
+    );
 
-ThemeData _buildLightTheme() {
-  return ThemeData.light().copyWith(
-    primaryColor: Colors.blue,
-    scaffoldBackgroundColor: const Color(0xFFF8F9FA),
-    appBarTheme: const AppBarTheme(
-      backgroundColor: Color(0xFFE8EAED),
-      foregroundColor: Colors.black87,
-      elevation: 0,
-    ),
-    colorScheme: const ColorScheme.light().copyWith(
-      primary: Colors.blue,
-      secondary: Colors.cyan,
-    ),
-  );
-}
+ThemeData _buildDarkTheme() => _buildTheme(
+      ColorScheme.fromSeed(
+        seedColor: const Color(0xFF4C8DF6),
+        brightness: Brightness.dark,
+      ).copyWith(
+        primary: const Color(0xFF8AB4F8),
+        onPrimary: const Color(0xFF0B2447),
+        surface: const Color(0xFF17181B),
+        surfaceContainerLowest: const Color(0xFF111214),
+        surfaceContainerLow: const Color(0xFF1C1E21),
+        surfaceContainer: const Color(0xFF212327),
+        surfaceContainerHigh: const Color(0xFF2A2C31),
+        surfaceContainerHighest: const Color(0xFF34373D),
+        onSurface: const Color(0xFFE6E7EA),
+        onSurfaceVariant: const Color(0xFFA3A7AF),
+        outline: const Color(0xFF7D828B),
+        outlineVariant: const Color(0xFF33363C),
+      ),
+    );
+
+ThemeData _buildLightTheme() => _buildTheme(
+      ColorScheme.fromSeed(seedColor: const Color(0xFF1A66D6)).copyWith(
+        primary: const Color(0xFF1A62CC),
+        onPrimary: Colors.white,
+        surface: const Color(0xFFFFFFFF),
+        surfaceContainerLowest: const Color(0xFFFFFFFF),
+        surfaceContainerLow: const Color(0xFFF7F8F9),
+        surfaceContainer: const Color(0xFFF2F3F5),
+        surfaceContainerHigh: const Color(0xFFEBEDF0),
+        surfaceContainerHighest: const Color(0xFFE1E4E8),
+        onSurface: const Color(0xFF1B1D21),
+        onSurfaceVariant: const Color(0xFF5B616B),
+        outline: const Color(0xFF7D838D),
+        outlineVariant: const Color(0xFFDDE0E5),
+      ),
+    );
 
 ThemeData _buildHighContrastDarkTheme() {
   return ThemeData.dark().copyWith(
@@ -196,7 +236,8 @@ ThemeData _buildHighContrastDarkTheme() {
       foregroundColor: Colors.white,
       elevation: 0,
     ),
-    colorScheme: const ColorScheme.highContrastDark(),
+    colorScheme:
+        const ColorScheme.highContrastDark(error: Color(0xFFFF8A80)),
     dividerColor: Colors.white54,
     cardTheme: CardThemeData(
       shape: RoundedRectangleBorder(
@@ -227,7 +268,6 @@ ThemeData _buildHighContrastLightTheme() {
 }
 
 const double _railBreakpoint = 720;
-const double _extendedRailBreakpoint = 1100;
 
 // Index constants for the tab order in [_screens] / [_destinations].
 // Only a subset is referenced by name today (the cross-tab nav callbacks);
@@ -267,6 +307,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     _screens = [
       CalculatorScreen(
         key: _calculatorKey,
+        onTour: _runOnboarding,
         onGoToGraphing: () => _select(_kGraphing),
         onGoToAnalysis: () => _select(_kAnalysis),
         onOpenCommands: _openCommands,
@@ -283,16 +324,10 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         onReplayTour: _runOnboarding,
       ),
     ];
-    // First-launch onboarding tour. Skipped if the user has already
-    // dismissed it (persisted) or — pragmatically — when running
-    // headless / under widget tests where no MaterialApp ancestor is
-    // mounted in the right way to host a Dialog. The setOnboarding flag
-    // toggle in OnboardingTour.show prevents re-showing.
+    // The first launch opens straight on the calculator, which offers
+    // examples and the tour while it is empty.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (!AppState().onboardingDismissed) {
-        unawaited(_runOnboarding());
-      }
       // Calculator's own initState postFrame already requests focus,
       // but it can lose the focus race when the IndexedStack mounts
       // sibling screens (Notepad, Graphing, etc.) and their
@@ -480,8 +515,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
           builder: (context, constraints) {
             final width = constraints.maxWidth;
             if (width >= _railBreakpoint) {
-              return _buildRailLayout(t,
-                  extended: width >= _extendedRailBreakpoint);
+              return _buildRailLayout(t);
             }
             return _buildBottomNavLayout(t);
           },
@@ -603,6 +637,10 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
         backgroundColor: cs.surface,
+        elevation: 0,
+        iconSize: 22,
+        selectedFontSize: 11,
+        unselectedFontSize: 11,
         selectedItemColor: cs.primary,
         unselectedItemColor: cs.onSurface.withValues(alpha: 0.6),
         currentIndex: _selectedIndex,
@@ -617,19 +655,28 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildRailLayout(AppLocalizations t, {required bool extended}) {
+  Widget _buildRailLayout(AppLocalizations t) {
     final cs = Theme.of(context).colorScheme;
     return Scaffold(
       body: _withWebBanner(Row(
         children: [
           NavigationRail(
             backgroundColor: cs.surface,
-            extended: extended,
             selectedIndex: _selectedIndex,
             onDestinationSelected: _select,
-            labelType: extended
-                ? NavigationRailLabelType.none
-                : NavigationRailLabelType.all,
+            labelType: NavigationRailLabelType.all,
+            selectedLabelTextStyle: Theme.of(context)
+                .textTheme
+                .labelSmall
+                ?.copyWith(color: cs.onSurface),
+            unselectedLabelTextStyle: Theme.of(context)
+                .textTheme
+                .labelSmall
+                ?.copyWith(color: cs.onSurfaceVariant),
+            unselectedIconTheme:
+                IconThemeData(color: cs.onSurfaceVariant, size: 22),
+            selectedIconTheme:
+                IconThemeData(color: cs.onSecondaryContainer, size: 22),
             destinations: _destinations(t)
                 .map((d) => NavigationRailDestination(
                       icon: Icon(d.icon, semanticLabel: d.label),
@@ -637,7 +684,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                     ))
                 .toList(),
           ),
-          const VerticalDivider(width: 1),
+          VerticalDivider(width: 1, color: cs.outlineVariant),
           Expanded(
             child: _tabStack(),
           ),

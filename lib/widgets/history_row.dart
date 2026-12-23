@@ -26,6 +26,7 @@ class HistoryRow extends StatefulWidget {
     required this.style,
     required this.angleMode,
     this.secondForm = SecondResult.none,
+    this.atStart = false,
     required this.onMenu,
     required this.onHelp,
     required this.onUseExpression,
@@ -44,6 +45,9 @@ class HistoryRow extends StatefulWidget {
   /// The angle unit in use now; a result that used another one says so.
   final CalcAngleMode angleMode;
   final SecondResult secondForm;
+
+  /// Lines start at the left, like the text editor of a computer.
+  final bool atStart;
   final VoidCallback onMenu, onHelp, onUseExpression, onCopy, onEdit, onDelete;
 
   /// Null if there is no value to insert.
@@ -60,9 +64,23 @@ class _HistoryRowState extends State<HistoryRow> {
   static const double _buttonsWidth = 120;
 
   /// Beside the text, or over its beginning if it takes the whole row.
-  double _buttonsRight() {
+  ({double? left, double? right}) _buttonsPlace() {
     final row = _row.currentContext?.findRenderObject();
-    if (row is! RenderBox || !row.hasSize) return 0;
+    if (row is! RenderBox || !row.hasSize) return (left: null, right: 0);
+    final most = math.max(0.0, row.size.width - _buttonsWidth);
+    if (widget.atStart) {
+      var end = 0.0;
+      for (final key in [_expression, _result]) {
+        final text = key.currentContext?.findRenderObject();
+        if (text is RenderBox && text.hasSize) {
+          end = math.max(
+              end,
+              text.localToGlobal(Offset(text.size.width, 0), ancestor: row).dx);
+        }
+      }
+      if (_entry.angleMode != null) end += 48;
+      return (left: (end + 12).clamp(0.0, most), right: null);
+    }
     var left = row.size.width;
     for (final key in [_expression, _result]) {
       final text = key.currentContext?.findRenderObject();
@@ -72,8 +90,7 @@ class _HistoryRowState extends State<HistoryRow> {
       }
     }
     if (_entry.angleMode != null) left -= 48;
-    return (row.size.width - left + 12)
-        .clamp(0.0, math.max(0.0, row.size.width - _buttonsWidth));
+    return (left: null, right: (row.size.width - left + 12).clamp(0.0, most));
   }
 
   Object? _secondFor;
@@ -147,9 +164,12 @@ class _HistoryRowState extends State<HistoryRow> {
                 ? const [16]
                 : isBigInt
                     ? const [18]
-                    : const [28, 22, 18],
+                    : widget.atStart
+                        ? const [24, 20, 17]
+                        : const [28, 22, 18],
+            textAlign: widget.atStart ? TextAlign.left : TextAlign.right,
             style: TextStyle(
-              color: isError ? scheme.error : Colors.blue[300],
+              color: isError ? scheme.error : scheme.onSurface,
               fontStyle: isError ? FontStyle.italic : FontStyle.normal,
             ),
           );
@@ -175,14 +195,19 @@ class _HistoryRowState extends State<HistoryRow> {
       ].join('\n'),
       hint: angleHint,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.end,
+        crossAxisAlignment: widget.atStart
+            ? CrossAxisAlignment.start
+            : CrossAxisAlignment.end,
         children: [
           Row(
+            // The angle unit goes on the free side of the expression.
             mainAxisAlignment: MainAxisAlignment.end,
+            textDirection:
+                widget.atStart ? TextDirection.rtl : TextDirection.ltr,
             children: [
               if (angle != null)
                 Padding(
-                  padding: const EdgeInsets.only(right: 8),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
                   child: Tooltip(
                     message: angleHint,
                     child: Text(
@@ -204,7 +229,7 @@ class _HistoryRowState extends State<HistoryRow> {
                       'history-expression', _expression)),
             ],
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 2),
           _clickable(
               value,
               isBigInt ? widget.onCopy : widget.onUseResult,
@@ -213,12 +238,14 @@ class _HistoryRowState extends State<HistoryRow> {
           if (second != null)
             Text(second,
                 key: const ValueKey('history-second'),
-                textAlign: TextAlign.right,
+                textAlign:
+                    widget.atStart ? TextAlign.left : TextAlign.right,
                 style: TextStyle(fontSize: 15, color: scheme.onSurfaceVariant)),
         ],
       ),
     );
 
+    final place = _hover ? _buttonsPlace() : (left: null, right: 0.0);
     return MouseRegion(
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
@@ -236,7 +263,8 @@ class _HistoryRowState extends State<HistoryRow> {
           ),
           if (_hover)
             Positioned(
-              right: _buttonsRight(),
+              left: place.left,
+              right: place.right,
               top: 0,
               child: Material(
                 elevation: 2,

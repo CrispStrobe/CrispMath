@@ -142,6 +142,24 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get historyHere => 'Calculation history will appear here.';
   @override
+  String get keypadShow => 'Show keypad';
+  @override
+  String get keypadHide => 'Hide keypad';
+  @override
+  String get graphOptions => 'Graph options';
+  @override
+  String get startTry => 'Try';
+  @override
+  String get startTour => 'Take a tour';
+  @override
+  String get inputAsText => 'Type as text';
+  @override
+  String get inputAsFormula => 'Write as a formula';
+  @override
+  String get historyAsText => 'Show history as text';
+  @override
+  String get historyAsFormulas => 'Show history as formulas';
+  @override
   String get historyLabel => 'History:';
   @override
   String get clearButton => 'C';

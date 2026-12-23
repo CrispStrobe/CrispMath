@@ -86,12 +86,11 @@ Future<void> _expandLabs(WidgetTester tester, Finder scrollable) async {
 
 void main() {
   group('Worked examples — Round 93 (P6) discoverability', () {
-    testWidgets('Calculator AppBar surfaces the open-book icon',
+    testWidgets('the calculator menu has worked examples',
         (tester) async {
       await _pumpApp(tester);
-      // Default tab is Calculator. The icon lives in the top
-      // toolbar row above the history area.
-      expect(find.byIcon(Icons.menu_book_outlined), findsOneWidget);
+      await tester.tap(find.byTooltip('Calculator menu'));
+      await tester.pumpAndSettle();
 
       // Tapping it opens the WorkedExamplesDialog (verified by the
       // dialog title — "Worked examples" — appearing).
@@ -104,13 +103,13 @@ void main() {
       expect(find.text('Constraints'), findsOneWidget);
     });
 
-    testWidgets('Notepad AppBar surfaces the open-book icon', (tester) async {
+    testWidgets('the document menu has worked examples', (tester) async {
       await _pumpApp(tester);
       await tester.tap(find.text('Notepad').first);
       await tester.pumpAndSettle();
 
-      expect(find.byIcon(Icons.menu_book_outlined), findsOneWidget);
-
+      await tester.tap(find.byTooltip('Document menu'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.menu_book_outlined));
       await tester.pumpAndSettle();
       expect(find.text('Worked examples'), findsWidgets);

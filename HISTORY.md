@@ -1,3 +1,26 @@
+## 23 December 2026 — A calm calculator surface
+
+On a computer the calculator is now the history and one input field with its value
+below, both read from the left. The on-screen keypad is hidden until its button is
+pressed, and the choice is remembered. Phones and tablets always show it; a phone on
+its side has it beside the input, where the keys were too flat to read before.
+
+There is one keypad instead of two next to each other: the number pad with `=` in the
+corner, and tabs for the functions. Digits, functions and operators differ by shade,
+and only `=` has the accent colour. The row of buttons left of the input is gone; a
+phone keeps the cursor keys and backspace below it. Scanning, handwriting, history
+format, help mode and examples are in the calculator menu. The angle unit has one
+place, next to the result, and stands out while the result depends on it. `±` is on
+the number pad, and `°` moved to the trigonometry keys.
+
+The first launch opens on the calculator with examples to click, instead of a tour in
+front of it; the tour is one click away there and in the settings.
+
+The app has one accent colour, softer lines and a narrow navigation bar. The notepad
+and graph toolbars keep what is needed all the time and move the rest to a menu; zoom
+is on the plot. Grid and numbers of a graph follow the theme, so they can be read in
+the light one. The legal notice link is plain text in the same place.
+
 ## 23 December 2026 — Notes, earlier answers, decibels and more calendars
 
 ` # note` after a calculation is ignored and kept in the history. Before, only some

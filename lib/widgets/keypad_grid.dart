@@ -116,10 +116,10 @@ class _KeypadGridState extends State<KeypadGrid> {
                 ? 4
                 : (constraints.maxWidth / 110).floor().clamp(4, 10));
         final narrow = constraints.maxWidth < columns * 90;
-        final double crossAxisSpacing = compact || narrow ? 4 : 10;
-        final double mainAxisSpacing = compact ? 4 : 10;
+        final double crossAxisSpacing = compact || narrow ? 5 : 8;
+        final double mainAxisSpacing = compact ? 5 : 8;
         final double pad = compact ? 4 : 12;
-        final double sidePad = narrow ? 4 : pad;
+        final double sidePad = narrow ? 4 : 12;
 
         final cellWidth = (constraints.maxWidth -
                 sidePad * 2 -
@@ -166,7 +166,7 @@ class _KeypadGridState extends State<KeypadGrid> {
             if (helpRefIdFor == null || onHelpTap == null) return button;
             return HelpTarget(
               padding: EdgeInsets.zero,
-              borderRadius: const Radius.circular(16),
+              borderRadius: const Radius.circular(10),
               onHelpTap: refId == null ? null : () => onHelpTap(refId),
               child: button,
             );

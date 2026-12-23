@@ -146,6 +146,24 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get historyHere => 'L\'historique des calculs apparaîtra ici.';
   @override
+  String get keypadShow => 'Afficher le clavier';
+  @override
+  String get keypadHide => 'Masquer le clavier';
+  @override
+  String get graphOptions => 'Options du graphique';
+  @override
+  String get startTry => 'Essayer';
+  @override
+  String get startTour => 'Faire la visite';
+  @override
+  String get inputAsText => 'Saisir en texte';
+  @override
+  String get inputAsFormula => 'Saisir en formule';
+  @override
+  String get historyAsText => 'Historique en texte';
+  @override
+  String get historyAsFormulas => 'Historique en formules';
+  @override
   String get historyLabel => 'Historique :';
   @override
   String get clearButton => 'C';

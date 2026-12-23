@@ -44,6 +44,9 @@ async def computer(page, report):
     await expect(editor).to_be_focused()
     type_, press = page.keyboard.type, page.keyboard.press
     count = 0
+    # Nothing but the field and one key for the result until a keypad is wanted.
+    assert not await page.get_by_role('button', name='7', exact=True).count()
+    assert await page.get_by_role('button', name='Evaluate', exact=True).count() == 1
 
     async def value(expected):
         await next_frames(page)
@@ -100,7 +103,8 @@ async def computer(page, report):
     await press('ArrowDown')
     await value('8+')
     # A key on the screen types at the cursor and leaves the keyboard here.
-    await page.get_by_role('button', name='4', exact=True).first.click()
+    await page.get_by_role('button', name='Show keypad', exact=True).click()
+    await page.get_by_role('button', name='4', exact=True).click()
     await value('8+4')
     await type_('0')
     await value('8+40')
@@ -117,6 +121,10 @@ async def computer(page, report):
     await value('30+4')
     await press('Enter')
     assert await last_entry(page, count + 3) == ['30+4', '34']
+    await page.get_by_role('button', name='Hide keypad', exact=True).click()
+    await page.get_by_role('button', name='7', exact=True).wait_for(state='detached')
+    await press('End')  # the first key brings the browser's focus back
+    await expect(editor).to_be_focused()
     report['typingAfterButton'] = True
 
     # A selected part shows its own value.

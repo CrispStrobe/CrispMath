@@ -57,7 +57,10 @@ async def check(args):
                 await page.goto(args.url, wait_until='domcontentloaded')
                 await page.locator('canvas').first.wait_for(timeout=300000)
                 await page.locator('flt-semantics-placeholder').evaluate('(el)=>el.click()')
-                await page.get_by_role('button', name=re.compile('^' + re.escape(catalog))).click()
+                menu = {'de': 'Rechner-Menü', 'fr': 'Menu de la calculatrice',
+                        'es': 'Menú de la calculadora'}.get(locale, 'Calculator menu')
+                await page.get_by_role('button', name=menu, exact=True).click()
+                await page.get_by_role('menuitem', name=re.compile('^' + re.escape(catalog))).click()
                 search = page.get_by_role('textbox', name=hint, exact=True)
                 await type_text(page, search, title)
                 buttons = page.get_by_role('button', name=re.compile('^' + re.escape(copy)))
