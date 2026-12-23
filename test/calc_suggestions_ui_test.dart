@@ -257,6 +257,31 @@ final lines = state.notepadDocuments[state.currentNotepadDocId]!.lines;
       });
     }
 
+    testWidgets('a finished line does not cover the next one', (tester) async {
+      await start(tester, const Size(1280, 900));
+      await tester.enterText(find.byType(TextField).first, '2+2');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+          find.byType(TextField).first, '2026-10-01 + 2 da');
+      await tester.pump();
+      expect(_list, findsOneWidget);
+      await tester.enterText(
+          find.byType(TextField).first, '2026-10-01 + 2 days');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpAndSettle();
+      expect(_list, findsNothing);
+      await tester.tap(find.byType(TextField).at(1));
+      await tester.pumpAndSettle();
+      expect(
+          tester
+              .widget<TextField>(find.byType(TextField).at(1))
+              .focusNode!
+              .hasFocus,
+          isTrue);
+      expect(line(tester, 0).text, '2026-10-01 + 2 days');
+    });
+
     testWidgets('the library inserts at the cursor of the line',
         (tester) async {
       await start(tester, const Size(1280, 900));

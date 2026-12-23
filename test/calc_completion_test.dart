@@ -37,6 +37,15 @@ void main() {
     expect(labels('me').first, contains('('));
   });
 
+  test('a finished unit after a number needs none', () {
+    for (final text in ['2 days', '2026-10-01 + 2 days', '5 km', '(1+2) min']) {
+      expect(labels(text), isEmpty, reason: text);
+    }
+    expect(labels('2 day'), isEmpty);
+    expect(labels('2 da'), contains('day'));
+    expect(labels('days').first, startsWith('days('));
+  });
+
   test('text that is not a name gets no suggestions', () {
     for (final text in [
       's', '5', '0xFa', '1e5', r'5\si', '# norm', '5 km # norm', '"norm', '', //

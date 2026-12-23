@@ -71,6 +71,8 @@ CompletionList? completeCalc(String text, int cursor,
   // `5 km`: a number directly before asks for a unit first.
   final afterNumber =
       RegExp(r'[\d)]\s*$').hasMatch(before.substring(0, start));
+  // `2 days` is finished; a list would only cover the next notepad line.
+  if (afterNumber && CalcUnits.byName(typed) != null) return null;
 
   final found = <(int, int, Completion)>[];
   final seen = <String>{};
