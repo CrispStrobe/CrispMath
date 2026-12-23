@@ -9,6 +9,7 @@ import '../engine/app_state.dart';
 
 import '../localization/app_localizations.dart';
 import '../localization/workflow_localizations.dart';
+import '../utils/keypad_insertion.dart';
 import '../utils/keyboard_input_handler.dart';
 import '../utils/latex_conversion_utils.dart';
 import '../utils/math_display_utils.dart';
@@ -158,91 +159,10 @@ class FunctionEditorScreenState extends State<FunctionEditorScreen>
     }
     requestFocus();
 
-    // Handle button presses and insert into the active controller
-    switch (value) {
-      case 'C':
-        _activeController.clear();
-        break;
-      case '⌫':
-        _activeController.backspace();
-        break;
-      case 'EXE':
-        _deactivateFunction(); // Acts as a "Done" button
-        break;
-      case '◀':
-        _activeController.moveCursor(-1);
-        break;
-      case '▶':
-        _activeController.moveCursor(1);
-        break;
-      // --- LaTeX Template Insertions ---
-      case '/':
-      case 'frac':
-        _activeController.insert(r'\frac{}{}', cursorOffsetFromEnd: -3);
-        break;
-      case 'sqrt':
-        _activeController.insert(r'\sqrt{}', cursorOffsetFromEnd: -1);
-        break;
-      case 'sin':
-        _activeController.insert(r'\sin()', cursorOffsetFromEnd: -1);
-        break;
-      case 'cos':
-        _activeController.insert(r'\cos()', cursorOffsetFromEnd: -1);
-        break;
-      case 'tan':
-        _activeController.insert(r'\tan()', cursorOffsetFromEnd: -1);
-        break;
-      case 'ln':
-        _activeController.insert(r'\ln()', cursorOffsetFromEnd: -1);
-        break;
-      case 'log':
-        _activeController.insert(r'\log()', cursorOffsetFromEnd: -1);
-        break;
-      case 'abs':
-        _activeController.insert(r'abs()', cursorOffsetFromEnd: -1);
-        break;
-      case 'asin':
-        _activeController.insert(r'\arcsin()', cursorOffsetFromEnd: -1);
-        break;
-      case 'acos':
-        _activeController.insert(r'\arccos()', cursorOffsetFromEnd: -1);
-        break;
-      case 'atan':
-        _activeController.insert(r'\arctan()', cursorOffsetFromEnd: -1);
-        break;
-      case 'sinh':
-        _activeController.insert(r'\sinh()', cursorOffsetFromEnd: -1);
-        break;
-      case 'cosh':
-        _activeController.insert(r'\cosh()', cursorOffsetFromEnd: -1);
-        break;
-      case 'tanh':
-        _activeController.insert(r'\tanh()', cursorOffsetFromEnd: -1);
-        break;
-      case '^':
-        _activeController.insert(r'^{}', cursorOffsetFromEnd: -1);
-        break;
-      case '_':
-        _activeController.insert(r'_{}', cursorOffsetFromEnd: -1);
-        break;
-      case 'π':
-        _activeController.insert(r'\pi');
-        break;
-      case 'e':
-        _activeController.insert('E');
-        break;
-      case 'γ':
-        _activeController.insert('EulerGamma');
-        break;
-      case '!':
-        _activeController.insert('!');
-        break;
-      case '∞':
-        _activeController.insert(r'\infty');
-        break;
-      default:
-        _activeController.insert(value);
-        break;
+    if (value == 'EXE') {
+      _deactivateFunction(); // Acts as a "Done" button
+    } else {
+      insertKeypadKey(_activeController, value);
     }
   }
 

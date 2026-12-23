@@ -266,12 +266,6 @@ class DeLocalizations implements AppLocalizations {
   String get module3DFunctionLabel => 'f(x, y)';
   @override
   String get module3DRangeLabel => 'Bereich';
-  @override
-  String get module3DResample => 'Gitter neu abtasten';
-  @override
-  String get module3DTapPlot =>
-      'Funktion in x und y eingeben, dann auf Zeichnen tippen.';
-
   // -- P9-A2 --
   @override
   String get module3DScene => '3D-Szene';
@@ -442,10 +436,6 @@ class DeLocalizations implements AppLocalizations {
   // -- P9-A5c.3 --
   @override
   String get conicOpenIn3DScene => 'In 3D-Szene öffnen';
-  @override
-  String get conicLiftNotAConic =>
-      'Kein Kegelschnitt — nichts anzuheben. Erst quadratische Terme hinzufügen.';
-
   // -- P9-A6 --
   @override
   String get scene3DAddParametricSurface => 'Parametrische Fläche hinzufügen';
@@ -520,18 +510,7 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get planeRepParametric => 'Parametrisch';
   @override
-  String get buttonAnalyze => 'Analysieren';
-  @override
-  String get buttonClassify => 'Klassifizieren';
-  @override
-  String get curveAnalysisEnterFunction =>
-      'Zu analysierende Funktion eingeben:';
-  @override
-  String get curveResultWarnings => 'Warnungen';
-  @override
   String get curveResultDerivatives => 'Ableitungen';
-  @override
-  String get curveResultKeyPoints => 'Wichtige Punkte';
   @override
   String get curveResultYIntercept => 'Y-Achsenabschnitt';
   @override
@@ -541,27 +520,21 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get curveResultInflectionPoints => 'Wendepunkte';
   @override
-  String get curveResultNoExtrema => 'Keine Extrema gefunden.';
+  String get extremumSaddlePoint => 'Sattelpunkt';
   @override
-  String get curveResultNoInflection => 'Keine Wendepunkte gefunden.';
+  String get curveNone => 'Keine';
   @override
-  String curveAnalysisOfFunction(String function) =>
-      'Analyse von f(x) = $function';
+  String curveSearched(String from, String to) =>
+      'Gesucht von x = $from bis $to; außerhalb kann es weitere geben.';
   @override
-  String curveResultPointPrefix(String point) => 'Punkt: $point';
+  String get curveEnterFunctionOfX =>
+      'Eine Funktion von x eingeben, zum Beispiel x^3 - 3x.';
   @override
   String get extremumLocalMinimum => 'Lokales Minimum';
   @override
   String get extremumLocalMaximum => 'Lokales Maximum';
   @override
   String get extremumCriticalPoint => 'Kritischer Punkt';
-  @override
-  String get extremumInflectionPoint => 'Wendepunkt';
-  @override
-  String get extremumNoCriticalPoints => 'Keine kritischen Punkte gefunden';
-  @override
-  String get extremumConstantConcavity =>
-      'Funktion hat konstante Krümmung (f\'\'(x) = 0 überall)';
   @override
   String get statisticsTitle => 'Statistik';
   @override
@@ -4194,8 +4167,6 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get conicEquationHeading => 'Gleichung:';
   @override
-  String conicDiscriminant(String value) => 'Diskriminante Δ = B² − 4AC = $value';
-  @override
   String conicType(String kind) => 'Typ: $kind';
   @override
   String conicRotationAngle(String radians, String degrees) => 'Drehwinkel θ = $radians rad ($degrees°)';
@@ -4226,8 +4197,6 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get conicKindNotAConic => 'Kein Kegelschnitt';
   @override
-  String planeError(String error) => 'Fehler: $error';
-  @override
   String get planeCoordinateFormHeading => 'Koordinatenform:';
   @override
   String planeNormalVector(String vector) => 'Normalenvektor n = $vector';
@@ -4251,12 +4220,6 @@ class DeLocalizations implements AppLocalizations {
   String get planeDirectionU => 'Richtung U';
   @override
   String get planeDirectionV => 'Richtung V';
-  @override
-  String get curvePleaseEnterFunction => 'Bitte gib eine Funktion ein.';
-  @override
-  String curveAnalysisError(String error) => 'Fehler bei der Analyse: $error';
-  @override
-  String curveSavedVariable(String name, String value) => 'Gespeichert: $name = $value';
   @override
   String get curveAllSlotsFullTitle => 'Alle Funktionsplätze sind belegt';
   @override

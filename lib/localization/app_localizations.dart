@@ -156,8 +156,6 @@ abstract class AppLocalizations {
   String get module3DSubtitle;
   String get module3DFunctionLabel;
   String get module3DRangeLabel;
-  String get module3DResample;
-  String get module3DTapPlot;
 
   // -- P9-A2: 3D Scene module --
   String get module3DScene;
@@ -220,7 +218,6 @@ abstract class AppLocalizations {
 
   // -- P9-A5c.3: Conic Section → 3D Scene bridge --
   String get conicOpenIn3DScene;
-  String get conicLiftNotAConic;
 
   // -- P9-A6: parametric surfaces + curves --
   String get scene3DAddParametricSurface;
@@ -263,29 +260,20 @@ abstract class AppLocalizations {
   String get planeRepCoordinate;
   String get planeRepParametric;
   // -- Generic action buttons --
-  String get buttonAnalyze;
-  String get buttonClassify;
   // -- Curve analysis input + results --
-  String get curveAnalysisEnterFunction;
-  String get curveResultWarnings;
   String get curveResultDerivatives;
-  String get curveResultKeyPoints;
   String get curveResultYIntercept;
   String get curveResultRoots;
   String get curveResultExtrema;
   String get curveResultInflectionPoints;
-  String get curveResultNoExtrema;
-  String get curveResultNoInflection;
-  String curveAnalysisOfFunction(String function);
-  String curveResultPointPrefix(String point);
-  // -- Classifications from the analysis engine (rendered via the
-  //    `translateClassification` helper below) --
+  // -- Kinds of points in curve sketching --
+  String get extremumSaddlePoint;
+  String get curveNone;
+  String curveSearched(String from, String to);
+  String get curveEnterFunctionOfX;
   String get extremumLocalMinimum;
   String get extremumLocalMaximum;
   String get extremumCriticalPoint;
-  String get extremumInflectionPoint;
-  String get extremumNoCriticalPoints;
-  String get extremumConstantConcavity;
   // -- Statistics screen --
   String get statisticsTitle;
   String get statsTabDescriptive;
@@ -1169,7 +1157,6 @@ abstract class AppLocalizations {
   String get statsSignificanceLevel;
   String get conicNotAConicSentence;
   String get conicEquationHeading;
-  String conicDiscriminant(String value);
   String conicType(String kind);
   String conicRotationAngle(String radians, String degrees);
   String conicCenter(String x, String y);
@@ -1185,7 +1172,6 @@ abstract class AppLocalizations {
   String get conicKindHyperbola;
   String get conicKindDegenerate;
   String get conicKindNotAConic;
-  String planeError(String error);
   String get planeCoordinateFormHeading;
   String planeNormalVector(String vector);
   String planeUnitNormal(String vector);
@@ -1198,9 +1184,6 @@ abstract class AppLocalizations {
   String get planePointP;
   String get planeDirectionU;
   String get planeDirectionV;
-  String get curvePleaseEnterFunction;
-  String curveAnalysisError(String error);
-  String curveSavedVariable(String name, String value);
   String get curveAllSlotsFullTitle;
   String get curveWhichFunctionReplace;
   String curveReplacedSlot(int slot);
@@ -1482,46 +1465,4 @@ class AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
 
   @override
   bool shouldReload(AppLocalizationsDelegate old) => false;
-}
-
-extension AppLocalizationsExtensions on AppLocalizations {
-  /// Best-effort translation of engine-emitted classification strings
-  /// (e.g. "Local Minimum: (x, y)" → "Lokales Minimum: (x, y)"). Patterns
-  /// match case-sensitively against the well-known English markers the
-  /// analysis engine produces; unrecognized text passes through.
-  ///
-  /// Long markers (sentences) are tried before short labels so a string
-  /// like "No inflection points found" doesn't get partially clobbered
-  /// by the short labels.
-  String translateClassification(String raw) {
-    // Round 71: the analysis engine sometimes emits
-    // "No inflection points (f''(x) = <value> ≠ 0)" — the
-    // parenthetical value is dynamic, so a literal map entry
-    // can't catch it. Reduce the whole sentence to the
-    // translated "no inflection points" before falling through
-    // to the literal-replacement table below.
-    if (raw.startsWith("No inflection points (f''(x)") ||
-        raw.startsWith('No inflection points (f\'\'(x)')) {
-      return curveResultNoInflection;
-    }
-    if (raw.startsWith(
-        'Error: Cannot find inflection points without second derivative')) {
-      return curveResultNoInflection;
-    }
-    final replacements = <String, String>{
-      'Function has constant concavity (f\'\'(x) = 0 everywhere)':
-          extremumConstantConcavity,
-      'No critical points found': extremumNoCriticalPoints,
-      'No inflection points found': curveResultNoInflection,
-      'Local Minimum': extremumLocalMinimum,
-      'Local Maximum': extremumLocalMaximum,
-      'Critical Point': extremumCriticalPoint,
-      'Inflection Point': extremumInflectionPoint,
-    };
-    var out = raw;
-    for (final entry in replacements.entries) {
-      if (out.contains(entry.key)) out = out.replaceAll(entry.key, entry.value);
-    }
-    return out;
-  }
 }

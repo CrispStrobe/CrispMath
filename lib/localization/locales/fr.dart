@@ -266,12 +266,6 @@ class FrLocalizations implements AppLocalizations {
   String get module3DFunctionLabel => 'f(x, y)';
   @override
   String get module3DRangeLabel => 'Plage';
-  @override
-  String get module3DResample => 'Rééchantillonner la grille';
-  @override
-  String get module3DTapPlot =>
-      'Saisissez une fonction de x et y, puis appuyez sur Tracer.';
-
   // -- P9-A2 --
   @override
   String get module3DScene => 'Scène 3D';
@@ -443,10 +437,6 @@ class FrLocalizations implements AppLocalizations {
   // -- P9-A5c.3 --
   @override
   String get conicOpenIn3DScene => 'Ouvrir dans la scène 3D';
-  @override
-  String get conicLiftNotAConic =>
-      'Ce n\'est pas une conique — rien à transposer. Ajoutez d\'abord des termes quadratiques.';
-
   // -- P9-A6 --
   @override
   String get scene3DAddParametricSurface => 'Ajouter une surface paramétrique';
@@ -521,18 +511,7 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get planeRepParametric => 'Paramétrique';
   @override
-  String get buttonAnalyze => 'Analyser';
-  @override
-  String get buttonClassify => 'Classifier';
-  @override
-  String get curveAnalysisEnterFunction =>
-      'Saisissez une fonction à analyser :';
-  @override
-  String get curveResultWarnings => 'Avertissements';
-  @override
   String get curveResultDerivatives => 'Dérivées';
-  @override
-  String get curveResultKeyPoints => 'Points clés';
   @override
   String get curveResultYIntercept => 'Ordonnée à l\'origine';
   @override
@@ -542,27 +521,21 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get curveResultInflectionPoints => 'Points d\'inflexion';
   @override
-  String get curveResultNoExtrema => 'Aucun extremum trouvé.';
+  String get extremumSaddlePoint => 'Point-selle';
   @override
-  String get curveResultNoInflection => 'Aucun point d\'inflexion trouvé.';
+  String get curveNone => 'Aucun point';
   @override
-  String curveAnalysisOfFunction(String function) =>
-      'Analyse de f(x) = $function';
+  String curveSearched(String from, String to) =>
+      'Recherche de x = $from à $to ; il peut y en avoir d\'autres au-delà.';
   @override
-  String curveResultPointPrefix(String point) => 'Point : $point';
+  String get curveEnterFunctionOfX =>
+      'Saisissez une fonction de x, par exemple x^3 - 3x.';
   @override
   String get extremumLocalMinimum => 'Minimum local';
   @override
   String get extremumLocalMaximum => 'Maximum local';
   @override
   String get extremumCriticalPoint => 'Point critique';
-  @override
-  String get extremumInflectionPoint => 'Point d\'inflexion';
-  @override
-  String get extremumNoCriticalPoints => 'Aucun point critique trouvé';
-  @override
-  String get extremumConstantConcavity =>
-      'La fonction a une concavité constante (f\'\'(x) = 0 partout)';
   @override
   String get statisticsTitle => 'Statistiques';
   @override
@@ -4132,8 +4105,6 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get conicEquationHeading => 'Équation :';
   @override
-  String conicDiscriminant(String value) => 'Discriminant Δ = B² − 4AC = $value';
-  @override
   String conicType(String kind) => 'Type : $kind';
   @override
   String conicRotationAngle(String radians, String degrees) => 'Angle de rotation θ = $radians rad ($degrees°)';
@@ -4164,8 +4135,6 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get conicKindNotAConic => 'Pas une conique';
   @override
-  String planeError(String error) => 'Erreur : $error';
-  @override
   String get planeCoordinateFormHeading => 'Équation cartésienne :';
   @override
   String planeNormalVector(String vector) => 'Vecteur normal n = $vector';
@@ -4189,12 +4158,6 @@ class FrLocalizations implements AppLocalizations {
   String get planeDirectionU => 'Direction U';
   @override
   String get planeDirectionV => 'Direction V';
-  @override
-  String get curvePleaseEnterFunction => 'Veuillez saisir une fonction.';
-  @override
-  String curveAnalysisError(String error) => 'Erreur pendant l’analyse : $error';
-  @override
-  String curveSavedVariable(String name, String value) => 'Enregistré : $name = $value';
   @override
   String get curveAllSlotsFullTitle => 'Tous les emplacements de fonction sont occupés';
   @override

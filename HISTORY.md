@@ -1,3 +1,21 @@
+## 23 December 2026 — Curve sketching that is right, and calm analysis pages
+
+Curve sketching gave wrong answers. It calculated on with text formatted for display,
+so x³ − 3x had no critical points, x⁴ − 2x² had maxima at `x³`, sin(x) had no roots
+and 1/x had one. It now works on the engine's own expressions, checks every solution
+against the function and tells minimum, maximum and saddle point by the sign of f′ on
+both sides. x⁴ has no inflection point at 0 any more. Where there is no solution, or
+one is missing, the range from −10 to 10 is searched and the page says so.
+
+It is one page instead of two: the function, its graph with the points marked, and the
+results as formulas, which follow the typing. A phone shows the keypad while the
+function is edited. Planes and conic sections have no button any more either, and
+their fields take `1/2`, `0,5` and `sqrt(2)`. These used to count as 0 without a word;
+what cannot be read is now marked and gives no result. The 3D graph is drawn at once.
+
+In the notepad only the line in use shows its buttons, a short result stands beside its
+line, and an empty document offers examples.
+
 ## 23 December 2026 — The audits accept decimals that are exactly right
 
 Since decimal input is answered in decimal (27 November), the macOS build and the

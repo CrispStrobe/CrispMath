@@ -182,7 +182,7 @@ void main() {
   });
 
   testWidgets('an empty calculator offers examples that work', (tester) async {
-    for (final example in StartExamples.examples) {
+    for (final example in StartExamples.calculatorExamples) {
       AppState().clearHistory();
       await open(tester, desktop);
       await tester.tap(find.text(example));

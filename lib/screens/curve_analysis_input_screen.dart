@@ -1,18 +1,30 @@
 // lib/screens/curve_analysis_input_screen.dart
-// Input screen for the curve sketching module (Kurvendiskussion).
+//
+// Curve sketching: a function, and below it its graph, derivatives, roots,
+// extrema and inflection points, which follow what is typed.
+
+import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+
 import '../controllers/latex_controller.dart';
-import '../engine/calculator_engine.dart';
 import '../engine/analysis_engine.dart';
 import '../engine/app_state.dart';
+import '../engine/calculator_engine.dart';
 import '../localization/app_localizations.dart';
+import '../localization/workflow_localizations.dart';
+import '../utils/formula_latex.dart';
 import '../utils/keyboard_input_handler.dart';
+import '../utils/keypad_insertion.dart';
 import '../utils/latex_conversion_utils.dart';
+import '../widgets/calculator_input_bar.dart' show typesOnKeyboard;
 import '../widgets/calculator_keypad.dart';
+import '../widgets/function_text_field.dart';
 import '../widgets/latex_input_field.dart';
+import '../widgets/mini_plot_widget.dart';
 import '../widgets/module_help_dialog.dart';
-import 'curve_analysis_results_screen.dart';
+import '../widgets/module_page.dart';
 
 class CurveAnalysisInputScreen extends StatefulWidget {
   final String? initialFunction;
@@ -29,124 +41,85 @@ class _CurveAnalysisInputScreenState extends State<CurveAnalysisInputScreen>
   final LatexController _latexController = LatexController();
   final AppState _appState = AppState();
   final FocusNode _focusNode = FocusNode();
+  final FocusNode _fieldFocus = FocusNode();
   late final TabController _tabController;
+  final _engine = CalculatorEngine();
+  late final _analysis = AnalysisEngine(_engine);
 
-  final _calculatorEngine = CalculatorEngine();
-  late final AnalysisEngine _analysisEngine;
-  bool _isLoading = false;
+  AnalysisResult? _result;
+  Timer? _timer;
+
+  /// On a touch device the keypad is there while the function is edited.
+  bool _editing = false;
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 5, vsync: this);
-    final initialText = widget.initialFunction ?? 'x^3 - 3*x';
-    _latexController.insert(initialText);
-    _analysisEngine = AnalysisEngine(_calculatorEngine);
+    _latexController.plainText = typesOnKeyboard;
+    _latexController.insert(widget.initialFunction ?? 'x^3 - 3*x');
+    _analyze();
+    _latexController.addListener(_changed);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _focusNode.requestFocus();
+      if (mounted) (typesOnKeyboard ? _fieldFocus : _focusNode).requestFocus();
     });
   }
 
   @override
   void dispose() {
+    _timer?.cancel();
     _latexController.dispose();
     _focusNode.dispose();
+    _fieldFocus.dispose();
     _tabController.dispose();
     super.dispose();
   }
 
-  bool _handleKeyboardInput(KeyEvent event) {
-    return KeyboardInputHandler.handleKeyboardInput(
-      event,
-      (text) => _onButtonPressed(text),
-      () => _onButtonPressed('⌫'),
-      () => _onButtonPressed('C'),
-      () => _runAnalysis(),
-      (amount) => _onButtonPressed(amount > 0 ? '▶' : '◀'),
-    );
+  String get _function =>
+      LatexConversionUtils.fromLatex(_latexController.text.trim());
+
+  void _changed() {
+    _timer?.cancel();
+    if (_function == _result?.originalFunction) return;
+    _timer = Timer(const Duration(milliseconds: 350), () {
+      if (mounted) setState(_analyze);
+    });
   }
+
+  void _analyze() {
+    _timer?.cancel();
+    _result = _analysis.analyze(_function);
+  }
+
+  void _finish() => setState(() {
+        _editing = false;
+        _analyze();
+      });
 
   void _onButtonPressed(String value) {
     _focusNode.requestFocus();
-    switch (value) {
-      case 'C':
-        _latexController.clear();
-        break;
-      case '⌫':
-        _latexController.backspace();
-        break;
-      case 'EXE':
-        _runAnalysis();
-        break;
-      case '◀':
-        _latexController.moveCursor(-1);
-        break;
-      case '▶':
-        _latexController.moveCursor(1);
-        break;
-      case '/':
-      case 'frac':
-        _latexController.insert(r'\frac{}{}', cursorOffsetFromEnd: -3);
-        break;
-      case 'sqrt':
-        _latexController.insert(r'\sqrt{}', cursorOffsetFromEnd: -1);
-        break;
-      case '^':
-        _latexController.insert(r'^{}', cursorOffsetFromEnd: -1);
-        break;
-      case 'π':
-        _latexController.insert(r'\pi');
-        break;
-      default:
-        _latexController.insert(value);
-        break;
-    }
+    value == 'EXE' ? _finish() : insertKeypadKey(_latexController, value);
   }
 
-  Future<void> _runAnalysis() async {
-    final latexFunction = _latexController.text.trim();
-    final function = LatexConversionUtils.fromLatex(latexFunction);
-
-    if (function.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content: Text(AppLocalizations.of(context).curvePleaseEnterFunction)),
-      );
-      return;
+  KeyEventResult _onKey(FocusNode _, KeyEvent event) {
+    if (typesOnKeyboard) {
+      return FunctionTextField.type(
+          event, _latexController, _fieldFocus, _finish);
     }
-
-    setState(() => _isLoading = true);
-
-    try {
-      final results = await _analysisEngine.performCurveAnalysis(function);
-
-      if (mounted) {
-        Navigator.of(context).push(MaterialPageRoute(
-          builder: (context) => CurveAnalysisResultsScreen(
-            results: results,
-            onSaveAsFunction: _saveAsFunction,
-            onSaveResultAsVariable: _saveResultAsVariable,
-          ),
-        ));
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-              content: Text(
-                  AppLocalizations.of(context).curveAnalysisError('$e'))),
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
-    }
+    return KeyboardInputHandler.handleKeyboardInput(
+      event,
+      _onButtonPressed,
+      () => _onButtonPressed('⌫'),
+      () => _onButtonPressed('C'),
+      _finish,
+      (amount) => _onButtonPressed(amount > 0 ? '▶' : '◀'),
+    )
+        ? KeyEventResult.handled
+        : KeyEventResult.ignored;
   }
 
   void _saveAsFunction() {
-    final latexFunction = _latexController.text.trim();
-    final function = LatexConversionUtils.fromLatex(latexFunction);
+    final function = _function;
     if (function.isEmpty) return;
 
     // Find first empty function slot
@@ -164,14 +137,6 @@ class _CurveAnalysisInputScreenState extends State<CurveAnalysisInputScreen>
 
     // If no empty slots, ask user to confirm overwrite
     _showOverwriteFunctionDialog(function);
-  }
-
-  void _saveResultAsVariable(String name, String value) {
-    _appState.setVariable(name, value);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-          content: Text(AppLocalizations.of(context).curveSavedVariable(name, value))),
-    );
   }
 
   void _showOverwriteFunctionDialog(String function) {
@@ -205,147 +170,281 @@ class _CurveAnalysisInputScreenState extends State<CurveAnalysisInputScreen>
     );
   }
 
-  void _selectFromFunctions() {
-    final nonEmptyFunctions = _appState.graphFunctions
-        .asMap()
-        .entries
-        .where((entry) => entry.value.isNotEmpty)
-        .toList();
-
-    if (nonEmptyFunctions.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content: Text(AppLocalizations.of(context).curveNoSavedFunctions)),
-      );
-      return;
-    }
-
-    showModalBottomSheet(
-      context: context,
-      builder: (context) => Container(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              AppLocalizations.of(context).selectFunctionToAnalyze,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 16),
-            ...nonEmptyFunctions.map((entry) => ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: Colors.blue.withValues(alpha: 0.2),
-                    child: Text('Y${entry.key + 1}'),
-                  ),
-                  title: Text('Y${entry.key + 1}(x)'),
-                  subtitle: Text(entry.value,
-                      maxLines: 1, overflow: TextOverflow.ellipsis),
-                  onTap: () {
-                    _latexController.clear();
-                    _latexController.insert(entry.value);
-                    Navigator.of(context).pop();
-                  },
-                )),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
+    final functions = [
+      for (final (i, f) in _appState.graphFunctions.indexed)
+        if (f.isNotEmpty) (i, f),
+    ];
+    final keypad = typesOnKeyboard ? _appState.calculatorKeypad : _editing;
     return Scaffold(
       appBar: AppBar(
         title: Text(t.moduleCurveSketching),
         actions: [
+          if (functions.isNotEmpty)
+            PopupMenuButton<String>(
+              icon: const Icon(Icons.functions),
+              tooltip: t.curveSelectFromSaved,
+              onSelected: (function) {
+                _latexController.clear();
+                _latexController.insert(function);
+                _finish();
+              },
+              itemBuilder: (_) => [
+                for (final (i, function) in functions)
+                  PopupMenuItem(
+                      value: function, child: Text('Y${i + 1} = $function')),
+              ],
+            ),
           IconButton(
-            icon: const Icon(Icons.functions),
-            tooltip: t.curveSelectFromSaved,
-            onPressed: _selectFromFunctions,
+            icon: const Icon(Icons.playlist_add),
+            tooltip: t.curveSaveAsFunction,
+            onPressed: _saveAsFunction,
           ),
           const ModuleHelpButton(kind: ModuleHelpKind.curveSketching),
         ],
       ),
-      body: KeyboardListener(
+      body: Focus(
         focusNode: _focusNode,
-        onKeyEvent: _handleKeyboardInput,
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
+        includeSemantics: false,
+        onKeyEvent: _onKey,
+        child: LayoutBuilder(builder: (context, constraints) {
+          final beside =
+              constraints.maxHeight < 480 && constraints.maxWidth >= 600;
+          return Flex(
+            direction: beside ? Axis.horizontal : Axis.vertical,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                t.curveAnalysisEnterFunction,
-                style: const TextStyle(fontSize: 16),
-              ),
-              const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () => _focusNode.requestFocus(),
-                      child: Container(
-                        height: 60,
-                        padding: const EdgeInsets.symmetric(horizontal: 12.0),
-                        decoration: BoxDecoration(
-                          border: Border.all(
-                            color: _focusNode.hasFocus
-                                ? Theme.of(context).colorScheme.primary
-                                : Colors.grey.shade700,
-                            width: _focusNode.hasFocus ? 2 : 1,
-                          ),
-                          borderRadius: BorderRadius.circular(8.0),
-                        ),
-                        child: Row(
-                          children: [
-                            const Text("f(x) = ",
-                                style: TextStyle(fontSize: 18)),
-                            Expanded(
-                                child: LatexInputField(
-                                    controller: _latexController)),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton(
-                    icon: const Icon(Icons.save),
-                    tooltip: t.curveSaveAsFunction,
-                    onPressed: _saveAsFunction,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              if (_isLoading)
-                const Center(child: CircularProgressIndicator())
-              else
-                ElevatedButton.icon(
-                  onPressed: _runAnalysis,
-                  icon: const Icon(Icons.analytics_outlined),
-                  label: Text(t.buttonAnalyze),
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    textStyle: const TextStyle(
-                        fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
-                ),
-              const SizedBox(height: 16),
               Expanded(
-                child: CalculatorKeypad(
-                  tabController: _tabController,
-                  onButtonPressed: _onButtonPressed,
-                  localizations: AppLocalizations.of(context),
-                  appState: _appState,
-                  onVariableTap: (name) => _latexController.insert(name),
-                ),
+                flex: beside ? 1 : 3,
+                child: ModulePage(children: [
+                  _input(),
+                  ..._report(t),
+                ]),
               ),
+              if (keypad)
+                Expanded(
+                  flex: beside ? 1 : (typesOnKeyboard ? 3 : 5),
+                  child: CalculatorKeypad(
+                    tabController: _tabController,
+                    onButtonPressed: _onButtonPressed,
+                    localizations: t,
+                    appState: _appState,
+                    onVariableTap: _latexController.insert,
+                    memory: null,
+                    onMemoryAction: null,
+                  ),
+                ),
             ],
-          ),
-        ),
+          );
+        }),
       ),
     );
+  }
+
+  Widget _input() {
+    final scheme = Theme.of(context).colorScheme;
+    final w = WorkflowLocalizations.of(context);
+    Widget key(IconData icon, String label, String value) => IconButton(
+        icon: Icon(icon, size: 22, semanticLabel: label),
+        onPressed: () => _onButtonPressed(value));
+    return GestureDetector(
+      key: const ValueKey('curve-input'),
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        if (typesOnKeyboard) {
+          _fieldFocus.requestFocus();
+        } else {
+          _focusNode.requestFocus();
+          setState(() => _editing = true);
+        }
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          color: scheme.surfaceContainer,
+          border: Border.all(
+              color: typesOnKeyboard || _editing
+                  ? scheme.primary
+                  : scheme.outlineVariant,
+              width: 1.5),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        padding: const EdgeInsets.only(left: 14, right: 6),
+        constraints: const BoxConstraints(minHeight: 56),
+        child: Row(children: [
+          const Text('f(x) = ', style: TextStyle(fontSize: 18)),
+          Expanded(
+            child: typesOnKeyboard
+                ? FunctionTextField(
+                    controller: _latexController,
+                    focusNode: _fieldFocus,
+                    onSubmitted: _finish)
+                : SizedBox(
+                    height: 48,
+                    child: IgnorePointer(
+                      ignoring: !_editing,
+                      child: LatexInputField(
+                          controller: _latexController,
+                          alignment: Alignment.centerLeft,
+                          fontSize: 20),
+                    ),
+                  ),
+          ),
+          if (_editing) ...[
+            key(Icons.chevron_left, w.text(WorkflowLabel.cursorLeft), '◀'),
+            key(Icons.chevron_right, w.text(WorkflowLabel.cursorRight), '▶'),
+            key(Icons.backspace_outlined, w.text(WorkflowLabel.backspace), '⌫'),
+            IconButton(
+                icon: const Icon(Icons.check, size: 22),
+                tooltip: MaterialLocalizations.of(context).okButtonLabel,
+                onPressed: _finish),
+          ],
+        ]),
+      ),
+    );
+  }
+
+  /// Engine output such as `-3 + 3*x**2` as a formula.
+  static String _latex(String expression) {
+    final source = expression.replaceAllMapped(
+        // A number needs no dot before a letter or bracket.
+        RegExp(r'(?<![\w.^/*])(\d+(?:\.\d+)?)\*(?=[A-Za-z(])'),
+        (m) => '${m[1]}');
+    return formulaLatex(source) ?? formulaLatex(expression) ?? expression;
+  }
+
+  /// The next round number: 2.25 becomes 2.5, and 26 becomes 30.
+  static double _round(double span) {
+    final step = math.pow(10, (math.log(span) / math.ln10).floor()) / 2;
+    return double.parse(((span / step).ceil() * step).toStringAsPrecision(3));
+  }
+
+  List<Widget> _report(AppLocalizations t) {
+    final result = _result;
+    if (result == null || !result.isValid) {
+      return [
+        Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(t.curveEnterFunctionOfX,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        ),
+      ];
+    }
+    final lists = [
+      result.roots,
+      result.criticalPoints,
+      result.inflectionPoints
+    ];
+    // As much of the axis as shows every point there is, and of a list that
+    // may go on forever at least the first.
+    var reach = 0.0, searched = false;
+    for (final list in lists) {
+      final distances = [for (final p in list.points) p.value.abs()];
+      if (list.coverage == CurveCoverage.searched) {
+        searched = true;
+        if (distances.isNotEmpty) {
+          reach = math.max(reach, distances.reduce(math.min));
+        }
+      } else {
+        reach = distances.fold(reach, math.max);
+      }
+    }
+    final span = searched && reach < 4
+        ? 5.0
+        : reach == 0
+            ? 4.0
+            : _round((reach * 1.3).clamp(1e-3, 1e6));
+    return [
+      if (PlotSpec(
+              expression: result.originalFunction,
+              variable: 'x',
+              lo: -span,
+              hi: span)
+          case final spec)
+        Padding(
+          padding: const EdgeInsets.only(top: 16),
+          child: MiniPlotWidget(
+              key: ValueKey('curve-plot:${spec.expression}:$span'),
+              spec: spec,
+              engine: _engine,
+              height: 180,
+              marks: [
+                for (final list in lists)
+                  for (final p in list.points)
+                    if (p.yValue case final y? when p.value.abs() <= span)
+                      Offset(p.value, y),
+              ]),
+        ),
+      ModuleGroup(title: t.curveResultDerivatives, children: [
+        for (final (name, value) in [
+          ('f′(x)', result.firstDerivative),
+          ('f″(x)', result.secondDerivative),
+        ])
+          value == null
+              ? ModuleValue(name, text: '–')
+              : ModuleValue.math(name, [_latex(value)], plain: value),
+        if (result.yIntercept case final y?)
+          ModuleValue.math(t.curveResultYIntercept, [_latex(y)], plain: y),
+      ]),
+      _points(t, t.curveResultRoots, 'f(x) = 0', result.roots),
+      _points(t, t.curveResultExtrema, "f′(x) = 0", result.criticalPoints),
+      _points(t, t.curveResultInflectionPoints, "f″(x) = 0",
+          result.inflectionPoints),
+    ];
+  }
+
+  Widget _points(
+      AppLocalizations t, String title, String always, CurvePoints list) {
+    String at(CurvePoint p) =>
+        '${p.approximate ? r'\approx ' : ''}${_latex(p.x)}';
+    String pair(CurvePoint p) => '\\left(${at(p)},\\; '
+        '${p.y == null ? '?' : _latex(p.y!)}\\right)';
+    String spoken(CurvePoint p) => '(${p.x}, ${p.y ?? '?'})';
+    final byKind = <CurvePointKind, List<CurvePoint>>{};
+    for (final p in list.points) {
+      (byKind[p.kind] ??= []).add(p);
+    }
+    String? name(CurvePointKind kind) => switch (kind) {
+          CurvePointKind.minimum => t.extremumLocalMinimum,
+          CurvePointKind.maximum => t.extremumLocalMaximum,
+          CurvePointKind.saddle => t.extremumSaddlePoint,
+          CurvePointKind.critical => t.extremumCriticalPoint,
+          _ => null,
+        };
+    const most = 12;
+    return ModuleGroup(title: title, children: [
+      if (list.coverage == CurveCoverage.everywhere)
+        ModuleValue(null, text: always)
+      else if (list.points.isEmpty)
+        ModuleValue(null,
+            text: list.coverage == CurveCoverage.unknown ? '–' : t.curveNone),
+      for (final MapEntry(key: kind, value: points) in byKind.entries)
+        ModuleValue.math(
+            name(kind),
+            [
+              for (final p in points.take(most))
+                kind == CurvePointKind.root
+                    ? 'x${at(p).startsWith(r'\approx') ? '' : '='}${at(p)}'
+                    : pair(p),
+              if (points.length > most) r'\ldots',
+            ],
+            plain: [
+              for (final p in points.take(most))
+                kind == CurvePointKind.root ? 'x = ${p.x}' : spoken(p)
+            ].join(', ')),
+      if (list.coverage == CurveCoverage.searched)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          child: Text(
+              t.curveSearched('${AnalysisEngine.from.round()}',
+                  '${AnalysisEngine.to.round()}'),
+              style: TextStyle(
+                  fontSize: 12,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        ),
+    ]);
   }
 }

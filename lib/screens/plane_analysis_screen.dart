@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import '../engine/plane_math.dart';
 import '../localization/app_localizations.dart';
 import '../widgets/module_help_dialog.dart';
+import '../widgets/module_page.dart';
 
 class PlaneAnalysisScreen extends StatefulWidget {
   const PlaneAnalysisScreen({super.key});
@@ -47,8 +48,6 @@ class _PlaneAnalysisScreenState extends State<PlaneAnalysisScreen> {
   final _vy = TextEditingController(text: '0');
   final _vz = TextEditingController(text: '1');
 
-  String? _output;
-
   @override
   void dispose() {
     for (final c in [
@@ -71,57 +70,62 @@ class _PlaneAnalysisScreenState extends State<PlaneAnalysisScreen> {
     super.dispose();
   }
 
-  double _parse(TextEditingController c) => double.tryParse(c.text.trim()) ?? 0;
-
-  void _analyze() {
-    final t = AppLocalizations.of(context);
-    PlaneAnalysis result;
-    if (_form == _Form.coordinate) {
-      result = analyzePlaneFromCoordinate(
-          _parse(_a), _parse(_b), _parse(_c), _parse(_d));
-    } else {
-      result = analyzePlaneFromParametric(
-        Vector3(_parse(_px), _parse(_py), _parse(_pz)),
-        Vector3(_parse(_ux), _parse(_uy), _parse(_uz)),
-        Vector3(_parse(_vx), _parse(_vy), _parse(_vz)),
-      );
-    }
-
-    if (!result.isValid) {
-      setState(() => _output = t.planeError('${result.error}'));
-      return;
-    }
-
-    final buf = StringBuffer();
-    buf.writeln(t.planeCoordinateFormHeading);
-    buf.writeln(
-        '  ${_term(result.a, 'x')} ${_termSigned(result.b, 'y')} ${_termSigned(result.c, 'z')} = ${_fmt(result.d)}');
-    buf.writeln();
-    buf.writeln(
-        t.planeNormalVector('(${_fmt(result.a)}, ${_fmt(result.b)}, ${_fmt(result.c)})'));
-    buf.writeln(
-        t.planeUnitNormal('(${_fmt(result.unitNormal.x)}, ${_fmt(result.unitNormal.y)}, ${_fmt(result.unitNormal.z)})'));
-    buf.writeln(
-        t.planeHessianNormalForm(_fmt(-result.signedDistanceFromOrigin)));
-    buf.writeln(
-        t.planeSignedDistance(_fmt(result.signedDistanceFromOrigin)));
-    buf.writeln();
-    buf.writeln(
-        t.planePointOnPlane('(${_fmt(result.pointOnPlane.x)}, ${_fmt(result.pointOnPlane.y)}, ${_fmt(result.pointOnPlane.z)})'));
-    buf.writeln();
-    buf.writeln(t.planeAxisIntercepts);
-    buf.writeln(result.xIntercept != null
-        ? '  ${t.planeAxisIntercept('x', '(${_fmt(result.xIntercept!.x)}, 0, 0)')}'
-        : '  ${t.planeAxisParallel('x')}');
-    buf.writeln(result.yIntercept != null
-        ? '  ${t.planeAxisIntercept('y', '(0, ${_fmt(result.yIntercept!.y)}, 0)')}'
-        : '  ${t.planeAxisParallel('y')}');
-    buf.writeln(result.zIntercept != null
-        ? '  ${t.planeAxisIntercept('z', '(0, 0, ${_fmt(result.zIntercept!.z)})')}'
-        : '  ${t.planeAxisParallel('z')}');
-
-    setState(() => _output = buf.toString());
+  /// Null while a field cannot be read.
+  PlaneAnalysis? _analyze() {
+    final numbers = [
+      for (final c in _form == _Form.coordinate
+          ? [_a, _b, _c, _d]
+          : [_px, _py, _pz, _ux, _uy, _uz, _vx, _vy, _vz])
+        readModuleNumber(c.text),
+    ];
+    if (numbers.contains(null)) return null;
+    final n = numbers.cast<double>();
+    return _form == _Form.coordinate
+        ? analyzePlaneFromCoordinate(n[0], n[1], n[2], n[3])
+        : analyzePlaneFromParametric(Vector3(n[0], n[1], n[2]),
+            Vector3(n[3], n[4], n[5]), Vector3(n[6], n[7], n[8]));
   }
+
+  Widget _result(AppLocalizations t, PlaneAnalysis result) {
+    if (!result.isValid) {
+      return ModuleGroup(children: [ModuleValue(null, text: result.error)]);
+    }
+    String point(Vector3 v) => '(${_fmt(v.x)}, ${_fmt(v.y)}, ${_fmt(v.z)})';
+    final equation = [
+      _term(result.a, 'x'),
+      _termSigned(result.b, 'y'),
+      _termSigned(result.c, 'z'),
+    ].where((term) => term.isNotEmpty).join(' ').replaceFirst(
+        RegExp(r'^0 \+? ?'), '');
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      ModuleGroup(children: [
+        ModuleValue(t.planeCoordinateFormHeading.replaceFirst(_colon, ''),
+            text: '$equation = ${_fmt(result.d)}'),
+        ModuleValue.sentence(t.planeNormalVector(
+            '(${_fmt(result.a)}, ${_fmt(result.b)}, ${_fmt(result.c)})')),
+        ModuleValue.sentence(t.planeUnitNormal(point(result.unitNormal))),
+        ModuleValue.sentence(t.planeHessianNormalForm(
+            _fmt(-result.signedDistanceFromOrigin))),
+        ModuleValue.sentence(
+            t.planeSignedDistance(_fmt(result.signedDistanceFromOrigin))),
+        ModuleValue.sentence(t.planePointOnPlane(point(result.pointOnPlane))),
+      ]),
+      ModuleGroup(
+          title: t.planeAxisIntercepts.replaceFirst(_colon, ''),
+          children: [
+            for (final (axis, at) in [
+              ('x', result.xIntercept),
+              ('y', result.yIntercept),
+              ('z', result.zIntercept),
+            ])
+              ModuleValue.sentence(at == null
+                  ? t.planeAxisParallel(axis)
+                  : t.planeAxisIntercept(axis, point(at))),
+          ]),
+    ]);
+  }
+
+  static final _colon = RegExp(r'\s*:\s*$');
 
   static String _fmt(double v) {
     if ((v - v.roundToDouble()).abs() < 1e-9) return v.round().toString();
@@ -152,67 +156,42 @@ class _PlaneAnalysisScreenState extends State<PlaneAnalysisScreen> {
         title: Text(t.planeAnalysisTitle),
         actions: const [ModuleHelpButton(kind: ModuleHelpKind.planes)],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SegmentedButton<_Form>(
+      body: ModulePage(
+        children: [
+          Center(
+            child: SegmentedButton<_Form>(
+              showSelectedIcon: false,
               segments: [
                 ButtonSegment(
-                  value: _Form.coordinate,
-                  label: Text(t.planeRepCoordinate),
-                  icon: const Icon(Icons.linear_scale),
-                ),
+                    value: _Form.coordinate, label: Text(t.planeRepCoordinate)),
                 ButtonSegment(
-                  value: _Form.parametric,
-                  label: Text(t.planeRepParametric),
-                  icon: const Icon(Icons.view_in_ar),
-                ),
+                    value: _Form.parametric, label: Text(t.planeRepParametric)),
               ],
               selected: {_form},
               onSelectionChanged: (s) => setState(() => _form = s.first),
             ),
-            const SizedBox(height: 16),
-            if (_form == _Form.coordinate)
-              _buildCoordinateForm()
-            else
-              _buildParametricForm(),
-            const SizedBox(height: 16),
-            ElevatedButton.icon(
-              icon: const Icon(Icons.calculate),
-              label: Text(t.buttonAnalyze),
-              onPressed: _analyze,
-            ),
-            const SizedBox(height: 16),
-            if (_output != null)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: SelectableText(
-                    _output!,
-                    style: const TextStyle(
-                      fontFamily: 'monospace',
-                      height: 1.5,
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 16),
+          if (_form == _Form.coordinate)
+            _buildCoordinateForm()
+          else
+            _buildParametricForm(),
+          if (_analyze() case final result?) _result(t, result),
+        ],
       ),
     );
   }
 
   Widget _buildCoordinateForm() {
     return Card(
+      margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
             const Align(
               alignment: Alignment.centerLeft,
-              child: Text('a·x + b·y + c·z = d'),
+              child: Text('a·x + b·y + c·z = d', style: TextStyle(fontSize: 16)),
             ),
             const SizedBox(height: 12),
             Row(children: [
@@ -233,13 +212,14 @@ class _PlaneAnalysisScreenState extends State<PlaneAnalysisScreen> {
   Widget _buildParametricForm() {
     final t = AppLocalizations.of(context);
     return Card(
+      margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
             const Align(
               alignment: Alignment.centerLeft,
-              child: Text('x = P + s·U + t·V'),
+              child: Text('x = P + s·U + t·V', style: TextStyle(fontSize: 16)),
             ),
             const SizedBox(height: 12),
             _vecRow(t.planePointP, _px, _py, _pz),
@@ -267,16 +247,6 @@ class _PlaneAnalysisScreenState extends State<PlaneAnalysisScreen> {
     );
   }
 
-  Widget _num(TextEditingController c, String label) {
-    return TextField(
-      controller: c,
-      keyboardType:
-          const TextInputType.numberWithOptions(signed: true, decimal: true),
-      decoration: InputDecoration(
-        labelText: label,
-        border: const OutlineInputBorder(),
-        isDense: true,
-      ),
-    );
-  }
+  Widget _num(TextEditingController c, String label) =>
+      ModuleNumberField(c, label, onChanged: () => setState(() {}));
 }

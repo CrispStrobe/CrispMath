@@ -102,19 +102,25 @@ class _StatisticsScreenState extends State<StatisticsScreen>
           ],
         ),
       ),
-      body: TabBarView(
-        controller: _tabs,
-        children: [
-          // Each tab gets the resolved preset only when it is the one the
-          // preset targets, so a Tests preset never leaks into the
-          // Descriptive controllers (and vice-versa).
-          _DescriptiveTab(
-              preset: _preset?.tab == 'descriptive' ? _preset : null),
-          _RegressionTab(preset: _preset?.tab == 'regression' ? _preset : null),
-          _DistributionsTab(
-              preset: _preset?.tab == 'distributions' ? _preset : null),
-          _TestsTab(preset: _preset?.tab == 'tests' ? _preset : null),
-        ],
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 752),
+          child: TabBarView(
+            controller: _tabs,
+            children: [
+              // Each tab gets the resolved preset only when it is the one the
+              // preset targets, so a Tests preset never leaks into the
+              // Descriptive controllers (and vice-versa).
+              _DescriptiveTab(
+                  preset: _preset?.tab == 'descriptive' ? _preset : null),
+              _RegressionTab(
+                  preset: _preset?.tab == 'regression' ? _preset : null),
+              _DistributionsTab(
+                  preset: _preset?.tab == 'distributions' ? _preset : null),
+              _TestsTab(preset: _preset?.tab == 'tests' ? _preset : null),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -215,13 +221,15 @@ class _DescriptiveTabState extends State<_DescriptiveTab> {
                   title: Text(_t.statsFullPrecisionTitle),
                   content: Text(_t.statsFullPrecisionBody('${summary.mean}',
                       '${summary.median}', '${summary.sampleStddev}')),
-                  actions: [TextButton(onPressed: () => Navigator.pop(context),
-                      child: Text(_t.dialogClose))],
+                  actions: [
+                    TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: Text(_t.dialogClose))
+                  ],
                 ),
               ),
             ),
-          ]
-          else
+          ] else
             Text(_t.statsEnterAtLeastOne),
         ],
       ),
@@ -446,10 +454,12 @@ class _RegressionTabState extends State<_RegressionTab> {
           Wrap(
             spacing: 6,
             children: [
-              _modelChip(_t.statsModelLinear, _RegressionModel.linear, 'linreg'),
-              _modelChip(_t.statsModelPolynomial, _RegressionModel.polynomial, 'poly_fit'),
               _modelChip(
-                  _t.statsModelExponential, _RegressionModel.exponential, 'exp_fit'),
+                  _t.statsModelLinear, _RegressionModel.linear, 'linreg'),
+              _modelChip(_t.statsModelPolynomial, _RegressionModel.polynomial,
+                  'poly_fit'),
+              _modelChip(_t.statsModelExponential, _RegressionModel.exponential,
+                  'exp_fit'),
             ],
           ),
           if (_model == _RegressionModel.polynomial) ...[
@@ -567,8 +577,18 @@ class _DistributionsTabState extends State<_DistributionsTab> {
 
   @override
   void dispose() {
-    for (final c in [_normMean, _normSd, _normX, _normP, _binN, _binP, _binK,
-      _tDf, _tLower, _tUpper]) {
+    for (final c in [
+      _normMean,
+      _normSd,
+      _normX,
+      _normP,
+      _binN,
+      _binP,
+      _binK,
+      _tDf,
+      _tLower,
+      _tUpper
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -598,8 +618,13 @@ class _DistributionsTabState extends State<_DistributionsTab> {
     final df = int.tryParse(_tDf.text);
     final lower = double.tryParse(_tLower.text);
     final upper = double.tryParse(_tUpper.text);
-    final validInterval = df != null && df > 0 && lower != null &&
-        lower.isFinite && upper != null && upper.isFinite && lower <= upper;
+    final validInterval = df != null &&
+        df > 0 &&
+        lower != null &&
+        lower.isFinite &&
+        upper != null &&
+        upper.isFinite &&
+        lower <= upper;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -656,11 +681,14 @@ class _DistributionsTabState extends State<_DistributionsTab> {
             Expanded(child: _field(_tUpper, _t.statsIntervalUpperBound)),
           ]),
           const SizedBox(height: 8),
-          Card(child: Padding(
+          Card(
+              child: Padding(
             padding: const EdgeInsets.all(12),
             child: validInterval
-                ? _resultRow(_t.statsTIntervalProbability,
-                    _fmt(TDistribution(df: df).intervalProbability(lower, upper)))
+                ? _resultRow(
+                    _t.statsTIntervalProbability,
+                    _fmt(TDistribution(df: df)
+                        .intervalProbability(lower, upper)))
                 : Text(_t.statsTPrompt),
           )),
           const SizedBox(height: 24),
@@ -930,9 +958,7 @@ class _TestsTabState extends State<_TestsTab> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              rejects
-                  ? _t.statsRejectH0
-                  : _t.statsFailToRejectH0,
+              rejects ? _t.statsRejectH0 : _t.statsFailToRejectH0,
               style: TextStyle(
                 color: rejects
                     ? scheme.onErrorContainer
@@ -1415,18 +1441,20 @@ class _TestsTabState extends State<_TestsTab> {
             spacing: 6,
             runSpacing: 4,
             children: [
-              _testChip(_t.statsTestOneSampleT, _TestKind.oneSampleT, 'one_sample_t'),
+              _testChip(
+                  _t.statsTestOneSampleT, _TestKind.oneSampleT, 'one_sample_t'),
               _testChip(
                   _t.statsTestTwoSampleT, _TestKind.twoSampleT, 'welch_t'),
               _testChip(_t.statsTestPairedT, _TestKind.pairedT, 'paired_t'),
               _testChip(_t.statsTestAnova, _TestKind.anovaOneWay, 'anova_1'),
               _testChip(_t.statsTestChiSquareGof, _TestKind.chiSquareGof,
                   'chi2_goodness'),
-              _testChip(_t.statsTestChiSquareIndependence, _TestKind.chiSquareIndep,
-                  'chi2_independence'),
+              _testChip(_t.statsTestChiSquareIndependence,
+                  _TestKind.chiSquareIndep, 'chi2_independence'),
+              _testChip(_t.statsTestFisherExact, _TestKind.fisherExact,
+                  'fisher_exact'),
               _testChip(
-                  _t.statsTestFisherExact, _TestKind.fisherExact, 'fisher_exact'),
-              _testChip(_t.statsTestPairedSign, _TestKind.pairedSign, 'sign_test'),
+                  _t.statsTestPairedSign, _TestKind.pairedSign, 'sign_test'),
               _testChip(
                   _t.statsTestWilcoxon, _TestKind.wilcoxonRankSum, 'wilcoxon'),
             ],

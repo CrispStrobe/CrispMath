@@ -22,6 +22,7 @@ import '../engine/plane_math.dart' show Vector3;
 import '../engine/scene_3d/scene_object.dart';
 import '../localization/app_localizations.dart';
 import '../widgets/module_help_dialog.dart';
+import '../widgets/module_page.dart';
 import 'scene_3d_screen.dart';
 
 class ConicSectionScreen extends StatefulWidget {
@@ -39,8 +40,6 @@ class _ConicSectionScreenState extends State<ConicSectionScreen> {
   final _e = TextEditingController(text: '-6');
   final _f = TextEditingController(text: '4');
 
-  String? _output;
-
   @override
   void dispose() {
     for (final c in [_a, _b, _c, _d, _e, _f]) {
@@ -49,64 +48,50 @@ class _ConicSectionScreenState extends State<ConicSectionScreen> {
     super.dispose();
   }
 
-  double _parse(TextEditingController c) => double.tryParse(c.text.trim()) ?? 0;
+  /// Null while a field cannot be read.
+  ConicAnalysis? _analyze() {
+    final numbers = [
+      for (final c in [_a, _b, _c, _d, _e, _f]) readModuleNumber(c.text)
+    ];
+    if (numbers.contains(null)) return null;
+    final n = numbers.cast<double>();
+    return analyzeConic(n[0], n[1], n[2], n[3], n[4], n[5]);
+  }
 
-  void _analyze() {
-    final t = AppLocalizations.of(context);
-    final result = analyzeConic(
-      _parse(_a),
-      _parse(_b),
-      _parse(_c),
-      _parse(_d),
-      _parse(_e),
-      _parse(_f),
-    );
-
+  Widget _result(AppLocalizations t, ConicAnalysis result) {
     if (result.kind == ConicKind.notAConic) {
-      setState(() => _output = result.notes ?? t.conicNotAConicSentence);
-      return;
+      return ModuleGroup(children: [
+        ModuleValue(null, text: result.notes ?? t.conicNotAConicSentence)
+      ]);
     }
-
-    final buf = StringBuffer();
-    buf.writeln(t.conicEquationHeading);
-    buf.writeln(
-        '  ${_fmtConic(result.a, result.b, result.c, result.d, result.e, result.f)} = 0');
-    buf.writeln();
-    buf.writeln(t.conicDiscriminant(_fmt(result.discriminant)));
-    buf.writeln();
-    buf.writeln(t.conicType(_kindLabel(t, result.kind)));
-    buf.writeln();
-
-    if (result.rotationRadians != null) {
-      buf.writeln(t.conicRotationAngle(_fmt(result.rotationRadians!),
-          _fmt(result.rotationRadians! * 180 / math.pi)));
-    }
-
-    final c = result.center;
-    if (c != null) {
-      buf.writeln(t.conicCenter(_fmt(c.x), _fmt(c.y)));
-    } else if (result.kind == ConicKind.parabola) {
-      buf.writeln(t.conicParabolaAxisNote);
-    }
-
-    if (result.notes != null) {
-      buf.writeln(result.notes);
-    }
-
-    if (result.semiMajor != null && result.semiMinor != null) {
-      if (result.kind == ConicKind.hyperbola) {
-        buf.writeln(t.conicSemiTransverseAxis(_fmt(result.semiMajor!)));
-        buf.writeln(t.conicSemiConjugateAxis(_fmt(result.semiMinor!)));
-      } else {
-        buf.writeln(t.conicSemiMajorAxis(_fmt(result.semiMajor!)));
-        buf.writeln(t.conicSemiMinorAxis(_fmt(result.semiMinor!)));
-      }
-    }
-    if (result.eccentricity != null) {
-      buf.writeln(t.conicEccentricity(_fmt(result.eccentricity!)));
-    }
-
-    setState(() => _output = buf.toString());
+    final hyperbola = result.kind == ConicKind.hyperbola;
+    final center = result.center, rotation = result.rotationRadians;
+    final major = result.semiMajor, minor = result.semiMinor;
+    return ModuleGroup(children: [
+      ModuleValue.sentence(t.conicType(_kindLabel(t, result.kind))),
+      ModuleValue(t.conicEquationHeading.replaceFirst(RegExp(r'\s*:\s*$'), ''),
+          text:
+              '${_fmtConic(result.a, result.b, result.c, result.d, result.e, result.f)} = 0'),
+      if (center != null)
+        ModuleValue.sentence(t.conicCenter(_fmt(center.x), _fmt(center.y))),
+      if (major != null && minor != null) ...[
+        ModuleValue.sentence(hyperbola
+            ? t.conicSemiTransverseAxis(_fmt(major))
+            : t.conicSemiMajorAxis(_fmt(major))),
+        ModuleValue.sentence(hyperbola
+            ? t.conicSemiConjugateAxis(_fmt(minor))
+            : t.conicSemiMinorAxis(_fmt(minor))),
+      ],
+      if (result.eccentricity != null)
+        ModuleValue.sentence(t.conicEccentricity(_fmt(result.eccentricity!))),
+      if (rotation != null)
+        ModuleValue.sentence(t.conicRotationAngle(
+            _fmt(rotation), _fmt(rotation * 180 / math.pi))),
+      ModuleValue('Δ = B² − 4AC', text: _fmt(result.discriminant)),
+      if (center == null && result.kind == ConicKind.parabola)
+        ModuleValue(null, text: t.conicParabolaAxisNote),
+      if (result.notes != null) ModuleValue(null, text: result.notes),
+    ]);
   }
 
   static String _kindLabel(AppLocalizations t, ConicKind k) {
@@ -157,77 +142,59 @@ class _ConicSectionScreenState extends State<ConicSectionScreen> {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
+    final result = _analyze();
     return Scaffold(
       appBar: AppBar(
         title: Text(t.moduleConics),
         actions: const [ModuleHelpButton(kind: ModuleHelpKind.conicSections)],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('A·x² + B·xy + C·y² + D·x + E·y + F = 0'),
-                    const SizedBox(height: 12),
-                    Row(children: [
-                      Expanded(child: _num(_a, 'A')),
-                      const SizedBox(width: 8),
-                      Expanded(child: _num(_b, 'B')),
-                      const SizedBox(width: 8),
-                      Expanded(child: _num(_c, 'C')),
-                    ]),
-                    const SizedBox(height: 8),
-                    Row(children: [
-                      Expanded(child: _num(_d, 'D')),
-                      const SizedBox(width: 8),
-                      Expanded(child: _num(_e, 'E')),
-                      const SizedBox(width: 8),
-                      Expanded(child: _num(_f, 'F')),
-                    ]),
-                  ],
-                ),
+      body: ModulePage(
+        children: [
+          Card(
+            margin: EdgeInsets.zero,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('A·x² + B·xy + C·y² + D·x + E·y + F = 0',
+                      style: TextStyle(fontSize: 16)),
+                  const SizedBox(height: 12),
+                  for (final row in [
+                    [(_a, 'A'), (_b, 'B'), (_c, 'C')],
+                    [(_d, 'D'), (_e, 'E'), (_f, 'F')],
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Row(children: [
+                        for (final (i, (field, name)) in row.indexed) ...[
+                          if (i > 0) const SizedBox(width: 8),
+                          Expanded(
+                              child: ModuleNumberField(field, name,
+                                  onChanged: () => setState(() {}))),
+                        ],
+                      ]),
+                    ),
+                ],
               ),
             ),
-            const SizedBox(height: 16),
-            Row(children: [
-              Expanded(
-                child: ElevatedButton.icon(
-                  icon: const Icon(Icons.calculate),
-                  label: Text(t.buttonClassify),
-                  onPressed: _analyze,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: OutlinedButton.icon(
-                  icon: const Icon(Icons.deblur),
-                  label: Text(t.conicOpenIn3DScene),
-                  onPressed: _openIn3DScene,
-                ),
-              ),
-            ]),
-            const SizedBox(height: 16),
-            if (_output != null)
-              Card(
+          ),
+          if (result != null) ...[
+            _result(t, result),
+            if (result.kind != ConicKind.notAConic)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: SelectableText(
-                    _output!,
-                    style: const TextStyle(
-                      fontFamily: 'monospace',
-                      height: 1.5,
-                    ),
+                  padding: const EdgeInsets.only(top: 12),
+                  child: TextButton.icon(
+                    icon: const Icon(Icons.view_in_ar, size: 20),
+                    label: Text(t.conicOpenIn3DScene),
+                    onPressed: () => _openIn3DScene(result),
                   ),
                 ),
               ),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -249,21 +216,8 @@ class _ConicSectionScreenState extends State<ConicSectionScreen> {
   /// other 3D shapes); it's a useful "starting scene" the user can
   /// rotate, edit, and explore. The z = 0 plane is added alongside
   /// so the original conic shows up as the highlighted intersection.
-  Future<void> _openIn3DScene() async {
+  Future<void> _openIn3DScene(ConicAnalysis result) async {
     final t = AppLocalizations.of(context);
-    final result = analyzeConic(
-      _parse(_a),
-      _parse(_b),
-      _parse(_c),
-      _parse(_d),
-      _parse(_e),
-      _parse(_f),
-    );
-    if (result.kind == ConicKind.notAConic) {
-      _toast(t.conicLiftNotAConic);
-      return;
-    }
-
     final preset = _liftToQuadricPreset(result);
     final quadric = QuadricObject.fromPreset(
       id: generateSceneObjectId(),
@@ -288,13 +242,6 @@ class _ConicSectionScreenState extends State<ConicSectionScreen> {
     if (!mounted) return;
     Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => const Scene3DScreen(),
-    ));
-  }
-
-  void _toast(String msg) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(msg),
-      duration: const Duration(seconds: 3),
     ));
   }
 
@@ -363,18 +310,5 @@ class _ConicSectionScreenState extends State<ConicSectionScreen> {
           c: 2,
         );
     }
-  }
-
-  Widget _num(TextEditingController c, String label) {
-    return TextField(
-      controller: c,
-      keyboardType:
-          const TextInputType.numberWithOptions(signed: true, decimal: true),
-      decoration: InputDecoration(
-        labelText: label,
-        border: const OutlineInputBorder(),
-        isDense: true,
-      ),
-    );
   }
 }

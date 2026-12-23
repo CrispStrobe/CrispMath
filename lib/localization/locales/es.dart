@@ -263,12 +263,6 @@ class EsLocalizations implements AppLocalizations {
   String get module3DFunctionLabel => 'f(x, y)';
   @override
   String get module3DRangeLabel => 'Rango';
-  @override
-  String get module3DResample => 'Remuestrear cuadrícula';
-  @override
-  String get module3DTapPlot =>
-      'Introduce una función de x e y y pulsa Representar.';
-
   // -- P9-A2 --
   @override
   String get module3DScene => 'Escena 3D';
@@ -439,10 +433,6 @@ class EsLocalizations implements AppLocalizations {
   // -- P9-A5c.3 --
   @override
   String get conicOpenIn3DScene => 'Abrir en escena 3D';
-  @override
-  String get conicLiftNotAConic =>
-      'No es una cónica — nada que elevar. Añade primero términos cuadráticos.';
-
   // -- P9-A6 --
   @override
   String get scene3DAddParametricSurface => 'Añadir superficie paramétrica';
@@ -517,18 +507,7 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get planeRepParametric => 'Paramétrica';
   @override
-  String get buttonAnalyze => 'Analizar';
-  @override
-  String get buttonClassify => 'Clasificar';
-  @override
-  String get curveAnalysisEnterFunction =>
-      'Introduce una función para analizar:';
-  @override
-  String get curveResultWarnings => 'Advertencias';
-  @override
   String get curveResultDerivatives => 'Derivadas';
-  @override
-  String get curveResultKeyPoints => 'Puntos clave';
   @override
   String get curveResultYIntercept => 'Intersección con Y';
   @override
@@ -538,28 +517,21 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get curveResultInflectionPoints => 'Puntos de inflexión';
   @override
-  String get curveResultNoExtrema => 'No se encontraron extremos.';
+  String get extremumSaddlePoint => 'Punto de silla';
   @override
-  String get curveResultNoInflection =>
-      'No se encontraron puntos de inflexión.';
+  String get curveNone => 'Ningún punto';
   @override
-  String curveAnalysisOfFunction(String function) =>
-      'Análisis de f(x) = $function';
+  String curveSearched(String from, String to) =>
+      'Buscado de x = $from a $to; puede haber más fuera.';
   @override
-  String curveResultPointPrefix(String point) => 'Punto: $point';
+  String get curveEnterFunctionOfX =>
+      'Introduzca una función de x, por ejemplo x^3 - 3x.';
   @override
   String get extremumLocalMinimum => 'Mínimo local';
   @override
   String get extremumLocalMaximum => 'Máximo local';
   @override
   String get extremumCriticalPoint => 'Punto crítico';
-  @override
-  String get extremumInflectionPoint => 'Punto de inflexión';
-  @override
-  String get extremumNoCriticalPoints => 'No se encontraron puntos críticos';
-  @override
-  String get extremumConstantConcavity =>
-      'La función tiene concavidad constante (f\'\'(x) = 0 en todas partes)';
   @override
   String get statisticsTitle => 'Estadística';
   @override
@@ -4105,8 +4077,6 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get conicEquationHeading => 'Ecuación:';
   @override
-  String conicDiscriminant(String value) => 'Discriminante Δ = B² − 4AC = $value';
-  @override
   String conicType(String kind) => 'Tipo: $kind';
   @override
   String conicRotationAngle(String radians, String degrees) => 'Ángulo de rotación θ = $radians rad ($degrees°)';
@@ -4137,8 +4107,6 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get conicKindNotAConic => 'No es una cónica';
   @override
-  String planeError(String error) => 'Error: $error';
-  @override
   String get planeCoordinateFormHeading => 'Forma general:';
   @override
   String planeNormalVector(String vector) => 'Vector normal n = $vector';
@@ -4162,12 +4130,6 @@ class EsLocalizations implements AppLocalizations {
   String get planeDirectionU => 'Dirección U';
   @override
   String get planeDirectionV => 'Dirección V';
-  @override
-  String get curvePleaseEnterFunction => 'Introduce una función.';
-  @override
-  String curveAnalysisError(String error) => 'Error durante el análisis: $error';
-  @override
-  String curveSavedVariable(String name, String value) => 'Guardado: $name = $value';
   @override
   String get curveAllSlotsFullTitle => 'Todas las ranuras de funciones están ocupadas';
   @override

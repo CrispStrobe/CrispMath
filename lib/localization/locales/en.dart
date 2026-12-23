@@ -260,11 +260,6 @@ class EnLocalizations implements AppLocalizations {
   String get module3DFunctionLabel => 'f(x, y)';
   @override
   String get module3DRangeLabel => 'Range';
-  @override
-  String get module3DResample => 'Re-sample grid';
-  @override
-  String get module3DTapPlot => 'Enter a function of x and y, then tap Plot.';
-
   // -- P9-A2 --
   @override
   String get module3DScene => '3D Scene';
@@ -435,10 +430,6 @@ class EnLocalizations implements AppLocalizations {
   // -- P9-A5c.3 --
   @override
   String get conicOpenIn3DScene => 'Open in 3D Scene';
-  @override
-  String get conicLiftNotAConic =>
-      'Not a conic — nothing to lift. Add quadratic terms first.';
-
   // -- P9-A6 --
   @override
   String get scene3DAddParametricSurface => 'Add parametric surface';
@@ -513,17 +504,7 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get planeRepParametric => 'Parametric';
   @override
-  String get buttonAnalyze => 'Analyze';
-  @override
-  String get buttonClassify => 'Classify';
-  @override
-  String get curveAnalysisEnterFunction => 'Enter a function to analyze:';
-  @override
-  String get curveResultWarnings => 'Warnings';
-  @override
   String get curveResultDerivatives => 'Derivatives';
-  @override
-  String get curveResultKeyPoints => 'Key Points';
   @override
   String get curveResultYIntercept => 'Y-Intercept';
   @override
@@ -533,27 +514,21 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get curveResultInflectionPoints => 'Inflection Points';
   @override
-  String get curveResultNoExtrema => 'No extrema found.';
+  String get extremumSaddlePoint => 'Saddle Point';
   @override
-  String get curveResultNoInflection => 'No inflection points found.';
+  String get curveNone => 'None';
   @override
-  String curveAnalysisOfFunction(String function) =>
-      'Analysis of f(x) = $function';
+  String curveSearched(String from, String to) =>
+      'Searched from x = $from to $to; there may be more outside.';
   @override
-  String curveResultPointPrefix(String point) => 'Point: $point';
+  String get curveEnterFunctionOfX =>
+      'Enter a function of x, such as x^3 - 3x.';
   @override
   String get extremumLocalMinimum => 'Local Minimum';
   @override
   String get extremumLocalMaximum => 'Local Maximum';
   @override
   String get extremumCriticalPoint => 'Critical Point';
-  @override
-  String get extremumInflectionPoint => 'Inflection Point';
-  @override
-  String get extremumNoCriticalPoints => 'No critical points found';
-  @override
-  String get extremumConstantConcavity =>
-      'Function has constant concavity (f\'\'(x) = 0 everywhere)';
   @override
   String get statisticsTitle => 'Statistics';
   @override
@@ -2576,8 +2551,6 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get conicEquationHeading => 'Equation:';
   @override
-  String conicDiscriminant(String value) => 'Discriminant Δ = B² − 4AC = $value';
-  @override
   String conicType(String kind) => 'Type: $kind';
   @override
   String conicRotationAngle(String radians, String degrees) => 'Rotation angle θ = $radians rad ($degrees°)';
@@ -2608,8 +2581,6 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get conicKindNotAConic => 'Not a conic';
   @override
-  String planeError(String error) => 'Error: $error';
-  @override
   String get planeCoordinateFormHeading => 'Coordinate form:';
   @override
   String planeNormalVector(String vector) => 'Normal vector n = $vector';
@@ -2633,12 +2604,6 @@ class EnLocalizations implements AppLocalizations {
   String get planeDirectionU => 'Direction U';
   @override
   String get planeDirectionV => 'Direction V';
-  @override
-  String get curvePleaseEnterFunction => 'Please enter a function.';
-  @override
-  String curveAnalysisError(String error) => 'Error during analysis: $error';
-  @override
-  String curveSavedVariable(String name, String value) => 'Saved $name = $value';
   @override
   String get curveAllSlotsFullTitle => 'All function slots are full';
   @override

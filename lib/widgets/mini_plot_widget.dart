@@ -3,6 +3,7 @@
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 
 import '../engine/calculator_engine.dart';
@@ -23,6 +24,10 @@ class MiniPlotWidget extends StatefulWidget {
   // whose worker/isolate has its own engine.
   final CalculatorEngine engine;
   final VoidCallback? onOpenGraph;
+  final double height;
+
+  /// Points of the curve to be marked with a dot.
+  final List<Offset> marks;
 
   /// Allows deterministic worker completions in widget tests.
   final Future<GraphSamples> Function(Map<String, dynamic>)? sampler;
@@ -32,6 +37,8 @@ class MiniPlotWidget extends StatefulWidget {
     required this.spec,
     required this.engine,
     this.onOpenGraph,
+    this.height = 96,
+    this.marks = const [],
     this.sampler,
   });
 
@@ -209,6 +216,7 @@ class _MiniPlotWidgetState extends State<MiniPlotWidget> {
               bounds: _bounds!,
               lineColor: scheme.primary,
               axisColor: scheme.onSurface.withValues(alpha: 0.2),
+              marks: widget.marks,
             ),
             size: Size.infinite,
           ),
@@ -220,7 +228,7 @@ class _MiniPlotWidgetState extends State<MiniPlotWidget> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SizedBox(
-          height: 96,
+          height: widget.height,
           child: Material(
             color: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
             borderRadius: BorderRadius.circular(6),
@@ -262,12 +270,14 @@ class _MiniPlotPainter extends CustomPainter {
   final GraphBounds bounds;
   final Color lineColor;
   final Color axisColor;
+  final List<Offset> marks;
 
   _MiniPlotPainter({
     required this.samples,
     required this.bounds,
     required this.lineColor,
     required this.axisColor,
+    this.marks = const [],
   });
 
   @override
@@ -323,6 +333,10 @@ class _MiniPlotPainter extends CustomPainter {
         ..strokeWidth = 1.5
         ..strokeCap = StrokeCap.round,
     );
+    for (final mark in marks) {
+      canvas.drawCircle(
+          Offset(tx(mark.dx), ty(mark.dy)), 3.5, Paint()..color = lineColor);
+    }
     canvas.restore();
   }
 
@@ -331,5 +345,6 @@ class _MiniPlotPainter extends CustomPainter {
       old.samples != samples ||
       old.bounds != bounds ||
       old.lineColor != lineColor ||
-      old.axisColor != axisColor;
+      old.axisColor != axisColor ||
+      !listEquals(old.marks, marks);
 }
