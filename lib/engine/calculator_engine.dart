@@ -1,3 +1,4 @@
+import '../utils/logarithms.dart';
 import '../utils/number_separators.dart';
 import 'result_evidence.dart';
 // lib/engine/calculator_engine.dart
@@ -235,6 +236,10 @@ class CalculatorEngine {
     }
     final principal = ExactComplexConstant.principalPower(expression);
     if (principal != null) return evaluate(principal);
+    // The complex logarithm is known as `ln` alone.
+    if (RegExp(r'(?<![\w])I(?!\w)').hasMatch(expression)) {
+      expression = naturalLogarithms(expression);
+    }
     // Native evaluation can crash on composed logarithm/absolute-value
     // constants. Only this bounded, supported real grammar bypasses the CAS;
     // free symbols and complex expressions retain their normal routing.
@@ -1434,6 +1439,17 @@ class CalculatorEngine {
       {String point = '0', int order = 6}) {
     lastResultEvidence = null;
     if (order < 1 || order > 64) return 'Error: order must be in 1..64';
+    final natural = naturalLogarithms(expression);
+    if (natural != expression) {
+      expression = natural;
+      // The bridge stumbles over the constant `ln(10)`.
+      final own = SymbolicCalculus.taylor(expression, variable, point, order);
+      if (own != null) {
+        lastResultEvidence = const ResultEvidence(
+            ResultAccuracy.symbolic, ComputationMethod.symbolicEvaluation);
+        return own;
+      }
+    }
     // Taylor coefficients require derivatives at the center, not merely
     // symbolic derivative formulas whose domains may exclude that center.
     final cusp = RealCalculusProofs.cuspDerivative(
@@ -1597,6 +1613,7 @@ class CalculatorEngine {
   /// Pass `oo` / `inf` / `\infty` for +∞; `-oo` / `-inf` for −∞.
   String limit(String expression, String variable, String point) {
     lastResultEvidence = null;
+    expression = naturalLogarithms(expression);
 
     final radical = RealCalculusProofs.quadraticRadicalLimit(expression, variable, point);
     if (radical != null) {

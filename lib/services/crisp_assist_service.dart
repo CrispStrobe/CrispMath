@@ -98,7 +98,7 @@ HARD RULES:
 
 ENGINE SYNTAX REFERENCE:
 - Arithmetic: +, -, *, /, ^ (power), ! (factorial)
-- Functions: sin, cos, tan, asin, acos, atan, exp, log (=ln), sqrt, abs
+- Functions: sin, cos, tan, asin, acos, atan, exp, ln (natural), log (base 10), sqrt, abs
 - Calculus: diff(expr, var), integrate(expr, var), limit(expr, var, point)
 - Algebra: solve(expr, var), factor(expr), expand(expr), simplify(expr)
 - Constants: pi, E (Euler), oo (infinity)

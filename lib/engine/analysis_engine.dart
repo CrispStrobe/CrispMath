@@ -6,6 +6,7 @@
 // Expressions are calculated with exactly as the engine returned them;
 // formatting is left to whoever shows them.
 
+import '../utils/logarithms.dart';
 import 'dart:math' as math;
 
 import 'calculator_engine.dart';
@@ -107,7 +108,7 @@ class AnalysisEngine {
   static final _noValue = RegExp(r'zoo|nan|\boo\b|inf', caseSensitive: false);
 
   AnalysisResult analyze(String input) {
-    final function = input.trim();
+    final function = readLogarithms(input.trim());
     final invalid = AnalysisResult(originalFunction: input, isValid: false);
     if (!_hasX.hasMatch(function)) return invalid;
     final f = _compile(function);

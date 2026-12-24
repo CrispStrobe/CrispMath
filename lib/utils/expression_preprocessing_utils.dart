@@ -10,6 +10,7 @@ import 'package:flutter/foundation.dart';
 import '../engine/app_state.dart';
 import '../engine/cas_result_format.dart';
 import '../engine/vector_math.dart';
+import 'logarithms.dart';
 
 class MissingAnsException extends StateError {
   MissingAnsException() : super('No Ans in memory');
@@ -42,6 +43,9 @@ class ExpressionPreprocessingUtils {
     'atanh',
     'ln',
     'log',
+    'log2',
+    'log10',
+    'lg',
     'exp',
     'sqrt',
     'abs',
@@ -755,7 +759,8 @@ class ExpressionPreprocessingUtils {
       if (out == before) break;
       remaining--;
     }
-    return out;
+    // Bodies are kept as they were typed.
+    return readLogarithms(out);
   }
 
   /// Single-pass inline of named [UserFunction] references. Caller

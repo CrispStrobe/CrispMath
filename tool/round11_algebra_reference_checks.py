@@ -14,6 +14,8 @@ from round8_reference_checks import (scalar, complex_components, matrix_values,
                                      root_values, imaginary_pi_value)
 from round10_reference_checks import multivariate_coefficients
 
+# These sources are typed into a worksheet, where `log` is base 10. The frozen
+# references mean the natural logarithm, so the two that depend on it say `ln`.
 CASES = [
     ('signed-cubic', 'expand((2*x-3*y)^3)', ('multi', '8*x^3-36*x^2*y+54*x*y^2-27*y^3')),
     ('sophie-germain', 'factor(x^4+4*y^4)', ('factor', 'x^4+4*y^4')),
@@ -23,7 +25,7 @@ CASES = [
     ('intersected-log-domain', 'solve(log(x-2)=log(7-x),x)', ('roots', (F(9,2),))),
     ('scaled-arctangent', 'diff(atan(3*x),x)', ('rational', '3/(1+9*x^2)')),
     ('self-power', 'diff(x^x,x)', ('self-power', None)),
-    ('nested-log-radical', 'diff(log(sqrt(x^2+4)),x)', ('rational', 'x/(x^2+4)')),
+    ('nested-log-radical', 'diff(ln(sqrt(x^2+4)),x)', ('rational', 'x/(x^2+4)')),
     ('rational-log-integral', 'integrate(x/(x^2+7),x,0,3)', ('constant', math.log(16/7)/2)),
     ('exponential-moment', 'integrate(x*exp(-2*x),x,0,oo)', ('scalar', F(1,4))),
     ('two-endpoint-singularities', 'integrate(1/sqrt(1-x^2),x,-1,1)', ('pi', F(1))),
@@ -34,7 +36,7 @@ CASES = [
     ('cosine-second-order', 'limit((1-cos(4*x))/x^2,x,0)', ('scalar', F(8))),
     ('exponential-cosine-series', 'series(exp(x)*cos(x),x,0,5)', ('poly', (1,1,0,F(-1,3),F(-1,6)))),
     ('principal-root-product', 'sqrt(-16)*sqrt(-9)', ('scalar', F(-12))),
-    ('principal-negative-imaginary-log', 'log(-I)', ('imaginary-pi', F(-1,2))),
+    ('principal-negative-imaginary-log', 'ln(-I)', ('imaginary-pi', F(-1,2))),
     ('gaussian-sixth-power', '(1+I)^6', ('complex', (0,-8))),
     ('cyclic-symbolic-determinant', 'det(Matrix([[x,1,0],[0,x,1],[1,0,x]]))', ('poly', (1,0,0,1))),
     ('nonuniform-shear-cube', 'Matrix([[1,2,0],[0,1,3],[0,0,1]])^3', ('matrix', ((1,6,18),(0,1,9),(0,0,1)))),

@@ -3,6 +3,7 @@
 // What the analysis modules share: a centred page, groups of labelled values
 // and fields for numbers that say when they cannot be read.
 
+import '../utils/logarithms.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 
@@ -17,8 +18,9 @@ double? readModuleNumber(String text) {
   if (trimmed.isEmpty || RegExp(r'\d\s+\d').hasMatch(trimmed)) return null;
   final read = readNumbers(trimmed);
   if (read.problem != null) return null;
-  final value = NumericFallbackEvaluator.evalNumeric(read.text
-      .replaceAllMapped(RegExp(r'(\d),(\d)'), (m) => '${m[1]}.${m[2]}'));
+  final value = NumericFallbackEvaluator.evalNumeric(readLogarithms(
+      read.text.replaceAllMapped(
+          RegExp(r'(\d),(\d)'), (m) => '${m[1]}.${m[2]}')));
   return value != null && value.isFinite ? value : null;
 }
 

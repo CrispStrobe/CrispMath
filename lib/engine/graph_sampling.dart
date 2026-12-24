@@ -1,3 +1,4 @@
+import '../utils/logarithms.dart';
 import 'dart:math' as math;
 
 import 'numeric_fallback.dart';
@@ -84,7 +85,8 @@ GraphSamples sampleGraph(
       );
   final curves = <List<PlotPt>>[];
   final markers = <List<GraphMarker>>[];
-  for (final expression in (request['functions'] as List).cast<String>()) {
+  for (final typed in (request['functions'] as List).cast<String>()) {
+    final expression = readLogarithms(typed);
     final compiled = NumericFallbackEvaluator.compile(expression);
     double? eval(double x) => compiled != null
         ? compiled.evaluate({'x': x})
@@ -218,7 +220,7 @@ List<List<double>> sampleSurface(
   Map<String, dynamic> request, {
   GraphFallback? fallback,
 }) {
-  final expression = request['expression'] as String;
+  final expression = readLogarithms(request['expression'] as String);
   final range = (request['range'] as num).toDouble();
   final grid = request['grid'] as int;
   final compiled = NumericFallbackEvaluator.compile(expression);

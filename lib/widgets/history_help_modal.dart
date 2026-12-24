@@ -1,3 +1,4 @@
+import '../utils/logarithms.dart';
 import 'result_evidence_badge.dart';
 // lib/widgets/history_help_modal.dart
 //
@@ -426,7 +427,9 @@ Future<void> runHistoryStepTrace({
   if (info.stepExpr == null || info.stepVar == null) return;
   final t = AppLocalizations.of(context);
   final preprocessed = ExpressionPreprocessingUtils.preprocessNativeExpression(
-    ExpressionPreprocessingUtils.preprocessExpression(info.stepExpr!, appState),
+    // The rules are those of `ln`.
+    naturalLogarithms(ExpressionPreprocessingUtils.preprocessExpression(
+        info.stepExpr!, appState)),
   );
   final variable = info.stepVar!;
   final List<MathStep> steps;

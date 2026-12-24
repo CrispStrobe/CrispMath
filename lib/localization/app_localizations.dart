@@ -923,6 +923,7 @@ abstract class AppLocalizations {
   String get helpFnInverseTrigDesc;
   String get helpFnHyperbolicDesc;
   String get helpFnLnDesc;
+  String get helpFnLogDesc;
   String get helpFnRootDesc;
   String get helpFnConstantsDesc;
   String get helpFnDotDesc;

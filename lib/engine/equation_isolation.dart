@@ -267,6 +267,8 @@ class _Solver {
     if (partsOf(e).where((p) => p is SymSym && p.name == x).length == 1) {
       return isolate(e, SymNum.zero);
     }
+    final logarithms = _logarithms(e, depth);
+    if (logarithms != null) return logarithms;
     final wave = _oneWave(e);
     if (wave != null) return wave;
     final single = _singleAngles(e);
@@ -275,6 +277,44 @@ class _Solver {
     if (replaced != null) return replaced;
     final joined = SymbolicCalculus.together(e);
     return joined is SymMul ? roots(joined, depth + 1) : null;
+  }
+
+  /// `ln(x) + ln(x - 3) = ln(10)` as `x*(x - 3) = 10`. The caller drops what
+  /// lies outside the domain.
+  List<SymExpr>? _logarithms(SymExpr e, int depth) {
+    if (e is! SymAdd) return null;
+    bool isLog(SymExpr f) => f is SymCall && f.name == 'ln' && containsSymbol(f, x);
+    SymExpr? scale;
+    final over = <SymExpr>[], under = <SymExpr>[], rest = <SymExpr>[];
+    var logs = 0;
+    for (final term in e.terms) {
+      if (!containsSymbol(term, x)) {
+        rest.add(term);
+        continue;
+      }
+      final factors = term is SymMul ? term.factors : [term];
+      final log = factors.where(isLog).toList();
+      final others = [for (final f in factors) if (!isLog(f)) f];
+      if (log.length != 1 || others.any((f) => containsSymbol(f, x))) return null;
+      final factor = symMul([SymNum.one, ...others]);
+      scale ??= factor;
+      final times = symDiv(factor, scale);
+      if (times is! SymNum || !times.value.isInteger) return null;
+      final count = times.value.numerator.toInt();
+      if (count == 0 || count.abs() > 6) return null;
+      (count > 0 ? over : under)
+          .add(symPow((log.single as SymCall).args.single, symInt(count.abs())));
+      logs++;
+    }
+    if (logs < 2) return null;
+    final right = symExp(SymbolicCalculus.expand(
+        symDiv(symNeg(symAdd([SymNum.zero, ...rest])), scale!)));
+    return roots(
+        SymbolicCalculus.expand(symAdd([
+          symMul([SymNum.one, ...over]),
+          symNeg(symMul([right, ...under]))
+        ])),
+        depth + 1);
   }
 
   /// Real zeros of a polynomial of low degree.

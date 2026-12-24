@@ -3572,6 +3572,8 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get helpFnLnDesc => 'Logarithme népérien';
   @override
+  String get helpFnLogDesc => 'Logarithme décimal ; log(x, b) en base b';
+  @override
   String get helpFnRootDesc => 'Racine carrée et racine n-ième';
   @override
   String get helpFnConstantsDesc => 'Constantes usuelles';

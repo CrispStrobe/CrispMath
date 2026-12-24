@@ -88,7 +88,7 @@ class ProviderAiService implements AiService {
 
     _cancelActive = cancelThis;
     const prompt =
-        'Translate the user request into ONE CrispMath CAS expression. Return only the expression, without prose or Markdown. Do not compute its result. Syntax: + - * / ^, sin(x), cos(x), sqrt(x), log(x), integrate(expression,x), diff(expression,x), solve(equation,x). If the request is ambiguous, return CLARIFY: followed by the missing information question instead of inventing an expression.';
+        'Translate the user request into ONE CrispMath CAS expression. Return only the expression, without prose or Markdown. Do not compute its result. Syntax: + - * / ^, sin(x), cos(x), sqrt(x), ln(x) (natural logarithm), log(x) (base 10), integrate(expression,x), diff(expression,x), solve(equation,x). If the request is ambiguous, return CLARIFY: followed by the missing information question instead of inventing an expression.';
     final anthropic = Uri.parse(settings.endpoint).path.endsWith('/messages');
     final headers = <String, String>{
       'Content-Type': 'application/json',

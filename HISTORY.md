@@ -1,3 +1,19 @@
+## 24 December 2026 — `log` is base 10
+
+`log(x)` is the logarithm to base 10 everywhere, as on Casio, TI and HP calculators and as
+the function reference had promised. `ln(x)` is the natural one, `log(x, b)` has the base b.
+Before, `log(100)` was 4.605 on its own and 2 beside a unit or a hexadecimal number.
+
+This changes results: notes, functions and graphs that use `log` for the natural logarithm
+have to say `ln`. Text is kept as it was typed and read on its way to the engine
+(`lib/utils/logarithms.dart`), whose internal `log` is still the natural logarithm, as in
+the algebra library. The frozen reference tasks that call the engine directly are therefore
+unchanged. Two browser checks and one translation example that type `log` for the natural
+logarithm say `ln` now; their expected values are the same.
+
+Equations with several logarithms are solved exactly: `log(x) + log(x - 3) = 1` gives 5 and
+not −2, which has no logarithm.
+
 ## 24 December 2026 — Reads what people type
 
 Notation from books, school and other programs is understood in the calculator, its preview
@@ -39,7 +55,7 @@ error.
 Messages say what is missing, "No real solution" or "No antiderivative found", in all four
 languages. Results write the natural logarithm as `ln`, because `log` is ambiguous: `log(100)`
 is 4.605 on its own but 2 beside a unit or a hexadecimal number, and the function reference
-promises base 10. That is still open. `factor(360)` is `2³·3²·5`.
+promises base 10. The entry above settles that. `factor(360)` is `2³·3²·5`.
 
 ## 24 December 2026 — Forms that work on a phone, steps that can be read
 

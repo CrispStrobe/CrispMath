@@ -22,7 +22,9 @@ String? resultLatex(String result, {String Function(String)? show}) {
       .trim()
       .replaceAll('²', '^2')
       .replaceAll('³', '^3')
-      .replaceAll('∞', 'oo');
+      .replaceAll('∞', 'oo')
+      // As it is typed.
+      .replaceAll('log10(', 'log(');
   // Prime factors
   if (RegExp(r'^\d+(?:\^\d+)?(?:\*\d+(?:\^\d+)?)+$').hasMatch(text)) {
     return formulaLatex(text);

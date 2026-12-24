@@ -3546,6 +3546,8 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get helpFnLnDesc => 'Logaritmo natural';
   @override
+  String get helpFnLogDesc => 'Logaritmo decimal; log(x, b) en base b';
+  @override
   String get helpFnRootDesc => 'Raíz cuadrada y raíz n-ésima';
   @override
   String get helpFnConstantsDesc => 'Constantes habituales';

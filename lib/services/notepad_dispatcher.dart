@@ -1,3 +1,4 @@
+import '../utils/logarithms.dart';
 import '../engine/result_evidence.dart';
 import 'package:dart_csp/dart_csp.dart';
 import '../engine/calc/calc_evaluator.dart';
@@ -253,7 +254,7 @@ class NotepadDispatcher {
 
   static String _normalize(String source) =>
       ExpressionPreprocessingUtils.preprocessLogicalOperators(
-          LatexConversionUtils.fromLatex(source).replaceAllMapped(
+          readLogarithms(LatexConversionUtils.fromLatex(source)).replaceAllMapped(
               RegExp(r'\b([a-zA-Z/]+)\s+\('), (m) => '${m[1]}('));
 
   /// Reuse the numeric parser only where IEEE doubles are provably exact.

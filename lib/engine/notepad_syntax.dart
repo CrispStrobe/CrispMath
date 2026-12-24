@@ -372,7 +372,7 @@ ParsedNotepadLine classifyNotepadLine(
     final body = fznMatch.group(1) ?? '';
     return ParsedNotepadLine.flatzinc(body);
   }
-  final stripped = readNotation(_stripComment(source).trim());
+  final stripped = readLogarithms(readNotation(_stripComment(source).trim()));
   if (stripped.isEmpty) {
     // Entire line was a comment.
     return ParsedNotepadLine.comment();

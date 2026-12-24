@@ -178,6 +178,8 @@ class HelpScreen extends StatelessWidget {
         return t.helpFnHyperbolicDesc;
       case 'Natural log':
         return t.helpFnLnDesc;
+      case 'Base-10 log':
+        return t.helpFnLogDesc;
       case 'Square root and n-th root':
         return t.helpFnRootDesc;
       case 'Common constants':
@@ -271,7 +273,8 @@ const _functionGroups = <_Group>[
     _Fn('asin acos atan', 'Inverse trig'),
     _Fn('sinh cosh tanh', 'Hyperbolic'),
     _Fn('exp', 'e^x'),
-    _Fn('ln  log', 'Natural log'),
+    _Fn('ln', 'Natural log'),
+    _Fn('log', 'Base-10 log'),
     _Fn('sqrt  ⁿ√x', 'Square root and n-th root'),
     _Fn('pi, e, i, ∞', 'Common constants'),
   ]),

@@ -3638,6 +3638,8 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get helpFnLnDesc => 'Natürlicher Logarithmus';
   @override
+  String get helpFnLogDesc => 'Zehnerlogarithmus; log(x, b) zur Basis b';
+  @override
   String get helpFnRootDesc => 'Quadratwurzel und n-te Wurzel';
   @override
   String get helpFnConstantsDesc => 'Gängige Konstanten';

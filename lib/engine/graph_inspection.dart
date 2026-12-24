@@ -1,3 +1,4 @@
+import '../utils/logarithms.dart';
 import 'graph_sampling.dart';
 import 'numeric_fallback.dart';
 import 'plot_types.dart';
@@ -23,7 +24,7 @@ List<double> graphTableCoordinates(double from, double to, double step) {
 
 List<List<double?>> sampleGraphValues(Map<String, dynamic> request,
     {GraphFallback? fallback}) {
-  final expression = request['expression'] as String;
+  final expression = readLogarithms(request['expression'] as String);
   final xs = (request['xs'] as List).cast<num>();
   if (xs.length > 501) throw ArgumentError('Too many table rows');
   final compiled = NumericFallbackEvaluator.compile(expression);

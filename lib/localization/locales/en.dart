@@ -2027,6 +2027,8 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get helpFnLnDesc => 'Natural log';
   @override
+  String get helpFnLogDesc => 'Logarithm to base 10; log(x, b) to base b';
+  @override
   String get helpFnRootDesc => 'Square root and n-th root';
   @override
   String get helpFnConstantsDesc => 'Common constants';

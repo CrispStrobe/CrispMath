@@ -103,6 +103,8 @@ bool _isPositive(SymExpr e) => switch (e) {
       SymAdd(:final terms) => terms.any(_isPositive) &&
               terms.every((t) => _isPositive(t) || _isNotNegative(t)) ||
           _isParabolaAbove(e),
+      SymCall(name: 'ln', args: [SymNum(:final value)]) =>
+        value.numerator > value.denominator,
       SymCall(:final name) => name == 'cosh',
       _ => false,
     };
@@ -133,6 +135,22 @@ SymExpr tidyTree(SymExpr e) {
     e = mapTree(e.simplify(), (part) {
       if (part case SymPow(base: SymNum(:final value), exponent: SymNum p)) {
         return _surd(value, p.value) ?? part;
+      }
+      // √(4·ln(10)²) = 2·ln(10)
+      if (part case SymPow(base: SymMul(:final factors), exponent: SymNum p)
+          when !p.value.isInteger &&
+              factors.every(_isPositive) &&
+              factors.any((f) =>
+                  f is SymPow &&
+                  f.exponent is SymNum &&
+                  ((f.exponent as SymNum).value * p.value).isInteger)) {
+        return SymMul([
+          for (final f in factors)
+            if (f case SymPow(:final base, exponent: SymNum(:final value)))
+              SymPow(base, SymNum(value * p.value))
+            else
+              SymPow(f, p)
+        ]);
       }
       if (part case SymPow(base: SymSym(name: 'e'), :final exponent)) {
         if (exponent case SymCall(name: 'ln', :final args)) return args.single;
@@ -170,6 +188,39 @@ SymExpr tidyTree(SymExpr e) {
 }
 
 abstract final class SymbolicCalculus {
+  /// The Taylor polynomial of [source] about [point] with [order] terms, or
+  /// null if a derivative is unknown or has no value there.
+  static String? taylor(
+      String source, String variable, String point, int order) {
+    final at = read(point);
+    var f = read(source);
+    if (at == null || f == null || containsSymbol(at, variable)) return null;
+    try {
+      final step = symAdd([SymSym(variable), symNeg(at)]);
+      final terms = <SymExpr>[SymNum.zero];
+      var factorial = BigInt.one;
+      for (var k = 0; k < order; k++) {
+        final c = tidyTree(mapTree(
+            f!, (p) => p is SymSym && p.name == variable ? at : p));
+        final size = value(c);
+        final free = partsOf(c).any(
+            (p) => p is SymSym && p.name != 'e' && p.name != 'pi');
+        if (!free && (size == null || !size.isFinite)) return null;
+        terms.add(symMul([
+          c,
+          SymNum(Rational(BigInt.one, factorial)),
+          if (k > 0) symPow(step, symInt(k)),
+        ]));
+        f = derivative(f, variable);
+        if (f == null) return null;
+        factorial *= BigInt.from(k + 1);
+      }
+      return show(expand(symAdd(terms)));
+    } on SymbolicException {
+      return null;
+    }
+  }
+
   /// The tree of [source], or null if it has parts without a derivative rule
   /// or is no single expression. `log` is the natural logarithm here, as in
   /// the rest of the engine.

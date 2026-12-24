@@ -6,6 +6,7 @@
 //
 // Projection: view_3d.dart, the same as of the 3D graph.
 
+import '../utils/logarithms.dart';
 import 'dart:math' as math;
 import 'dart:ui' show PointMode;
 
@@ -792,7 +793,8 @@ class _ParametricSampleCache {
       final vs = v < 0 ? '($v)' : '$v';
       var sub = explicitProducts(expr).replaceAll(RegExp(r'\bu\b'), us);
       sub = sub.replaceAll(RegExp(r'\bv\b'), vs);
-      final pre = ExpressionPreprocessingUtils.preprocessNativeExpression(sub);
+      final pre = ExpressionPreprocessingUtils.preprocessNativeExpression(
+          readLogarithms(sub));
       final result = _engine.evaluateForGraphing(pre);
       if (result.startsWith('Error') || result.isEmpty) return double.nan;
       return double.tryParse(result) ?? double.nan;
@@ -805,7 +807,8 @@ class _ParametricSampleCache {
     try {
       final ts = t < 0 ? '($t)' : '$t';
       final sub = explicitProducts(expr).replaceAll(RegExp(r'\bt\b'), ts);
-      final pre = ExpressionPreprocessingUtils.preprocessNativeExpression(sub);
+      final pre = ExpressionPreprocessingUtils.preprocessNativeExpression(
+          readLogarithms(sub));
       final result = _engine.evaluateForGraphing(pre);
       if (result.startsWith('Error') || result.isEmpty) return double.nan;
       return double.tryParse(result) ?? double.nan;

@@ -1,3 +1,4 @@
+import '../utils/logarithms.dart';
 import 'result_evidence.dart';
 // lib/engine/notepad_evaluator.dart
 //

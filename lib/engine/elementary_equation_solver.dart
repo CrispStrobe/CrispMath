@@ -49,9 +49,13 @@ class ElementaryEquationSolver {
       final right = SymParser(sides[1]).parse().simplify();
       bool logarithm(SymExpr node) =>
           node is SymCall &&
-          (node.name == 'log' || node.name == 'ln') &&
+          const {'log', 'ln', 'log10', 'log2'}.contains(node.name) &&
           node.args.length == 1;
-      if (logarithm(left) && logarithm(right)) {
+      String family(SymExpr e) =>
+          (e as SymCall).name == 'log' ? 'ln' : e.name;
+      if (logarithm(left) &&
+          logarithm(right) &&
+          family(left) == family(right)) {
         final a = _affine((left as SymCall).args.single, variable);
         final b = _affine((right as SymCall).args.single, variable);
         if (a == null || b == null) return null;

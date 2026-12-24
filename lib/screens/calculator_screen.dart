@@ -1,3 +1,4 @@
+import '../utils/logarithms.dart';
 import '../engine/result_evidence.dart';
 import '../engine/calc/calc_hint.dart';
 import '../engine/calc/calc_library.dart';
@@ -762,7 +763,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
       // Same LaTeX → engine syntax conversion as _calculate; the raw field
       // text (`2\cdot 3`, `\frac{1}{2}`) does not parse, so without it the
       // preview stayed empty for nearly every expression.
-      final expr = LatexConversionUtils.fromLatex(text);
+      final expr = readLogarithms(LatexConversionUtils.fromLatex(text));
       // Assignments / definitions (`x = 3`, `f(x) = …`) only make sense on
       // submit; previewing them printed a misleading parse error.
       if (RegExp(r'(?<![<>=!])=(?!=)').hasMatch(expr)) return nothing;
@@ -1641,7 +1642,8 @@ class CalculatorScreenState extends State<CalculatorScreen>
         return;
       }
 
-      final convertedExpression = LatexConversionUtils.fromLatex(trimmed);
+      final convertedExpression =
+          readLogarithms(LatexConversionUtils.fromLatex(trimmed));
       // Collapse whitespace between a function-name identifier and
       // its opening paren so `solve (x, y)` / `diff (x^3, x)` route
       // to the same handler as `solve(...)` / `diff(...)`. SymEngine
@@ -2052,7 +2054,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
       }
       final convertedValue = LatexConversionUtils.fromLatex(valueExpression);
       final substitutedValue = ExpressionPreprocessingUtils.substituteVariables(
-          convertedValue, _appState);
+          readLogarithms(convertedValue), _appState);
 
       // Heuristic: if the RHS still has a free variable after substitution,
       // the user meant "define a function", not "store a value". Route it
