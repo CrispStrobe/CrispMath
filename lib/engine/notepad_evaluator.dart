@@ -638,7 +638,7 @@ class NotepadEvaluator {
       for (final name in formalNames) {
         if (!outputNames.contains(name) ||
             availableNames.contains(name) ||
-            _understood(name, line.cachedResult!)) {
+            _understood(name, line.cachedResult!, line.source)) {
           badges.remove(name);
         } else {
           badges.add(name);
@@ -921,7 +921,7 @@ class NotepadEvaluator {
       final outputNames = identifierWordsIn(result);
       line.cachedFreeVars = freeVars
           .where((name) =>
-              !_understood(name, result) &&
+              !_understood(name, result, line.source) &&
               (!formalOutputNames.contains(name) ||
                   outputNames.contains(name)))
           .toList();
@@ -933,10 +933,12 @@ class NotepadEvaluator {
 
   /// Whether [name] was read as a word or unit, `of`, `hour`, `EUR`: the
   /// line has a value.
-  static bool _understood(String name, String result) =>
-      name.length > 1 &&
+  static bool _understood(String name, String result, String source) =>
       _valueWithUnit.hasMatch(result) &&
-      (hasMeaning(name) || CurrencyEvaluator.knownCodes.contains(name));
+      (name.length > 1
+          ? hasMeaning(name) || CurrencyEvaluator.knownCodes.contains(name)
+          // A letter only as in `32 °F in K` with its `273.15 K`
+          : result.endsWith(' $name') || source.contains('°$name'));
 
   static bool _cachedNumericValue(String value) => RegExp(
           r'^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?(?:/[+-]?\d+)?$')

@@ -83,11 +83,6 @@ class ResultStyle {
   String format(String text) {
     final trimmed = text.trim();
     if (_number.hasMatch(trimmed)) return _formatNumber(trimmed);
-    final z = _complex.firstMatch(trimmed);
-    if (z != null) {
-      final im = '${_formatNumber(z[3]!)}i';
-      return z[1] == null ? im : '${_formatNumber(z[1]!)} ${z[2]} $im';
-    }
     // Quantities arrive with the default precision.
     if (_isDefault) return text;
     final m = _quantity.firstMatch(trimmed);
@@ -169,6 +164,12 @@ class ResultStyle {
   /// [text] for the eye. Dates, other number bases and quoted text stay.
   String show(String text) {
     if (_asWritten.hasMatch(text)) return text;
+    // Rounded here only: stored results are calculated with.
+    final z = _complex.firstMatch(text.trim());
+    if (z != null) {
+      final im = '${_formatNumber(z[3]!)}i';
+      text = z[1] == null ? im : '${_formatNumber(z[1]!)} ${z[2]} $im';
+    }
     // `5*apples` is for the parser.
     final counted = _counted.firstMatch(text.trim());
     if (counted != null && !const {'pi', 'inf', 'oo'}.contains(counted[2])) {

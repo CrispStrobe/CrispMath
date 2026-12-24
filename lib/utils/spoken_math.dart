@@ -27,6 +27,8 @@ final _warmth = RegExp(
 const _operand = r'(\d+(?:[.,]\d+)*%?|[A-Za-z]\w*|\([^()]*\))';
 const _of = r'(?:of|von|vom|aus|der|de|del|du|des)';
 
+String _to(String word) => word.trim() == 'in' ? 'in' : 'to';
+
 /// [source] with phrases as formulas. [known] are names with a value, which
 /// are never taken for words.
 String readPhrases(String source, {Set<String> known = const {}}) {
@@ -40,7 +42,7 @@ String readPhrases(String source, {Set<String> known = const {}}) {
         codes.containsKey(to) &&
         !known.contains(money[2]) &&
         !known.contains(money[4])) {
-      return '${money[1]}$from to $to';
+      return '${money[1]}$from ${_to(money[3]!)} $to';
     }
   }
   // `72 F to C` is about the weather and not about farads and coulombs.
@@ -48,7 +50,8 @@ String readPhrases(String source, {Set<String> known = const {}}) {
   if (warmth != null && !known.contains(warmth[2])) {
     String unit(String s) =>
         s.toUpperCase() == 'K' ? 'K' : '°${s.toUpperCase()}';
-    return '${warmth[1]} ${unit(warmth[2]!)} to ${unit(warmth[4]!)}';
+    return '${warmth[1]} ${unit(warmth[2]!)} ${_to(warmth[3]!)} '
+        '${unit(warmth[4]!)}';
   }
   if (!_worth.hasMatch(source)) return source;
   if (_worth.allMatches(source).any((m) => known.contains(m[0]))) return source;

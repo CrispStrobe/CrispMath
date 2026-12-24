@@ -966,6 +966,23 @@ class CalculatorScreenState extends State<CalculatorScreen>
   /// by the browser.
   KeyEvent? _consumedEvent;
 
+  /// Leaving the editor and coming back makes Flutter fetch the browser's
+  /// focus again, but only if a frame is drawn in between. Releasing a key
+  /// that was only tapped comes before that frame.
+  bool _fetchingFocus = false;
+
+  void _fetchBrowserFocus() {
+    if (_fetchingFocus) return;
+    _fetchingFocus = true;
+    _calculatorFocusNode.requestFocus();
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        _fetchingFocus = false;
+        if (mounted && _calculatorFocusNode.hasPrimaryFocus) _focusInput();
+      })
+      ..ensureVisualUpdate();
+  }
+
   bool _handleKeyboardInput(KeyEvent event) {
     KeyboardInputHandler.debugKeyboardInput(event);
 
@@ -1000,7 +1017,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
       // The first key arrives here. Consumed, or the browser would type it
       // into the editor a second time.
       _wakeEditor();
-      _focusInput();
+      if (!_fetchingFocus) _focusInput();
       final used = _editMathField(event);
       if (used) _consumedEvent = event;
       return used;
@@ -3538,9 +3555,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
                       onRecall: _recall,
                       onStrayKey: (event) {
                         if (!_editMathField(event)) return false;
-                        // Leaving the editor and coming back with the next key
-                        // makes Flutter fetch the browser's focus again.
-                        _calculatorFocusNode.requestFocus();
+                        _fetchBrowserFocus();
                         return true;
                       },
                       suggestionKeys: _suggestionKeys,

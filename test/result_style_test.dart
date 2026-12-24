@@ -24,8 +24,10 @@ void main() {
     // A rate is no price.
     expect(style.show('0.00092 EUR'), '0.00092 EUR');
     expect(style.show('1.23456 ABC'), '1.23456 ABC');
-    expect(style.format('2.82842712474619i'), '2.82842712475i');
-    expect(style.format('11 - 2i'), '11 - 2i');
+    expect(style.show('2.82842712474619i'), '2.82842712475i');
+    expect(style.show('11 - 2i'), '11 - 2i');
+    // Lines that go on with it need all digits.
+    expect(style.format('2.82842712474619i'), '2.82842712474619i');
     expect(style.show('5*apples'), '5 apples');
     expect(style.show('5*pi'), '5*pi');
     expect(style.show('5*a*b'), '5*a*b');

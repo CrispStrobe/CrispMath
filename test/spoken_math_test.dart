@@ -33,9 +33,9 @@ void main() {
       'sum of 3 and 4': '3 + 4',
       'minus 5 plus 3': '-5 + 3',
       '100 usd to eur': '100 USD to EUR',
-      '100 eur in usd': '100 EUR to USD',
+      '100 eur in usd': '100 EUR in USD',
       '72 F to C': '72 °F to °C',
-      '20c in f': '20 °C to °F',
+      '20c in f': '20 °C in °F',
     };
     cases.forEach(
         (typed, read) => expect(readPhrases(typed), read, reason: typed));

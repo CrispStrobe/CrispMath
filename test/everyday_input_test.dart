@@ -119,16 +119,16 @@ void main() {
         for (final s in [
           'price = 80', '15% of price', 'half of price', //
           '1 hour 20 min + 50 min', '100 usd to eur', 'buy milk and bread', //
-          'buy milk 3 + 4', '2x + 1',
+          'buy milk 3 + 4', '2x + 1', '32 °F in K', //
         ])
           NotepadLine.fresh(source: s)
       ]);
     await NotepadEvaluator(dispatcher: dispatcher.evaluate).evaluateAll(doc);
     expect([for (final l in doc.lines) l.cachedResult], [
-      '80', '12', '40', '2 h 10 min', '92 EUR', null, null, '2x + 1', //
+      '80', '12', '40', '2 h 10 min', '92 EUR', null, null, '2x + 1', '273.15 K', //
     ]);
     expect([for (final l in doc.lines) l.cachedFreeVars.join()],
-        ['', '', '', '', '', '', isNotEmpty, 'x']);
+        ['', '', '', '', '', '', isNotEmpty, 'x', '']);
     expect(doc.lines[5].cachedError, isNull);
     // With a sum in it, somebody expects an answer.
     expect(doc.lines[6].cachedError, isNotNull);

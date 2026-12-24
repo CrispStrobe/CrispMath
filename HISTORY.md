@@ -24,6 +24,12 @@ rewritten result.
 The calculator language now claims percentages and complex numbers. The language test that
 left `80 + 15%` to the algebra library was changed accordingly.
 
+After a button was clicked, a quickly tapped key did not always bring the browser's cursor
+back to the input. Nothing typed was lost, but it came back only with the next key: press and
+release fell into one frame, so Flutter saw no change of focus. A frame is drawn in between
+now. The browser check that found it failed in about half of its runs before and passed 20
+of 20 after, with a pause for the focus to settle after the click.
+
 Whoever has saved work with `log` is told once that it means base 10 now, and where it is
 used.
 
