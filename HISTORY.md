@@ -1,3 +1,21 @@
+## 24 December 2026 — Reads what people type
+
+Notation from books, school and other programs is understood in the calculator, its preview
+and the notepad: `d/dx x^2`, `d²/dx² sin(x)`, `∫x^2 dx`, `∫_0^1 x^2 dx`, `lim(x→0, f)`,
+`solve x^2 = 4`, `factor x^2 - 1`, `10 choose 3`, `inverse([[2,1],[1,2]])`. Some of these
+used to give nonsense without a warning: `d/dx x^2` was `d·x²/dx`, `solve x^2=4` was
+`4/solve` and `10 choose 3` was `30·choose`. The history shows the input as it was typed,
+and own variables and functions of the same name win.
+
+Systems of equations are typed as they are written, `x + y = 3, x - y = 1`. Those that are
+not linear are solved by substitution where one equation gives an unknown, so
+`x² + y² = 25, x + y = 7` has the solutions (3, 4) and (4, 3). Every solution is tried in
+the original equations. "No solution" and "infinitely many solutions" are said in words.
+
+Eigenvectors are drawn beside their eigenvalues, in small whole numbers where possible, and
+exist for matrices larger than 2×2. Fractions in a matrix no longer touch, and the notepad
+draws matrices instead of writing `Matrix([[…]])`.
+
 ## 24 December 2026 — Results that read like a textbook
 
 Algebraic results are drawn in the calculator and the notepad: fractions, roots, powers,
@@ -19,8 +37,9 @@ They can be typed without `solve`. Comparisons such as `2 < 3`, `q == 5` or
 error.
 
 Messages say what is missing, "No real solution" or "No antiderivative found", in all four
-languages. Results write the natural logarithm as `ln`, because the calculator reads `log`
-as base 10. `factor(360)` is `2³·3²·5`.
+languages. Results write the natural logarithm as `ln`, because `log` is ambiguous: `log(100)`
+is 4.605 on its own but 2 beside a unit or a hexadecimal number, and the function reference
+promises base 10. That is still open. `factor(360)` is `2³·3²·5`.
 
 ## 24 December 2026 — Forms that work on a phone, steps that can be read
 

@@ -191,7 +191,8 @@ String matrixLatex(List<List<String>> cells, {String Function(String)? show}) {
     return formulaLatex(text) ?? '\\text{${text.replaceAll(RegExp(r'[{}\\$%&#_^~]'), ' ')}}';
   }
 
-  return '\\begin{bmatrix}${[
-    for (final row in cells) row.map(drawn).join(' & ')
-  ].join(r' \\ ')}\\end{bmatrix}';
+  final rows = [for (final row in cells) row.map(drawn).join(' & ')];
+  // Fractions need room, or they touch those of the next row.
+  final gap = rows.any((r) => r.contains(r'\frac')) ? r' \\[0.7em] ' : r' \\ ';
+  return '\\begin{bmatrix}${rows.join(gap)}\\end{bmatrix}';
 }

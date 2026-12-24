@@ -12,6 +12,7 @@ import '../utils/latex_conversion_utils.dart';
 import '../utils/number_separators.dart';
 import 'engine_service.dart';
 import 'integral_arguments.dart';
+import 'linear_system_arguments.dart';
 
 /// Shared routing/formatting for document evaluation, independent of screen UI.
 /// Worker callbacks are injectable so CAS routing is testable without native FFI.
@@ -303,7 +304,8 @@ class NotepadDispatcher {
       if (args == null) {
         return const ComputedResult('Error: invalid differentiation arguments', null);
       }
-      op = EngineOp('differentiate', _native(args[0]), args[1].trim());
+      op = EngineOp('differentiate', _native(args[0]), args[1].trim(),
+          args.length > 2 ? args[2] : null);
     } else if (_isCasCall(trimmed, 'integrate')) {
       final args = parseIntegralArguments(trimmed);
       if (args == null) {
@@ -368,6 +370,17 @@ class NotepadDispatcher {
       final args = _splitCasArgs(trimmed);
       if (args.length != 1) return null;
       op = EngineOp('simplify', _native(args[0]));
+    }
+
+    if (_isCasCall(trimmed, 'linsolve')) {
+      final args = parseLinearSystemArguments(trimmed);
+      if (args == null) {
+        return const ComputedResult(
+            'Error: linsolve([eq1,eq2],[x,y]) or linsolve(eq1;eq2,x,y) expected',
+            null);
+      }
+      op = EngineOp('linsolve', args.equations.map(_native).join('; '),
+          args.symbols.join(', '));
     }
 
     if (op == null) return null;

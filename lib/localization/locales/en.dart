@@ -762,6 +762,13 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get errorCannotDifferentiate => 'No derivative found for this expression.';
   @override
+  String errorComplexEigenvectors(String values) =>
+      'The eigenvectors are complex. Eigenvalues: $values';
+  @override
+  String get errorManySolutions => 'These equations have infinitely many solutions.';
+  @override
+  String get errorCannotSolveSystem => 'These equations could not be solved.';
+  @override
   String get resultNoSolution => 'No solution';
   @override
   String get resultNoRealSolution => 'No real solution';

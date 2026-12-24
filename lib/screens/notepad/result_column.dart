@@ -177,7 +177,10 @@ class _NotepadResultColumn extends StatelessWidget {
     final style = TextStyle(fontSize: 16, color: color);
     final shown = AppState().showResult(res);
     // Algebra as in a book, the same as in the calculator.
-    final drawn = resultLatex(res, show: AppState().showResult);
+    final cells = matrixResultCells(res);
+    final drawn = cells != null
+        ? matrixLatex(cells, show: AppState().showResult)
+        : resultLatex(res, show: AppState().showResult);
     final latex = drawn ?? MathDisplayUtils.toHistoryDisplayLatex(res);
     Widget body;
     try {

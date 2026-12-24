@@ -17,7 +17,7 @@ void main() {
   });
 
   test('a natural logarithm says so', () {
-    // The calculator reads `log(100)` as 2.
+    // `log` alone could be either base.
     expect(tidy('1/2*log(x - 1) + C'), 'ln(x - 1)/2 + C');
   });
 
@@ -33,6 +33,13 @@ void main() {
     expect(resultLatex('x < -2 ∨ x > 2'), r'x<-2\;\lor\;x>2');
     expect(resultLatex('ln(abs(x)) + C'), r'\ln\left|x\right|+C');
     expect(resultLatex('2^3*3^2*5'), isNotNull);
+  });
+
+  test('systems and eigenvectors', () {
+    expect(resultLatex('(x, y) = {(3, 4), (4, 3)}'),
+        r'\left(x_{1},y_{1}\right)=\left(3,\,4\right),\quad \left(x_{2},y_{2}\right)=\left(4,\,3\right)');
+    expect(resultLatex('λ_1 = 3, v_1 = [1, 1]; λ_2 = 1, v_2 = [-1, 1]'),
+        allOf(contains(r'\lambda_{2}=1'), contains(r'\begin{pmatrix}-1 \\ 1\end{pmatrix}')));
   });
 
   test('a decimal comma is one number, not two', () {
@@ -69,6 +76,8 @@ void main() {
     expect(lines.map((l) => l.replaceFirst('{}', '')).join(), sum);
     expect(lines.any((l) => l.contains(r'\left(a+b+c\right)')), isTrue);
     expect(latexLines(sum, 500), [sum]);
+    const pair = r'\lambda_{1}=1,\;\;v_{1}=\begin{pmatrix}-1 \\ 1\end{pmatrix}';
+    expect(latexLines('$pair\\quad $pair', 5), [pair, pair]);
     // The sign of a value is no place to break.
     expect(latexLines(r'x\approx -5,\quad x\approx -7', 8),
         [r'x\approx -5,', r'x\approx -7']);

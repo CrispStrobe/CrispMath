@@ -17,6 +17,8 @@ import 'matrix_operation_names.dart';
 import 'numeric_fallback.dart';
 import 'unit_expression.dart';
 import 'symbolic_expr.dart';
+import '../services/linear_system_arguments.dart';
+import '../utils/input_notation.dart';
 import '../services/integral_arguments.dart';
 
 part 'notepad_syntax.dart';

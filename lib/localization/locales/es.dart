@@ -766,6 +766,13 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get errorCannotDifferentiate => 'No se encontró la derivada de esta expresión.';
   @override
+  String errorComplexEigenvectors(String values) =>
+      'Los vectores propios son complejos. Valores propios: $values';
+  @override
+  String get errorManySolutions => 'Estas ecuaciones tienen infinitas soluciones.';
+  @override
+  String get errorCannotSolveSystem => 'No se pudieron resolver estas ecuaciones.';
+  @override
   String get resultNoSolution => 'Sin solución';
   @override
   String get resultNoRealSolution => 'Sin solución real';
@@ -1999,9 +2006,9 @@ class EsLocalizations implements AppLocalizations {
             "desarrollo x0 (0 por defecto), truncado tras n términos (6 por "
             "defecto). Series de SymEngine con FLINT; en nativo y en la web.";
       case 'linsolve':
-        return "Resuelve un sistema de ecuaciones lineales simbólicamente "
-            "(fracciones exactas/símbolos). Ecuaciones separadas por \";\", "
-            "después las incógnitas. En nativo y en la web.";
+        return "Resuelve un sistema de ecuaciones. Escriba simplemente "
+            "\"x + y = 3, x - y = 1\", o nombre las incógnitas tras las "
+            "ecuaciones separadas por \";\". En nativo y en la web.";
       case 'dsolve':
         return "Resuelve una EDO exactamente. Segundo orden: lineal de "
             "coeficientes constantes (homogénea + coeficientes indeterminados). "
@@ -2084,8 +2091,8 @@ class EsLocalizations implements AppLocalizations {
         return "Valores propios de una matriz cuadrada numérica mediante el "
             "algoritmo QR. Devuelve también valores propios complejos.";
       case 'eigenvectors':
-        return "Valores y vectores propios de una matriz cuadrada numérica. "
-            "Vectores propios para matrices 2×2 con valores propios reales.";
+        return "Cada valor propio de una matriz cuadrada numérica con su "
+            "vector propio. Solo para valores propios reales.";
       case 'mean':
         return "Media aritmética de una muestra como lista de números. "
             "Disponible en la pestaña «Estadística descriptiva» del módulo de "
@@ -2506,7 +2513,7 @@ class EsLocalizations implements AppLocalizations {
           "derecho\" o como expresión (implícitamente = 0). Se resuelve de "
           "forma exacta con linsolve() de SymEngine.",
       "Los resultados quedan como fracciones exactas, sin redondeo de coma "
-          "flotante. Los sistemas no lineales o subdeterminados devuelven "
+          "flotante. Los sistemas con infinitas soluciones devuelven "
           "un error.",
     ],
     'fibonacci': [
@@ -2736,10 +2743,7 @@ class EsLocalizations implements AppLocalizations {
           "complejos ±i. El algoritmo QR maneja bloques 2×2 de Schur reales.",
     ],
     'eigenvectors': [
-      "Para matrices 2×2 con valores propios reales, los vectores propios "
-          "se calculan mediante el espacio nulo de (A − λI). Para matrices "
-          "mayores o valores propios complejos, solo se devuelven los valores "
-          "propios.",
+      "El espacio nulo de (A − λI). Todo múltiplo es también un vector propio.",
     ],
     'mean': [
       "En CrispMath, `mean` la calcula `DescriptiveStats.mean` (véase "

@@ -678,12 +678,13 @@ class MatrixEvaluator {
     if (op == 'eigenvalues') {
       return result.formatValues();
     } else {
-      if (result.eigenvectors == null) {
-        return 'Eigenvalues: ${result.formatValues()}\n'
-            'Eigenvectors not available for complex eigenvalues';
-      }
-      return 'Eigenvalues: ${result.formatValues()}\n'
-          'Eigenvectors: ${result.formatVectors()}';
+      final pairs = result.formatPairs(data);
+      if (pairs != null) return pairs;
+      return result.eigenvalues.any((e) => e.imag.abs() > 1e-9)
+          ? 'Error: the eigenvectors are complex; the eigenvalues are '
+              '${result.formatValues()}'
+          : 'Error: eigenvectors could not be computed; the eigenvalues are '
+              '${result.formatValues()}';
     }
   }
 }

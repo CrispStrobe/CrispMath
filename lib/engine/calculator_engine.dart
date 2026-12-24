@@ -35,6 +35,7 @@ import 'polynomial_mod.dart';
 import 'step_engine.dart';
 import 'comparison_evaluator.dart';
 import 'equation_isolation.dart';
+import 'equation_system_solver.dart';
 import 'polynomial_roots.dart';
 import 'symbolic_calculus.dart';
 import 'symbolic_expr.dart';
@@ -1486,6 +1487,16 @@ class CalculatorEngine {
     }
   }
 
+  /// The [times]-th derivative.
+  String differentiateTimes(String expression, String variable, int times) {
+    var result = expression;
+    for (var i = 0; i < times; i++) {
+      result = differentiate(result, variable);
+      if (result.startsWith('Error') || result.length > 4000) break;
+    }
+    return result.length > 4000 ? 'Error: the derivative is too long' : result;
+  }
+
   /// Symbolic linear-system solve (roadmap C2): SymEngine linsolve() via
   /// bridge >= 1.4.0. Returns "x = v1, y = v2" in [symbols] order, or an
   /// error for non-linear input / no unique solution. Older libraries and
@@ -1502,6 +1513,27 @@ class CalculatorEngine {
             ResultAccuracy.exact, ComputationMethod.symbolicEvaluation);
       }
       return exact;
+    }
+    final system = EquationSystemSolver.solve(equations, symbols, solve);
+    lastResultEvidence = null;
+    if (system != null) {
+      final (:solutions, exact: isExact) = system;
+      lastResultEvidence = ResultEvidence(
+          isExact ? ResultAccuracy.exact : ResultAccuracy.approximate,
+          isExact
+              ? ComputationMethod.symbolicEvaluation
+              : ComputationMethod.numericFallback);
+      final sign = isExact ? '=' : '≈';
+      if (solutions.length == 1) {
+        return [
+          for (var i = 0; i < symbols.length; i++)
+            '${symbols[i]} $sign ${solutions.single[i]}'
+        ].join(', ');
+      }
+      final names = '(${symbols.join(', ')})';
+      return solutions.isEmpty
+          ? '$names = (no real solutions)'
+          : '$names $sign {${solutions.map((v) => '(${v.join(', ')})').join(', ')}}';
     }
     // The bundled Linux bridge can dereference a null symbolic result for
     // rectangular input. A Dart exception handler cannot recover that crash.

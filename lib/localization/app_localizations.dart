@@ -405,6 +405,9 @@ abstract class AppLocalizations {
   String get errorCannotSolveInequality;
   String get errorCannotSolve;
   String get errorCannotDifferentiate;
+  String errorComplexEigenvectors(String values);
+  String get errorManySolutions;
+  String get errorCannotSolveSystem;
   String get resultNoSolution;
   String get resultNoRealSolution;
   String errorUnknownTarget(String name);

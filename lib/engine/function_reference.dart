@@ -836,9 +836,9 @@ class FunctionReferences {
       category: FunctionRefCategory.cas,
       signature: 'linsolve(eq1; eq2; …, x, y, …)   or   solvesys(…)',
       shortDescription:
-          'Solve a system of linear equations symbolically (exact '
-          'rationals/symbols). Equations are ";"-separated, the unknowns '
-          'follow. Works natively and on the web.',
+          'Solve a system of equations. Just type "x + y = 3, x - y = 1", or '
+          'name the unknowns after ";"-separated equations. Works natively '
+          'and on the web.',
       examples: [
         FunctionRefExample(
           input: 'linsolve(x + y = 3; x - y = 1, x, y)',
@@ -851,7 +851,7 @@ class FunctionReferences {
           input: 'linsolve(2x = 3, x)',
           expected: 'x = 3/2',
           hint: 'Results stay exact rationals — no float rounding. '
-              'Non-linear or under-determined systems return an error.',
+              'Systems with infinitely many solutions return an error.',
         ),
       ],
       seeAlso: ['solve', 'expand'],
@@ -1556,16 +1556,14 @@ class FunctionReferences {
       signature: 'eigenvectors(Matrix(...))',
       shortDescription:
           'Eigenvalues and eigenvectors of a square numeric matrix. '
-          'Returns both eigenvalues and their corresponding eigenvectors '
-          '(normalised). Available for 2×2 matrices with real eigenvalues.',
+          'Returns each eigenvalue with its eigenvector, in small whole '
+          'numbers where possible. Needs real eigenvalues.',
       examples: [
         FunctionRefExample(
           input: 'eigenvectors(Matrix([[2, 1], [1, 2]]))',
-          expected: 'Eigenvalues: {3, 1}\nEigenvectors: ...',
-          hint: 'For 2×2 matrices with real eigenvalues, eigenvectors '
-              'are computed via null-space of (A − λI). For larger '
-              'matrices or complex eigenvalues, only eigenvalues are '
-              'returned.',
+          expected: 'λ_1 = 3, v_1 = [1, 1]; λ_2 = 1, v_2 = [-1, 1]',
+          hint: 'The null space of (A − λI). Any multiple of an eigenvector '
+              'is one as well.',
         ),
       ],
       seeAlso: ['eigenvalues', 'det', 'inv', 'matrix_literal'],

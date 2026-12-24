@@ -1,0 +1,354 @@
+// lib/utils/input_notation.dart
+//
+// Notation from books, school and other programs, rewritten as the calls this
+// app calculates with: `d/dx x^2`, `∫x^2 dx`, `lim(x->0, f)`, `solve x^2 = 4`,
+// `x + y = 3, x - y = 1`, `10 choose 3`.
+
+/// [source] in the notation of the app; the same text if nothing applies.
+///
+/// [known] are the names that have a value, [functions] those the person has
+/// defined, which are never taken for something else.
+String readNotation(String source,
+    {Set<String> known = const {}, Set<String> functions = const {}}) {
+  final text = source.trim();
+  if (text.isEmpty || text.length > 2000) return source;
+  // Most input has none of it, and this runs with every key.
+  if (!_worthReading.hasMatch(text)) return source;
+  // Definitions keep their left side.
+  final definition =
+      RegExp(r'^([A-Za-z]\w*(?:\([A-Za-z]\w*(?:\s*,\s*[A-Za-z]\w*)*\))?\s*=(?!=)\s*)(.+)$')
+          .firstMatch(text);
+  final reader = _Reader(known, functions);
+  final read = reader.system(text) ??
+      (definition == null
+          ? reader.whole(text)
+          : '${definition[1]}${reader.whole(definition[2]!)}');
+  return read == text ? source : read;
+}
+
+final _worthReading = RegExp(
+    r'∫|[d∂]\S*\s*/\s*[d∂]|=.*(?:[,;]|\band\b|&&).*=|\[\[|'
+    r'\b(?:nCr|nPr|choose|lim|limit|int|integr|antideriv|diff|deriv|solve|'
+    r'factor|primefactors|expand|simpl|inverse|invert|det|eig)',
+    caseSensitive: false);
+
+const _renamed = {
+  'derivative': 'diff', 'differentiate': 'diff', 'derive': 'diff', //
+  'integral': 'integrate', 'antiderivative': 'integrate',
+  'lim': 'limit',
+  'determinant': 'det', 'inverse': 'inv', 'invert': 'inv',
+  'eigenvals': 'eigenvalues', 'eigvals': 'eigenvalues',
+  'eigenvalue': 'eigenvalues', 'eigenvects': 'eigenvectors',
+  'eigenvecs': 'eigenvectors', 'eigvecs': 'eigenvectors',
+  'eigenvector': 'eigenvectors',
+  'primefactors': 'factor', 'factorise': 'factor', 'factorize': 'factor',
+  'simplfy': 'simplify',
+};
+
+const _ofMatrix = {
+  'det', 'inv', 'transpose', 'trace', 'rref', 'eigenvalues', 'eigenvectors' //
+};
+
+class _Reader {
+  final Set<String> known;
+  final Set<String> functions;
+  const _Reader(this.known, this.functions);
+
+  /// The variable of [f]: one without a value, `x` before others.
+  String _variable(String f) {
+    final free = _names(f).where((n) => !known.contains(n)).toList();
+    for (final name in [...'xyztn'.split(''), ...free]) {
+      if (free.contains(name)) return name;
+    }
+    return 'x';
+  }
+
+  // === The whole input =====================================================
+
+  String whole(String text) {
+    final done = _derivative(text) ??
+        _integral(text) ??
+        _limit(text) ??
+        _command(text) ??
+        text;
+    return _calls(_between(done));
+  }
+
+  /// `d/dx x^2`, `d^2/dx^2 (x^4)`
+  String? _derivative(String text) {
+    final m = RegExp(r'^[d∂]\s*(?:(\^\s*\d+|[²³]))?\s*/\s*[d∂]\s*([A-Za-z])'
+            r'\s*(?:\^\s*\d+|[²³])?\s*(?=[\s(\[]|$)(.*)$')
+        .firstMatch(text);
+    if (m == null || known.contains('d')) return null;
+    final body = _unwrapped(m[3]!.trim());
+    // `d/dx(f, y)` is a call that names its variable.
+    if (body.isEmpty || body.startsWith('=') || _split(body, ',').length > 1) {
+      return null;
+    }
+    final order = switch (m[1]) {
+      null => 1,
+      '²' => 2,
+      '³' => 3,
+      final power => int.parse(power.replaceAll(RegExp(r'[^\d]'), '')),
+    };
+    return order == 1 ? 'diff($body, ${m[2]})' : 'diff($body, ${m[2]}, $order)';
+  }
+
+  /// `∫x^2 dx`, `∫_0^1 x^2 dx`, `integral of x^2 from 0 to 1`
+  String? _integral(String text) {
+    final sign = RegExp(r'^∫\s*').firstMatch(text);
+    final word = RegExp(
+            r'^(?:integrate|integral|antiderivative)\s+(?:of\s+)?(?=\S)',
+            caseSensitive: false)
+        .firstMatch(text);
+    if (sign == null && word == null) return null;
+    if (word != null && _isCall(text)) return null;
+    var body = text.substring((sign ?? word)!.end).trim();
+    if (body.startsWith('=')) return null;
+    String? lower, upper;
+    if (sign != null) {
+      const bound = r'(?:\{([^{}]*)\}|\(([^()]*)\)|(-?[\w.∞]+))';
+      final bounds =
+          RegExp('^_\\s*$bound\\s*\\^\\s*$bound\\s*').firstMatch(body);
+      if (bounds != null) {
+        lower = bounds[1] ?? bounds[2] ?? bounds[3];
+        upper = bounds[4] ?? bounds[5] ?? bounds[6];
+        body = body.substring(bounds.end);
+      }
+    }
+    final from = RegExp(r'^(.*\S)\s+from\s+(.+?)\s+to\s+(.+?)(\s+d[A-Za-z])?$',
+            caseSensitive: false)
+        .firstMatch(body);
+    if (from != null) {
+      (lower, upper) = (from[2], from[3]);
+      body = '${from[1]}${from[4] ?? ''}';
+    }
+    final by = RegExp(r'^(.*?)(?:(?<=[\s\d)²³])|^)\s*d([A-Za-z])$')
+        .firstMatch(body);
+    // `∫dx` is that of 1.
+    final f = _unwrapped((by == null ? body : by[1]!).trim());
+    final x = by?[2] ?? _variable(f);
+    final bounds = lower == null ? '' : ', $lower, $upper';
+    return 'integrate(${f.isEmpty ? '1' : f}, $x$bounds)';
+  }
+
+  static const _to = r'\s*(?:->|→|-->)\s*';
+
+  /// `lim x->0 sin(x)/x`, `limit of 1/x as x -> 0`
+  String? _limit(String text) {
+    final word = RegExp(r'^(?:limit|lim)\s*_?\s*', caseSensitive: false)
+        .firstMatch(text);
+    if (word == null || _isCall(text)) return null;
+    final body =
+        text.substring(word.end).replaceFirst(RegExp(r'^of\s+'), '').trim();
+    final after = RegExp('^(.+?)\\s+(?:as|for)\\s+([A-Za-z]\\w*)$_to(\\S+)\$')
+        .firstMatch(body);
+    if (after != null) return 'limit(${after[1]}, ${after[2]}, ${after[3]})';
+    final before =
+        RegExp('^[{(]?\\s*([A-Za-z]\\w*)$_to([^\\s(){}]+)\\s*[})]?\\s+(.+)\$')
+                .firstMatch(body) ??
+            RegExp('^[{(]\\s*([A-Za-z]\\w*)$_to([^\\s(){}]+)\\s*[})]\\s*(.+)\$')
+                .firstMatch(body);
+    return before == null
+        ? null
+        : 'limit(${before[3]}, ${before[1]}, ${before[2]})';
+  }
+
+  /// `solve x^2 = 4 for x`, `factor x^2 - 1`, `derivative of x^3`
+  String? _command(String text) {
+    final m = RegExp(
+            r'^(solve|factor|factorize|factorise|expand|simplify|diff|derive|'
+            r'derivative|differentiate|inverse|determinant)\s+(?:of\s+)?(\S.*)$',
+            caseSensitive: false)
+        .firstMatch(text);
+    if (m == null || functions.contains(m[1]) || known.contains(m[1])) {
+      return null;
+    }
+    if (_isCall(text) || RegExp(r'^[=*/^+,)]').hasMatch(m[2]!)) return null;
+    final name = m[1]!.toLowerCase();
+    var body = m[2]!.trim();
+    if (name == 'solve') {
+      final target =
+          RegExp(r'^(.+?)\s+for\s+([A-Za-z]\w*)$').firstMatch(body);
+      if (target != null) body = '${target[1]}, ${target[2]}';
+    }
+    return '$name($body)';
+  }
+
+  /// Several equations at once, in any of the usual ways to write them.
+  String? system(String text) {
+    var body = text;
+    List<String>? unknowns;
+    final call = RegExp(r'^(?:solve|solvesys|linsolve|system)\s*\(').firstMatch(text);
+    if (call != null) {
+      if (_closing(text, call.end - 1) != text.length - 1) return null;
+      body = text.substring(call.end, text.length - 1).trim();
+    } else {
+      body = text.replaceFirst(RegExp(r'^solve\s+(?=[^(\s])'), '');
+      final target = RegExp(r'^(.+?)\s+for\s+([A-Za-z]\w*(?:\s*,\s*[A-Za-z]\w*)*)$')
+          .firstMatch(body);
+      if (target != null) {
+        body = target[1]!;
+        unknowns = _split(target[2]!, ',');
+      }
+    }
+    var parts = [
+      for (final p in _split(body, ',;'))
+        ..._split(p.replaceAll(RegExp(r'\s+and\s+|\s*&&\s*'), ';'), ';')
+    ];
+    String inside(String s) => s.substring(1, s.length - 1);
+    bool isList(String s) =>
+        s.length > 2 &&
+        '[{'.contains(s[0]) &&
+        _closing(s, 0) == s.length - 1;
+    if (parts.isNotEmpty && isList(parts.first)) {
+      if (parts.length == 2 && isList(parts[1])) {
+        unknowns = _split(inside(parts[1]), ',;');
+      } else if (parts.length > 1) {
+        unknowns = parts.sublist(1);
+      }
+      parts = _split(inside(parts.first), ',;');
+    }
+    // `solve(x + y = 3, x - y = 1, x, y)`
+    final equations = parts.takeWhile((p) => !_isName(p)).toList();
+    final rest = parts.sublist(equations.length);
+    if (rest.isNotEmpty) unknowns ??= rest;
+    if (equations.length < 2 || !equations.every(_isEquation)) return null;
+    // `a = 2, b = 3` states values. `f(2)=3, …` is not solved here either.
+    if (call == null &&
+        equations.every((e) => RegExp(r'^[A-Za-z]\w*\s*=\s*[-\d./ ]+$').hasMatch(e))) {
+      return null;
+    }
+    var names = unknowns ?? {for (final e in equations) ..._names(e)}.toList();
+    if (unknowns == null) {
+      if (names.length > equations.length) {
+        names = names.where((n) => !known.contains(n)).toList();
+      }
+      names.sort();
+    }
+    if (names.isEmpty || !names.every(_isName)) return null;
+    return 'linsolve(${equations.map(_between).join('; ')}, ${names.join(', ')})';
+  }
+
+  static bool _isName(String s) => RegExp(r'^[A-Za-z]\w*$').hasMatch(s);
+
+  static bool _isEquation(String s) =>
+      RegExp(r'(?<![<>=!≤≥])=(?!=)').allMatches(s).length == 1 &&
+      !RegExp('[<>≤≥≠"\']|\\b(?:where|with|if|to)\\b').hasMatch(s);
+
+  /// The letters and names like `x1` in [s] that are no function or constant.
+  static Set<String> _names(String s) => {
+        for (final m
+            in RegExp(r'(?<![A-Za-z_])[A-Za-z]\d*(?![A-Za-z_\d]|\s*\()')
+                .allMatches(s))
+          if (!const {'e', 'i', 'E', 'I'}.contains(m[0])) m[0]!
+      };
+
+  // === Inside ==============================================================
+
+  /// `10 choose 3`
+  String _between(String text) {
+    const operand = r'(\d+|[A-Za-z]\w*|\([^()]*\))';
+    return text.replaceAllMapped(
+        RegExp('$operand\\s+(choose|nCr|nPr)\\s+$operand'),
+        (m) => '${m[2] == 'nPr' ? 'nPr' : 'nCr'}'
+            '(${_unwrapped(m[1]!)}, ${_unwrapped(m[3]!)})');
+  }
+
+  /// Other names, and arguments that can be left out.
+  String _calls(String text) {
+    final out = StringBuffer();
+    var from = 0;
+    for (final m in RegExp(r'(?<![\w.\\])([A-Za-z]\w*)\s*\(').allMatches(text)) {
+      if (m.start < from) continue;
+      final typed = m[1]!;
+      if (functions.contains(typed)) continue;
+      final close = _closing(text, m.end - 1);
+      if (close < 0) break;
+      final name = _renamed[typed] ?? _renamed[typed.toLowerCase()] ?? typed;
+      final args = _split(text.substring(m.end, close), ',');
+      final call = _call(typed, name, args);
+      if (call == null) continue;
+      out
+        ..write(text.substring(from, m.start))
+        ..write(call);
+      from = close + 1;
+    }
+    return from == 0 ? text : '$out${text.substring(from)}';
+  }
+
+  String? _call(String typed, String name, List<String> args) {
+    if (args.isEmpty) return null;
+    String of(String name, List<String> args) =>
+        '$name(${args.map(_calls).join(', ')})';
+    switch (name) {
+      // `diff(1)` names nothing to derive by and stays a mistake.
+      case 'diff' when args.length == 1 && _names(args[0]).isNotEmpty:
+        return of(name, [args[0], _variable(args[0])]);
+      case 'integrate'
+          when args.length == 1 &&
+              !args[0].contains(';') &&
+              _names(args[0]).isNotEmpty:
+        return of(name, [args[0], _variable(args[0])]);
+      // `integrate(x^2, 0, 1)`
+      case 'integrate'
+          when args.length == 3 && !_isName(args[1]) && !args[1].startsWith('('):
+        return of(name, [args[0], _variable(args[0]), args[1], args[2]]);
+      // `int(x)` cuts off the decimals.
+      case 'int' when args.length > 1:
+        return of('integrate', args);
+      case 'limit' when args.length == 2:
+        final arrow = RegExp('^([A-Za-z]\\w*)$_to(.+)\$');
+        final first = arrow.firstMatch(args[0]);
+        final last = arrow.firstMatch(args[1]);
+        if (first != null) return of(name, [args[1], first[1]!, first[2]!]);
+        if (last != null) return of(name, [args[0], last[1]!, last[2]!]);
+        // `limit(1/x, 0)`
+        return of(name, [args[0], _variable(args[0]), args[1]]);
+      case 'factor' when typed == 'primefactors':
+        return RegExp(r'^\d+$').hasMatch(args[0]) ? of(name, args) : null;
+      case _ when _ofMatrix.contains(name):
+        // `[[1, 2], [3, 4]]` as in other programs
+        final rows = args.length == 1 &&
+            args[0].startsWith('[[') &&
+            _closing(args[0], 0) == args[0].length - 1;
+        if (rows) return '$name(Matrix(${args[0]}))';
+    }
+    return name == typed ? null : of(name, args);
+  }
+
+  /// Whether [text] is one call and nothing else, `solve (x^2 = 4)`.
+  static bool _isCall(String text) {
+    final open = RegExp(r'^[A-Za-z]\w*\s*\(').firstMatch(text);
+    return open != null && _closing(text, open.end - 1) == text.length - 1;
+  }
+
+  static String _unwrapped(String s) =>
+      s.startsWith('(') && _closing(s, 0) == s.length - 1
+          ? s.substring(1, s.length - 1).trim()
+          : s;
+
+  static int _closing(String s, int open) {
+    var depth = 0;
+    for (var i = open; i < s.length; i++) {
+      if ('([{'.contains(s[i])) depth++;
+      if (')]}'.contains(s[i]) && --depth == 0) return i;
+    }
+    return -1;
+  }
+
+  static List<String> _split(String s, String separators) {
+    final out = <String>[];
+    var depth = 0, from = 0;
+    for (var i = 0; i < s.length; i++) {
+      if ('([{'.contains(s[i])) depth++;
+      if (')]}'.contains(s[i])) depth--;
+      if (depth == 0 && separators.contains(s[i])) {
+        out.add(s.substring(from, i).trim());
+        from = i + 1;
+      }
+    }
+    out.add(s.substring(from).trim());
+    return out..removeWhere((p) => p.isEmpty);
+  }
+}

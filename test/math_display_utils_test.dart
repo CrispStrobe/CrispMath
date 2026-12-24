@@ -105,7 +105,7 @@ void main() {
             ['1', '1/2'],
             ['-3', 'x']
           ]),
-          r'\begin{bmatrix}1 & \frac{1}{2} \\ -3 & x\end{bmatrix}');
+          r'\begin{bmatrix}1 & \frac{1}{2} \\[0.7em] -3 & x\end{bmatrix}');
       expect(
           matrixLatex([
             ['1.5', '2']

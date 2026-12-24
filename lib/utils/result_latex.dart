@@ -27,7 +27,21 @@ String? resultLatex(String result, {String Function(String)? show}) {
   if (RegExp(r'^\d+(?:\^\d+)?(?:\*\d+(?:\^\d+)?)+$').hasMatch(text)) {
     return formulaLatex(text);
   }
-  if (text.length > 600 || !_isSymbolic(text)) return null;
+  if (text.length > 600) return null;
+  // `λ_1 = 3, v_1 = [1, 1]; …`
+  if (text.startsWith('λ_1 = ')) {
+    final pairs = <String>[];
+    for (final pair in text.split('; ')) {
+      final m = RegExp(r'^λ_(\d+) = (\S+), v_\d+ = \[(.+)\]$').firstMatch(pair);
+      if (m == null) return null;
+      String number(String s) => (show?.call(s) ?? s).replaceAll(',', '{,}');
+      pairs.add('\\lambda_{${m[1]}}=${number(m[2]!)},\\;\\;v_{${m[1]}}='
+          '\\begin{pmatrix}${m[3]!.split(', ').map(number).join(r' \\ ')}'
+          '\\end{pmatrix}');
+    }
+    return pairs.join(r'\quad ');
+  }
+  if (!_isSymbolic(text)) return null;
 
   String? draw(String part) {
     final latex = formulaLatex(
@@ -53,6 +67,24 @@ String? resultLatex(String result, {String Function(String)? show}) {
       parts.add(latex);
     }
     return parts.join(text.contains('∧') ? r'\;\land\;' : r'\;\lor\;');
+  }
+
+  // `(x, y) = {(3, 4), (4, 3)}`
+  final points = RegExp(r'^\((\w+(?:, \w+)*)\) (=|≈) \{(.+)\}$').firstMatch(text);
+  if (points != null) {
+    final names = points[1]!.split(', ');
+    final drawn = <String>[];
+    final all = splitList(points[3]!);
+    for (final (i, point) in all.indexed) {
+      final values = [
+        for (final v in splitList(point.substring(1, point.length - 1))) draw(v)
+      ];
+      if (values.contains(null)) return null;
+      drawn.add('\\left(${names.map((n) => '${n}_{${i + 1}}').join(',')}\\right)'
+          '${points[2] == '=' ? '=' : r'\approx '}'
+          '\\left(${values.join(r',\,')}\\right)');
+    }
+    return drawn.join(r',\quad ');
   }
 
   final solution = _solution.firstMatch(text);
@@ -157,6 +189,11 @@ String? approximateLine(String result, ResultStyle style) {
 
 /// How many letters wide [latex] is, roughly.
 int latexWidth(String latex) => latex
+    // As wide as the widest row
+    .replaceAllMapped(
+        RegExp(r'\\begin\{pmatrix\}(.*?)\\end\{pmatrix\}'),
+        (m) => m[1]!.split(r'\\').fold(
+            '', (widest, row) => row.length > widest.length ? row : widest))
     .replaceAllMapped(RegExp(r'\\frac\{([^{}]*)\}\{([^{}]*)\}'),
         (m) => m[1]!.length > m[2]!.length ? m[1]! : m[2]!)
     .replaceAll(
@@ -185,6 +222,8 @@ List<String> latexLines(String latex, int letters) {
     }
     return lines;
   }
+  // The rows of a vector belong together.
+  if (latex.contains(r'\begin')) return [latex];
   final pieces = <String>[];
   var depth = 0, from = 0;
   for (var i = 0; i < latex.length; i++) {

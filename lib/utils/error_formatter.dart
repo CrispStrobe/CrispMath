@@ -37,6 +37,18 @@ class EngineErrorFormatter {
     if (raw.endsWith(' = (no real solutions)')) return t.resultNoRealSolution;
     if (!raw.startsWith('Error')) return raw;
     final lower = raw.toLowerCase();
+    final complex = RegExp(
+            r'^Error: the eigenvectors are complex; the eigenvalues are (.+)$')
+        .firstMatch(raw);
+    if (complex != null) return t.errorComplexEigenvectors(complex[1]!);
+    if (raw == 'Error: linsolve has no solutions') return t.resultNoSolution;
+    if (raw == 'Error: linsolve has no unique solution') {
+      return t.errorManySolutions;
+    }
+    if (raw.startsWith('Error: linsolve requires a') ||
+        raw.startsWith('Error: linsolve failed')) {
+      return t.errorCannotSolveSystem;
+    }
 
     if (raw == 'Error: No Ans in memory') return t.errorMissingAns;
 

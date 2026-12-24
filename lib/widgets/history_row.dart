@@ -219,7 +219,8 @@ class _HistoryRowState extends State<HistoryRow> {
             show: (text) => widget.style.show(widget.style.format(text)))
         : null;
     // `x = 2` says it all; `= x = 2` only repeats a sign.
-    final equation = RegExp(r'^[A-Za-z]\w* [=≈<>≤≥≠∈] |^\S+ [<≤] [A-Za-z] [<≤] ')
+    final equation = RegExp(
+            r'^[A-Za-zλ]\w* [=≈<>≤≥≠∈] |^\S+ [<≤] [A-Za-z] [<≤] |^\(\w+(?:, \w+)+\) [=≈] ')
         .hasMatch(result);
     Widget value = flag != null
         ? BooleanChip(value: flag)

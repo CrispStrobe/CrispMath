@@ -19,6 +19,7 @@ import '../engine/ode_solver.dart';
 import '../engine/ode_steps.dart';
 import '../engine/step_engine.dart';
 import '../localization/app_localizations.dart';
+import '../utils/input_notation.dart';
 import '../utils/expression_preprocessing_utils.dart';
 import '../utils/math_display_utils.dart';
 import '../utils/step_latex.dart';
@@ -61,7 +62,7 @@ class HistoryHelpInfo {
 /// `name(` token, with two extra forms handled specially: button-shape
 /// derivatives `(d)/(d?)(...)` and bare equations `... = ...`.
 HistoryHelpInfo detectHistoryHelp(String raw) {
-  final s = raw.trim();
+  final s = readNotation(raw).trim();
   if (s.isEmpty) return HistoryHelpInfo.direct;
 
   // --- Function-call form `name(args)` ----------------------------------
@@ -113,8 +114,9 @@ HistoryHelpInfo detectHistoryHelp(String raw) {
       engineLabel: 'SymEngine.diff',
       refId: 'diff',
       stepKind: HistoryStepKind.diff,
-      stepExpr: args == null || args.isEmpty ? null : args[0],
-      stepVar: args == null || args.length < 2 ? null : args[1].trim(),
+      // The steps are those of the first derivative.
+      stepExpr: args == null || args.isEmpty || args.length > 2 ? null : args[0],
+      stepVar: args == null || args.length != 2 ? null : args[1].trim(),
     );
   }
   if (s.startsWith('integrate(')) {

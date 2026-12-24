@@ -52,6 +52,7 @@ import '../engine/unit_expression.dart';
 // Utils imports
 import '../services/engine_service.dart';
 import '../services/calculator_history_file.dart';
+import '../utils/input_notation.dart';
 import '../utils/browser_focus.dart'
     if (dart.library.js_interop) '../utils/browser_focus_web.dart';
 import '../utils/expression_editing.dart';
@@ -754,7 +755,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
     if (numbers.problem case final String problem) {
       return wrong('Error: $problem', ours: true);
     }
-    final text = closeBrackets(numbers.text);
+    final text = _readNotation(closeBrackets(numbers.text));
     // `5 km to` still waits for its unit and is no product with a name "to".
     if (RegExp(r'(?:\s(?:to|as)|->|→)\s*$').hasMatch(text)) return nothing;
     try {
@@ -1609,7 +1610,9 @@ class CalculatorScreenState extends State<CalculatorScreen>
       }
       // The history then shows how the numbers were read.
       expression = closeBrackets(numbers.text);
-      final trimmed = expression.trim();
+      // `d/dx x^2`, `x + y = 3, x - y = 1`: calculated in the notation of the
+      // app, shown as typed.
+      final trimmed = _readNotation(expression).trim();
 
       // `=(?!=)` keeps `name == value` out of the assignment route —
       // that's a relational predicate (round 110) and gets rewritten
@@ -1638,7 +1641,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
         return;
       }
 
-      final convertedExpression = LatexConversionUtils.fromLatex(expression);
+      final convertedExpression = LatexConversionUtils.fromLatex(trimmed);
       // Collapse whitespace between a function-name identifier and
       // its opening paren so `solve (x, y)` / `diff (x^3, x)` route
       // to the same handler as `solve(...)` / `diff(...)`. SymEngine
@@ -1753,7 +1756,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
       // Number bases, constants with units, statistics, finance, dates,
       // `where` and `to` conversions. Declines anything symbolic.
       if (unitResult == null || unitResult.startsWith('Error')) {
-        final extended = _evaluateExtended(expression);
+        final extended = _evaluateExtended(trimmed);
         if (extended != null && (unitResult == null || !extended.isError)) {
           if (!mounted) return;
           setState(() {
@@ -2013,6 +2016,10 @@ class CalculatorScreenState extends State<CalculatorScreen>
     );
     return _engine.solve(preprocessed, variable);
   }
+
+  String _readNotation(String text) => readNotation(text,
+      known: _appState.userVariables.keys.toSet(),
+      functions: _appState.userFunctions.keys.toSet());
 
   CalcOutcome? _evaluateExtended(String source, {int? maxSteps}) {
     final scope = _appState.calcScope;
@@ -2318,7 +2325,8 @@ class CalculatorScreenState extends State<CalculatorScreen>
       final prefix = expression.startsWith('d/dx(') ? 'd/dx(' : 'diff(';
       final content =
           expression.substring(prefix.length, expression.length - 1).trim();
-      final parts = content.split(',');
+      final parts = parseDifferentiationArguments(expression) ??
+          content.split(',');
 
       String expr = parts[0].trim();
       String variable = parts.length > 1
@@ -2329,9 +2337,12 @@ class CalculatorScreenState extends State<CalculatorScreen>
           ExpressionPreprocessingUtils.preprocessNativeExpression(
               ExpressionPreprocessingUtils.preprocessExpression(
                   expr, _appState));
+      final order = parts.length > 2 ? parts[2].trim() : null;
       return _runEngineOpMaybeAsync('differentiate', preprocessed,
           arg2: variable,
-          fallback: () => _engine.differentiate(preprocessed, variable));
+          arg3: order,
+          fallback: () => _engine.differentiateTimes(
+              preprocessed, variable, int.tryParse(order ?? '1') ?? 1));
     } catch (e) {
       return 'Error: Invalid d/dx() syntax';
     }

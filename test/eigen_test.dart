@@ -126,4 +126,45 @@ void main() {
       expect(r.formatVectors(), '{[1, 0], [0, 1]}');
     });
   });
+
+  group('eigenvalue pairs', () {
+    test('in whole numbers', () {
+      final a = [[2.0, 1.0], [1.0, 2.0]];
+      expect(computeEigenvalues(a)!.formatPairs(a),
+          'λ_1 = 3, v_1 = [1, 1]; λ_2 = 1, v_2 = [-1, 1]');
+    });
+
+    test('hold for larger, repeated and defective matrices', () {
+      _pairsHold([[2, 0, 0], [0, 3, 4], [0, 4, 9]], 3);
+      _pairsHold([[2, 1, 0], [1, 3, 1], [0, 1, 4]], 3);
+      // Three vectors for the values 1, 1, 4
+      _pairsHold([[2, 1, 1], [1, 2, 1], [1, 1, 2]], 3);
+      _pairsHold([[1, 0], [0, 1]], 2);
+      // Only one direction keeps its direction here.
+      _pairsHold([[2, 1], [0, 2]], 1);
+    });
+
+    test('none for a rotation', () {
+      final a = [[0.0, -1.0], [1.0, 0.0]];
+      expect(computeEigenvalues(a)!.formatPairs(a), isNull);
+    });
+  });
+}
+
+void _pairsHold(List<List<double>> a, int count) {
+  final text = computeEigenvalues(a)!.formatPairs(a)!;
+  final pairs = RegExp(r'λ_\d+ = (\S+), v_\d+ = \[([^\]]+)\]').allMatches(text);
+  expect(pairs, hasLength(count), reason: text);
+  for (final pair in pairs) {
+    final value = double.parse(pair[1]!);
+    final v = pair[2]!.split(', ').map(double.parse).toList();
+    expect(v.any((x) => x != 0), isTrue);
+    for (var r = 0; r < a.length; r++) {
+      var sum = 0.0;
+      for (var c = 0; c < v.length; c++) {
+        sum += a[r][c] * v[c];
+      }
+      expect(sum, closeTo(value * v[r], 2e-5), reason: text);
+    }
+  }
 }

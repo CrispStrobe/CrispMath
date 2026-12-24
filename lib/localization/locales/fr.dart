@@ -771,6 +771,13 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get errorCannotDifferentiate => 'Aucune dérivée trouvée pour cette expression.';
   @override
+  String errorComplexEigenvectors(String values) =>
+      'Les vecteurs propres sont complexes. Valeurs propres : $values';
+  @override
+  String get errorManySolutions => 'Ces équations ont une infinité de solutions.';
+  @override
+  String get errorCannotSolveSystem => 'Ces équations n’ont pas pu être résolues.';
+  @override
   String get resultNoSolution => 'Aucune solution';
   @override
   String get resultNoRealSolution => 'Aucune solution réelle';
@@ -2010,9 +2017,9 @@ class FrLocalizations implements AppLocalizations {
             "x0 (0 par défaut), tronqué après n termes (6 par défaut). "
             "Séries SymEngine sur FLINT ; disponible en natif et sur le web.";
       case 'linsolve':
-        return "Résout un système d'équations linéaires symboliquement "
-            "(fractions exactes/symboles). Équations séparées par « ; », "
-            "puis les inconnues. Disponible en natif et sur le web.";
+        return "Résout un système d'équations. Tapez simplement "
+            "« x + y = 3, x - y = 1 », ou nommez les inconnues après les "
+            "équations séparées par « ; ». En natif et sur le web.";
       case 'dsolve':
         return "Résout une EDO exactement. Second ordre : linéaire à "
             "coefficients constants (homogène + coefficients indéterminés). "
@@ -2096,9 +2103,8 @@ class FrLocalizations implements AppLocalizations {
         return "Valeurs propres d'une matrice carrée numérique via "
             "l'algorithme QR. Renvoie aussi les valeurs propres complexes.";
       case 'eigenvectors':
-        return "Valeurs propres et vecteurs propres d'une matrice carrée "
-            "numérique. Vecteurs propres pour les matrices 2×2 à valeurs "
-            "propres réelles.";
+        return "Chaque valeur propre d'une matrice carrée numérique avec son "
+            "vecteur propre. Valeurs propres réelles seulement.";
       case 'mean':
         return "Moyenne arithmétique d'un échantillon sous forme de liste de "
             "nombres. Proposée dans l'onglet « Statistiques descriptives » du "
@@ -2524,7 +2530,7 @@ class FrLocalizations implements AppLocalizations {
           "comme expression (implicitement = 0). La résolution est exacte "
           "via le linsolve() de SymEngine.",
       "Les résultats restent des fractions exactes — pas d'arrondi "
-          "flottant. Les systèmes non linéaires ou sous-déterminés "
+          "flottant. Les systèmes ayant une infinité de solutions "
           "renvoient une erreur.",
     ],
     'fibonacci': [
@@ -2757,10 +2763,7 @@ class FrLocalizations implements AppLocalizations {
           "complexes ±i. L'algorithme QR traite les blocs 2×2 de Schur réels.",
     ],
     'eigenvectors': [
-      "Pour les matrices 2×2 à valeurs propres réelles, les vecteurs propres "
-          "sont calculés via le noyau de (A − λI). Pour les matrices plus "
-          "grandes ou les valeurs propres complexes, seules les valeurs propres "
-          "sont renvoyées.",
+      "Le noyau de (A − λI). Tout multiple est aussi un vecteur propre.",
     ],
     'mean': [
       "Dans CrispMath, `mean` est calculée par `DescriptiveStats.mean` (voir "

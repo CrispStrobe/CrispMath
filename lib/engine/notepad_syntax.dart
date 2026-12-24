@@ -297,7 +297,7 @@ const Set<String> kReservedNotepadNames = {
   // Number theory
   'gcd', 'lcm', 'factorial', 'fibonacci', 'isprime', 'nextprime',
   'prevprime', 'factorint', 'divisors', 'totient', 'modinv', 'modpow',
-  'jacobi', 'factor', 'prime',
+  'jacobi', 'factor', 'prime', 'nCr', 'nPr', 'binomial',
   // Precision arc Group B — continued fractions + polynomial arithmetic
   'cfrac', 'convergent', 'polygcd', 'polydiv', 'polyresultant',
   'polydiscriminant', 'polyfactor',
@@ -372,7 +372,7 @@ ParsedNotepadLine classifyNotepadLine(
     final body = fznMatch.group(1) ?? '';
     return ParsedNotepadLine.flatzinc(body);
   }
-  final stripped = _stripComment(source).trim();
+  final stripped = readNotation(_stripComment(source).trim());
   if (stripped.isEmpty) {
     // Entire line was a comment.
     return ParsedNotepadLine.comment();
@@ -970,7 +970,7 @@ Map<int, ({int end, String name, bool outputVariable})> _lexicalSyntaxBindings(
     final name = call[1];
     if (name != 'integrate' && name != 'limit' && name != 'solve' &&
         name != 'diff' && name != 'd/dx' && name != 'series' &&
-        name != 'taylor') {
+        name != 'taylor' && name != 'linsolve') {
       continue;
     }
     final open = call.end - 1;
@@ -983,6 +983,15 @@ Map<int, ({int end, String name, bool outputVariable})> _lexicalSyntaxBindings(
     }
     if (depth != 0) continue;
     final input = '$name${source.substring(open, end + 1)}';
+    if (name == 'linsolve') {
+      final system = parseLinearSystemArguments(input);
+      for (final word in _identifierWordMatches(source.substring(open, end))) {
+        if (system == null || !system.symbols.contains(word[0])) continue;
+        bindings[open + word.start] =
+            (end: open + word.end, name: word[0]!, outputVariable: false);
+      }
+      continue;
+    }
     final args = name == 'integrate'
         ? parseIntegralArguments(input)
         : name == 'limit'

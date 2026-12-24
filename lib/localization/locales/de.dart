@@ -770,6 +770,13 @@ class DeLocalizations implements AppLocalizations {
   String get errorCannotDifferentiate =>
       'Für diesen Ausdruck wurde keine Ableitung gefunden.';
   @override
+  String errorComplexEigenvectors(String values) =>
+      'Die Eigenvektoren sind komplex. Eigenwerte: $values';
+  @override
+  String get errorManySolutions => 'Diese Gleichungen haben unendlich viele Lösungen.';
+  @override
+  String get errorCannotSolveSystem => 'Diese Gleichungen konnten nicht gelöst werden.';
+  @override
   String get resultNoSolution => 'Keine Lösung';
   @override
   String get resultNoRealSolution => 'Keine reelle Lösung';
@@ -2000,9 +2007,9 @@ class DeLocalizations implements AppLocalizations {
             '(Standard 0), abgeschnitten nach n Termen (Standard 6). '
             'SymEngine-Reihe (FLINT-gestützt); nativ und im Web verfügbar.';
       case 'linsolve':
-        return 'Löst ein lineares Gleichungssystem symbolisch (exakte '
-            'Brüche/Symbole). Gleichungen durch ";" getrennt, danach die '
-            'Unbekannten. Nativ und im Web verfügbar.';
+        return 'Löst ein Gleichungssystem. Einfach "x + y = 3, x - y = 1" '
+            'eingeben, oder die Unbekannten nach den mit ";" getrennten '
+            'Gleichungen nennen. Nativ und im Web verfügbar.';
       case 'dsolve':
         return 'Löst eine DGL exakt. Zweiter Ordnung: linear mit konstanten '
             'Koeffizienten (homogen + Ansatz vom Typ der rechten Seite). '
@@ -2085,8 +2092,8 @@ class DeLocalizations implements AppLocalizations {
         return 'Eigenwerte einer quadratischen numerischen Matrix über den '
             'QR-Algorithmus. Gibt auch komplexe Eigenwerte zurück.';
       case 'eigenvectors':
-        return 'Eigenwerte und Eigenvektoren einer quadratischen numerischen '
-            'Matrix. Eigenvektoren für 2×2-Matrizen mit reellen Eigenwerten.';
+        return 'Jeder Eigenwert einer quadratischen numerischen Matrix mit '
+            'seinem Eigenvektor. Nur für reelle Eigenwerte.';
       // --- Statistik ---
       case 'mean':
         return 'Arithmetisches Mittel einer Stichprobe als Zahlenliste. Im '
@@ -2551,7 +2558,7 @@ class DeLocalizations implements AppLocalizations {
             'Ausdruck (implizit = 0) geschrieben werden. Gelöst wird exakt '
             'über SymEngines linsolve().',
         'Ergebnisse bleiben exakte Brüche — keine Gleitkomma-Rundung. '
-            'Nichtlineare oder unterbestimmte Systeme liefern eine '
+            'Systeme mit unendlich vielen Lösungen liefern eine '
             'Fehlermeldung.',
       ],
       'fibonacci': [
@@ -2790,9 +2797,7 @@ class DeLocalizations implements AppLocalizations {
             '±i. Der QR-Algorithmus behandelt reelle 2×2-Schur-Blöcke.',
       ],
       'eigenvectors': [
-        'Für 2×2-Matrizen mit reellen Eigenwerten werden Eigenvektoren '
-            'über den Nullraum von (A − λI) berechnet. Für größere Matrizen '
-            'oder komplexe Eigenwerte werden nur Eigenwerte zurückgegeben.',
+        'Der Nullraum von (A − λI). Jedes Vielfache ist ebenfalls ein Eigenvektor.',
       ],
       // --- Statistik ---
       'mean': [
