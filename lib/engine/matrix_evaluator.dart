@@ -59,13 +59,208 @@ class MatrixEvaluator {
       if (m != null) return _format(m);
     }
 
-    return null;
+    // 4. Anything longer, such as `2*A + B` or `det(A*B)`.
+    try {
+      final value = _reduce(s, engine, 0);
+      if (value == null || _looksLikeMatrix(value)) return value;
+      return engine.evaluate(value);
+    } on FormatException catch (e) {
+      return 'Error: ${e.message}';
+    }
+  }
+
+  // === Longer expressions ==================================================
+
+  /// [source] with its matrix operations carried out: a matrix literal, or an
+  /// expression without matrices. Null for what is not understood here.
+  static String? _reduce(String source, CalculatorEngine engine, int depth) {
+    var s = source.trim();
+    if (s.isEmpty || depth > 40) return null;
+    if (!s.contains('Matrix(') || _looksLikeMatrix(s)) return s;
+    String? part(String text) => _reduce(text, engine, depth + 1);
+
+    // The operator that is carried out last, outside all brackets.
+    var level = 0, at = -1, rank = 9;
+    for (var i = 0; i < s.length; i++) {
+      final c = s[i];
+      if (c == '(' || c == '[') level++;
+      if (c == ')' || c == ']') level--;
+      if (level != 0 || !'+-*/^'.contains(c)) continue;
+      final before = s.substring(0, i).trimRight();
+      // A sign, as in `2*-A`.
+      if (before.isEmpty || '+-*/^'.contains(before[before.length - 1])) {
+        continue;
+      }
+      final own = '+-'.contains(c) ? 1 : (c == '^' ? 3 : 2);
+      // `^` groups from the right, the others from the left.
+      if (own < rank || own == rank && own != 3) {
+        rank = own;
+        at = i;
+      }
+    }
+    if (at < 0 || rank == 3 && s.startsWith('-')) {
+      if (s.startsWith('+')) return part(s.substring(1));
+      if (s.startsWith('-')) {
+        final value = part(s.substring(1));
+        if (value == null) return null;
+        return _looksLikeMatrix(value)
+            ? _each(value, engine, (x) => '-($x)')
+            : '-($value)';
+      }
+    }
+    if (at < 0) {
+      final open = s.indexOf('(');
+      if (open < 0 || _closing(s, open) != s.length - 1) return null;
+      final name = s.substring(0, open).trim();
+      final value = part(s.substring(open + 1, s.length - 1));
+      if (value == null || name.isEmpty) return value;
+      if (!_looksLikeMatrix(value)) return '$name($value)';
+      if (!kMatrixUnaryOperationNames.contains(name)) return null;
+      final result = _applyUnary(name, value, engine);
+      if (result.startsWith('Error: ')) {
+        throw FormatException(result.substring(7));
+      }
+      return result;
+    }
+
+    final left = part(s.substring(0, at)), right = part(s.substring(at + 1));
+    if (left == null || right == null) return null;
+    final op = s[at];
+    switch ((_looksLikeMatrix(left), _looksLikeMatrix(right))) {
+      case (false, false):
+        return '($left)$op($right)';
+      case (true, true):
+        if (op == '/' || op == '^') {
+          throw FormatException('matrix $op matrix is not defined');
+        }
+        return op == '*'
+            ? _times(left, right, engine)
+            : _sum(left, op, right, engine);
+      case (true, false):
+        return switch (op) {
+          '*' || '/' => _each(left, engine, (x) => '($x)$op($right)'),
+          '^' => _power(left, right, engine),
+          _ => throw const FormatException(
+              'a matrix and a number cannot be added'),
+        };
+      case (false, true):
+        if (op == '*') return _each(right, engine, (x) => '($left)*($x)');
+        throw FormatException(op == '/' || op == '^'
+            ? 'number $op matrix is not defined'
+            : 'a matrix and a number cannot be added');
+    }
+  }
+
+  static List<List<String>> _cells(String literal) {
+    final rows = _parseRows(
+        literal.substring('Matrix('.length, literal.length - 1).trim());
+    if (rows == null || rows.any((r) => r.length != rows.first.length)) {
+      throw const FormatException('invalid matrix literal');
+    }
+    return rows;
+  }
+
+  static String _literal(List<List<String>> rows) =>
+      'Matrix([${rows.map((r) => '[${r.join(', ')}]').join(', ')}])';
+
+  /// A cell as an exact number where it is one.
+  static String _cell(String expression, CalculatorEngine engine) {
+    final exact = ExactConstantEvaluator.evaluate(expression);
+    if (exact != null) return exact;
+    final result = engine.simplify(expression);
+    if (result.startsWith('Error: ')) {
+      throw FormatException(result.substring(7));
+    }
+    return result;
+  }
+
+  static String _each(String matrix, CalculatorEngine engine,
+          String Function(String cell) change) =>
+      _literal([
+        for (final row in _cells(matrix))
+          [for (final x in row) _cell(change(x), engine)]
+      ]);
+
+  static String _sum(
+      String left, String op, String right, CalculatorEngine engine) {
+    final a = _cells(left), b = _cells(right);
+    if (a.length != b.length || a.first.length != b.first.length) {
+      throw const FormatException('the matrices differ in size');
+    }
+    return _literal([
+      for (var r = 0; r < a.length; r++)
+        [
+          for (var c = 0; c < a.first.length; c++)
+            _cell('(${a[r][c]})$op(${b[r][c]})', engine)
+        ]
+    ]);
+  }
+
+  static String _times(String left, String right, CalculatorEngine engine) {
+    final a = _cells(left), b = _cells(right);
+    if (a.first.length != b.length) {
+      throw const FormatException(
+          'the first matrix needs as many columns as the second has rows');
+    }
+    return _literal([
+      for (final row in a)
+        [
+          for (var c = 0; c < b.first.length; c++)
+            _cell(
+                [
+                  for (var k = 0; k < b.length; k++) '(${row[k]})*(${b[k][c]})'
+                ].join('+'),
+                engine)
+        ]
+    ]);
+  }
+
+  static String _power(
+      String matrix, String exponent, CalculatorEngine engine) {
+    final n = int.tryParse(ExactConstantEvaluator.evaluate(exponent) ?? '');
+    if (n == null) {
+      throw const FormatException('matrix power must be an integer');
+    }
+    if (n.abs() > 100) {
+      throw FormatException('unsupported matrix power $n');
+    }
+    final size = _cells(matrix).length;
+    if (_cells(matrix).first.length != size) {
+      throw const FormatException('a power needs a square matrix');
+    }
+    var base = matrix;
+    if (n < 0) {
+      base = _applyUnary('inv', matrix, engine);
+      if (base.startsWith('Error: ')) throw FormatException(base.substring(7));
+    }
+    var result = _literal([
+      for (var r = 0; r < size; r++)
+        [for (var c = 0; c < size; c++) r == c ? '1' : '0']
+    ]);
+    for (var left = n.abs(); left > 0; left ~/= 2) {
+      if (left.isOdd) result = _times(result, base, engine);
+      if (left > 1) base = _times(base, base, engine);
+    }
+    return result;
+  }
+
+  /// The bracket that closes the one at [open], or -1.
+  static int _closing(String s, int open) {
+    var depth = 0;
+    for (var i = open; i < s.length; i++) {
+      if (s[i] == '(' || s[i] == '[') depth++;
+      if ((s[i] == ')' || s[i] == ']') && --depth == 0) return i;
+    }
+    return -1;
   }
 
   // === Pattern recognition =================================================
 
+  /// One literal, not `Matrix(…) + Matrix(…)`.
   static bool _looksLikeMatrix(String s) =>
-      s.startsWith('Matrix(') && s.endsWith(')');
+      s.startsWith('Matrix(') &&
+      s.endsWith(')') &&
+      _closing(s, 'Matrix'.length) == s.length - 1;
 
   /// Find a top-level `+`, `-`, or `*` between two `Matrix(...)` literals.
   /// Returns null if no such split exists. Respects nested parens/brackets
@@ -75,7 +270,7 @@ class MatrixEvaluator {
     final idx = s.lastIndexOf('^');
     final lhs = s.substring(0, idx).trim();
     final rhs = s.substring(idx + 1).trim();
-    if (_looksLikeMatrix(lhs)) {
+    if (_looksLikeMatrix(lhs) && RegExp(r'^\(?-?\d+\)?$').hasMatch(rhs)) {
       return _Binary(lhs, '^', rhs);
     }
     return null;
@@ -269,22 +464,28 @@ class MatrixEvaluator {
       String lhsLit, String op, String rhsLit, CalculatorEngine engine) {
     final a = _buildMatrix(lhsLit, engine);
     if (op == '^') {
-      if (a == null) return 'Error: invalid matrix literal';
       final pStr = rhsLit.replaceAll('(', '').replaceAll(')', '').trim();
       final power = int.tryParse(pStr);
       if (power == null) return 'Error: matrix power must be an integer';
       try {
+        if (a == null) return _power(lhsLit, '$power', engine);
         if (power == -1) return _format(a.inverse());
         if (power == 2) return _format(a * a);
         if (power == 3) return _format(a * a * a);
-        return 'Error: unsupported matrix power $power';
+        return _power(lhsLit, '$power', engine);
+      } on FormatException catch (e) {
+        return 'Error: ${e.message}';
       } catch (e) {
         return 'Error: matrix ^ failed: $e';
       }
     }
     final b = _buildMatrix(rhsLit, engine);
-    if (a == null || b == null) return 'Error: invalid matrix literal';
     try {
+      if (a == null || b == null) {
+        return op == '*'
+            ? _times(lhsLit, rhsLit, engine)
+            : _sum(lhsLit, op, rhsLit, engine);
+      }
       switch (op) {
         case '+':
           return _format(a + b);
@@ -293,6 +494,8 @@ class MatrixEvaluator {
         case '*':
           return _format(a * b);
       }
+    } on FormatException catch (e) {
+      return 'Error: ${e.message}';
     } catch (e) {
       return 'Error: matrix $op failed: $e';
     }

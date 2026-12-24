@@ -996,10 +996,28 @@ class ExpressionPreprocessingUtils {
   static final _reMultZeroI = RegExp(r'\s*\+\s*0\.0\s*\*\s*I\s*\*\s*\d+');
   static final _reBareZeroI = RegExp(r'^\s*0(\.0*)?\s*\*\s*I\s*$');
 
+  static final _reDecimalComplex = RegExp(
+      r'^(-?\d+(?:\.\d+)?)\s*([+-])\s*(-?)(\d+(?:\.\d+)?)\s*\*\s*I$');
+
+  /// `0.0 + 2.0*I` as `2*I`: without the zeros that a decimal number brings.
+  static String _shortComplex(String text) =>
+      text.replaceFirstMapped(_reDecimalComplex, (m) {
+        String short(String digits) => digits.contains('.')
+            ? digits.replaceFirst(RegExp(r'\.?0+$'), '')
+            : digits;
+        final re = short(m[1]!), size = short(m[4]!);
+        if (size == '0') return re;
+        final minus = (m[2] == '-') != (m[3] == '-');
+        final im = size == '1' ? 'I' : '$size*I';
+        return re == '0' || re == '-0'
+            ? '${minus ? '-' : ''}$im'
+            : '$re ${minus ? '-' : '+'} $im';
+      });
+
   static String normalizeComplexResult(String result) {
     if (result.isEmpty) return result;
 
-    var normalized = result.trim();
+    var normalized = _shortComplex(result.trim());
 
     // Drop zero imaginary parts.
     normalized = normalized

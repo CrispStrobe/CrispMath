@@ -6,12 +6,14 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_math_fork/flutter_math.dart';
 
 import '../engine/app_state.dart';
 import '../engine/calc/calc_evaluator.dart';
 import '../localization/app_localizations.dart';
 import '../utils/error_formatter.dart';
 import '../utils/exact_integer.dart';
+import '../utils/math_display_utils.dart';
 import '../utils/result_style.dart';
 import 'angle_mode_button.dart';
 import 'boolean_chip.dart';
@@ -131,6 +133,22 @@ class _HistoryRowState extends State<HistoryRow> {
                   child: child),
             );
 
+  /// A matrix with its rows below each other. A wide one scrolls.
+  Widget _matrix(
+          List<List<String>> cells, String shown, ColorScheme scheme) =>
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Math.tex(
+            '= ${matrixLatex(cells, show: widget.style.show)}',
+            textStyle: TextStyle(fontSize: 20, color: scheme.onSurface),
+            onErrorFallback: (_) => Text('= $shown',
+                style: TextStyle(fontSize: 18, color: scheme.onSurface)),
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
@@ -156,8 +174,11 @@ class _HistoryRowState extends State<HistoryRow> {
         ? null
         : '${t.settingsAngleMode}: ${_angleName(angle, t)}';
 
+    final matrix = isValue ? matrixResultCells(result) : null;
     Widget value = flag != null
         ? BooleanChip(value: flag)
+        : matrix != null
+            ? _matrix(matrix, shown, scheme)
         : FittedResultText(
             isValue ? '= $shown' : shown,
             sizes: isError

@@ -1,967 +1,165 @@
 // lib/widgets/function_picker_dialogs.dart
-// Dialogs for selecting and managing functions - Complete Fixed Version
+//
+// What a few keys ask before they insert something: the parts of an integral,
+// a limit, a root or a substitution, and which function.
 
 import 'package:flutter/material.dart';
-import 'package:flutter_math_fork/flutter_math.dart';
-import 'dart:async';
+
 import '../engine/app_state.dart';
 import '../localization/app_localizations.dart';
-import '../utils/keyboard_input_handler.dart';
-import '../controllers/latex_controller.dart';
-import '../utils/math_display_utils.dart';
+import 'formula_form_dialog.dart';
+import 'user_functions_dialog.dart';
 
 class FunctionPickerDialogs {
-  static void showSolveFunctionPicker(
-    BuildContext context,
-    AppState appState,
-    Function(String) onInsert,
-  ) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) {
-        final t = AppLocalizations.of(context);
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(16.0),
-                child: Text(
-                  t.selectEquation,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ),
-              ListTile(
-                leading: Icon(Icons.keyboard_return,
-                    semanticLabel: t.calcIconContinueTyping),
-                title: Text(t.continueTyping),
-                onTap: () => Navigator.of(context).pop(),
-              ),
-              const Divider(),
-              Flexible(
-                child: ListView(
-                  shrinkWrap: true,
-                  children: appState.graphFunctions
-                      .asMap()
-                      .entries
-                      .where((e) => e.value.isNotEmpty)
-                      .map((e) => ListTile(
-                            title: Text(t.solveFor(e.key + 1)),
-                            subtitle: Text(t.whereY(e.key + 1, e.value)),
-                            onTap: () {
-                              Navigator.of(context).pop();
-                              final textToInsert = 'Y${e.key + 1}=0, x';
-                              onInsert(textToInsert);
-                            },
-                          ))
-                      .toList(),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
+  static String _tex(String text) =>
+      text.replaceAll('∞', r'\infty').replaceAll('π', r'\pi');
 
-  static void showFunctionPicker(
-    BuildContext context,
-    AppState appState,
-    Function(String) onInsert,
-  ) {
-    final List<Widget> options = appState.graphFunctions
-        .asMap()
-        .entries
-        .where((entry) => entry.value.isNotEmpty)
-        .map((entry) {
-      int index = entry.key;
-      String func = entry.value;
-      return ListTile(
-        title: Text('Y${index + 1} = $func'),
-        onTap: () {
-          Navigator.of(context).pop();
-          onInsert('Y${index + 1}()');
-        },
-      );
-    }).toList();
+  /// [latex] with braces around an exponent of several characters. The formula
+  /// editor needs them; text does not.
+  static String withBraces(String latex) => latex.replaceAllMapped(
+      RegExp(r'\^([A-Za-z0-9.]{2,})(?![(A-Za-z0-9.])'), (m) => '^{${m[1]}}');
 
-    _showPicker(
-      context: context,
-      title: AppLocalizations.of(context).selectFunction,
-      options: options,
-    );
-  }
-
-  static void _showPicker({
-    required BuildContext context,
-    required String title,
-    required List<Widget> options,
-  }) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) {
-        final t = AppLocalizations.of(context);
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(16.0),
-                child:
-                    Text(title, style: Theme.of(context).textTheme.titleMedium),
-              ),
-              ListTile(
-                leading: Icon(Icons.keyboard_return,
-                    semanticLabel: t.calcIconContinueTyping),
-                title: Text(t.continueTyping),
-                subtitle: Text(t.dismissPanel),
-                onTap: () => Navigator.of(context).pop(),
-              ),
-              const Divider(),
-              Flexible(child: ListView(shrinkWrap: true, children: options)),
-            ],
-          ),
-        );
-      },
-    );
+  static String _integral(List<String> v) {
+    final bounds =
+        v[2].isEmpty && v[3].isEmpty ? ' ' : '_{${v[2]}}^{${v[3]}} ';
+    return '\\int$bounds${v[0]} \\, d${v[1]}';
   }
 
   static Future<String?> showIntegralDialog(BuildContext context) async {
-    return await showDialog<String>(
-      context: context,
-      builder: (context) => const IntegralDialog(),
+    final t = AppLocalizations.of(context);
+    final v = await showFormulaForm(
+      context,
+      title: t.integralTitle,
+      action: t.dialogInsert,
+      rows: [
+        [FormulaBlank(t.dialogFunction, hint: 'x^2')],
+        [
+          FormulaBlank(t.dialogVariable, initial: 'x'),
+          FormulaBlank(t.integralFrom, optional: true),
+          FormulaBlank(t.integralTo, optional: true),
+        ],
+      ],
+      symbols: const ['∞', 'π'],
+      // One bound alone means nothing.
+      ready: (v) => v[2].isEmpty == v[3].isEmpty,
+      draw: (v) => v[2] == r'\square' && v[3] == r'\square'
+          ? _integral([v[0], v[1], '', ''])
+          : _integral(v),
     );
+    return v == null ? null : _integral([...v.map(_tex)]);
   }
 
   static Future<String?> showNthRootDialog(BuildContext context) async {
-    return await showDialog<String>(
-      context: context,
-      builder: (context) => const NthRootDialog(),
+    final t = AppLocalizations.of(context);
+    String root(List<String> v) => '\\sqrt[${v[1]}]{${v[0]}}';
+    final v = await showFormulaForm(
+      context,
+      title: t.nthRootTitle,
+      action: t.dialogInsert,
+      rows: [
+        [
+          FormulaBlank(t.nthRootBase, flex: 3),
+          const FormulaBlank('n', initial: '3'),
+        ],
+      ],
+      draw: root,
     );
+    return v == null ? null : root([...v.map(_tex)]);
   }
 
   static Future<String?> showLimitDialog(BuildContext context) async {
-    return await showDialog<String>(
-      context: context,
-      builder: (context) => const LimitDialog(),
+    final t = AppLocalizations.of(context);
+    String limit(List<String> v) => '\\lim_{${v[1]} \\to ${v[2]}} ${v[0]}';
+    final v = await showFormulaForm(
+      context,
+      title: t.limitTitle,
+      action: t.dialogInsert,
+      rows: [
+        [FormulaBlank(t.dialogFunction, hint: 'sin(x)/x')],
+        [
+          FormulaBlank(t.dialogVariable, initial: 'x'),
+          FormulaBlank(t.limitApproaches, initial: '0'),
+        ],
+      ],
+      symbols: const ['∞', 'π'],
+      draw: limit,
     );
+    return v == null ? null : limit([...v.map(_tex)]);
   }
 
   static Future<String?> showSubstituteDialog(
-    BuildContext context,
-    AppState appState,
-  ) async {
-    return await showDialog<String>(
-      context: context,
-      builder: (context) => SubstituteDialog(appState: appState),
+      BuildContext context, AppState appState) async {
+    final t = AppLocalizations.of(context);
+    final v = await showFormulaForm(
+      context,
+      title: t.substituteTitle,
+      action: t.dialogInsert,
+      rows: [
+        [FormulaBlank(t.dialogExpression, hint: 'x^2 + 1')],
+        [
+          FormulaBlank(t.dialogVariable, initial: 'x'),
+          FormulaBlank(t.dialogValue),
+        ],
+      ],
+      fills: {
+        for (final MapEntry(:key, :value) in appState.userVariables.entries)
+          if (value.isNotEmpty && value.length < 24)
+            '$key = $value': ['', key, value],
+      },
+      draw: (v) => '\\left. ${v[0]} \\right|_{${v[1]} = ${v[2]}}',
     );
-  }
-}
-
-/// A simple LaTeX input field for dialogs that only shows cursor when focused
-/// THIS IS THE DialogLatexField CLASS - INTEGRATED HERE
-class DialogLatexField extends StatefulWidget {
-  final LatexController controller;
-  final String label;
-  final bool isFocused;
-  final VoidCallback onTap;
-
-  const DialogLatexField({
-    super.key,
-    required this.controller,
-    required this.label,
-    required this.isFocused,
-    required this.onTap,
-  });
-
-  @override
-  State<DialogLatexField> createState() => _DialogLatexFieldState();
-}
-
-class _DialogLatexFieldState extends State<DialogLatexField>
-    with SingleTickerProviderStateMixin {
-  Timer? _cursorTimer;
-  bool _showCursor = true;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.isFocused) {
-      _startCursorTimer();
-    }
+    return v == null ? null : 'subst(${v[0]}, ${v[1]}, ${v[2]})';
   }
 
-  @override
-  void didUpdateWidget(DialogLatexField oldWidget) {
-    super.didUpdateWidget(oldWidget);
-
-    // Start/stop cursor timer based on focus
-    if (widget.isFocused != oldWidget.isFocused) {
-      if (widget.isFocused) {
-        _startCursorTimer();
-      } else {
-        _stopCursorTimer();
-        setState(() => _showCursor = false);
-      }
-    }
-  }
-
-  void _startCursorTimer() {
-    _cursorTimer?.cancel();
-    setState(() => _showCursor = true);
-    _cursorTimer = Timer.periodic(const Duration(milliseconds: 500), (timer) {
-      if (mounted && widget.isFocused) {
-        setState(() => _showCursor = !_showCursor);
-      }
-    });
-  }
-
-  void _stopCursorTimer() {
-    _cursorTimer?.cancel();
-    _cursorTimer = null;
-  }
-
-  @override
-  void dispose() {
-    _stopCursorTimer();
-    super.dispose();
-  }
-
-  /// Converts a plain text string to LaTeX string for rendering.
-  String _toLatex(String text) {
-    return MathDisplayUtils.toHistoryDisplayLatex(text);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: widget.onTap,
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          border: Border.all(
-            color: widget.isFocused
-                ? Theme.of(context).colorScheme.primary
-                : Colors.grey,
-            width: widget.isFocused ? 2 : 1,
-          ),
-          borderRadius: BorderRadius.circular(4),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              widget.label,
-              style: TextStyle(
-                fontSize: 12,
-                color: widget.isFocused
-                    ? Theme.of(context).colorScheme.primary
-                    : Colors.grey[600],
-              ),
-            ),
-            const SizedBox(height: 4),
-            Container(
-              height: 40,
-              width: double.infinity,
-              alignment: Alignment.centerRight,
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                reverse: true,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.center,
+  /// Which function to call: `Y1(|)`, with the cursor inside.
+  static Future<String?> showFunctionPicker(
+          BuildContext context, AppState appState) =>
+      showDialog<String>(
+        context: context,
+        builder: (context) {
+          final t = AppLocalizations.of(context);
+          return AlertDialog(
+            title: Text(t.selectFunction),
+            contentPadding: const EdgeInsets.fromLTRB(12, 16, 12, 0),
+            content: SizedBox(
+              width: 420,
+              child: ListenableBuilder(
+                listenable: appState,
+                builder: (context, _) => ListView(
+                  shrinkWrap: true,
                   children: [
-                    // LaTeX content (only show cursor if this field is focused)
-                    ListenableBuilder(
-                      listenable: widget.controller,
-                      builder: (context, child) {
-                        final text = widget.controller.text;
-                        final selection = widget.controller.selection;
-                        final cursorPosition =
-                            selection.baseOffset.clamp(0, text.length);
-
-                        if (text.isEmpty) {
-                          // Show a cursor for empty field if focused
-                          return widget.isFocused && _showCursor
-                              ? Container(
-                                  width: 2,
-                                  height: 30,
-                                  color:
-                                      Theme.of(context).colorScheme.onSurface,
-                                )
-                              : const SizedBox(height: 30);
-                        }
-
-                        // Split text at cursor position if focused
-                        if (widget.isFocused) {
-                          final beforeCursor =
-                              text.substring(0, cursorPosition);
-                          final afterCursor = text.substring(cursorPosition);
-
-                          return Row(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              // Text before cursor
-                              if (beforeCursor.isNotEmpty)
-                                Math.tex(
-                                  _toLatex(beforeCursor),
-                                  textStyle: TextStyle(
-                                    fontSize: 20,
-                                    color:
-                                        Theme.of(context).colorScheme.onSurface,
-                                  ),
-                                  onErrorFallback: (err) => Text(
-                                    beforeCursor,
-                                    style: TextStyle(
-                                        fontSize: 20,
-                                        color: Colors.red.shade300),
-                                  ),
-                                ),
-
-                              // Cursor (only if focused and timer shows it)
-                              if (_showCursor)
-                                Container(
-                                  width: 2,
-                                  height: 30,
-                                  color:
-                                      Theme.of(context).colorScheme.onSurface,
-                                ),
-
-                              // Text after cursor
-                              if (afterCursor.isNotEmpty)
-                                Math.tex(
-                                  _toLatex(afterCursor),
-                                  textStyle: TextStyle(
-                                    fontSize: 20,
-                                    color:
-                                        Theme.of(context).colorScheme.onSurface,
-                                  ),
-                                  onErrorFallback: (err) => Text(
-                                    afterCursor,
-                                    style: TextStyle(
-                                        fontSize: 20,
-                                        color: Colors.red.shade300),
-                                  ),
-                                ),
-                            ],
-                          );
-                        } else {
-                          // Not focused, just show the text without cursor
-                          return Math.tex(
-                            _toLatex(text),
-                            textStyle: TextStyle(
-                              fontSize: 20,
-                              color: Theme.of(context).colorScheme.onSurface,
-                            ),
-                            onErrorFallback: (err) => Text(
-                              text,
-                              style: TextStyle(
-                                  fontSize: 20, color: Colors.red.shade300),
-                            ),
-                          );
-                        }
-                      },
+                    for (final f in appState.userFunctions.values)
+                      ListTile(
+                        title: Text('${f.name}(${f.params.join(', ')})'
+                            ' = ${f.body}'),
+                        onTap: () =>
+                            Navigator.of(context).pop('${f.name}(|)'),
+                      ),
+                    for (final (i, body) in appState.graphFunctions.indexed)
+                      if (body.isNotEmpty)
+                        ListTile(
+                          title: Text('Y${i + 1}(x) = $body'),
+                          onTap: () =>
+                              Navigator.of(context).pop('Y${i + 1}(|)'),
+                        ),
+                    ListTile(
+                      leading: const Icon(Icons.add),
+                      title: Text(t.userFunctionsAddFunction),
+                      onTap: () => showDialog<void>(
+                          context: context,
+                          builder: (_) => const UserFunctionsDialog()),
                     ),
                   ],
                 ),
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class IntegralDialog extends StatefulWidget {
-  const IntegralDialog({super.key});
-
-  @override
-  State<IntegralDialog> createState() => _IntegralDialogState();
-}
-
-class _IntegralDialogState extends State<IntegralDialog> {
-  final _functionController = LatexController();
-  final _variableController = LatexController();
-  final _lowerController = LatexController();
-  final _upperController = LatexController();
-  // Long-lived focus node so we don't leak/reallocate every rebuild.
-  final FocusNode _keyboardFocus = FocusNode();
-  bool _isDefinite = false;
-
-  // Track which field is currently focused for keyboard input
-  int _focusedField = 0; // 0=function, 1=variable, 2=lower, 3=upper
-
-  @override
-  void initState() {
-    super.initState();
-    _variableController.insert('x');
-  }
-
-  @override
-  void dispose() {
-    _functionController.dispose();
-    _variableController.dispose();
-    _lowerController.dispose();
-    _upperController.dispose();
-    _keyboardFocus.dispose();
-    super.dispose();
-  }
-
-  bool _handleKeyboardInput(KeyEvent event) {
-    return KeyboardInputHandler.handleKeyboardInput(
-      event,
-      (text) => _insertAtFocusedField(text),
-      () => _backspaceAtFocusedField(),
-      () => _clearFocusedField(),
-      () => _submitDialog(),
-      (amount) => _moveCursorAtFocusedField(amount),
-    );
-  }
-
-  void _insertAtFocusedField(String text) {
-    final activeController = _getActiveController();
-    activeController?.insert(text);
-  }
-
-  void _backspaceAtFocusedField() {
-    final activeController = _getActiveController();
-    activeController?.backspace();
-  }
-
-  void _clearFocusedField() {
-    final activeController = _getActiveController();
-    activeController?.clear();
-  }
-
-  void _submitDialog() {
-    _onSubmit();
-  }
-
-  void _moveCursorAtFocusedField(int amount) {
-    final activeController = _getActiveController();
-    activeController?.moveCursor(amount);
-  }
-
-  LatexController? _getActiveController() {
-    switch (_focusedField) {
-      case 0:
-        return _functionController;
-      case 1:
-        return _variableController;
-      case 2:
-        return _lowerController;
-      case 3:
-        return _upperController;
-      default:
-        return _functionController;
-    }
-  }
-
-  void _onSubmit() {
-    final func = _functionController.text.trim();
-    final variable = _variableController.text.trim();
-
-    if (func.isEmpty) return;
-
-    String result;
-    if (_isDefinite &&
-        _lowerController.text.isNotEmpty &&
-        _upperController.text.isNotEmpty) {
-      final lower = _lowerController.text.trim();
-      final upper = _upperController.text.trim();
-      result = r'\int_{' +
-          lower +
-          r'}^{' +
-          upper +
-          r'} ' +
-          func +
-          r' \, d' +
-          variable;
-    } else {
-      result = r'\int ' + func + r' \, d' + variable;
-    }
-
-    Navigator.of(context).pop(result);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = AppLocalizations.of(context);
-    return KeyboardListener(
-      focusNode: _keyboardFocus,
-      autofocus: true,
-      onKeyEvent: _handleKeyboardInput,
-      child: AlertDialog(
-        title: Text(t.integralTitle),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            DialogLatexField(
-              controller: _functionController,
-              label: t.dialogFunction,
-              isFocused: _focusedField == 0,
-              onTap: () => setState(() => _focusedField = 0),
-            ),
-            const SizedBox(height: 12),
-            DialogLatexField(
-              controller: _variableController,
-              label: t.dialogVariable,
-              isFocused: _focusedField == 1,
-              onTap: () => setState(() => _focusedField = 1),
-            ),
-            const SizedBox(height: 12),
-            CheckboxListTile(
-              title: Text(t.integralDefinite),
-              value: _isDefinite,
-              onChanged: (value) => setState(() => _isDefinite = value!),
-            ),
-            if (_isDefinite) ...[
-              const SizedBox(height: 12),
-              DialogLatexField(
-                controller: _lowerController,
-                label: t.integralLowerBound,
-                isFocused: _focusedField == 2,
-                onTap: () => setState(() => _focusedField = 2),
-              ),
-              const SizedBox(height: 12),
-              DialogLatexField(
-                controller: _upperController,
-                label: t.integralUpperBound,
-                isFocused: _focusedField == 3,
-                onTap: () => setState(() => _focusedField = 3),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(t.cancel),
               ),
             ],
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(t.cancel),
-          ),
-          ElevatedButton(
-            onPressed: _onSubmit,
-            child: Text(t.dialogInsert),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class NthRootDialog extends StatefulWidget {
-  const NthRootDialog({super.key});
-
-  @override
-  State<NthRootDialog> createState() => _NthRootDialogState();
-}
-
-class _NthRootDialogState extends State<NthRootDialog> {
-  final _expressionController = LatexController();
-  final _rootController = LatexController();
-  final FocusNode _keyboardFocus = FocusNode();
-
-  int _focusedField = 0; // 0=expression, 1=root
-
-  @override
-  void initState() {
-    super.initState();
-    _rootController.insert('3');
-  }
-
-  @override
-  void dispose() {
-    _expressionController.dispose();
-    _rootController.dispose();
-    _keyboardFocus.dispose();
-    super.dispose();
-  }
-
-  bool _handleKeyboardInput(KeyEvent event) {
-    return KeyboardInputHandler.handleKeyboardInput(
-      event,
-      (text) => _insertAtFocusedField(text),
-      () => _backspaceAtFocusedField(),
-      () => _clearFocusedField(),
-      () => _submitDialog(),
-      (amount) => _moveCursorAtFocusedField(amount),
-    );
-  }
-
-  void _insertAtFocusedField(String text) {
-    final activeController = _getActiveController();
-    activeController?.insert(text);
-  }
-
-  void _backspaceAtFocusedField() {
-    final activeController = _getActiveController();
-    activeController?.backspace();
-  }
-
-  void _clearFocusedField() {
-    final activeController = _getActiveController();
-    activeController?.clear();
-  }
-
-  void _submitDialog() {
-    _onSubmit();
-  }
-
-  void _moveCursorAtFocusedField(int amount) {
-    final activeController = _getActiveController();
-    activeController?.moveCursor(amount);
-  }
-
-  LatexController? _getActiveController() {
-    switch (_focusedField) {
-      case 0:
-        return _expressionController;
-      case 1:
-        return _rootController;
-      default:
-        return _expressionController;
-    }
-  }
-
-  void _onSubmit() {
-    final expr = _expressionController.text.trim();
-    final root = _rootController.text.trim();
-
-    if (expr.isEmpty || root.isEmpty) return;
-
-    final result = r'\sqrt[' + root + r']{' + expr + r'}';
-    Navigator.of(context).pop(result);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = AppLocalizations.of(context);
-    return KeyboardListener(
-      focusNode: _keyboardFocus,
-      autofocus: true,
-      onKeyEvent: _handleKeyboardInput,
-      child: AlertDialog(
-        title: Text(t.nthRootTitle),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            DialogLatexField(
-              controller: _expressionController,
-              label: t.nthRootBase,
-              isFocused: _focusedField == 0,
-              onTap: () => setState(() => _focusedField = 0),
-            ),
-            const SizedBox(height: 12),
-            DialogLatexField(
-              controller: _rootController,
-              label: 'n',
-              isFocused: _focusedField == 1,
-              onTap: () => setState(() => _focusedField = 1),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(t.cancel),
-          ),
-          ElevatedButton(
-            onPressed: _onSubmit,
-            child: Text(t.dialogInsert),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class LimitDialog extends StatefulWidget {
-  const LimitDialog({super.key});
-
-  @override
-  State<LimitDialog> createState() => _LimitDialogState();
-}
-
-class _LimitDialogState extends State<LimitDialog> {
-  final _functionController = LatexController();
-  final _variableController = LatexController();
-  final _approachesController = LatexController();
-  final FocusNode _keyboardFocus = FocusNode();
-
-  int _focusedField = 0; // 0=function, 1=variable, 2=approaches
-
-  @override
-  void initState() {
-    super.initState();
-    _variableController.insert('x');
-    _approachesController.insert('0');
-  }
-
-  @override
-  void dispose() {
-    _functionController.dispose();
-    _variableController.dispose();
-    _approachesController.dispose();
-    _keyboardFocus.dispose();
-    super.dispose();
-  }
-
-  bool _handleKeyboardInput(KeyEvent event) {
-    return KeyboardInputHandler.handleKeyboardInput(
-      event,
-      (text) => _insertAtFocusedField(text),
-      () => _backspaceAtFocusedField(),
-      () => _clearFocusedField(),
-      () => _submitDialog(),
-      (amount) => _moveCursorAtFocusedField(amount),
-    );
-  }
-
-  void _insertAtFocusedField(String text) {
-    final activeController = _getActiveController();
-    activeController?.insert(text);
-  }
-
-  void _backspaceAtFocusedField() {
-    final activeController = _getActiveController();
-    activeController?.backspace();
-  }
-
-  void _clearFocusedField() {
-    final activeController = _getActiveController();
-    activeController?.clear();
-  }
-
-  void _submitDialog() {
-    _onSubmit();
-  }
-
-  void _moveCursorAtFocusedField(int amount) {
-    final activeController = _getActiveController();
-    activeController?.moveCursor(amount);
-  }
-
-  LatexController? _getActiveController() {
-    switch (_focusedField) {
-      case 0:
-        return _functionController;
-      case 1:
-        return _variableController;
-      case 2:
-        return _approachesController;
-      default:
-        return _functionController;
-    }
-  }
-
-  void _onSubmit() {
-    final func = _functionController.text.trim();
-    final variable = _variableController.text.trim();
-    final approaches = _approachesController.text.trim();
-
-    if (func.isEmpty) return;
-
-    final result = r'\lim_{' + variable + r' \to ' + approaches + r'} ' + func;
-    Navigator.of(context).pop(result);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = AppLocalizations.of(context);
-    return KeyboardListener(
-      focusNode: _keyboardFocus,
-      autofocus: true,
-      onKeyEvent: _handleKeyboardInput,
-      child: AlertDialog(
-        title: Text(t.limitTitle),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            DialogLatexField(
-              controller: _functionController,
-              label: t.dialogFunction,
-              isFocused: _focusedField == 0,
-              onTap: () => setState(() => _focusedField = 0),
-            ),
-            const SizedBox(height: 12),
-            DialogLatexField(
-              controller: _variableController,
-              label: t.dialogVariable,
-              isFocused: _focusedField == 1,
-              onTap: () => setState(() => _focusedField = 1),
-            ),
-            const SizedBox(height: 12),
-            DialogLatexField(
-              controller: _approachesController,
-              label: t.limitApproaches,
-              isFocused: _focusedField == 2,
-              onTap: () => setState(() => _focusedField = 2),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(t.cancel),
-          ),
-          ElevatedButton(
-            onPressed: _onSubmit,
-            child: Text(t.dialogInsert),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class SubstituteDialog extends StatefulWidget {
-  final AppState appState;
-
-  const SubstituteDialog({super.key, required this.appState});
-
-  @override
-  State<SubstituteDialog> createState() => _SubstituteDialogState();
-}
-
-class _SubstituteDialogState extends State<SubstituteDialog> {
-  final _expressionController = LatexController();
-  final _variableController = LatexController();
-  final _valueController = LatexController();
-  final FocusNode _keyboardFocus = FocusNode();
-
-  int _focusedField = 0; // 0=expression, 1=variable, 2=value
-
-  @override
-  void initState() {
-    super.initState();
-    _variableController.insert('x');
-  }
-
-  @override
-  void dispose() {
-    _expressionController.dispose();
-    _variableController.dispose();
-    _valueController.dispose();
-    _keyboardFocus.dispose();
-    super.dispose();
-  }
-
-  bool _handleKeyboardInput(KeyEvent event) {
-    return KeyboardInputHandler.handleKeyboardInput(
-      event,
-      (text) => _getActiveController()?.insert(text),
-      () => _getActiveController()?.backspace(),
-      () => _getActiveController()?.clear(),
-      _onSubmit,
-      (amount) => _getActiveController()?.moveCursor(amount),
-    );
-  }
-
-  LatexController? _getActiveController() {
-    switch (_focusedField) {
-      case 0:
-        return _expressionController;
-      case 1:
-        return _variableController;
-      case 2:
-        return _valueController;
-      default:
-        return _expressionController;
-    }
-  }
-
-  void _onSubmit() {
-    final expr = _expressionController.text.trim();
-    final variable = _variableController.text.trim();
-    final value = _valueController.text.trim();
-
-    if (expr.isEmpty || variable.isEmpty || value.isEmpty) return;
-
-    Navigator.of(context).pop('subst($expr, $variable, $value)');
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = AppLocalizations.of(context);
-    final vars = widget.appState.userVariables.entries
-        .where((e) => e.key.isNotEmpty && e.value.isNotEmpty)
-        .toList();
-
-    return KeyboardListener(
-      focusNode: _keyboardFocus,
-      autofocus: true,
-      onKeyEvent: _handleKeyboardInput,
-      child: AlertDialog(
-        title: Text(t.substituteTitle),
-        content: SizedBox(
-          width: 360,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              DialogLatexField(
-                controller: _expressionController,
-                label: t.dialogExpression,
-                isFocused: _focusedField == 0,
-                onTap: () => setState(() => _focusedField = 0),
-              ),
-              const SizedBox(height: 12),
-              DialogLatexField(
-                controller: _variableController,
-                label: t.dialogVariable,
-                isFocused: _focusedField == 1,
-                onTap: () => setState(() => _focusedField = 1),
-              ),
-              const SizedBox(height: 12),
-              DialogLatexField(
-                controller: _valueController,
-                label: t.dialogValue,
-                isFocused: _focusedField == 2,
-                onTap: () => setState(() => _focusedField = 2),
-              ),
-              if (vars.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    t.substituteUseStoredVariable,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  children: vars
-                      .map((e) => ActionChip(
-                            label: Text('${e.key} = ${e.value}'),
-                            onPressed: () {
-                              setState(() {
-                                _valueController.clear();
-                                _valueController.insert(e.value);
-                                _focusedField = 2;
-                              });
-                            },
-                          ))
-                      .toList(),
-                ),
-              ],
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(t.cancel),
-          ),
-          ElevatedButton(
-            onPressed: _onSubmit,
-            child: Text(t.dialogInsert),
-          ),
-        ],
-      ),
-    );
-  }
+          );
+        },
+      );
 }

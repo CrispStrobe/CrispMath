@@ -232,8 +232,6 @@ class _CurveAnalysisInputScreenState extends State<CurveAnalysisInputScreen>
                     localizations: t,
                     appState: _appState,
                     onVariableTap: _latexController.insert,
-                    memory: null,
-                    onMemoryAction: null,
                   ),
                 ),
             ],

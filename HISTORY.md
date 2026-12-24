@@ -1,3 +1,33 @@
+## 24 December 2026 — Forms that work on a phone, steps that can be read
+
+The dialogs for integrals, limits, roots and substitutions only listened to a hardware
+keyboard, so that a phone could not fill them in. They have ordinary fields now, with the
+formula drawn above them as it is typed and buttons for ∞ and π. The bounds of an integral
+may stay empty.
+
+The Variables tab is one list: variables, own functions and the functions of the graph. A
+tap inserts one. The memory slots M1 to M9 are gone. They were lost when the app closed,
+variables are not. Storing a result takes one step and says when it replaces a value.
+
+Step-by-step solutions are numbered, name their rules in the language of the app and draw
+every formula; `d/dx[x]·sin(x)`, `ln|x|` and the coefficients used to be plain text, and
+one line showed a raw `$variable`. The result stays in view below the steps. The
+discriminant of a quadratic equation failed in the browser. An integral of which only one
+part could be solved gave that part's integral as the result, and `3x^2` without the
+multiplication sign was not integrated at all.
+
+The matrix editor moves from cell to cell with Return, Tab and the arrow keys, takes a
+pasted table, keeps its numbers when its size changes, and opens a matrix that is already
+typed. Matrix results are drawn as matrices. `2*A + B`, `A/2`, `det(A*B)` and powers up to
+100 work, where only two matrices at a time could be combined before.
+
+Numeric limits looked at two values very near the point, where rounding had eaten the
+digits. The limit of `(1 + 1/x)^x` did "not converge", that of `1/x²` at 0 was
+100000000000000, and `x·ln(x)` had none at 0. A series of values is extrapolated now, ∞ is
+an answer, and a function that is defined on one side only is followed there. A result of
+∞ no longer takes the history off the screen, `∞ − ∞` is not 0, `ln(0)` is no typing
+mistake, and `sqrt(-4)` is `2i` rather than `0.0 + 2.0i`.
+
 ## 24 December 2026 — Equations as they are written, and 3D the right way up
 
 Conic Sections asked for six coefficients and showed no curve. It reads an equation now,

@@ -403,4 +403,21 @@ void main() {
       expect(StepEngine.antiderivative('exp(x^2)', 'x', engine), isNull);
     });
   });
+
+  test('a product may be written without its sign', () {
+    final engine = CalculatorEngine();
+    String result(String f) =>
+        StepEngine.integrate(f, 'x', engine).last.after;
+    expect(result('3x^2'), result('3*x^2'));
+    expect(result('3x^2'), endsWith('+ C'));
+    expect(StepEngine.antiderivative('2x', 'x', engine), isNotNull);
+  });
+
+  test('a sum that is integrated in part only has no result', () {
+    final after = StepEngine.integrate(
+            'cos(x) + sin(x)/x', 'x', CalculatorEngine())
+        .last
+        .after;
+    expect(after, '∫ cos(x) + sin(x)/x dx');
+  });
 }

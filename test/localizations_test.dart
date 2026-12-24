@@ -74,7 +74,6 @@ void main() {
           t.moduleUnitConverterSubtitle,
           t.sectionVariables,
           t.sectionGraphFunctions,
-          t.sectionMemorySlots,
           t.funcCtxShowOnGraph,
           t.funcCtxAnalyze,
           t.funcCtxDifferentiate,
@@ -157,8 +156,6 @@ void main() {
       });
 
       test('templated methods produce well-formed strings', () {
-        expect(t.solveFor(1).trim(), isNotEmpty);
-        expect(t.whereY(1, 'x^2').trim(), isNotEmpty);
         expect(t.aboutVersion('1.0').trim(), isNotEmpty);
         expect(t.matrixDiagnosticsSummary(6, 6).trim(), isNotEmpty);
         expect(t.differentiationStepsHeader('x').trim(), isNotEmpty);
@@ -253,7 +250,6 @@ void main() {
         for (final s in [
           t.clearSearchTooltip,
           t.clearFunctionSlotTooltip,
-          t.deleteMemorySlotTooltip,
         ]) {
           expect(s.trim(), isNotEmpty);
         }
@@ -450,9 +446,6 @@ void main() {
           t.userFunctionsAdd,
           t.userFunctionsEdit,
           t.userFunctionsDelete,
-          t.userFunctionsNameHelp,
-          t.userFunctionsNameRequired,
-          t.userFunctionsNameInvalid,
           t.settingsUserFunctions,
         ]) {
           expect(s.trim(), isNotEmpty);
@@ -485,15 +478,13 @@ void main() {
       test('picker / step dialog titles are present', () {
         for (final s in [
           t.integralTitle,
-          t.integralLowerBound,
-          t.integralUpperBound,
-          t.integralDefinite,
+          t.integralFrom,
+          t.integralTo,
           t.nthRootTitle,
           t.nthRootBase,
           t.limitTitle,
           t.limitApproaches,
           t.substituteTitle,
-          t.substituteUseStoredVariable,
           t.differentiationStepsTitle,
           t.solveStepsTitle,
           t.solveStepsEquationLabel,

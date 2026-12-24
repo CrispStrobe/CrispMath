@@ -20,6 +20,7 @@
 
 import 'calculator_engine.dart';
 import 'polynomial.dart';
+import 'scene_3d/equation_object.dart' show explicitProducts;
 
 /// A single step in a derivation. Each piece is plain text that the
 /// renderer wraps in LaTeX as needed.
@@ -76,6 +77,7 @@ class StepEngine {
   /// `after` field.
   static List<MathStep> differentiate(
       String expression, String variable, CalculatorEngine engine) {
+    expression = explicitProducts(expression);
     final steps = <MathStep>[];
     _trace(expression, variable, engine, steps);
 
@@ -102,6 +104,7 @@ class StepEngine {
   /// SymEngine's `solve()` result — still useful, just un-elaborated.
   static List<MathStep> solve(
       String input, String variable, CalculatorEngine engine) {
+    input = explicitProducts(input);
     final steps = <MathStep>[];
 
     // 1. Normalize to `lhs - rhs = 0`.
@@ -191,7 +194,7 @@ class StepEngine {
 
     steps.add(MathStep(
       rule: 'Identify coefficients',
-      formula: r"a\,$variable + b = 0",
+      formula: 'a\\,$variable + b = 0',
       before: '$body = 0',
       after: 'a = $a,  b = $b',
       note: 'Pick off the leading coefficient and the constant term — '
@@ -203,7 +206,7 @@ class StepEngine {
     final negB = engine.simplify('-($b)');
     steps.add(MathStep(
       rule: 'Subtract the constant',
-      formula: r"a\,$variable = -b",
+      formula: 'a\\,$variable = -b',
       before: '$a·$variable + ($b) = 0',
       after: '$a·$variable = $negB',
       note: 'Move the constant to the other side.',
@@ -214,7 +217,7 @@ class StepEngine {
     final solution = engine.simplify('-($b)/($a)');
     steps.add(MathStep(
       rule: 'Divide by the coefficient',
-      formula: r"$variable = -\dfrac{b}{a}",
+      formula: '$variable = -\\dfrac{b}{a}',
       before: '$a·$variable = $negB',
       after: '$variable = $solution',
       note: 'Divide both sides by the leading coefficient to isolate '
@@ -330,27 +333,37 @@ class StepEngine {
   /// cosh}; and the special case ∫ln(x)dx = x·ln(x) − x.
   static List<MathStep> integrate(
       String expr, String variable, CalculatorEngine engine) {
+    expr = explicitProducts(expr);
     final steps = <MathStep>[];
     final antideriv = _traceIntegrate(expr, variable, engine, steps);
 
     // Append the assembled antiderivative as the final Result step.
-    // When the rule walker fully elaborated the trace we have an
-    // accurate Dart-computed answer; only when nothing matched do we
-    // fall back to whatever SymEngine returned in the last step's
-    // `after` field (which on a bridge that lacks integrate() will be
-    // an error string — but at least the trace itself is honest).
+    // Without one the integral stays as it was asked for.
     steps.add(MathStep(
       rule: 'Result',
       formula: '',
       before: '∫ $expr d$variable',
-      after: antideriv != null
-          ? '$antideriv + C'
-          : steps.isNotEmpty
-              ? steps.last.after
-              : 'Unable to integrate',
+      // The last step may have been about one part of a sum only.
+      after:
+          antideriv != null
+              ? '${_shorter(antideriv, engine)} + C'
+              : '∫ $expr d$variable',
     ));
 
     return steps;
+  }
+
+  /// [antiderivative] without the brackets and factors that the rules leave,
+  /// such as `3·(x^3/3)`.
+  static String _shorter(String antiderivative, CalculatorEngine engine) {
+    // The bridge reads no `ln|x|`.
+    if (!engine.isNativeAvailable || antiderivative.contains('|')) {
+      return antiderivative;
+    }
+    final simple = engine.simplify(antiderivative);
+    return simple.startsWith('Error') || simple.length > antiderivative.length
+        ? antiderivative
+        : simple;
   }
 
   /// Authoritative antiderivative: runs the rule walker and returns the
@@ -361,7 +374,8 @@ class StepEngine {
   /// safe: the walker never calls `engine.integrate`.
   static String? antiderivative(
       String expr, String variable, CalculatorEngine engine) {
-    return _traceIntegrate(expr, variable, engine, <MathStep>[]);
+    return _traceIntegrate(
+        explicitProducts(expr), variable, engine, <MathStep>[]);
   }
 
   /// Recursive walker. Returns the assembled antiderivative string

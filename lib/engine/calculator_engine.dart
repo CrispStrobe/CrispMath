@@ -190,6 +190,7 @@ class CalculatorEngine {
   }
 
   String evaluate(String expression) {
+    expression = _plainSigns(expression);
     // Preserve arbitrary-size integer arithmetic before the bridge converts
     // numeric expressions to floating point. The bounded rational parser
     // preserves precedence and never labels a floating-point fallback exact.
@@ -202,6 +203,18 @@ class CalculatorEngine {
               ? ComputationMethod.symbolicEvaluation
               : ComputationMethod.integerArithmetic);
       return exact;
+    }
+    // With infinity as a symbol, `oo - oo` would be 0.
+    if (!expression.contains('Matrix(') &&
+        RegExp(r'\boo\b').hasMatch(expression)) {
+      final value = NumericFallbackEvaluator.compile(expression)
+          ?.evaluate(const {'oo': double.infinity});
+      if (value != null) {
+        lastResultEvidence = null;
+        return value.isNaN
+            ? 'Error: argument is outside the domain'
+            : _formatLimit(value);
+      }
     }
     final conjugated = ExactComplexConstant.conjugation(expression);
     if (conjugated != null) {
@@ -245,9 +258,15 @@ class CalculatorEngine {
     // doesn't recognize `Matrix([[...]])` literals. Route them through the
     // dedicated matrix FFI bindings first; fall back to the scalar parser
     // when the expression doesn't look matrix-shaped.
-    if (isNativeAvailable && expression.contains('Matrix(')) {
+    if (expression.contains('Matrix(')) {
       final matrixResult = MatrixEvaluator.tryEvaluate(expression, this);
-      if (matrixResult != null) return matrixResult;
+      // Without the bridge some of it cannot be computed, which is no fault of
+      // the matrix.
+      if (matrixResult != null &&
+          (isNativeAvailable ||
+              !matrixResult.contains('invalid matrix literal'))) {
+        return matrixResult;
+      }
     }
     // No native bridge (notably the web build): SymEngine is unavailable,
     // so resolve the *numeric* subset in pure Dart instead of returning
@@ -265,7 +284,9 @@ class CalculatorEngine {
     }
     // The bridge writes some real numbers as `3.0769 + 0.0*I`.
     final result = _bridgeCall('evaluate', (b) => b.evaluate(expression))
-        .replaceFirstMapped(_reRealWithZeroI, (m) => m[1]!);
+        .replaceFirstMapped(_reRealWithZeroI, (m) => m[1]!)
+        .replaceFirstMapped(
+            RegExp(r'^(-?)(?:oo|inf|Infinity)$'), (m) => '${m[1]}∞');
     // If the WASM bridge crashed (RuntimeError / Aborted), try the
     // pure-Dart fallback before surfacing the error. Common on web
     // when the WASM module hits an assertion on certain inputs.
@@ -275,6 +296,11 @@ class CalculatorEngine {
         lastResultEvidence = const ResultEvidence(
             ResultAccuracy.approximate, ComputationMethod.numericFallback);
         return numeric;
+      }
+      // `ln(0)` is written correctly, it only has no value.
+      final value = NumericFallbackEvaluator.evalNumeric(expression);
+      if (value != null && !value.isFinite && !expression.contains('/')) {
+        return 'Error: argument is outside the domain';
       }
       // Try pure-Dart symbolic evaluation for polynomial expressions
       final symbolic = SymbolicWeb.expand(expression);
@@ -441,6 +467,7 @@ class CalculatorEngine {
   }
 
   String simplify(String expression) {
+    expression = _plainSigns(expression);
     final cancelled = PolynomialQuotientCancellation.simplify(expression);
     if (cancelled != null) {
       lastResultEvidence = ResultEvidence(ResultAccuracy.symbolic,
@@ -464,6 +491,7 @@ class CalculatorEngine {
   }
 
   String differentiate(String expression, String variable) {
+    expression = _plainSigns(expression);
     // Web / native-less: differentiate polynomials in pure Dart;
     // transcendental input falls through to the native-only path.
     if (!isNativeAvailable) {
@@ -1455,8 +1483,7 @@ class CalculatorEngine {
   ///
   /// Tier 1 (symbolic): direct substitution via the bridge.
   /// Tier 2 (symbolic): L'Hôpital's rule for 0/0 indeterminate forms.
-  /// Tier 3 (numerical): sampling fallback from [oneSidedLimit] /
-  ///   [limitAtInfinity].
+  /// Tier 3 (numerical): [limitFromAbove], from both sides of a point.
   ///
   /// Pass `oo` / `inf` / `\infty` for +∞; `-oo` / `-inf` for −∞.
   String limit(String expression, String variable, String point) {
@@ -1507,8 +1534,7 @@ class CalculatorEngine {
     double evalAt(double x) {
       try {
         if (compiled != null) {
-          final value = compiled.evaluate({variable: x});
-          return value != null && value.isFinite ? value : double.nan;
+          return compiled.evaluate({variable: x}) ?? double.nan;
         }
         final substituted =
             substitute(expression, variable, _formatReal(x));
@@ -1519,46 +1545,51 @@ class CalculatorEngine {
       }
     }
 
-    final pt = point.trim();
-    if (pt == 'oo' || pt == 'inf' || pt == 'infinity' || pt == r'\infty') {
-      final v = limitAtInfinity(evalAt);
-      if (v != null) {
-        lastResultEvidence = const ResultEvidence(
-            ResultAccuracy.approximate, ComputationMethod.numericFallback);
-      }
-      return v != null
-          ? _formatReal(v)
-          : 'Error: limit at infinity does not converge';
+    String found(double v) {
+      lastResultEvidence = const ResultEvidence(
+          ResultAccuracy.approximate, ComputationMethod.numericFallback);
+      return _formatLimit(v);
     }
-    if (pt == '-oo' || pt == '-inf') {
-      final v = limitAtInfinity((x) => evalAt(-x));
-      if (v != null) {
-        lastResultEvidence = const ResultEvidence(
-            ResultAccuracy.approximate, ComputationMethod.numericFallback);
-      }
-      return v != null
-          ? _formatReal(v)
-          : 'Error: limit at -infinity does not converge';
+
+    final pt = point.trim();
+    final up = const {'oo', 'inf', 'infinity', r'\infty', '∞'}.contains(pt);
+    if (up || const {'-oo', '-inf', '-infinity', r'-\infty', '-∞'}.contains(pt)) {
+      final v = limitFromAbove((t) => evalAt(up ? 1 / t : -1 / t));
+      return v == null || v.isNaN
+          ? 'Error: no limit found: the values do not settle'
+          : found(v);
     }
 
     final pointValue = NumericFallbackEvaluator.evalNumeric(pt);
     if (pointValue == null) {
       return 'Error: limit point must be a real number or ±oo';
     }
-    final v = oneSidedLimit(evalAt, pointValue);
-    if (v == null) {
-      final l = evalAt(pointValue - 1e-7);
-      final r = evalAt(pointValue + 1e-7);
-      if (!l.isFinite || !r.isFinite) {
-        return 'Error: limit could not be computed (non-finite near $point)';
-      }
-      return 'Error: left and right limits differ '
-          '(left=${_formatReal(l)}, right=${_formatReal(r)})';
+    // As near as the digits of a double allow.
+    final unit = pointValue.abs() > 1 ? pointValue.abs() : 1.0;
+    final left = limitFromAbove((t) => evalAt(pointValue - t * unit));
+    final right = limitFromAbove((t) => evalAt(pointValue + t * unit));
+    if (left == null || right == null || (left.isNaN && right.isNaN)) {
+      return 'Error: no limit found: the values near $point do not settle';
     }
-    lastResultEvidence = const ResultEvidence(
-        ResultAccuracy.approximate, ComputationMethod.numericFallback);
-    return _formatReal(v);
+    // `x*ln(x)` is defined on one side of 0 only.
+    if (left.isNaN) return found(right);
+    if (right.isNaN) return found(left);
+    if (left.isInfinite || right.isInfinite
+        ? left != right
+        : (left - right).abs() / (1 + left.abs()) > 1e-6) {
+      return 'Error: left and right limits differ '
+          '(left=${_formatLimit(left)}, right=${_formatLimit(right)})';
+    }
+    return found(left.isInfinite ? left : (left + right) / 2);
   }
+
+  /// The bridge reads neither `·`, which the steps of a solution are written
+  /// with, nor `∞`, which a limit may be.
+  static String _plainSigns(String expression) =>
+      expression.replaceAll('·', '*').replaceAll('∞', 'oo');
+
+  static String _formatLimit(double v) =>
+      v.isInfinite ? (v > 0 ? '∞' : '-∞') : _formatReal(v);
 
   /// Integration. Two paths:
   ///   - Indefinite (`lower == null && upper == null`): asks the native

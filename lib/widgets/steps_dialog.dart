@@ -1,12 +1,7 @@
 // lib/widgets/steps_dialog.dart
 //
-// Renders a list of MathStep entries as an expandable card list.
-// Each card shows the rule name, a LaTeX-rendered formula, the
-// before/after expressions (also LaTeX), and any plain-language note.
-//
-// LaTeX rendering uses flutter_math_fork (already a dep). When LaTeX
-// parsing fails on a particular step's expression we fall back to a
-// monospace text rendering so the dialog never goes blank.
+// A solution step by step: what is asked at the top, the numbered steps, and
+// the result, which stays in view below them.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
@@ -15,6 +10,7 @@ import '../engine/app_state.dart';
 import '../engine/step_engine.dart';
 import '../localization/app_localizations.dart';
 import '../utils/math_display_utils.dart';
+import '../utils/step_latex.dart';
 import 'crisp_assist_dialog.dart';
 
 class StepsDialog extends StatelessWidget {
@@ -23,13 +19,10 @@ class StepsDialog extends StatelessWidget {
   final String variable;
   final List<MathStep> steps;
 
-  /// Optional override of the small subtitle line above the headline
-  /// expression. When null, the dialog picks a sensible default based
-  /// on the title.
+  /// The line above what is asked, such as "Solving for x".
   final String? subtitle;
 
-  /// Optional override of the LaTeX shown as the dialog headline. When
-  /// null, the headline is `d/dvar[expression]` (differentiation flow).
+  /// LaTeX of what is asked. Without it, the derivative of [expression].
   final String? headlineLatex;
 
   const StepsDialog({
@@ -42,43 +35,79 @@ class StepsDialog extends StatelessWidget {
     this.headlineLatex,
   });
 
+  /// Steps that only write down once more what is above them already.
+  static bool _says(MathStep step) {
+    String plain(String s) => s.replaceAll(RegExp(r'[\s*·]'), '');
+    return !const {'Original equation', 'Move all terms to one side'}
+            .contains(step.rule) ||
+        plain(step.before) != plain(step.after);
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final result = steps.where((s) => s.rule == 'Result').lastOrNull;
+    final shown = [
+      for (final s in steps)
+        if (s.rule != 'Result' && _says(s)) s
+    ];
     return AlertDialog(
       title: Text(title),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       content: SizedBox(
-        width: 520,
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                subtitle ?? t.differentiationStepsHeader(variable),
-                style: Theme.of(context).textTheme.bodySmall,
+        width: 560,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: SingleChildScrollView(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (subtitle != '') ...[
+                      Text(subtitle ?? t.differentiationStepsHeader(variable),
+                          style: TextStyle(color: scheme.onSurfaceVariant)),
+                      const SizedBox(height: 8),
+                    ],
+                    _formula(context,
+                        headlineLatex ?? _latex('d/d$variable[$expression]'),
+                        size: 20, plain: expression),
+                    const SizedBox(height: 24),
+                    for (final (i, s) in shown.indexed)
+                      _step(context, s, i + 1, last: i == shown.length - 1),
+                  ],
+                ),
               ),
-              const SizedBox(height: 4),
-              _latex(
-                context,
-                headlineLatex ??
-                    r'\frac{d}{d' +
-                        variable +
-                        r'}\left[' +
-                        _toLatex(expression) +
-                        r'\right]',
+            ),
+            if (result != null) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(
+                    color: scheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(12)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(t.stepsResult,
+                        style: TextStyle(
+                            fontSize: 13, color: scheme.onPrimaryContainer)),
+                    const SizedBox(height: 4),
+                    _formula(context, _latex(result.after),
+                        size: 20,
+                        plain: result.after,
+                        color: scheme.onPrimaryContainer),
+                  ],
+                ),
               ),
-              const Divider(height: 24),
-              for (final s in steps) _stepCard(context, s),
             ],
-          ),
+          ],
         ),
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(t.dialogClose),
-        ),
         if (AppState().crispAssistEnabled)
           TextButton.icon(
             onPressed: () {
@@ -93,125 +122,122 @@ class StepsDialog extends StatelessWidget {
                 size: 16, semanticLabel: t.stepsNarrateWithAi),
             label: Text(t.stepsNarrate),
           ),
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(t.dialogClose),
+        ),
       ],
     );
   }
 
-  Widget _stepCard(BuildContext context, MathStep s) {
-    final isResult = s.rule == 'Result';
+  Widget _step(BuildContext context, MathStep step, int number,
+      {required bool last}) {
     final t = AppLocalizations.of(context);
-    return Card(
-      margin: const EdgeInsets.symmetric(vertical: 4),
-      color: isResult ? Theme.of(context).colorScheme.primaryContainer : null,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(
-                  isResult ? Icons.check_circle : Icons.bolt_outlined,
-                  size: 18,
-                  semanticLabel: isResult ? t.stepsResult : t.stepsStep,
-                  color: isResult
-                      ? Theme.of(context).colorScheme.onPrimaryContainer
-                      : Theme.of(context).colorScheme.primary,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  // `Result` is a marker the engine emits; show it localized.
-                  isResult ? t.stepsResult : s.rule,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w600,
-                    color: isResult
-                        ? Theme.of(context).colorScheme.onPrimaryContainer
-                        : null,
-                  ),
-                ),
-              ],
-            ),
-            if (s.formula.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              _latex(context, s.formula),
-            ],
-            const SizedBox(height: 6),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
+    final scheme = Theme.of(context).colorScheme;
+    final note = (step.noteI18n == null ? null : t.stepNote(step.noteI18n!)) ??
+        step.note ??
+        '';
+    // An equation follows from the one above, which need not be repeated.
+    final alone = step.before.contains('=') || step.before.trim().isEmpty;
+    final equal = RegExp(r'd/d[A-Za-z]\w*\[|∫').hasMatch(step.before);
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Column(
+            children: [
+              Container(
+                width: 26,
+                height: 26,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                    color: scheme.surfaceContainerHighest,
+                    shape: BoxShape.circle),
+                child: Text('$number',
+                    semanticsLabel: '${t.stepsStep} $number',
+                    style: const TextStyle(
+                        fontSize: 13, fontWeight: FontWeight.w600)),
+              ),
+              if (!last)
                 Expanded(
-                  child: _latex(context, _bracketToFracLatex(s.before)),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: Icon(Icons.east,
-                      size: 18, semanticLabel: t.stepsBecomes),
-                ),
-                Expanded(child: _latex(context, _toLatex(s.after))),
-              ],
-            ),
-            if (s.note != null || s.noteI18n != null) ...[
-              const SizedBox(height: 6),
-              Builder(builder: (ctx) {
-                final t = AppLocalizations.of(ctx);
-                final localized =
-                    s.noteI18n == null ? null : t.stepNote(s.noteI18n!);
-                final text = localized ?? s.note ?? '';
-                if (text.isEmpty) return const SizedBox.shrink();
-                return Text(
-                  text,
-                  style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
-                        fontStyle: FontStyle.italic,
-                      ),
-                );
-              }),
+                    child: Container(
+                        width: 2, color: scheme.surfaceContainerHighest)),
             ],
-          ],
-        ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 2, bottom: 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(t.stepRule(step.rule),
+                      style: const TextStyle(
+                          fontSize: 15, fontWeight: FontWeight.w600)),
+                  if (note.isNotEmpty) ...[
+                    const SizedBox(height: 4),
+                    Text(note.replaceAll('`', ''),
+                        style: TextStyle(
+                            fontSize: 14, color: scheme.onSurfaceVariant)),
+                  ],
+                  if (step.formula.isNotEmpty) ...[
+                    const SizedBox(height: 8),
+                    _formula(context, step.formula,
+                        size: 14, color: scheme.onSurfaceVariant),
+                  ],
+                  const SizedBox(height: 10),
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      if (!alone)
+                        _formula(context, _latex(step.before),
+                            plain: step.before),
+                      _formula(
+                          context,
+                          switch (_latex(step.after)) {
+                            final latex? when !alone =>
+                              '${equal ? '=' : r'\to'} $latex',
+                            final latex => latex,
+                          },
+                          plain: step.after),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 
-  /// Tries to render [latex] with flutter_math_fork; falls back to a
-  /// monospace text widget if the parser chokes. flutter_math_fork's
-  /// `onErrorFallback` keeps the dialog robust against any malformed
-  /// step string.
-  Widget _latex(BuildContext context, String latex) {
-    return Math.tex(
-      latex,
-      textStyle: TextStyle(
-        fontSize: 14,
-        color: Theme.of(context).colorScheme.onSurface,
-      ),
-      onErrorFallback: (_) => Text(
+  /// [latex], smaller where the room does not suffice; [plain] as text where
+  /// it cannot be drawn.
+  Widget _formula(BuildContext context, String? latex,
+      {double size = 18, String? plain, Color? color}) {
+    final ink = color ?? Theme.of(context).colorScheme.onSurface;
+    final words = Text(plain ?? latex ?? '',
+        style: TextStyle(fontSize: size - 2, color: ink));
+    if (latex == null) return words;
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Math.tex(
         latex,
-        style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
+        textStyle: TextStyle(fontSize: size, color: ink),
+        onErrorFallback: (_) => words,
       ),
     );
   }
 
-  /// Engine step strings use `d/dvar[...]` and `·` and a few other
-  /// shorthand sigils. Convert to LaTeX so they render nicely.
-  String _bracketToFracLatex(String s) {
-    // d/dvar[...] → \frac{d}{dvar}[...]
-    return s
-        .replaceAllMapped(
-          RegExp(r'd/d([a-zA-Z_][a-zA-Z0-9_]*)\['),
-          (m) => r'\frac{d}{d' + m.group(1)! + r'}\left[',
-        )
-        .replaceAll(']', r'\right]')
-        .let(_toLatex);
+  /// Null for a sentence.
+  static String? _latex(String s) {
+    final latex = stepLatex(s);
+    if (latex != null) return latex;
+    if (RegExp(r'[A-Za-z]{2,} [A-Za-z]{2,}|Error|:').hasMatch(s)) return null;
+    return MathDisplayUtils.toHistoryDisplayLatex(
+        s.replaceAll('·', r' \cdot '));
   }
-
-  String _toLatex(String s) {
-    // MathDisplayUtils handles the common LaTeX-ification (fractions,
-    // exponents, basic functions). Step strings additionally use `·` as
-    // a multiplication sigil for readability; LaTeX wants `\cdot`.
-    final pre = s.replaceAll('·', r' \cdot ');
-    return MathDisplayUtils.toHistoryDisplayLatex(pre);
-  }
-}
-
-extension on String {
-  String let(String Function(String) f) => f(this);
 }

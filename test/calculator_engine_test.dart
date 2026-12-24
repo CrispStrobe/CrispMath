@@ -95,4 +95,24 @@ void main() {
       }
     });
   });
+
+  test('a value that does not exist is no typing mistake', () {
+    final engine = CalculatorEngine();
+    for (final f in ['ln(0)', 'log(0)', 'ln(0)+1']) {
+      expect(engine.evaluate(f), 'Error: argument is outside the domain',
+          reason: f);
+    }
+    expect(engine.evaluate('1/0'), contains('division by zero'));
+    expect(engine.evaluate('ln(2'), isNot(contains('domain')));
+    expect(engine.evaluate('ln(1)'), '0');
+  });
+
+  test('infinity is no symbol that cancels', () {
+    final engine = CalculatorEngine();
+    expect(engine.evaluate('∞+1'), '∞');
+    expect(engine.evaluate('-∞*2'), '-∞');
+    expect(engine.evaluate('1/oo'), '0');
+    expect(engine.evaluate('∞-∞'), startsWith('Error'));
+    expect(engine.evaluate('foo+1'), isNot(contains('∞')));
+  });
 }

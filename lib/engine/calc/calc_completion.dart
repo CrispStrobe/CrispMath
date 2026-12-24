@@ -527,6 +527,7 @@ List<ResultFormat> resultFormats(String value, {String? shown}) {
   }
 
   final n = v.n;
+  if (n.re.isInfinite || n.im.isInfinite) return out;
   if (!n.isReal) {
     offer('polar', 'polar form');
     offer('exponential', 'exponential form');

@@ -36,7 +36,7 @@ import '../widgets/history_help_modal.dart';
 import '../widgets/history_row.dart';
 import '../widgets/number_format_settings.dart';
 import '../widgets/calculator_input_bar.dart';
-import '../widgets/memory_dialogs.dart';
+import '../widgets/formula_form_dialog.dart';
 import '../widgets/function_picker_dialogs.dart';
 import '../widgets/progress_overlay.dart';
 import '../widgets/steps_dialog.dart';
@@ -131,7 +131,6 @@ class CalculatorScreenState extends State<CalculatorScreen>
   static bool _historyImportInProgress = false;
   final AppState _appState = AppState();
   final CalculatorEngine _engine = CalculatorEngine();
-  final Map<String, String> _memory = {};
 
   late TabController _tabController;
   final GlobalKey<CalculatorInputBarState> _inputBar = GlobalKey();
@@ -1064,21 +1063,25 @@ class CalculatorScreenState extends State<CalculatorScreen>
     );
   }
 
-  void _handleMemoryAction(String action) {
-    if (action.startsWith('DELETE_')) {
-      final memName = action.substring(7); // Remove 'DELETE_' prefix
-      final memIndex = int.parse(memName.substring(1)) - 1; // M1 -> 0
-      setState(() {
-        _memory.remove('M$memIndex');
-      });
-    } else if (action == 'CLEAR_ALL') {
-      setState(() {
-        _memory.clear();
-      });
-    } else {
-      // Regular button press, delegate to existing handler
-      _onButtonPressed(action);
+  /// What a dialog has put together, or null if it was cancelled.
+  void _insertFormula(String? latex) {
+    if (latex != null) {
+      _latexController.insert(_latexController.plainText
+          ? latex
+          : FunctionPickerDialogs.withBraces(latex));
     }
+    _focusInput();
+  }
+
+  /// Stores the newest result, unrounded, as a variable.
+  Future<void> _storeLastResult() async {
+    if (_appState.history.isEmpty) return;
+    final saved = await StoreResultDialogs.promptStoreAsVariable(
+        context: context, value: _appState.history.first.ansValue);
+    if (saved != null && mounted) {
+      _toast(context, AppLocalizations.of(context).storeSavedAs(saved));
+    }
+    _focusInput();
   }
 
   void _onButtonPressed(String value) async {
@@ -1113,38 +1116,6 @@ class CalculatorScreenState extends State<CalculatorScreen>
 
       case '▶':
         _latexController.moveCursor(1);
-        break;
-
-      // -- Storage --
-      case 'STO':
-        MemoryDialogs.showStoreDialog(context, _appState, _memory);
-        break;
-
-      // Memory buttons M1-M9:
-      case 'M1':
-      case 'M2':
-      case 'M3':
-      case 'M4':
-      case 'M5':
-      case 'M6':
-      case 'M7':
-      case 'M8':
-      case 'M9':
-        final memIndex = int.parse(value.substring(1)) - 1;
-        if (_memory.containsKey('M$memIndex')) {
-          _latexController.insert(_memory['M$memIndex']!);
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-                content: Text(AppLocalizations.of(context)
-                    .calcMemoryEmpty(memIndex + 1))),
-          );
-        }
-        break;
-
-      case 'DEL':
-        MemoryDialogs.showDeleteMemoryDialog(
-            context, _memory, () => setState(() {}));
         break;
 
       // --- LaTeX Template Insertions ---
@@ -1235,8 +1206,6 @@ class CalculatorScreenState extends State<CalculatorScreen>
 
       case 'solve':
         _latexController.insert('solve()', cursorOffsetFromEnd: -1);
-        FunctionPickerDialogs.showSolveFunctionPicker(
-            context, _appState, (text) => _latexController.insert(text));
         break;
 
       case 'solve⌄':
@@ -1280,12 +1249,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
         break;
 
       case '∫':
-        final result = await FunctionPickerDialogs.showIntegralDialog(context);
-        if (result != null) {
-          _latexController.insert(result);
-          // Force refresh after dialog insertion
-          setState(() {});
-        }
+        _insertFormula(await FunctionPickerDialogs.showIntegralDialog(context));
         break;
 
       case '∫⌄':
@@ -1293,33 +1257,32 @@ class CalculatorScreenState extends State<CalculatorScreen>
         break;
 
       case 'ⁿ√x':
-        final result = await FunctionPickerDialogs.showNthRootDialog(context);
-        if (result != null) {
-          _latexController.insert(result);
-          // Force refresh after dialog insertion
-          setState(() {});
-        }
+        _insertFormula(await FunctionPickerDialogs.showNthRootDialog(context));
         break;
 
       case 'lim':
-        final result = await FunctionPickerDialogs.showLimitDialog(context);
-        if (result != null) {
-          _latexController.insert(result);
-          // Force refresh after dialog insertion
-          setState(() {});
-        }
+        _insertFormula(await FunctionPickerDialogs.showLimitDialog(context));
         break;
 
       case 'matrix':
+        // A matrix that is all there is gets edited, not a second one added.
+        final cells = parseMatrixText(_latexController.text);
         final result = await Navigator.of(context).push<String>(
-          MaterialPageRoute(builder: (context) => const MatrixEditorScreen()),
+          MaterialPageRoute(
+              builder: (context) => MatrixEditorScreen(initial: cells)),
         );
-        if (result != null) _latexController.insert(result);
+        if (result != null) {
+          if (cells != null) _latexController.clear();
+          _latexController.insert(result);
+        }
+        _focusInput();
         break;
 
       case 'f(x)':
-        FunctionPickerDialogs.showFunctionPicker(
-            context, _appState, (text) => _latexController.insert(text));
+        final call =
+            await FunctionPickerDialogs.showFunctionPicker(context, _appState);
+        if (call != null) _insertSnippet(call);
+        _focusInput();
         break;
 
       case 'Ans':
@@ -1519,12 +1482,8 @@ class CalculatorScreenState extends State<CalculatorScreen>
         break;
 
       case 'subst':
-        final substResult = await FunctionPickerDialogs.showSubstituteDialog(
-            context, _appState);
-        if (substResult != null) {
-          _latexController.insert(substResult);
-          setState(() {});
-        }
+        _insertFormula(await FunctionPickerDialogs.showSubstituteDialog(
+            context, _appState));
         break;
 
       case 'dot':
@@ -2523,55 +2482,18 @@ class CalculatorScreenState extends State<CalculatorScreen>
         expr.isEmpty ? 'x*sin(x)' : LatexConversionUtils.fromLatex(expr);
     final defaultVar = ExpressionPreprocessingUtils.detectVariable(defaultExpr);
 
-    final exprCtl = TextEditingController(text: defaultExpr);
-    final varCtl = TextEditingController(text: defaultVar);
-
-    final go = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(t.differentiationStepsTitle),
-        content: SizedBox(
-          width: 360,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: exprCtl,
-                decoration: InputDecoration(
-                  labelText: t.dialogExpression,
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: varCtl,
-                decoration: InputDecoration(
-                  labelText: t.dialogVariable,
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(t.cancel),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(t.dialogShowSteps),
-          ),
-        ],
-      ),
+    final asked = await showFormulaForm(
+      context,
+      title: t.differentiationStepsTitle,
+      action: t.dialogShowSteps,
+      rows: [
+        [FormulaBlank(t.dialogExpression, initial: defaultExpr, flex: 3)],
+        [FormulaBlank(t.dialogVariable, initial: defaultVar)],
+      ],
+      draw: (v) => '\\frac{d}{d${v[1]}} \\left(${v[0]}\\right)',
     );
-
-    final exprText = exprCtl.text.trim();
-    final varText = varCtl.text.trim();
-    exprCtl.dispose();
-    varCtl.dispose();
-
-    if (go != true || exprText.isEmpty || varText.isEmpty) return;
+    if (asked == null) return;
+    final [exprText, varText] = asked;
 
     final preprocessed =
         ExpressionPreprocessingUtils.preprocessNativeExpression(
@@ -2602,56 +2524,18 @@ class CalculatorScreenState extends State<CalculatorScreen>
         raw.isEmpty ? '2x + 3 = 7' : LatexConversionUtils.fromLatex(raw);
     final defaultVar = ExpressionPreprocessingUtils.detectVariable(defaultExpr);
 
-    final exprCtl = TextEditingController(text: defaultExpr);
-    final varCtl = TextEditingController(text: defaultVar);
-
-    final go = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(t.solveStepsTitle),
-        content: SizedBox(
-          width: 360,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: exprCtl,
-                decoration: InputDecoration(
-                  labelText: t.solveStepsEquationLabel,
-                  hintText: t.solveStepsHint,
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: varCtl,
-                decoration: InputDecoration(
-                  labelText: t.solveStepsSolveFor,
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(t.cancel),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(t.dialogShowSteps),
-          ),
-        ],
-      ),
+    final asked = await showFormulaForm(
+      context,
+      title: t.solveStepsTitle,
+      action: t.dialogShowSteps,
+      rows: [
+        [FormulaBlank(t.solveStepsEquationLabel, initial: defaultExpr, flex: 3)],
+        [FormulaBlank(t.solveStepsSolveFor, initial: defaultVar)],
+      ],
+      draw: (v) => v[0].contains('=') ? v[0] : '${v[0]} = 0',
     );
-
-    final exprText = exprCtl.text.trim();
-    final varText = varCtl.text.trim();
-    exprCtl.dispose();
-    varCtl.dispose();
-
-    if (go != true || exprText.isEmpty || varText.isEmpty) return;
+    if (asked == null) return;
+    final [exprText, varText] = asked;
 
     // Run the input through the same preprocessor as a normal evaluate
     // call so `2x` becomes `2*x`, German commas become dots, etc.
@@ -2670,9 +2554,8 @@ class CalculatorScreenState extends State<CalculatorScreen>
         variable: varText,
         steps: steps,
         subtitle: t.solveStepsHeader(varText),
-        headlineLatex: preprocessed.contains('=')
-            ? preprocessed.replaceAll('=', r' \,=\, ')
-            : '$preprocessed = 0',
+        headlineLatex: _toLatex(
+            preprocessed.contains('=') ? preprocessed : '$preprocessed = 0'),
       ),
     );
   }
@@ -2687,56 +2570,18 @@ class CalculatorScreenState extends State<CalculatorScreen>
         raw.isEmpty ? 'x^2' : LatexConversionUtils.fromLatex(raw);
     final defaultVar = ExpressionPreprocessingUtils.detectVariable(defaultExpr);
 
-    final exprCtl = TextEditingController(text: defaultExpr);
-    final varCtl = TextEditingController(text: defaultVar);
-
-    final go = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(t.integrationStepsTitle),
-        content: SizedBox(
-          width: 360,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: exprCtl,
-                decoration: InputDecoration(
-                  labelText: t.integrationStepsIntegrandLabel,
-                  hintText: t.integrationStepsHint,
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: varCtl,
-                decoration: InputDecoration(
-                  labelText: t.integrationStepsWrt,
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(t.cancel),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(t.dialogShowSteps),
-          ),
-        ],
-      ),
+    final asked = await showFormulaForm(
+      context,
+      title: t.integrationStepsTitle,
+      action: t.dialogShowSteps,
+      rows: [
+        [FormulaBlank(t.integrationStepsIntegrandLabel, initial: defaultExpr, flex: 3)],
+        [FormulaBlank(t.integrationStepsWrt, initial: defaultVar)],
+      ],
+      draw: (v) => '\\int ${v[0]} \\, d${v[1]}',
     );
-
-    final exprText = exprCtl.text.trim();
-    final varText = varCtl.text.trim();
-    exprCtl.dispose();
-    varCtl.dispose();
-
-    if (go != true || exprText.isEmpty || varText.isEmpty) return;
+    if (asked == null) return;
+    final [exprText, varText] = asked;
 
     final preprocessed =
         ExpressionPreprocessingUtils.preprocessNativeExpression(
@@ -3278,8 +3123,8 @@ class CalculatorScreenState extends State<CalculatorScreen>
         localizations: AppLocalizations.of(context),
         appState: _appState,
         onVariableTap: (name) => _latexController.insert(name),
-        memory: _memory,
-        onMemoryAction: _handleMemoryAction,
+        onFunctionTap: (name) => _insertSnippet('$name(|)'),
+        onStoreResult: _storeLastResult,
         onGoToGraphing: widget.onGoToGraphing,
         onGoToAnalysis: widget.onGoToAnalysis,
         extendedKeys: true,

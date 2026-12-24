@@ -144,3 +144,54 @@ class MathDisplayUtils {
     };
   }
 }
+
+/// The cells of a result such as `Matrix([[1, 2], [3, 4]])`, or null.
+List<List<String>>? matrixResultCells(String result) {
+  final text = result.trim();
+  if (!text.startsWith('Matrix([') || !text.endsWith('])')) return null;
+  final rows = <List<String>>[];
+  var depth = 0, from = 0;
+  for (var i = 'Matrix'.length; i < text.length; i++) {
+    final c = text[i];
+    if (c == '(' || c == '[') {
+      depth++;
+      // Bracket, list of rows, row.
+      if (depth == 3) {
+        rows.add([]);
+        from = i + 1;
+      }
+    } else if (c == ')' || c == ']' || (c == ',' && depth == 3)) {
+      if (depth == 3) {
+        rows.last.add(text.substring(from, i).trim());
+        from = i + 1;
+      }
+      if (c != ',') depth--;
+      if (depth == 0 && i != text.length - 1) return null;
+    }
+  }
+  return depth != 0 ||
+          rows.isEmpty ||
+          rows.any((r) =>
+              r.length != rows.first.length || r.any((c) => c.isEmpty))
+      ? null
+      : rows;
+}
+
+/// [cells] as a drawn matrix. [show] is how a cell looks.
+String matrixLatex(List<List<String>> cells, {String Function(String)? show}) {
+  String drawn(String cell) {
+    final text = show?.call(cell) ?? cell;
+    // As written: `1,5` is one number here.
+    if (RegExp(r"^-?\d[\d.,\s'’]*$").hasMatch(text)) {
+      return text
+          .replaceAll(',', '{,}')
+          .replaceAll(RegExp(r'\s'), r'\,')
+          .replaceAll(RegExp("['’]"), "\\text{'}");
+    }
+    return formulaLatex(text) ?? '\\text{${text.replaceAll(RegExp(r'[{}\\$%&#_^~]'), ' ')}}';
+  }
+
+  return '\\begin{bmatrix}${[
+    for (final row in cells) row.map(drawn).join(' & ')
+  ].join(r' \\ ')}\\end{bmatrix}';
+}

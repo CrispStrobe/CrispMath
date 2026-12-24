@@ -135,6 +135,9 @@ CalcValue convertValue(
     case 'unix' || 'timestamp':
       throw const CalcError('only a date converts to a timestamp');
     case 'date':
+      if (!asReal(q).isFinite) {
+        throw const CalcError('a finite number is required');
+      }
       return DateValue(
           DateTime.fromMillisecondsSinceEpoch(
               (asReal(q) * 1000).round().clamp(-62135596800000, 253402300799000),

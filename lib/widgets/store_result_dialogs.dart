@@ -1,291 +1,217 @@
-// Round 91: right-click / long-press "Store result as variable / function"
-// dialogs, shared by the Calculator history-row menu and the Notepad
-// line-result menu. Returns the persisted name on success (so the
-// caller can surface a toast) or null on cancel / validation reject.
+// lib/widgets/store_result_dialogs.dart
+//
+// Stores a result as a variable, or a calculation as a function, under a name
+// the user gives. For the history of the calculator, its variables and the
+// lines of the notepad.
 
 import 'package:flutter/material.dart';
 
 import '../engine/app_state.dart';
 import '../localization/app_localizations.dart';
 import '../utils/expression_preprocessing_utils.dart';
+import '../utils/user_function_definition.dart';
 
 class StoreResultDialogs {
-  /// Prompts for a variable name, then persists [value] via
-  /// [AppState.setVariable]. Returns the chosen name on save, or null
-  /// if the user cancelled. If the entered name already exists, the
-  /// user gets an overwrite-confirmation dialog (round 91b — the
-  /// original 91 silently clobbered, matching the M+/store semantics
-  /// but surprising users coming from the function-store flow).
+  /// Stores [value] as a variable. Its name, or null if it was cancelled.
   static Future<String?> promptStoreAsVariable({
     required BuildContext context,
     required String value,
   }) async {
     final t = AppLocalizations.of(context);
-    // R91b: pre-fill with the next unused single-letter name so the
-    // user can hit Enter to accept the suggestion.
-    final suggested = _nextUnusedSingleLetterName();
-    final controller = TextEditingController(text: suggested);
-    final formKey = GlobalKey<FormState>();
-    final saved = await showDialog<String>(
-      context: context,
-      builder: (ctx) {
-        return AlertDialog(
-          title: Text(t.storeVariableTitle),
-          content: SizedBox(
-            width: 320,
-            child: Form(
-              key: formKey,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '= $value',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Theme.of(ctx)
-                          .colorScheme
-                          .onSurface
-                          .withValues(alpha: 0.7),
-                      fontFamily: 'monospace',
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: controller,
-                    autofocus: true,
-                    decoration: InputDecoration(
-                      labelText: t.storeNameLabel,
-                      hintText: 'x',
-                    ),
-                    validator: (s) => _validateVariableName(s, t),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: Text(t.cancel),
-            ),
-            FilledButton(
-              onPressed: () async {
-                if (!(formKey.currentState?.validate() ?? false)) return;
-                final name = controller.text.trim();
-                if (AppState().userVariables.containsKey(name)) {
-                  final ok = await _confirmOverwrite(
-                    ctx,
-                    name: name,
-                    existingValue: AppState().userVariables[name],
-                  );
-                  if (ok != true) return;
-                }
-                if (!ctx.mounted) return;
-                Navigator.of(ctx).pop(name);
-              },
-              child: Text(t.storeButton),
-            ),
-          ],
-        );
+    final suggested = _unusedName();
+    final name = await _ask(
+      context,
+      title: t.storeVariableTitle,
+      label: t.storeNameLabel,
+      initial: suggested,
+      selected: suggested.length,
+      value: '= $value',
+      problem: (text) {
+        final name = text.trim();
+        if (!RegExp(r'^[A-Za-z_][A-Za-z0-9_]*$').hasMatch(name)) {
+          return t.storeNameForm;
+        }
+        return ExpressionPreprocessingUtils.isReservedName(name)
+            ? t.userFunctionsReserved(name)
+            : null;
+      },
+      replaces: (text) {
+        final old = AppState().userVariables[text.trim()];
+        return old == null ? null : '${text.trim()} = $old';
       },
     );
-    if (saved == null || saved.isEmpty) return null;
-    AppState().setVariable(saved, value);
-    return saved;
+    if (name == null) return null;
+    AppState().setVariable(name.trim(), value);
+    return name.trim();
   }
 
-  /// Prompts for a function name + parameter name, then persists a
-  /// [UserFunction] via [AppState.setUserFunction]. The body is fixed
-  /// to [expression]. The parameter defaults to the first single-letter
-  /// free variable in [expression] (or the first free variable if none
-  /// is single-letter). Returns the chosen function name on save, or
-  /// null on cancel.
+  /// Stores [expression] as a function of its variables, `f(x) = …`. Its name,
+  /// or null if it was cancelled or there is no variable.
   static Future<String?> promptStoreAsFunction({
     required BuildContext context,
     required String expression,
   }) async {
     final t = AppLocalizations.of(context);
-    final freeVars =
+    final variables =
         ExpressionPreprocessingUtils.extractFreeVariables(expression);
-    if (freeVars.isEmpty) return null;
-    final defaultParam =
-        freeVars.firstWhere((v) => v.length == 1, orElse: () => freeVars.first);
-    // R91b: suggest the next unused single-letter that doesn't
-    // collide with the parameter (so f(x) doesn't get suggested as
-    // `x`).
-    final suggestedName = _nextUnusedSingleLetterName(exclude: {defaultParam});
-    final nameCtrl = TextEditingController(text: suggestedName);
-    final paramCtrl = TextEditingController(text: defaultParam);
-    final formKey = GlobalKey<FormState>();
-    final saved = await showDialog<String>(
-      context: context,
-      builder: (ctx) {
-        return AlertDialog(
-          title: Text(t.storeFunctionTitle),
-          content: SizedBox(
-            width: 360,
-            child: Form(
-              key: formKey,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    expression,
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Theme.of(ctx)
-                          .colorScheme
-                          .onSurface
-                          .withValues(alpha: 0.7),
-                      fontFamily: 'monospace',
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: nameCtrl,
-                    autofocus: true,
-                    decoration: InputDecoration(
-                      labelText: t.storeNameLabel,
-                      hintText: 'f',
-                      helperText: t.userFunctionsNameHelp,
-                    ),
-                    validator: (s) => _validateFunctionName(s, t),
-                  ),
-                  const SizedBox(height: 8),
-                  TextFormField(
-                    controller: paramCtrl,
-                    decoration: InputDecoration(
-                      labelText: t.storeFunctionParamLabel,
-                      hintText: defaultParam,
-                    ),
-                    validator: (s) {
-                      final v = s?.trim() ?? '';
-                      if (v.isEmpty) return t.userFunctionsNameRequired;
-                      return null;
-                    },
-                  ),
-                ],
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: Text(t.cancel),
-            ),
-            FilledButton(
-              onPressed: () async {
-                if (!(formKey.currentState?.validate() ?? false)) return;
-                final name = nameCtrl.text.trim().toLowerCase();
-                if (AppState().userFunctions.containsKey(name)) {
-                  final existing = AppState().userFunctions[name]!;
-                  final ok = await _confirmOverwrite(
-                    ctx,
-                    name: name,
-                    existingValue:
-                        '${existing.name}(${existing.paramVar}) = ${existing.body}',
-                  );
-                  if (ok != true) return;
-                }
-                if (!ctx.mounted) return;
-                Navigator.of(ctx).pop(name);
-              },
-              child: Text(t.storeButton),
-            ),
-          ],
-        );
+    if (variables.isEmpty) return null;
+    final suggested = _unusedName(from: 'f', exclude: variables);
+    final text = await _ask(
+      context,
+      title: t.storeFunctionTitle,
+      label: t.storeAsFunctionLabel,
+      initial: '$suggested(${variables.join(', ')}) = $expression',
+      selected: suggested.length,
+      problem: (text) {
+        final read = readUserFunction(text);
+        return switch (read.problem) {
+          DefinitionProblem.reserved => t.userFunctionsReserved(read.name),
+          DefinitionProblem.form => t.userFunctionsForm,
+          null => null,
+        };
+      },
+      replaces: (text) {
+        final old = AppState().userFunctions[readUserFunction(text).name];
+        return old == null
+            ? null
+            : '${old.name}(${old.params.join(', ')}) = ${old.body}';
       },
     );
-    if (saved == null || saved.isEmpty) return null;
-    AppState().setUserFunction(UserFunction(
-      name: saved,
-      paramVar: paramCtrl.text.trim(),
-      body: expression,
-    ));
-    return saved;
+    if (text == null) return null;
+    final function = readUserFunction(text).function!;
+    AppState().setUserFunction(function);
+    return function.name;
   }
 
-  static String? _validateVariableName(String? input, AppLocalizations t) {
-    final v = input?.trim() ?? '';
-    if (v.isEmpty) return t.userFunctionsNameRequired;
-    if (!RegExp(r'^[A-Za-z_][A-Za-z0-9_]*$').hasMatch(v)) {
-      return t.userFunctionsNameInvalid;
-    }
-    if (ExpressionPreprocessingUtils.isReservedName(v)) {
-      return t.storeNameReserved;
-    }
-    return null;
-  }
+  static Future<String?> _ask(
+    BuildContext context, {
+    required String title,
+    required String label,
+    required String initial,
+    required int selected,
+    required String? Function(String text) problem,
+    required String? Function(String text) replaces,
+    String? value,
+  }) =>
+      showDialog<String>(
+        context: context,
+        builder: (_) => _StoreDialog(
+            title: title,
+            label: label,
+            initial: initial,
+            selected: selected,
+            problem: problem,
+            replaces: replaces,
+            value: value),
+      );
 
-  static String? _validateFunctionName(String? input, AppLocalizations t) {
-    final v = input?.trim().toLowerCase() ?? '';
-    if (v.isEmpty) return t.userFunctionsNameRequired;
-    if (!RegExp(r'^[a-z]$').hasMatch(v)) return t.userFunctionsNameInvalid;
-    if (ExpressionPreprocessingUtils.isReservedName(v)) {
-      return t.storeNameReserved;
-    }
-    return null;
-  }
-
-  /// R91b: walk the single-letter alphabet for the next name that
-  /// isn't already a variable, a user function, a reserved CAS
-  /// token, or in the [exclude] set (used to avoid suggesting the
-  /// parameter name as the function name). Falls back to 'x' if
-  /// the alphabet is exhausted — extremely unlikely in practice.
-  static String _nextUnusedSingleLetterName({Set<String> exclude = const {}}) {
+  /// A letter that means nothing yet, beginning at [from].
+  static String _unusedName(
+      {String from = 'a', Set<String> exclude = const {}}) {
     final s = AppState();
-    final taken = {
-      ...s.userVariables.keys,
-      ...s.userFunctions.keys,
-      ...exclude,
-    };
-    for (var c = 'a'.codeUnitAt(0); c <= 'z'.codeUnitAt(0); c++) {
-      final candidate = String.fromCharCode(c);
-      if (taken.contains(candidate)) continue;
-      if (ExpressionPreprocessingUtils.isReservedName(candidate)) continue;
-      return candidate;
+    final first = from.codeUnitAt(0) - 97;
+    for (var i = 0; i < 26; i++) {
+      final name = String.fromCharCode(97 + (first + i) % 26);
+      if (!s.userVariables.containsKey(name) &&
+          !s.userFunctions.containsKey(name) &&
+          !exclude.contains(name) &&
+          !ExpressionPreprocessingUtils.isReservedName(name)) {
+        return name;
+      }
     }
     return 'x';
   }
+}
 
-  /// R91b: confirm before clobbering an existing variable or
-  /// function. Returns `true` when the user confirms, `false` /
-  /// `null` to abort the save.
-  static Future<bool?> _confirmOverwrite(
-    BuildContext context, {
-    required String name,
-    required String? existingValue,
-  }) async {
+class _StoreDialog extends StatefulWidget {
+  final String title, label, initial;
+  final String? value;
+
+  /// How much of [initial] is the name, to type over.
+  final int selected;
+  final String? Function(String text) problem, replaces;
+  const _StoreDialog(
+      {required this.title,
+      required this.label,
+      required this.initial,
+      required this.selected,
+      required this.problem,
+      required this.replaces,
+      required this.value});
+
+  @override
+  State<_StoreDialog> createState() => _StoreDialogState();
+}
+
+class _StoreDialogState extends State<_StoreDialog> {
+  late final _text = TextEditingController.fromValue(TextEditingValue(
+      text: widget.initial,
+      selection:
+          TextSelection(baseOffset: 0, extentOffset: widget.selected)));
+  String? _problem;
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final problem = widget.problem(_text.text);
+    if (problem != null) return setState(() => _problem = problem);
+    Navigator.of(context).pop(_text.text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    return showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(t.storeOverwriteTitle(name)),
-        content: existingValue == null
-            ? null
-            : Text(
-                t.storeOverwriteCurrent(existingValue),
-                style: TextStyle(
-                  fontFamily: 'monospace',
-                  color: Theme.of(ctx)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.7),
-                ),
+    final scheme = Theme.of(context).colorScheme;
+    final value = widget.value;
+    final old = widget.replaces(_text.text);
+    return AlertDialog(
+      title: Text(widget.title),
+      content: SizedBox(
+        width: 360,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 6),
+            TextField(
+              controller: _text,
+              autofocus: true,
+              autocorrect: false,
+              enableSuggestions: false,
+              onChanged: (_) => setState(() => _problem = null),
+              onSubmitted: (_) => _submit(),
+              onEditingComplete: () {},
+              decoration: InputDecoration(
+                labelText: widget.label,
+                border: const OutlineInputBorder(),
+                helperText: old == null ? null : t.storeReplaces(old),
+                helperMaxLines: 3,
+                errorText: _problem,
+                errorMaxLines: 3,
               ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(t.cancel),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(t.storeOverwriteConfirm),
-          ),
-        ],
+            ),
+            if (value != null) ...[
+              const SizedBox(height: 12),
+              Text(value,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      fontSize: 16, color: scheme.onSurfaceVariant)),
+            ],
+          ],
+        ),
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(t.cancel),
+        ),
+        FilledButton(onPressed: _submit, child: Text(t.storeButton)),
+      ],
     );
   }
 }

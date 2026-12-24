@@ -447,8 +447,6 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get sectionGraphFunctions => 'Fonctions graphiques';
   @override
-  String get sectionMemorySlots => 'Emplacements mémoire';
-  @override
   String get funcCtxShowOnGraph => 'Afficher dans le graphique';
   @override
   String get funcCtxAnalyze => 'Analyser (étude de fonction)';
@@ -653,19 +651,8 @@ class FrLocalizations implements AppLocalizations {
       'Longueur / temps / masse / température / vitesse / angle.';
 
   @override
-  String get selectEquation =>
-      'Sélectionnez une équation ou continuez à taper :';
-  @override
-  String get continueTyping => 'Continuer la saisie';
-  @override
   String get selectFunction =>
-      'Sélectionnez une fonction ou continuez à taper :';
-  @override
-  String get dismissPanel => 'Fermer ce panneau';
-  @override
-  String solveFor(int n) => 'Résoudre Y$n = 0';
-  @override
-  String whereY(int n, String func) => 'où Y$n = $func';
+      'Insérer une fonction';
 
   @override
   String get dialogInsert => 'Insérer';
@@ -685,24 +672,15 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get integralTitle => 'Intégrale';
   @override
-  String get integralLowerBound => 'Borne inférieure';
-  @override
-  String get integralUpperBound => 'Borne supérieure';
-  @override
-  String get integralDefinite => 'Intégrale définie';
-  @override
   String get nthRootTitle => 'Racine n-ième';
   @override
-  String get nthRootBase => 'Base';
+  String get nthRootBase => 'Valeur sous la racine';
   @override
   String get limitTitle => 'Limite';
   @override
   String get limitApproaches => 'tend vers';
   @override
   String get substituteTitle => 'Substituer';
-  @override
-  String get substituteUseStoredVariable =>
-      'Utiliser une variable stockée comme valeur :';
 
   @override
   String get differentiationStepsTitle => 'Étapes de dérivation';
@@ -876,6 +854,18 @@ class FrLocalizations implements AppLocalizations {
 
   // -- Round 91 --
   @override
+  String get integralFrom => 'de';
+  @override
+  String get integralTo => 'à';
+  @override
+  String get storeNameForm => 'Lettres, chiffres et _, en commençant par une lettre';
+  @override
+  String get storeAsFunctionLabel => 'Fonction';
+  @override
+  String get varViewerHint => 'Saisissez a = 5 pour enregistrer une valeur.';
+  @override
+  String storeReplaces(String old) => 'Remplace $old';
+  @override
   String get storeAsVariable => 'Enregistrer comme variable';
   @override
   String get storeAsFunction => 'Enregistrer comme fonction';
@@ -886,21 +876,11 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get storeNameLabel => 'Nom';
   @override
-  String get storeFunctionParamLabel => 'Paramètre';
-  @override
   String get storeButton => 'Enregistrer';
-  @override
-  String get storeNameReserved => 'Nom réservé par une fonction intégrée';
   @override
   String storeSavedAs(String name) => 'Enregistré comme $name';
 
   // -- R91b --
-  @override
-  String storeOverwriteTitle(String name) => 'Remplacer « $name » ?';
-  @override
-  String storeOverwriteCurrent(String existing) => 'Actuellement : $existing';
-  @override
-  String get storeOverwriteConfirm => 'Remplacer';
 
   @override
   String get settingsExportData => 'Exporter les données';
@@ -1495,8 +1475,6 @@ class FrLocalizations implements AppLocalizations {
   String get clearSearchTooltip => 'Effacer la recherche';
   @override
   String get clearFunctionSlotTooltip => 'Effacer l\'emplacement de fonction';
-  @override
-  String get deleteMemorySlotTooltip => 'Supprimer l\'emplacement mémoire';
 
   @override
   String get helpModeEnableTooltip =>
@@ -3251,15 +3229,6 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get userFunctionsDelete => 'Supprimer';
   @override
-  String get userFunctionsNameHelp =>
-      'Une seule lettre minuscule (a..z) qui n\'entre pas en conflit '
-      'avec les noms intégrés.';
-  @override
-  String get userFunctionsNameRequired => 'Obligatoire';
-  @override
-  String get userFunctionsNameInvalid =>
-      'Doit être une seule lettre minuscule (a..z).';
-  @override
   String get settingsUserFunctions => 'Fonctions personnalisées';
   @override
   String get onboardingSkip => 'Passer';
@@ -3639,8 +3608,6 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get calcOcrFailedClearer => 'Échec de l’OCR — essayez une image plus nette.';
   @override
-  String calcMemoryEmpty(int slot) => 'La mémoire M$slot est vide';
-  @override
   String get calcIconAnalyze => 'Analyser';
   @override
   String get calcIconSolve => 'Résoudre';
@@ -3663,53 +3630,15 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get calcIconPlainText => 'Texte brut';
   @override
-  String get calcIconContinueTyping => 'Continuer la saisie';
-  @override
-  String get varViewerStorageIcon => 'Stockage';
-  @override
-  String get varViewerEmptyTitle => 'Aucune variable ni fonction définie.';
-  @override
-  String get varViewerEmptyBody => 'Utilisez « nom = valeur » sur l’écran principal pour créer des variables.\nDéfinissez des fonctions dans l’éditeur de fonctions.';
-  @override
   String varViewerClearAllTitle(String section) => 'Tout effacer : $section';
   @override
   String varViewerClearAllConfirm(String section) => 'Voulez-vous vraiment tout effacer dans « $section » ?';
-  @override
-  String get varViewerClearAllIcon => 'Tout effacer';
   @override
   String varViewerClearAllTooltip(String section) => 'Tout effacer : $section';
   @override
   String get varViewerDeleteVariable => 'Supprimer la variable';
   @override
   String get varViewerDeleteFunction => 'Supprimer la fonction';
-  @override
-  String get memoryNoResultToStore => 'Aucun résultat à enregistrer';
-  @override
-  String get memoryStoreResultTitle => 'Enregistrer le résultat';
-  @override
-  String memoryStorePreview(String value) => 'Enregistrer : $value';
-  @override
-  String get memorySaveAsVariable => 'Enregistrer comme variable';
-  @override
-  String get memorySaveToMemory => 'Enregistrer en mémoire';
-  @override
-  String get memoryVariableNameLabel => 'Nom de la variable';
-  @override
-  String get memoryVariableNameHint => 'p. ex. resultat1';
-  @override
-  String memoryValuePreview(String value) => 'Valeur : $value';
-  @override
-  String memorySavedVariable(String name, String value) => 'Enregistré : $name = $value';
-  @override
-  String memorySavePreview(String value) => 'Enregistrer : $value';
-  @override
-  String get memoryEmptySlot => 'Vide';
-  @override
-  String memorySavedToSlot(int slot) => 'Enregistré dans M$slot';
-  @override
-  String get memoryDeleteTitle => 'Effacer la mémoire';
-  @override
-  String get memoryAllCleared => 'Mémoire entièrement effacée';
   @override
   String get stepsNarrate => 'Raconter';
   @override
@@ -3861,7 +3790,7 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get keypadTabAdvancedHint => 'Théorie des nombres, matrices et vecteurs, haute précision, fonctions spéciales et logique';
   @override
-  String get keypadTabVarsHint => 'Variables, fonctions et mémoires enregistrées';
+  String get keypadTabVarsHint => 'Variables et fonctions enregistrées';
   @override
   String get statsDataLabel => 'Données (séparées par virgules, espaces ou retours à la ligne)';
   @override
@@ -4236,17 +4165,41 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get valueTableCopyCsv => 'Copier en CSV';
   @override
-  String get matrixEdTitle => 'Éditeur de matrices';
+  String get matrixEdTitle => 'Matrice';
   @override
-  String get matrixEdUseInCalculator => 'Utiliser la matrice dans la calculatrice';
+  String get matrixEdRows => 'Lignes';
   @override
-  String get matrixEdValues => 'Valeurs de la matrice';
+  String get matrixEdColumns => 'Colonnes';
   @override
-  String get matrixEdQuickOperations => 'Opérations rapides';
+  String get matrixEdInsert => 'Insérer la matrice';
   @override
-  String get matrixEdRows => 'Lignes :';
+  String get matrixEdInsertAs => 'ou insérer';
   @override
-  String get matrixEdColumns => 'Colonnes :';
+  String get matrixEdDeterminant => 'Déterminant';
+  @override
+  String get matrixEdInverse => 'Inverse';
+  @override
+  String get matrixEdTranspose => 'Transposée';
+  @override
+  String get matrixEdRowReduced => 'Forme échelonnée réduite';
+  @override
+  String get matrixEdEigenvalues => 'Valeurs propres';
+  @override
+  String get matrixEdEigenvectors => 'Vecteurs propres';
+  @override
+  String get matrixEdNeedsSquare => 'Il faut autant de lignes que de colonnes';
+  @override
+  String get matrixEdFewerRows => 'Moins de lignes';
+  @override
+  String get matrixEdMoreRows => 'Plus de lignes';
+  @override
+  String get matrixEdFewerColumns => 'Moins de colonnes';
+  @override
+  String get matrixEdMoreColumns => 'Plus de colonnes';
+  @override
+  String matrixEdCell(int row, int column) => 'Ligne $row, colonne $column';
+  @override
+  String stepRule(String rule) => stepRuleName(rule, 'fr');
   @override
   String get scene3DQuadricCustom => 'Quadrique (personnalisée)';
   @override

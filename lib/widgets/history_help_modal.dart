@@ -21,6 +21,7 @@ import '../engine/step_engine.dart';
 import '../localization/app_localizations.dart';
 import '../utils/expression_preprocessing_utils.dart';
 import '../utils/math_display_utils.dart';
+import '../utils/step_latex.dart';
 import 'crisp_assist_dialog.dart';
 import 'steps_dialog.dart';
 
@@ -435,9 +436,8 @@ Future<void> runHistoryStepTrace({
       steps = StepEngine.solve(preprocessed, variable, engine);
       title = t.solveStepsTitle;
       subtitle = t.solveStepsHeader(variable);
-      headlineLatex = preprocessed.contains('=')
-          ? preprocessed.replaceAll('=', r' \,=\, ')
-          : '$preprocessed = 0';
+      headlineLatex = MathDisplayUtils.toHistoryDisplayLatex(
+          preprocessed.contains('=') ? preprocessed : '$preprocessed = 0');
       break;
     case HistoryStepKind.diff:
       steps = StepEngine.differentiate(preprocessed, variable, engine);
@@ -468,8 +468,8 @@ Future<void> runHistoryStepTrace({
             ),
           ];
       title = t.odeStepsTitle;
-      subtitle = t.odeStepsTitle;
-      headlineLatex = null;
+      subtitle = '';
+      headlineLatex = stepLatex(info.stepExpr!);
       break;
     case HistoryStepKind.none:
       return;

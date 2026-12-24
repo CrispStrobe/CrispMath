@@ -441,8 +441,6 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get sectionGraphFunctions => 'Graph Functions';
   @override
-  String get sectionMemorySlots => 'Memory Slots';
-  @override
   String get funcCtxShowOnGraph => 'Show on graph';
   @override
   String get funcCtxAnalyze => 'Analyze (curve sketching)';
@@ -645,17 +643,7 @@ class EnLocalizations implements AppLocalizations {
       'Length / time / mass / temperature / velocity / angle.';
 
   @override
-  String get selectEquation => 'Select equation or continue typing:';
-  @override
-  String get continueTyping => 'Continue Typing';
-  @override
-  String get selectFunction => 'Select function or continue typing:';
-  @override
-  String get dismissPanel => 'Dismiss this panel';
-  @override
-  String solveFor(int n) => 'Solve Y$n = 0';
-  @override
-  String whereY(int n, String func) => 'where Y$n = $func';
+  String get selectFunction => 'Insert a function';
 
   @override
   String get dialogInsert => 'Insert';
@@ -675,23 +663,15 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get integralTitle => 'Integral';
   @override
-  String get integralLowerBound => 'Lower bound';
-  @override
-  String get integralUpperBound => 'Upper bound';
-  @override
-  String get integralDefinite => 'Definite Integral';
-  @override
   String get nthRootTitle => 'Nth Root';
   @override
-  String get nthRootBase => 'Base';
+  String get nthRootBase => 'Value under the root';
   @override
   String get limitTitle => 'Limit';
   @override
   String get limitApproaches => 'Approaches';
   @override
   String get substituteTitle => 'Substitute';
-  @override
-  String get substituteUseStoredVariable => 'Use a stored variable as value:';
 
   @override
   String get differentiationStepsTitle => 'Differentiation steps';
@@ -865,6 +845,18 @@ class EnLocalizations implements AppLocalizations {
 
   // -- Round 91: Store result as variable / function --
   @override
+  String get integralFrom => 'From';
+  @override
+  String get integralTo => 'To';
+  @override
+  String get storeNameForm => 'Letters, digits and _, beginning with a letter';
+  @override
+  String get storeAsFunctionLabel => 'Function';
+  @override
+  String get varViewerHint => 'Type a = 5 to store a value.';
+  @override
+  String storeReplaces(String old) => 'Replaces $old';
+  @override
   String get storeAsVariable => 'Store result as variable';
   @override
   String get storeAsFunction => 'Store as function';
@@ -875,21 +867,11 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get storeNameLabel => 'Name';
   @override
-  String get storeFunctionParamLabel => 'Parameter';
-  @override
   String get storeButton => 'Save';
-  @override
-  String get storeNameReserved => 'Reserved by a built-in';
   @override
   String storeSavedAs(String name) => 'Saved as $name';
 
   // -- R91b --
-  @override
-  String storeOverwriteTitle(String name) => 'Overwrite "$name"?';
-  @override
-  String storeOverwriteCurrent(String existing) => 'Currently: $existing';
-  @override
-  String get storeOverwriteConfirm => 'Overwrite';
 
   @override
   String get settingsExportData => 'Export data';
@@ -1465,8 +1447,6 @@ class EnLocalizations implements AppLocalizations {
   String get clearSearchTooltip => 'Clear search';
   @override
   String get clearFunctionSlotTooltip => 'Clear function slot';
-  @override
-  String get deleteMemorySlotTooltip => 'Delete memory slot';
 
   @override
   String get helpModeEnableTooltip =>
@@ -1707,14 +1687,6 @@ class EnLocalizations implements AppLocalizations {
   String get userFunctionsEdit => 'Edit';
   @override
   String get userFunctionsDelete => 'Delete';
-  @override
-  String get userFunctionsNameHelp =>
-      'Single lowercase letter (a..z) that won\'t collide with built-ins.';
-  @override
-  String get userFunctionsNameRequired => 'Required';
-  @override
-  String get userFunctionsNameInvalid =>
-      'Must be a single lowercase letter (a..z).';
   @override
   String get settingsUserFunctions => 'User-defined functions';
   @override
@@ -2087,8 +2059,6 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get calcOcrFailedClearer => 'OCR failed — try a clearer image.';
   @override
-  String calcMemoryEmpty(int slot) => 'Memory M$slot is empty';
-  @override
   String get calcIconAnalyze => 'Analyze';
   @override
   String get calcIconSolve => 'Solve';
@@ -2111,53 +2081,15 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get calcIconPlainText => 'Plain text';
   @override
-  String get calcIconContinueTyping => 'Continue typing';
-  @override
-  String get varViewerStorageIcon => 'Storage';
-  @override
-  String get varViewerEmptyTitle => 'No variables or functions defined.';
-  @override
-  String get varViewerEmptyBody => 'Use "name = value" on the main screen to create variables.\nDefine functions in the Function Editor.';
-  @override
   String varViewerClearAllTitle(String section) => 'Clear All $section';
   @override
   String varViewerClearAllConfirm(String section) => 'Are you sure you want to clear all $section?';
-  @override
-  String get varViewerClearAllIcon => 'Clear all';
   @override
   String varViewerClearAllTooltip(String section) => 'Clear all $section';
   @override
   String get varViewerDeleteVariable => 'Delete variable';
   @override
   String get varViewerDeleteFunction => 'Delete function';
-  @override
-  String get memoryNoResultToStore => 'No result to store';
-  @override
-  String get memoryStoreResultTitle => 'Store Result';
-  @override
-  String memoryStorePreview(String value) => 'Store: $value';
-  @override
-  String get memorySaveAsVariable => 'Save as Variable';
-  @override
-  String get memorySaveToMemory => 'Save to Memory';
-  @override
-  String get memoryVariableNameLabel => 'Variable Name';
-  @override
-  String get memoryVariableNameHint => 'e.g., result1';
-  @override
-  String memoryValuePreview(String value) => 'Value: $value';
-  @override
-  String memorySavedVariable(String name, String value) => 'Saved $name = $value';
-  @override
-  String memorySavePreview(String value) => 'Save: $value';
-  @override
-  String get memoryEmptySlot => 'Empty';
-  @override
-  String memorySavedToSlot(int slot) => 'Saved to M$slot';
-  @override
-  String get memoryDeleteTitle => 'Delete Memory';
-  @override
-  String get memoryAllCleared => 'All memory cleared';
   @override
   String get stepsNarrate => 'Narrate';
   @override
@@ -2309,7 +2241,7 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get keypadTabAdvancedHint => 'Number theory, matrices and vectors, high precision, special functions and logic';
   @override
-  String get keypadTabVarsHint => 'Stored variables, functions and memory slots';
+  String get keypadTabVarsHint => 'Stored variables and functions';
   @override
   String get statsDataLabel => 'Data (comma, space, or newline-separated)';
   @override
@@ -2684,17 +2616,41 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get valueTableCopyCsv => 'Copy CSV';
   @override
-  String get matrixEdTitle => 'Matrix Editor';
+  String get matrixEdTitle => 'Matrix';
   @override
-  String get matrixEdUseInCalculator => 'Use Matrix in Calculator';
+  String get matrixEdRows => 'Rows';
   @override
-  String get matrixEdValues => 'Matrix Values';
+  String get matrixEdColumns => 'Columns';
   @override
-  String get matrixEdQuickOperations => 'Quick Operations';
+  String get matrixEdInsert => 'Insert matrix';
   @override
-  String get matrixEdRows => 'Rows:';
+  String get matrixEdInsertAs => 'or insert its';
   @override
-  String get matrixEdColumns => 'Columns:';
+  String get matrixEdDeterminant => 'Determinant';
+  @override
+  String get matrixEdInverse => 'Inverse';
+  @override
+  String get matrixEdTranspose => 'Transpose';
+  @override
+  String get matrixEdRowReduced => 'Row-reduced form';
+  @override
+  String get matrixEdEigenvalues => 'Eigenvalues';
+  @override
+  String get matrixEdEigenvectors => 'Eigenvectors';
+  @override
+  String get matrixEdNeedsSquare => 'Needs as many rows as columns';
+  @override
+  String get matrixEdFewerRows => 'Fewer rows';
+  @override
+  String get matrixEdMoreRows => 'More rows';
+  @override
+  String get matrixEdFewerColumns => 'Fewer columns';
+  @override
+  String get matrixEdMoreColumns => 'More columns';
+  @override
+  String matrixEdCell(int row, int column) => 'Row $row, column $column';
+  @override
+  String stepRule(String rule) => rule;
   @override
   String get scene3DQuadricCustom => 'Quadric (custom)';
   @override

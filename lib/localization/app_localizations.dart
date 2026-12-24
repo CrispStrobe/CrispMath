@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import '../engine/module_help_kind.dart';
 import '../engine/step_engine.dart' show StepNote;
 import '../engine/sudoku.dart' show SudokuError, SudokuErrorKind;
+import 'step_rules.dart';
 import 'worked_example_translations.dart';
 
 export '../engine/module_help_kind.dart' show ModuleHelpKind;
@@ -227,7 +228,6 @@ abstract class AppLocalizations {
   // -- Variable / function panel --
   String get sectionVariables;
   String get sectionGraphFunctions;
-  String get sectionMemorySlots;
   // -- Function context menu (long-press / right-click on a function tile) --
   String get funcCtxShowOnGraph;
   String get funcCtxAnalyze;
@@ -332,12 +332,7 @@ abstract class AppLocalizations {
   String get unitConverterSubtitle;
 
   // -- Picker dialogs --
-  String get selectEquation;
-  String get continueTyping;
   String get selectFunction;
-  String get dismissPanel;
-  String solveFor(int n);
-  String whereY(int n, String func);
 
   // -- Shared dialog actions / labels --
   String get dialogInsert;
@@ -350,15 +345,11 @@ abstract class AppLocalizations {
 
   // -- Integral / NthRoot / Limit / Substitute dialogs --
   String get integralTitle;
-  String get integralLowerBound;
-  String get integralUpperBound;
-  String get integralDefinite;
   String get nthRootTitle;
   String get nthRootBase;
   String get limitTitle;
   String get limitApproaches;
   String get substituteTitle;
-  String get substituteUseStoredVariable;
 
   // -- Step-by-step dialogs (entry-prompt + headlines) --
   String get differentiationStepsTitle;
@@ -470,20 +461,21 @@ abstract class AppLocalizations {
 
   // Round 91: Store result as variable / function (right-click /
   // long-press on a Calculator history row or a Notepad result).
+  String get integralFrom;
+  String get integralTo;
+  String get storeNameForm;
+  String get storeAsFunctionLabel;
+  String get varViewerHint;
+  String storeReplaces(String old);
   String get storeAsVariable;
   String get storeAsFunction;
   String get storeVariableTitle;
   String get storeFunctionTitle;
   String get storeNameLabel;
-  String get storeFunctionParamLabel;
   String get storeButton;
-  String get storeNameReserved;
   String storeSavedAs(String name);
 
   // -- R91b: overwrite confirmation --
-  String storeOverwriteTitle(String name);
-  String storeOverwriteCurrent(String existing);
-  String get storeOverwriteConfirm;
 
   // -- Settings tile labels for the new entries --
   String get settingsExportData;
@@ -698,7 +690,6 @@ abstract class AppLocalizations {
   // -- Accessibility tooltips (V1 a11y pass) --
   String get clearSearchTooltip;
   String get clearFunctionSlotTooltip;
-  String get deleteMemorySlotTooltip;
 
   // -- Help mode (Round 101 / P6) --
   /// Tooltip on the AppBar `(?)` toggle when help mode is off.
@@ -828,9 +819,6 @@ abstract class AppLocalizations {
   String get userFunctionsAdd;
   String get userFunctionsEdit;
   String get userFunctionsDelete;
-  String get userFunctionsNameHelp;
-  String get userFunctionsNameRequired;
-  String get userFunctionsNameInvalid;
   String get settingsUserFunctions;
 
   // -- Onboarding tour (first-launch overlay) --
@@ -952,7 +940,6 @@ abstract class AppLocalizations {
   String get calcOcrNoProviderConfigured;
   String get calcOcrRecognizing;
   String get calcOcrFailedClearer;
-  String calcMemoryEmpty(int slot);
   String get calcIconAnalyze;
   String get calcIconSolve;
   String get calcIconCopy;
@@ -964,30 +951,11 @@ abstract class AppLocalizations {
   String get calcIconHelpMode;
   String get calcIconDisableHelpMode;
   String get calcIconPlainText;
-  String get calcIconContinueTyping;
-  String get varViewerStorageIcon;
-  String get varViewerEmptyTitle;
-  String get varViewerEmptyBody;
   String varViewerClearAllTitle(String section);
   String varViewerClearAllConfirm(String section);
-  String get varViewerClearAllIcon;
   String varViewerClearAllTooltip(String section);
   String get varViewerDeleteVariable;
   String get varViewerDeleteFunction;
-  String get memoryNoResultToStore;
-  String get memoryStoreResultTitle;
-  String memoryStorePreview(String value);
-  String get memorySaveAsVariable;
-  String get memorySaveToMemory;
-  String get memoryVariableNameLabel;
-  String get memoryVariableNameHint;
-  String memoryValuePreview(String value);
-  String memorySavedVariable(String name, String value);
-  String memorySavePreview(String value);
-  String get memoryEmptySlot;
-  String memorySavedToSlot(int slot);
-  String get memoryDeleteTitle;
-  String get memoryAllCleared;
   String get stepsNarrate;
   String get stepsNarrateWithAi;
   String get stepsResult;
@@ -1227,11 +1195,25 @@ abstract class AppLocalizations {
   String get valueTableCsvCopied;
   String get valueTableCopyCsv;
   String get matrixEdTitle;
-  String get matrixEdUseInCalculator;
-  String get matrixEdValues;
-  String get matrixEdQuickOperations;
   String get matrixEdRows;
   String get matrixEdColumns;
+  String get matrixEdInsert;
+  String get matrixEdInsertAs;
+  String get matrixEdDeterminant;
+  String get matrixEdInverse;
+  String get matrixEdTranspose;
+  String get matrixEdRowReduced;
+  String get matrixEdEigenvalues;
+  String get matrixEdEigenvectors;
+  String get matrixEdNeedsSquare;
+  String get matrixEdFewerRows;
+  String get matrixEdMoreRows;
+  String get matrixEdFewerColumns;
+  String get matrixEdMoreColumns;
+  String matrixEdCell(int row, int column);
+
+  /// The name of a rule in a step-by-step solution.
+  String stepRule(String rule);
   String get scene3DQuadricCustom;
   String get scene3DShortCone;
   String get scene3DShortCylinder;

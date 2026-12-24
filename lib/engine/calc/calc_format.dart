@@ -206,6 +206,7 @@ String formatRadix(Num v, int radix, {int? bits}) {
 String formatScientific(Num v, {int digits = 15, bool engineering = false, int? exponent}) {
   final x = v.real;
   if (x == 0) return '0';
+  if (!x.isFinite) return formatDouble(x);
   var e = int.parse(x.toStringAsExponential(digits - 1).split('e').last);
   if (exponent != null) {
     e = exponent;

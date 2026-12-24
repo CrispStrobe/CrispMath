@@ -77,4 +77,40 @@ void main() {
       expect(formats['raw'], equals('x^2'));
     });
   });
+
+  group('matrix results', () {
+    test('are split into cells', () {
+      expect(matrixResultCells('Matrix([[1, 2], [3, x + 4]])'), [
+        ['1', '2'],
+        ['3', 'x + 4']
+      ]);
+      expect(matrixResultCells('Matrix([[f(1, 2)]])'), [
+        ['f(1, 2)']
+      ]);
+      for (final no in [
+        'Matrix([[1, 2], [3]])',
+        'Matrix([[1]]) + Matrix([[2]])',
+        'Matrix([])',
+        'Matrix([1, 2])',
+        '[1, 2]',
+        '5'
+      ]) {
+        expect(matrixResultCells(no), isNull, reason: no);
+      }
+    });
+
+    test('are drawn with rows below each other', () {
+      expect(
+          matrixLatex([
+            ['1', '1/2'],
+            ['-3', 'x']
+          ]),
+          r'\begin{bmatrix}1 & \frac{1}{2} \\ -3 & x\end{bmatrix}');
+      expect(
+          matrixLatex([
+            ['1.5', '2']
+          ], show: (c) => c.replaceAll('.', ',')),
+          r'\begin{bmatrix}1{,}5 & 2\end{bmatrix}');
+    });
+  });
 }

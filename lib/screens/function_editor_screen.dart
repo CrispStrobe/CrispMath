@@ -229,8 +229,6 @@ class FunctionEditorScreenState extends State<FunctionEditorScreen>
                 localizations: t,
                 appState: _appState,
                 onVariableTap: _insertVariable,
-                memory: null,
-                onMemoryAction: null,
               );
               return Flex(
                 direction: beside ? Axis.horizontal : Axis.vertical,
