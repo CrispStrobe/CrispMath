@@ -109,6 +109,13 @@ class EngineErrorFormatter {
     final needed =
         RegExp(r'^a plain number is required, not (.+)$').firstMatch(message);
     if (needed != null) return t.errorNeedsPlainNumber(needed[1]!);
+    if (message == 'the sum does not converge') return t.errorSumDiverges;
+    if (message == 'the infinite sum could not be calculated') {
+      return t.errorInfiniteSum;
+    }
+    if (message.startsWith('unknown words: ')) {
+      return t.errorUnknownWords(message.substring(15));
+    }
     if (message == 'argument is outside the domain') return t.errorOutsideDomain;
     if (message == 'no real solution found') return t.errorNoRealSolution;
     if (message.startsWith('could not integrate')) return t.errorNoAntiderivative;

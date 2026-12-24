@@ -1,3 +1,5 @@
+import '../engine/calc/calc_convert.dart' show hasMeaning, mixesTimes;
+import '../utils/spoken_math.dart';
 import '../utils/logarithms.dart';
 import '../engine/result_evidence.dart';
 import '../engine/calc/calc_hint.dart';
@@ -770,7 +772,9 @@ class CalculatorScreenState extends State<CalculatorScreen>
       final source =
           ExpressionPreprocessingUtils.substituteAns(expr, _appState);
       if (_engine.tryEvaluatePrecisionCall(source) == null) {
-        final unit = UnitExpressionEvaluator.tryEvaluate(source);
+        final unit = mixesTimes(source)
+            ? null
+            : UnitExpressionEvaluator.tryEvaluate(source);
         if (unit != null && !unit.startsWith('Error')) return shown(unit);
         // A random draw would differ from the submitted one.
         if (text.contains('rand')) return nothing;
@@ -785,10 +789,14 @@ class CalculatorScreenState extends State<CalculatorScreen>
       // submit path would offload (integrate, factor, matrices, long
       // input, big factorials) would freeze typing here, so it is only
       // computed on submit.
-      if (EngineService.shouldRunAsync(source)) return nothing;
+      if (EngineService.shouldRunAsync(source) ||
+          _unknownWords(text).isNotEmpty) {
+        return nothing;
+      }
       final result = ExpressionPreprocessingUtils.normalizeBooleanResult(
           ExpressionPreprocessingUtils.normalizeComplexResult(
-              _engine.evaluate(source)));
+              _engine.evaluate(readImaginary(source,
+                  known: _appState.userVariables.keys.toSet()))));
       // A half-typed expression (`2*`) is normal while typing: show nothing
       // rather than "= Error: …" under the field.
       return result.startsWith('Error')
@@ -1753,7 +1761,9 @@ class CalculatorScreenState extends State<CalculatorScreen>
       // Inline unit arithmetic: `5 km + 3 m`, `100 km in mph`, etc.
       // Runs before the normal dispatcher so SymEngine never sees raw
       // unit symbols (which it would mis-parse as variables).
-      final unitResult = UnitExpressionEvaluator.tryEvaluate(converted);
+      final unitResult = mixesTimes(converted)
+          ? null
+          : UnitExpressionEvaluator.tryEvaluate(converted);
 
       // Number bases, constants with units, statistics, finance, dates,
       // `where` and `to` conversions. Declines anything symbolic.
@@ -1778,6 +1788,17 @@ class CalculatorScreenState extends State<CalculatorScreen>
         });
         return;
       }
+
+      final strange = _unknownWords(trimmed);
+      if (strange.isNotEmpty) {
+        setState(() {
+          _record(expression, 'Error: unknown words: ${strange.join(', ')}');
+          _finishSubmittedInput();
+        });
+        return;
+      }
+      converted = readImaginary(converted,
+          known: _appState.userVariables.keys.toSet());
 
       String result;
       if (_isFunctionCall(converted, 'solve')) {
@@ -2018,6 +2039,15 @@ class CalculatorScreenState extends State<CalculatorScreen>
     );
     return _engine.solve(preprocessed, variable);
   }
+
+  List<String> _unknownWords(String text) => text.contains(r'\')
+      ? const []
+      : unknownWords(
+          text,
+          (word) =>
+              hasMeaning(word) ||
+              _appState.userVariables.containsKey(word) ||
+              _appState.userFunctions.containsKey(word));
 
   String _readNotation(String text) => readNotation(text,
       known: _appState.userVariables.keys.toSet(),

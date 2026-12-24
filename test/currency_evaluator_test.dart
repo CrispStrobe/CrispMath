@@ -4,6 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:crisp_math/engine/currency_evaluator.dart';
 
 void main() {
+  test('a converted amount is told from a plain one', () {
+    expect(CurrencyEvaluator.isConverted('100 usd to eur', '92 EUR'), isTrue);
+    expect(CurrencyEvaluator.isConverted('100 euro to dollar', '108.7 USD'), isTrue);
+    expect(CurrencyEvaluator.isConverted('100 EUR + 5 EUR', '105 EUR'), isFalse);
+    expect(CurrencyEvaluator.isConverted('5 km', '5 km'), isFalse);
+  });
+
   group('CurrencyEvaluator', () {
     test('100 USD in EUR', () {
       final r = CurrencyEvaluator.tryEvaluate('100 USD in EUR');

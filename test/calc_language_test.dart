@@ -181,12 +181,23 @@ void main() {
       'solve(x^2 - 4, x)', 'diff(x^3, x)', 'integrate(x^2, x)', //
       'factor(x^2 - 1)', 'limit(sin(x)/x, x, 0)', 'taylor(exp(x), x, 0, 5)', //
       'sum(k^2, k, 1, n)', 'gcd(12, 18)', 'det([1, 2; 3, 4])', //
-      '[1, 2, 3] * 2', 'max(sqrt(2), 1)', '2026-06-01', '80 + 15%', //
+      '[1, 2, 3] * 2', 'max(sqrt(2), 1)', '2026-06-01', 'x + 15%', '2i + x', //
       '10 cB', 'true and false', 'piecewise((1, x > 0))', 'dsolve(y\' = y)', //
       'x km', 'mean(x)', '', '   ', ')(', '5 +', '0xZZ', '"abc"', //
     ]) {
       expect(run(input), isNull, reason: input);
     }
+  });
+
+  test('percentages and complex numbers are read here', () {
+    const cases = {
+      '80 + 15%': '92', '50% * 3': '1.5', '10% of 45': '4.5', //
+      '(3+4i)*(1-2i)': '11 - 2i', 'i^2': '-1', 'e^(i*pi)': '-1',
+      '17:15 - 8:30': '8:45', '1 h 20 min + 50 min': '2 h 10 min',
+      '5 min + 30 s': '5 min 30 s', '30 min - 1 h 10 min': '-(40 min)',
+      '90 min + 15 min': '105 min', '1 h 20 min to min': '80 min',
+    };
+    cases.forEach((input, text) => expect(run(input), text, reason: input));
   });
 
   test('host variables and functions come first', () {
@@ -244,7 +255,9 @@ void main() {
     ]) {
       final old = UnitExpressionEvaluator.tryEvaluate(input);
       expect(old, isNotNull, reason: input);
-      final own = ExtendedCalculator.evaluate(input).text;
+      // `2 h 30 min` is `2.5 h` to calculate with.
+      final outcome = ExtendedCalculator.evaluate(input);
+      final own = outcome.raw ?? outcome.text;
       double number(String s) =>
           double.parse(RegExp(r'-?[\d.]+(?:e[+-]?\d+)?').firstMatch(s)![0]!);
       expect(number(own), closeTo(number(old!), number(old).abs() * 1e-5),

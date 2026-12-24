@@ -85,7 +85,19 @@ enum CalcFeature {
   /// Units, but only single letters: `3 t` may be algebra.
   ambiguousQuantity,
   date,
+
+  /// `19%`, `80 + 19%`.
+  percentage,
+
+  /// `8:30`
+  clock,
 }
+
+const _timeUnits = {
+  'h': 'h', 'hr': 'h', 'hrs': 'h', 'hour': 'h', 'hours': 'h', //
+  'min': 'min', 'mins': 'min', 'minute': 'min', 'minutes': 'min',
+  's': 's', 'sec': 's', 'secs': 's', 'second': 's', 'seconds': 's',
+};
 
 enum _T { number, name, text, date, op, end }
 
@@ -255,7 +267,9 @@ class CalcParser {
         }
         final time = _time.matchAsPrefix(source, p);
         if (time != null) {
-          features.add(CalcFeature.extendedSyntax);
+          features
+            ..add(CalcFeature.extendedSyntax)
+            ..add(CalcFeature.clock);
           final sixty = Num.int(60);
           final value = parseDecimal(time[1]!) +
               parseDecimal(time[2]!) / sixty +
@@ -665,7 +679,11 @@ class CalcParser {
     return null;
   }
 
+  /// The units of time in the source: `h`, `min`.
+  final Set<String> timeUnits = {};
+
   void _noteUnit(_Token t) {
+    if (_timeUnits[t.text] case final String unit) timeUnits.add(unit);
     if (t.text.length > 1 ||
         !RegExp('[A-Za-z]').hasMatch(t.text) ||
         t.spaced && _establishedLetters.contains(t.text)) {
@@ -715,6 +733,7 @@ class CalcParser {
                 [value, NumberNode(Num.int(marks))], const []);
       } else if (_t.text == '%' && !_percentIsRemainder()) {
         _i++;
+        features.add(CalcFeature.percentage);
         value = UnaryNode('%', value);
       } else if (_t.text == '[' && !_t.spaced && value is! NumberNode) {
         _i++;

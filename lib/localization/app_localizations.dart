@@ -406,6 +406,11 @@ abstract class AppLocalizations {
   String get errorCannotSolve;
   String get errorCannotDifferentiate;
   String errorComplexEigenvectors(String values);
+  String logNotice(String works);
+  String get errorSumDiverges;
+  String get errorInfiniteSum;
+  String errorUnknownWords(String words);
+  String currencyRateNote(String month);
   String get errorManySolutions;
   String get errorCannotSolveSystem;
   String get resultNoSolution;

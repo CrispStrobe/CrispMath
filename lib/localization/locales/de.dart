@@ -773,6 +773,17 @@ class DeLocalizations implements AppLocalizations {
   String errorComplexEigenvectors(String values) =>
       'Die Eigenvektoren sind komplex. Eigenwerte: $values';
   @override
+  String logNotice(String works) =>
+      'log ist jetzt der Logarithmus zur Basis 10, wie auf anderen Rechnern; ln ist der natürliche. Diese gespeicherten Inhalte verwenden log und können andere Ergebnisse liefern: $works';
+  @override
+  String get errorSumDiverges => 'Diese Summe hat keinen endlichen Wert.';
+  @override
+  String get errorInfiniteSum => 'Diese unendliche Summe konnte nicht berechnet werden.';
+  @override
+  String errorUnknownWords(String words) => 'Diese Wörter haben hier keine Bedeutung: $words';
+  @override
+  String currencyRateNote(String month) => 'Ungefährer Kurs vom Stand $month';
+  @override
   String get errorManySolutions => 'Diese Gleichungen haben unendlich viele Lösungen.';
   @override
   String get errorCannotSolveSystem => 'Diese Gleichungen konnten nicht gelöst werden.';

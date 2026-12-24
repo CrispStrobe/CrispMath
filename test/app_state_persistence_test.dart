@@ -40,6 +40,31 @@ void main() {
     expect(s.numberFormat, NumberDisplayFormat.twoDecimal);
   });
 
+  test('saved work with log is named once', () async {
+    SharedPreferences.setMockInitialValues({
+      'crisp.functions': '["log(x)", "ln(x)", "log(x, 2)"]',
+      'crisp.userFunctions': '[{"n":"f","p":["x"],"b":"2log(x)"}]',
+    });
+    final s = AppState();
+    await s.load(force: true);
+    expect(s.worksWithLog, ['f', 'y = log(x)']);
+    // Still there until somebody has read it
+    await s.load(force: true);
+    expect(s.worksWithLog, hasLength(2));
+    s.setLogBaseKnown();
+    await s.load(force: true);
+    expect(s.worksWithLog, isEmpty);
+  });
+
+  test('new work with log is not reported', () async {
+    SharedPreferences.setMockInitialValues({});
+    final s = AppState();
+    await s.load(force: true);
+    SharedPreferences.setMockInitialValues({'crisp.logBase10Known': true, 'crisp.functions': '["log(x)"]'});
+    await s.load(force: true);
+    expect(s.worksWithLog, isEmpty);
+  });
+
   test('setLocale() writes through to SharedPreferences', () async {
     SharedPreferences.setMockInitialValues({});
     final s = AppState();

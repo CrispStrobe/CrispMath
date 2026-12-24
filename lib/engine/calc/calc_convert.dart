@@ -3,6 +3,8 @@
 // The `to …` operator: unit conversion and output notations.
 
 import '../polynomial.dart' show Rational;
+import '../symbolic_expr.dart' show kKnownConstants, kKnownFunctions;
+import 'calc_constants.dart';
 import 'calc_dates.dart';
 import 'calc_evaluator.dart';
 import 'calc_float.dart';
@@ -282,6 +284,54 @@ String _split(Quantity q, List<UnitExpr> units, {bool skipZero = false}) {
   }
   final text = out.join(' + ');
   return negative ? (out.length > 1 ? '-($text)' : '-$text') : text;
+}
+
+final _timeWord = RegExp(
+    r'(?<=[\d)])\s*(h|hrs?|hours?|mins?|minutes?|s|secs?|seconds?)(?![A-Za-z/^\d])');
+
+/// Whether [text] adds up different units of time, `1 h 20 min + 50 min`,
+/// and leaves open which one it wants.
+bool mixesTimes(String text) =>
+    !RegExp(r'\s(?:to|in|as)\s|->|→').hasMatch(text) &&
+    {for (final m in _timeWord.allMatches(text)) m[1]![0]}.length > 1;
+
+/// Whether [word] is a name, unit or keyword of the app.
+bool hasMeaning(String word) =>
+    const {
+      'to', 'in', 'as', 'of', 'per', 'and', 'or', 'not', 'xor', 'mod', 'if', //
+      'for', 'where', 'then', 'else', 'from', 'times', 'plus', 'minus', 'div',
+      'Ans', 'ans', 'today', 'now', 'tomorrow', 'yesterday', 'true', 'false',
+      'True', 'False', 'infinity', 'choose',
+    }.contains(word) ||
+    calcFunctions.containsKey(word) ||
+    CalcUnits.byName(word) != null ||
+    isExtendedConstant(word) ||
+    mathConstants.containsKey(word) ||
+    kKnownFunctions.containsKey(word) ||
+    kKnownConstants.contains(word);
+
+/// A time as `10:15`, or in words, `2 h 10 min`. Null if [q] is none.
+String? formatDuration(Quantity q, {required bool clock}) {
+  final h = UnitExpr.of(CalcUnits.byName('h')!);
+  if (q.isPlain || q.dim != h.dim || !q.n.isReal || !q.n.re.isFinite) {
+    return null;
+  }
+  if (clock) return _time(q);
+  final seconds = convertTo(q, h).n.re * 3600;
+  var rest = (seconds.abs() * 1000).round();
+  if (rest == 0 || rest > 1e15) return null;
+  final hours = rest ~/ 3600000;
+  rest %= 3600000;
+  final minutes = rest ~/ 60000;
+  rest %= 60000;
+  final s = (rest / 1000).toString().replaceFirst(RegExp(r'\.0$'), '');
+  final text = [
+    if (hours > 0) '$hours h',
+    if (minutes > 0) '$minutes min',
+    if (rest > 0) '$s s',
+  ].join(' ');
+  // One sign for all of it
+  return seconds < 0 ? '-($text)' : text;
 }
 
 String _time(Quantity q) {

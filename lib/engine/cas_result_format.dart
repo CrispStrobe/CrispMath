@@ -66,6 +66,11 @@ String canonicalizeCasResult(String raw) {
   if (trimmed.endsWith(' + C')) {
     return '${canonicalizeCasResult(trimmed.substring(0, trimmed.length - 4))} + C';
   }
+  if (_powerOfI.hasMatch(trimmed) && !_decimal.hasMatch(trimmed)) {
+    if (_withoutPowersOfI(trimmed) case final String shorter) {
+      return canonicalizeCasResult(shorter);
+    }
+  }
   if (_solutions.firstMatch(trimmed) case final m?) {
     return _tidySolutions(m) ?? raw;
   }
@@ -88,6 +93,12 @@ String canonicalizeCasResult(String raw) {
   final symbols = _freeSymbols(source);
   if (symbols.isEmpty) return raw;
 
+  // sin² + cos² = 1, √(x²) = |x|; checked numerically like the rest.
+  if (_identities(parsed) case final SymExpr shorter) {
+    final text = renderSymExpr(shorter);
+    if (_agreesNumerically(source, text, symbols)) return text;
+  }
+
   final rendered = renderSymExpr(parsed);
   if (rendered == source) return source; // nothing to do
 
@@ -99,6 +110,96 @@ String canonicalizeCasResult(String raw) {
   if (!_agreesNumerically(source, rendered, symbols)) return raw;
 
   return rendered;
+}
+
+final _powerOfI = RegExp(r'(?<![A-Za-z_\d])I\s*(?:\*\*|\^)\s*\d');
+final _decimal = RegExp(r'\d\.\d');
+
+/// `I**2 + x` as `x - 1`; null for what is no expression.
+String? _withoutPowersOfI(String text) {
+  final tree = SymbolicCalculus.read(text);
+  if (tree == null) return null;
+  const i = SymSym('I');
+  final minus = SymNum(Rational.fromInt(-1));
+  final out = mapTree(tree, (part) {
+    if (part
+        case SymPow(base: SymSym(name: 'I'), exponent: SymNum(:final value))
+        when value.isInteger) {
+      return switch ((value.numerator % BigInt.from(4)).toInt()) {
+        0 => SymNum(Rational.one),
+        1 => i,
+        2 => minus,
+        _ => SymMul([minus, i]),
+      };
+    }
+    return part;
+  }).simplify();
+  final shown = SymbolicCalculus.show(out);
+  return _powerOfI.hasMatch(shown) ? null : shown;
+}
+
+/// [e] with the identities everybody knows applied, or null if none fits.
+SymExpr? _identities(SymExpr e) {
+  var changed = false;
+  final out = mapTree(e, (part) {
+    final half = Rational(BigInt.one, BigInt.two);
+    final under = switch (part) {
+      SymPow(:final base, exponent: SymNum(:final value)) when value == half =>
+        base,
+      SymCall(name: 'sqrt', args: [final u]) => u,
+      _ => null,
+    };
+    if (under
+        case SymPow(base: final SymSym x, exponent: SymNum(:final value))
+        when value == Rational.fromInt(2)) {
+      changed = true;
+      return SymCall('abs', [x]);
+    }
+    if (part case SymAdd(:final terms)) {
+      final left = [...terms];
+      for (var i = 0; i < left.length; i++) {
+        final a = _squareOf(left[i], 'sin');
+        if (a == null) continue;
+        final j = left.indexWhere((t) {
+          final b = _squareOf(t, 'cos');
+          return b != null && b.$1 == a.$1 && b.$2.key == a.$2.key;
+        });
+        if (j < 0) continue;
+        left[i] = a.$2;
+        left.removeAt(j);
+        changed = true;
+        i = -1;
+      }
+      if (left.length < terms.length) {
+        return left.length == 1 ? left.single : SymAdd(left);
+      }
+    }
+    return part;
+  });
+  return changed ? out.simplify() : null;
+}
+
+/// The angle and the factor of `3*sin(x)^2`.
+(String, SymExpr)? _squareOf(SymExpr term, String name) {
+  final factors = term is SymMul ? term.factors : [term];
+  for (final f in factors) {
+    if (f
+        case SymPow(
+          base: SymCall(name: final n, args: [final u]),
+          exponent: SymNum(:final value)
+        ) when n == name && value == Rational.fromInt(2)) {
+      final others = [for (final g in factors) if (g != f) g];
+      return (
+        u.key,
+        others.isEmpty
+            ? SymNum(Rational.one)
+            : others.length == 1
+                ? others.single
+                : SymMul(others)
+      );
+    }
+  }
+  return null;
 }
 
 /// `x = {a, b}` or `x = a`.

@@ -1029,10 +1029,24 @@ class ExpressionPreprocessingUtils {
             : '$re ${minus ? '-' : '+'} $im';
       });
 
+  static final _reNoisyComplex = RegExp(
+      r'^(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)\s*([+-])\s*(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)\s*\*\s*I$');
+
+  /// `-1.0 + 1.2246e-16*I` as `-1.0`: what rounding leaves of a zero.
+  static String _withoutNoise(String text) {
+    if (!text.contains('e-')) return text;
+    final m = _reNoisyComplex.firstMatch(text);
+    if (m == null) return text;
+    final re = double.parse(m[1]!), im = double.parse(m[3]!);
+    if (im.abs() < 4e-16 * re.abs()) return m[1]!;
+    if (re.abs() < 4e-16 * im.abs()) return '0.0 ${m[2]} ${m[3]}*I';
+    return text;
+  }
+
   static String normalizeComplexResult(String result) {
     if (result.isEmpty) return result;
 
-    var normalized = _shortComplex(result.trim());
+    var normalized = _shortComplex(_withoutNoise(result.trim()));
 
     // Drop zero imaginary parts.
     normalized = normalized

@@ -16,6 +16,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test('money has cents and counted things no asterisk', () {
+    const style = ResultStyle();
+    expect(style.show('108.695652174 USD'), '108.70 USD');
+    expect(style.show('92 EUR'), '92 EUR');
+    expect(style.show('1086.95652 JPY'), '1087 JPY');
+    // A rate is no price.
+    expect(style.show('0.00092 EUR'), '0.00092 EUR');
+    expect(style.show('1.23456 ABC'), '1.23456 ABC');
+    expect(style.format('2.82842712474619i'), '2.82842712475i');
+    expect(style.format('11 - 2i'), '11 - 2i');
+    expect(style.show('5*apples'), '5 apples');
+    expect(style.show('5*pi'), '5*pi');
+    expect(style.show('5*a*b'), '5*a*b');
+  });
+
   const scientific = ResultStyle(notation: ResultNotation.scientific);
   const engineering = ResultStyle(notation: ResultNotation.engineering);
 

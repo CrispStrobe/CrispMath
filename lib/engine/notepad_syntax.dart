@@ -1193,6 +1193,8 @@ Set<String> freeVariablesOfLine(
           !scopeKeys.contains(id) &&
           !kReservedNotepadNames.contains(id) &&
           id != 'Ans' &&
+          // The imaginary unit, unless the note defines it
+          id != 'i' &&
           !(parsed.parameters?.contains(id) ?? false))
       .toSet();
 }

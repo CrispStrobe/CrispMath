@@ -769,6 +769,17 @@ class EsLocalizations implements AppLocalizations {
   String errorComplexEigenvectors(String values) =>
       'Los vectores propios son complejos. Valores propios: $values';
   @override
+  String logNotice(String works) =>
+      'log es ahora en base 10, como en otras calculadoras; ln es el logaritmo natural. Estos elementos guardados usan log y pueden dar otros resultados: $works';
+  @override
+  String get errorSumDiverges => 'Esta suma no tiene un valor finito.';
+  @override
+  String get errorInfiniteSum => 'No se pudo calcular esta suma infinita.';
+  @override
+  String errorUnknownWords(String words) => 'Estas palabras no significan nada aquí: $words';
+  @override
+  String currencyRateNote(String month) => 'Cambio aproximado de $month';
+  @override
   String get errorManySolutions => 'Estas ecuaciones tienen infinitas soluciones.';
   @override
   String get errorCannotSolveSystem => 'No se pudieron resolver estas ecuaciones.';

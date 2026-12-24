@@ -1,3 +1,32 @@
+## 24 December 2026 — Everyday input
+
+The app was used the way somebody new to it would, and what tripped them up is fixed.
+
+Phrases in the four languages are read: `15% off 80`, `half of 30`, `die Wurzel aus 2`,
+`average of 3, 4, 8`, `100 usd to eur`, `72 F to C` (`lib/utils/spoken_math.dart`). Words
+side by side that mean nothing are named instead of being multiplied:
+`square root of 2` used to be `2*of*root*square`. In the notepad a line of plain words is a
+note without a result.
+
+Percentages are decimal numbers, `80 + 19%` is 95.2 and not 476/5. `i` is the imaginary
+unit, unless it has a value or counts: `(3+4i)*(1-2i)` is 11 − 2i and not a polynomial in i.
+Clock times stay times (`17:15 - 8:30` is 8:45), mixed units of time give mixed units
+(2 h 10 min); calculating on with `Ans` uses the full value. Money is shown with cents, and
+a converted amount names the month of its built-in rate, June 2026. A fraction has its
+decimal value below it.
+
+`sum(1/n^2, n, 1, inf)` has a value if the terms shrink like a power of n or of a number,
+also with alternating signs (`lib/engine/calc/infinite_sum.dart`). The harmonic series and
+others without a finite value are refused; so are those that fit none of these kinds, such
+as sin(n)/n. sin² + cos² is 1 and √(x²) is |x|, both checked numerically like every other
+rewritten result.
+
+The calculator language now claims percentages and complex numbers. The language test that
+left `80 + 15%` to the algebra library was changed accordingly.
+
+Whoever has saved work with `log` is told once that it means base 10 now, and where it is
+used.
+
 ## 24 December 2026 — `log` is base 10
 
 `log(x)` is the logarithm to base 10 everywhere, as on Casio, TI and HP calculators and as

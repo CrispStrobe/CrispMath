@@ -162,6 +162,24 @@ bool _isSymbolic(String text) {
 String? approximateLine(String result, ResultStyle style) {
   final match = RegExp(r'^[A-Za-z]\w* = (.+)$').firstMatch(result.trim());
   final text = match?[1] ?? result.trim();
+  // `3/20` has an end as a decimal, `7/12` has none.
+  final fraction = RegExp(r'^-?(\d+)/(\d+)$').firstMatch(text);
+  if (fraction != null && text.length < 40) {
+    final value = NumericFallbackEvaluator.evalNumeric(text);
+    if (value == null || !value.isFinite) return null;
+    var under = BigInt.parse(fraction[2]!);
+    for (final p in [BigInt.two, BigInt.from(5)]) {
+      while (under % p == BigInt.zero && under > BigInt.zero) {
+        under ~/= p;
+      }
+    }
+    final shown = style.format('$value');
+    final ends = under == BigInt.one &&
+        style.digits >= 12 &&
+        style.decimalPlaces < 0 &&
+        '$value'.length <= 13;
+    return '${ends ? '=' : '≈'} ${style.show(shown)}';
+  }
   if (text.length > 600 ||
       !RegExp(r'\b(?:sqrt|cbrt|ln|exp|asin|acos|atan|sinh?|cosh?|tanh?|a?sinh|a?cosh|atanh|pi)\b')
           .hasMatch(text)) {

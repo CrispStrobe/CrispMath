@@ -339,6 +339,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       if (_selectedIndex == _kCalculator) {
         _calculatorKey.currentState?.requestFocus();
       }
+      _showLogNotice();
       // Shared link: auto-populate calculator from URL params on web.
       final share = ShareParams.fromCurrentUrl();
       if (share != null) {
@@ -378,6 +379,27 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     // itself consumes the pending expression and inserts it.
     WidgetsBinding.instance.addObserver(this);
     AppState().navigationChanges.addListener(_maybeRouteToCalculator);
+  }
+
+  /// Says once that `log` in saved work is to base 10 now.
+  void _showLogNotice() {
+    final works = AppState().worksWithLog;
+    if (works.isEmpty) return;
+    final t = AppLocalizations.of(context);
+    final shown = works.take(4).join(', ') + (works.length > 4 ? ' …' : '');
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showMaterialBanner(MaterialBanner(
+      content: Text(t.logNotice(shown)),
+      actions: [
+        TextButton(
+          onPressed: () {
+            AppState().setLogBaseKnown();
+            messenger.hideCurrentMaterialBanner();
+          },
+          child: Text(t.onboardingDone),
+        ),
+      ],
+    ));
   }
 
   /// Give hardware-keyboard focus to the active pane's key listener.

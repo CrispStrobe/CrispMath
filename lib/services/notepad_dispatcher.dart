@@ -1,3 +1,5 @@
+import '../engine/calc/calc_convert.dart' show hasMeaning, mixesTimes;
+import '../utils/spoken_math.dart';
 import '../utils/logarithms.dart';
 import '../engine/result_evidence.dart';
 import 'package:dart_csp/dart_csp.dart';
@@ -134,7 +136,7 @@ class NotepadDispatcher {
                 ResultAccuracy.unknown, ComputationMethod.calendar));
       }
     }
-    final preNative = ifFolded == null ? normalized : _normalize(ifFolded);
+    var preNative = ifFolded == null ? normalized : _normalize(ifFolded);
 
     // Round 91 (P6): precision-arc top-level calls — `pi(100)`,
     // `factorint(360)`, `isprime(2027)`, etc. Runs before the unit
@@ -175,8 +177,10 @@ class NotepadDispatcher {
     // `(8 km) in miles` would otherwise fail. Stripping all parens
     // is safe for the unit fallback since unit expressions don't
     // use parens for grouping in V1.
-    var unitResult = UnitExpressionEvaluator.tryEvaluate(preNative);
-    if (unitResult == null && preNative.contains('(')) {
+    final times = mixesTimes(preNative);
+    var unitResult =
+        times ? null : UnitExpressionEvaluator.tryEvaluate(preNative);
+    if (unitResult == null && !times && preNative.contains('(')) {
       final stripped = preNative.replaceAll('(', '').replaceAll(')', '');
       unitResult = UnitExpressionEvaluator.tryEvaluate(stripped);
     }
@@ -196,6 +200,13 @@ class NotepadDispatcher {
           const ResultEvidence(
               ResultAccuracy.unknown, ComputationMethod.unitConversion));
     }
+
+    final strange = unknownWords(
+        preNative, (w) => hasMeaning(w) || kReservedNotepadNames.contains(w));
+    if (strange.isNotEmpty) {
+      return ComputedResult('Error: unknown words: ${strange.join(', ')}', null);
+    }
+    preNative = readImaginary(preNative);
 
     // CAS function calls — route to the dedicated specialized
     // handlers in the worker isolate (engine_service.dart's

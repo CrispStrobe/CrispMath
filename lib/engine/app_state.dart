@@ -13,6 +13,7 @@
 // JSON-encoded for the collection fields so they stay readable in a prefs
 // dump and don't need a separate format-version field today.
 
+import '../utils/logarithms.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -259,6 +260,7 @@ class AppState extends ChangeNotifier {
   static const _kCalculatorKeypad = 'crisp.calculatorKeypad';
   static const _kLibraryRecents = 'crisp.libraryRecents';
   static const _kOnboardingDismissed = 'crisp.onboardingDismissed';
+  static const _kLogBaseKnown = 'crisp.logBase10Known';
   static const _kAutoBindSolve = 'crisp.autoBindSolve';
   static const _kUserFunctions = 'crisp.userFunctions';
   static const _kNotepadDocs = 'crisp.notepadDocs'; // legacy migration source
@@ -365,6 +367,28 @@ class AppState extends ChangeNotifier {
   bool _onboardingDismissed = false;
   bool get onboardingDismissed => _onboardingDismissed;
 
+  /// Saved work written when `log` was still the natural logarithm: names of
+  /// notes, functions and graphs. Empty once the notice was closed.
+  List<String> _worksWithLog = const [];
+  List<String> get worksWithLog => _worksWithLog;
+
+  void setLogBaseKnown() {
+    _worksWithLog = const [];
+    _prefs?.setBool(_kLogBaseKnown, true);
+  }
+
+  List<String> _findWorksWithLog() {
+    bool uses(String text) => readLogarithms(text) != text;
+    return [
+      for (final doc in notepadDocuments.values)
+        if (doc.lines.any((l) => uses(l.source))) doc.name,
+      for (final f in userFunctions.values)
+        if (uses(f.body)) f.name,
+      for (final g in graphFunctions)
+        if (uses(g)) 'y = $g',
+    ];
+  }
+
   /// When true, `solve(eq, x)` in the calculator/notepad also stores
   /// the solution into `AppState.userVariables` (variable `x`), so a
   /// subsequent `x + 1`-style expression resolves with that value.
@@ -423,6 +447,7 @@ class AppState extends ChangeNotifier {
     _calculatorKeypad = false;
     _libraryRecents = const [];
     _onboardingDismissed = false;
+    _worksWithLog = const [];
     _textScale = 1.0;
     _highContrast = false;
     _autoBindSolve = false;
@@ -655,6 +680,11 @@ class AppState extends ChangeNotifier {
       } catch (e) {
         debugPrint('STATE: failed to restore graph links: $e');
       }
+    }
+    if (_prefs?.getBool(_kLogBaseKnown) != true) {
+      _worksWithLog = _findWorksWithLog();
+      // New work already means base 10
+      if (_worksWithLog.isEmpty) setLogBaseKnown();
     }
     // First-launch seed (decision #7): empty `Untitled` + the static
     // `Welcome` sample. Runs whenever there are zero notepad docs,

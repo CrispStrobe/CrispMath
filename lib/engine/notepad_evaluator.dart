@@ -1,3 +1,5 @@
+import 'calc/calc_convert.dart' show hasMeaning;
+import 'currency_evaluator.dart';
 import '../utils/logarithms.dart';
 import 'result_evidence.dart';
 // lib/engine/notepad_evaluator.dart
@@ -634,7 +636,9 @@ class NotepadEvaluator {
       final badges = line.cachedFreeVars.toSet();
       final outputNames = identifierWordsIn(line.cachedResult!);
       for (final name in formalNames) {
-        if (!outputNames.contains(name) || availableNames.contains(name)) {
+        if (!outputNames.contains(name) ||
+            availableNames.contains(name) ||
+            _understood(name, line.cachedResult!)) {
           badges.remove(name);
         } else {
           badges.add(name);
@@ -898,7 +902,13 @@ class NotepadEvaluator {
       }
     }
     line.resultEvidence = evidence;
-    if (result.startsWith('Error')) {
+    if (result.startsWith('Error: unknown words') &&
+        !RegExp(r'[\d+*/^=(){}\[\]<>%$€£]').hasMatch(line.source)) {
+      // `buy milk and bread` is a note, not a mistake.
+      line.cachedResult = null;
+      line.cachedError = null;
+      line.cachedFreeVars = [];
+    } else if (result.startsWith('Error')) {
       line.cachedResult = null;
       line.cachedError = NotepadErrorPrefix.fromEngine(result);
       line.cachedFreeVars = freeVars;
@@ -911,10 +921,22 @@ class NotepadEvaluator {
       final outputNames = identifierWordsIn(result);
       line.cachedFreeVars = freeVars
           .where((name) =>
-              !formalOutputNames.contains(name) || outputNames.contains(name))
+              !_understood(name, result) &&
+              (!formalOutputNames.contains(name) ||
+                  outputNames.contains(name)))
           .toList();
     }
   }
+
+  static final _valueWithUnit =
+      RegExp(r'^-?[\d.]+(?:e[+-]?\d+)?(?:$|:\d| (?![-+*/=<>])(?!.* [-+*=<>] ))');
+
+  /// Whether [name] was read as a word or unit, `of`, `hour`, `EUR`: the
+  /// line has a value.
+  static bool _understood(String name, String result) =>
+      name.length > 1 &&
+      _valueWithUnit.hasMatch(result) &&
+      (hasMeaning(name) || CurrencyEvaluator.knownCodes.contains(name));
 
   static bool _cachedNumericValue(String value) => RegExp(
           r'^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?(?:/[+-]?\d+)?$')

@@ -1,3 +1,5 @@
+import '../utils/spoken_math.dart';
+import '../engine/calc/calc_convert.dart' show hasMeaning;
 import '../widgets/calculator_input_bar.dart' show typesOnKeyboard;
 import '../widgets/result_evidence_badge.dart';
 // lib/screens/notepad_screen.dart

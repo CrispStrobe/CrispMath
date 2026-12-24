@@ -4,14 +4,18 @@
 // app calculates with: `d/dx x^2`, `∫x^2 dx`, `lim(x->0, f)`, `solve x^2 = 4`,
 // `x + y = 3, x - y = 1`, `10 choose 3`.
 
+import 'spoken_math.dart';
+
 /// [source] in the notation of the app; the same text if nothing applies.
 ///
 /// [known] are the names that have a value, [functions] those the person has
 /// defined, which are never taken for something else.
 String readNotation(String source,
     {Set<String> known = const {}, Set<String> functions = const {}}) {
+  if (source.trim().isEmpty || source.length > 2000) return source;
+  final said = readPhrases(source, known: {...known, ...functions});
+  if (said != source) source = said;
   final text = source.trim();
-  if (text.isEmpty || text.length > 2000) return source;
   // Most input has none of it, and this runs with every key.
   if (!_worthReading.hasMatch(text)) return source;
   // Definitions keep their left side.

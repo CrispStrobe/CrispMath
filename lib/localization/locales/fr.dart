@@ -774,6 +774,17 @@ class FrLocalizations implements AppLocalizations {
   String errorComplexEigenvectors(String values) =>
       'Les vecteurs propres sont complexes. Valeurs propres : $values';
   @override
+  String logNotice(String works) =>
+      'log est maintenant en base 10, comme sur les autres calculatrices ; ln est le logarithme naturel. Ces éléments enregistrés utilisent log et peuvent donner d’autres résultats : $works';
+  @override
+  String get errorSumDiverges => 'Cette somme n’a pas de valeur finie.';
+  @override
+  String get errorInfiniteSum => 'Cette somme infinie n’a pas pu être calculée.';
+  @override
+  String errorUnknownWords(String words) => 'Ces mots n’ont pas de sens ici : $words';
+  @override
+  String currencyRateNote(String month) => 'Taux approximatif de $month';
+  @override
   String get errorManySolutions => 'Ces équations ont une infinité de solutions.';
   @override
   String get errorCannotSolveSystem => 'Ces équations n’ont pas pu être résolues.';

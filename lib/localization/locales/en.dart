@@ -765,6 +765,17 @@ class EnLocalizations implements AppLocalizations {
   String errorComplexEigenvectors(String values) =>
       'The eigenvectors are complex. Eigenvalues: $values';
   @override
+  String logNotice(String works) =>
+      'log now means base 10, as on other calculators; ln is the natural logarithm. This saved work uses log and may give other results: $works';
+  @override
+  String get errorSumDiverges => 'This sum has no finite value.';
+  @override
+  String get errorInfiniteSum => 'This infinite sum could not be calculated.';
+  @override
+  String errorUnknownWords(String words) => 'These words mean nothing here: $words';
+  @override
+  String currencyRateNote(String month) => 'Approximate rate from $month';
+  @override
   String get errorManySolutions => 'These equations have infinitely many solutions.';
   @override
   String get errorCannotSolveSystem => 'These equations could not be solved.';

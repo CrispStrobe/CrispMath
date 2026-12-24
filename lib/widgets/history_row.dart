@@ -3,6 +3,7 @@
 // One past calculation. A click on the expression or on the result puts it at
 // the cursor; the mouse also shows buttons to copy, edit and delete.
 
+import '../engine/currency_evaluator.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -207,7 +208,13 @@ class _HistoryRowState extends State<HistoryRow> {
     final shown = isValue
         ? widget.style.show(isBigInt ? ExactInteger.abbreviate(result) : result)
         : EngineErrorFormatter.format(result, t);
-    final second = isValue ? _secondLine() : null;
+    final second = isValue
+        ? _secondLine() ??
+            (CurrencyEvaluator.isConverted(_entry.expression, result)
+                ? t.currencyRateNote(MaterialLocalizations.of(context)
+                    .formatMonthYear(CurrencyEvaluator.ratesOf))
+                : null)
+        : null;
     final angle = _entry.angleMode;
     final angleHint = angle == null
         ? null

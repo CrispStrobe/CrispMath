@@ -4,6 +4,7 @@
 // still reads back as a number and is what the history stores. [ResultStyle.show]
 // adds what is only for the eye: digit groups, a decimal comma, `× 10⁶`.
 
+import '../engine/currency_evaluator.dart';
 import '../engine/calc/calc_evaluator.dart';
 import 'exact_integer.dart';
 
@@ -32,10 +33,16 @@ enum SecondResult {
 const String _plain = r'[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?';
 final RegExp _number = RegExp('^$_plain\$');
 
+/// `2.5i`, `3 - 1.5i`
+final RegExp _complex = RegExp('^(?:($_plain) ([+-]) )?($_plain)i\$');
+
 /// A number with a unit: `27.5 m/s`, `20 °C`. Not `5 ft + 3 in` or `1°30′`.
 final RegExp _quantity = RegExp(
     '^($_plain)(°[CF]?|%| (?!.*(?: \\d|[+±]))[\\p{L}\\p{Sc}°%].*)\$',
     unicode: true);
+
+final RegExp _counted = RegExp(r'^(-?\d+(?:\.\d+)?)\*([A-Za-z]{2,})$');
+final RegExp _money = RegExp(r'^(-?\d+\.\d+) ([A-Z]{3})$');
 
 class ResultStyle {
   const ResultStyle({
@@ -76,6 +83,11 @@ class ResultStyle {
   String format(String text) {
     final trimmed = text.trim();
     if (_number.hasMatch(trimmed)) return _formatNumber(trimmed);
+    final z = _complex.firstMatch(trimmed);
+    if (z != null) {
+      final im = '${_formatNumber(z[3]!)}i';
+      return z[1] == null ? im : '${_formatNumber(z[1]!)} ${z[2]} $im';
+    }
     // Quantities arrive with the default precision.
     if (_isDefault) return text;
     final m = _quantity.firstMatch(trimmed);
@@ -157,6 +169,20 @@ class ResultStyle {
   /// [text] for the eye. Dates, other number bases and quoted text stay.
   String show(String text) {
     if (_asWritten.hasMatch(text)) return text;
+    // `5*apples` is for the parser.
+    final counted = _counted.firstMatch(text.trim());
+    if (counted != null && !const {'pi', 'inf', 'oo'}.contains(counted[2])) {
+      return '${show(counted[1]!)} ${counted[2]}';
+    }
+    // Money has cents.
+    final money = _money.firstMatch(text.trim());
+    if (money != null && CurrencyEvaluator.knownCodes.contains(money[2])) {
+      final value = double.parse(money[1]!);
+      final yen = const {'JPY', 'KRW', 'VND', 'CLP', 'ISK'}.contains(money[2]);
+      if (value.abs() >= 0.01) {
+        text = '${value.toStringAsFixed(yen ? 0 : 2)} ${money[2]}';
+      }
+    }
     final powers = notation != ResultNotation.automatic;
     if (!powers && !decimalComma && grouping == DigitGrouping.none) return text;
     // `x = 1.5, x = 2` would be unreadable with commas inside the numbers.

@@ -95,6 +95,25 @@ class CurrencyEvaluator {
     'UAH': 41.2,
   };
 
+  /// When the rates were taken.
+  static final DateTime ratesOf = DateTime(2026, 6);
+
+  /// Whether [result], `92 EUR`, was converted from another currency.
+  static bool isConverted(String expression, String result) {
+    final code = RegExp(r'^-?[\d.,\s]+ ([A-Z]{3})$').firstMatch(result.trim())?[1];
+    if (code == null || !_rates.containsKey(code)) return false;
+    return RegExp(r'[A-Za-z]{3,}|[$€£¥₹₩]').allMatches(expression).any((m) {
+      final other = _signs[m[0]!.toLowerCase()] ?? m[0]!.toUpperCase();
+      return other != code && _rates.containsKey(other);
+    });
+  }
+
+  static const _signs = {
+    r'$': 'USD', '€': 'EUR', '£': 'GBP', '¥': 'JPY', '₹': 'INR', '₩': 'KRW', //
+    'dollar': 'USD', 'dollars': 'USD', 'euro': 'EUR', 'euros': 'EUR',
+    'pound': 'GBP', 'pounds': 'GBP', 'yen': 'JPY', 'franken': 'CHF',
+  };
+
   /// The bundled table, shared with the unit engine so `5 USD/h * 3 h in EUR`
   /// and `15 USD in EUR` can never use different rates.
   static Map<String, double> get ratesPerUsd => _rates;
