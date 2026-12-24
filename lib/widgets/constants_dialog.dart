@@ -17,6 +17,7 @@ import 'package:flutter/services.dart';
 import '../engine/constants_catalog.dart';
 import '../localization/app_localizations.dart';
 import '../localization/workflow_localizations.dart';
+import 'calculator_input_bar.dart' show typesOnKeyboard;
 
 class ConstantsDialog extends StatefulWidget {
   const ConstantsDialog({super.key});
@@ -62,27 +63,9 @@ class _ConstantsDialogState extends State<ConstantsDialog> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Category filter chips.
-            Wrap(
-              spacing: 6,
-              runSpacing: 4,
-              children: [
-                ChoiceChip(
-                  label: Text(t.constantsAllCategory),
-                  selected: _filter == null,
-                  onSelected: (_) => setState(() => _filter = null),
-                ),
-                for (final c in ConstantCategory.values)
-                  ChoiceChip(
-                    label: Text(_categoryLabel(c, t)),
-                    selected: _filter == c,
-                    onSelected: (_) => setState(() => _filter = c),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
             TextField(
               controller: _search,
+              autofocus: typesOnKeyboard,
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 isDense: true,
@@ -94,15 +77,34 @@ class _ConstantsDialogState extends State<ConstantsDialog> {
                 border: const OutlineInputBorder(),
               ),
             ),
+            const SizedBox(height: 12),
+            // Category filter chips.
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                ChoiceChip(
+                  label: Text(t.constantsAllCategory),
+                  visualDensity: VisualDensity.compact,
+                  selected: _filter == null,
+                  onSelected: (_) => setState(() => _filter = null),
+                ),
+                for (final c in ConstantCategory.values)
+                  ChoiceChip(
+                    label: Text(_categoryLabel(c, t)),
+                    visualDensity: VisualDensity.compact,
+                    selected: _filter == c,
+                    onSelected: (_) => setState(() => _filter = c),
+                  ),
+              ],
+            ),
             const SizedBox(height: 8),
             Expanded(
               child: results.isEmpty
                   ? Center(child: Text(t.constantsNoMatches))
-                  : ListView.separated(
-                      itemCount: results.length,
-                      separatorBuilder: (_, __) => const Divider(height: 0),
-                      itemBuilder: (_, i) => _row(context, results[i], t),
-                    ),
+                  : ListView(children: [
+                      for (final c in results) _row(context, c, t),
+                    ]),
             ),
           ],
         ),
@@ -117,47 +119,27 @@ class _ConstantsDialogState extends State<ConstantsDialog> {
   }
 
   Widget _row(BuildContext context, PhysicalConstant c, AppLocalizations t) {
-    return ListTile(
-      dense: true,
-      title: Row(
-        crossAxisAlignment: CrossAxisAlignment.baseline,
-        textBaseline: TextBaseline.alphabetic,
-        children: [
-          SizedBox(
-            width: 70,
-            child: Text(
-              c.symbol,
-              style: const TextStyle(
-                fontFamily: 'monospace',
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+    final quiet = TextStyle(
+        fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant);
+    return Tooltip(
+      message: t.constantsCopyValue,
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+        horizontalTitleGap: 8,
+        leading: SizedBox(
+          width: 44,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(c.symbol,
+                style:
+                    const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
           ),
-          Expanded(
-            child: Text(c.name, style: const TextStyle(fontSize: 13)),
-          ),
-        ],
-      ),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            _formatValue(c),
-            style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
-          ),
-          if (c.note != null)
-            Text(
-              c.note!,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    fontStyle: FontStyle.italic,
-                  ),
-            ),
-        ],
-      ),
-      trailing: IconButton(
-        icon: Icon(Icons.copy, size: 18, semanticLabel: t.constantsCopyValue),
-        tooltip: t.constantsCopyValue,
-        onPressed: () async {
+        ),
+        title: Text(_formatValue(c), style: const TextStyle(fontSize: 15)),
+        subtitle: Text([c.name, if (c.note != null) c.note!].join(' · '),
+            style: quiet),
+        onTap: () async {
           await Clipboard.setData(ClipboardData(text: c.value.toString()));
           if (!context.mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
@@ -171,13 +153,20 @@ class _ConstantsDialogState extends State<ConstantsDialog> {
     );
   }
 
+  static String _superscript(String exponent) => [
+        for (final c in exponent.replaceAll('+', '').split(''))
+          c == '-' ? '⁻' : '⁰¹²³⁴⁵⁶⁷⁸⁹'[int.parse(c)],
+      ].join();
+
   String _formatValue(PhysicalConstant c) {
     final abs = c.value.abs();
     String num;
     if (abs == 0) {
       num = '0';
     } else if (abs >= 1e6 || abs < 1e-3) {
-      num = c.value.toStringAsExponential(6);
+      // Every digit there is: the speed of light is exact.
+      final parts = c.value.toStringAsExponential().split('e');
+      num = '${parts[0]} × 10${_superscript(parts[1])}';
     } else {
       num = c.value.toStringAsPrecision(10);
       // Strip trailing zeros for readability.

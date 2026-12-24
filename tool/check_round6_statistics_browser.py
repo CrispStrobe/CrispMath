@@ -171,8 +171,7 @@ async def check(args):
                         # rendered semantic text node, as the failed live
                         # report confirms. Match that actual card label.
                         await page.get_by_text(re.compile(
-                            r'^Statistics\s+Descriptive stats, linear regression, '
-                            r'normal & binomial distributions')).click()
+                            r'^Statistics\s+Averages, regression, distributions')).click()
                         if isinstance(source, dict):
                             await check_hypothesis(page, case_id, source, references, item, output, width)
                         else:

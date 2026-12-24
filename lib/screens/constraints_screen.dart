@@ -108,6 +108,7 @@ class _ConstraintsScreenState extends State<ConstraintsScreen>
         bottom: TabBar(
           controller: _tabs,
           isScrollable: true,
+          tabAlignment: TabAlignment.center,
           tabs: [
             Tab(text: t.constraintsTabDiophantine),
             Tab(text: t.constraintsTabCryptarithm),
@@ -117,7 +118,11 @@ class _ConstraintsScreenState extends State<ConstraintsScreen>
           ],
         ),
       ),
-      body: TabBarView(
+      // Lines of any length are hard to read.
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 752),
+          child: TabBarView(
         controller: _tabs,
         children: [
           const _DiophantineTab(),
@@ -128,6 +133,8 @@ class _ConstraintsScreenState extends State<ConstraintsScreen>
             solveForTesting: widget.magicSquareSolveForTesting,
           ),
         ],
+      ),
+        ),
       ),
     );
   }

@@ -1,6 +1,6 @@
 // lib/screens/analysis_hub_screen.dart
 // A menu for selecting different advanced analysis modules. Puzzle and
-// scene tools are grouped in a collapsed Labs section at the end.
+// scene tools are grouped under Labs at the end.
 
 import 'package:flutter/material.dart';
 
@@ -166,23 +166,15 @@ class AnalysisHubScreen extends StatelessWidget {
                     },
                   ),
                 ]),
-                const SizedBox(height: 12),
-                // Labs: the puzzle and scene tools stay one tap away but out of
-                // the main list, so the hub leads with curriculum analysis.
-                Theme(
-                  data: Theme.of(context)
-                      .copyWith(dividerColor: Colors.transparent),
-                  child: ExpansionTile(
-                    key: const ValueKey('analysis-labs'),
-                    tilePadding: const EdgeInsets.symmetric(horizontal: 16),
-                    leading: const Icon(Icons.science_outlined),
-                    title: Text(t.analysisLabsTitle),
-                    subtitle: Text(t.analysisLabsSubtitle,
-                        style: TextStyle(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurfaceVariant)),
-                    children: [
+                // Puzzle and scene tools come last, so the hub leads with
+                // curriculum analysis.
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(4, 24, 4, 8),
+                  child: Text(t.analysisLabsTitle,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          color:
+                              Theme.of(context).colorScheme.onSurfaceVariant)),
+                ),
                       grid([
                         _helpCard(
                           context,
@@ -227,9 +219,6 @@ class AnalysisHubScreen extends StatelessWidget {
                           ),
                         ),
                       ]),
-                    ],
-                  ),
-                ),
               ],
             );
           }),
@@ -278,7 +267,8 @@ class _ModuleCard extends StatelessWidget {
         contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
         leading: Icon(icon, size: 26, color: scheme.primary),
         title: Text(title),
-        subtitle: Text(subtitle),
+        subtitle:
+            Text(subtitle, style: TextStyle(color: scheme.onSurfaceVariant)),
         onTap: onTap,
       ),
     );

@@ -12,6 +12,7 @@ import 'package:crisp_math/engine/plane_math.dart' show Vector3;
 import 'package:crisp_math/engine/scene_3d/scene_object.dart';
 import 'package:crisp_math/localization/app_localizations.dart';
 import 'package:crisp_math/screens/scene_3d_screen.dart';
+import 'package:crisp_math/widgets/scene_3d_painter.dart';
 
 void main() {
   setUp(() async {
@@ -39,12 +40,37 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('shows the empty hint when no objects are in the scene',
-      (tester) async {
+  testWidgets('an empty scene offers examples that meet', (tester) async {
     await pumpScene(tester);
     expect(find.text('3D Scene'), findsOneWidget);
-    expect(find.textContaining('+ button'), findsOneWidget);
-    expect(find.text('No objects yet'), findsOneWidget);
+    await tester.tap(find.text('Sphere + Plane'));
+    await tester.pumpAndSettle();
+    expect(AppState().scene3D.objects.map((o) => o.label), ['Sphere', 'Plane']);
+    expect(find.text('1 intersection'), findsOneWidget);
+    // x + y + 2z = 2 cuts the sphere of radius 3 at distance 2/√6.
+    expect(find.textContaining('Circle: C=(0.333333, 0.333333, 0.666667), r=2.88675'),
+        findsOneWidget);
+    expect(find.text('Try'), findsNothing);
+  });
+
+  testWidgets('a pinch zooms by its scale once', (tester) async {
+    await pumpScene(tester);
+    AppState().resetSceneViewport();
+    final before = AppState().scene3D.zoom;
+    final centre = tester.getCenter(find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is Scene3DPainter));
+    final a = await tester.startGesture(centre - const Offset(50, 0));
+    final b = await tester.startGesture(centre + const Offset(50, 0), pointer: 7);
+    for (var i = 1; i <= 10; i++) {
+      await a.moveTo(centre - Offset(50 + i * 5, 0));
+      await b.moveTo(centre + Offset(50 + i * 5, 0));
+    }
+    await a.up();
+    await b.up();
+    await tester.pump(const Duration(seconds: 1));
+    expect(AppState().scene3D.zoom / before, inInclusiveRange(1.2, 2.1));
+    AppState().resetSceneViewport();
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('plane added via AppState appears in the panel', (tester) async {
@@ -59,7 +85,7 @@ void main() {
     ));
     await pumpScene(tester);
     expect(find.text('X = 0'), findsOneWidget);
-    expect(find.text('No objects yet'), findsNothing);
+    expect(find.text('Try'), findsNothing);
   });
 
   testWidgets('line + sphere added via AppState appear in the panel',
@@ -133,6 +159,6 @@ void main() {
     AppState().removeSceneObject('p1');
     await tester.pumpAndSettle();
     expect(find.text('X = 0'), findsNothing);
-    expect(find.text('No objects yet'), findsOneWidget);
+    expect(find.text('Try'), findsOneWidget);
   });
 }

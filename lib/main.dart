@@ -20,6 +20,7 @@ import 'diagnostics_runner_stub.dart'
     if (dart.library.io) 'diagnostics_runner_io.dart';
 import 'engine/app_state.dart';
 import 'widgets/workspace_backup_dialog.dart';
+import 'widgets/menu_keys.dart';
 import 'engine/calculator_engine.dart';
 import 'localization/app_localizations.dart';
 import 'screens/about_screen.dart';
@@ -110,6 +111,10 @@ class CrispMathApp extends StatelessWidget {
         return MaterialApp(
           title: 'CrispMath - CAS Calculator',
           debugShowCheckedModeBanner: false,
+          actions: {
+            ...WidgetsApp.defaultActions,
+            ScrollIntent: MenuArrowKeys(),
+          },
           locale: appState.locale,
           localizationsDelegates: const [
             AppLocalizationsDelegate(),
@@ -171,6 +176,8 @@ ThemeData _buildTheme(ColorScheme scheme) => ThemeData(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       chipTheme: ChipThemeData(
+        // The colour says which one is selected.
+        showCheckmark: false,
         side: BorderSide(color: scheme.outlineVariant),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),

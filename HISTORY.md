@@ -1,3 +1,20 @@
+## 24 December 2026 — Graphs that follow the typing, and calm Labs pages
+
+The curve is drawn while its function is typed; Enter keeps it. A mistake is told at
+the input instead of in a message over it. A click on a function edits it in place, and
+Escape or the cross leaves it as it was. The kind of plot is a small menu in front of
+the input, where a row of buttons used to be cut off on phones. The wheel and a pinch
+zoom at the pointer; both used to zoom at the origin or not at all. Labels stand at the
+strong grid lines.
+
+The Analysis tab shows its Labs modules without a click. The 3D scene has examples to
+start from, follows the theme, zooms with the wheel and by a pinch's own scale, which
+used to add up with every movement. Its coordinates lost the zeros of a number such as
+100000.4, shown as 1; they are kept now. The unit converter takes `1/4` and `0,5`, and
+the constants show every digit: the speed of light was rounded to 2.997925e+8.
+
+In a browser the arrow keys now choose in every menu. Flutter scrolls with them there.
+
 ## 23 December 2026 — A finished notepad line leaves the next one free
 
 After `1 atm in bar` the notepad still offered `barye`, in a list over the next line: a

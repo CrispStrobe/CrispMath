@@ -186,13 +186,6 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get graphRetry => 'Reintentar';
   @override
-  String graphingTitle(int count) => 'Gráficos ($count funciones)';
-  @override
-  String functionRemoved(int slot) => 'Y$slot eliminada';
-  @override
-  String functionEditing(int slot) =>
-      'Editando Y$slot: pulsa Intro para guardar';
-  @override
   String get functionActions => 'Acciones de la función';
   @override
   String get functionEdit => 'Editar';
@@ -231,10 +224,6 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get plotButton => 'Representar';
   @override
-  String get enterFunctionPrompt =>
-      'Escribe una función abajo para representarla.';
-
-  @override
   String get moduleCurveSketching => 'Estudio de funciones';
   @override
   String get moduleCurveSketchingSubtitle =>
@@ -243,22 +232,22 @@ class EsLocalizations implements AppLocalizations {
   String get modulePlanes => 'Planos';
   @override
   String get modulePlanesSubtitle =>
-      'Analiza planos 3D en forma cartesiana o paramétrica';
+      'En forma cartesiana o paramétrica';
   @override
   String get moduleConics => 'Cónicas';
   @override
   String get moduleConicsSubtitle =>
-      'Clasifica Ax² + Bxy + Cy² + Dx + Ey + F = 0';
+      'Círculos, elipses, parábolas, hipérbolas';
   @override
   String get moduleStatistics => 'Estadística';
   @override
   String get moduleStatisticsSubtitle =>
-      'Estadística descriptiva, regresión lineal, distribuciones normal y binomial';
+      'Resúmenes, regresión, distribuciones';
   @override
   String get module3DTitle => 'Gráfica 3D';
   @override
   String get module3DSubtitle =>
-      'Representa z = f(x, y) como superficie rotable de alambre';
+      'Superficies z = f(x, y)';
   @override
   String get module3DFunctionLabel => 'f(x, y)';
   @override
@@ -268,16 +257,17 @@ class EsLocalizations implements AppLocalizations {
   String get module3DScene => 'Escena 3D';
   @override
   String get module3DSceneSubtitle =>
-      'Renderiza varios objetos 3D juntos — planos, rectas, esferas, cuádricas';
+      'Planos, rectas, esferas, cuádricas';
   @override
   String get scene3DAddPlane => 'Añadir plano';
   @override
   String get scene3DEditPlane => 'Editar plano';
   @override
-  String get scene3DEmpty =>
-      'Arrastra para rotar · pellizca para hacer zoom · pulsa + para añadir un plano';
+  String get scene3DPlane => 'Plano';
   @override
-  String get scene3DPanelEmpty => 'Aún no hay objetos';
+  String get scene3DLine => 'Recta';
+  @override
+  String get scene3DSphere => 'Esfera';
   @override
   String get scene3DObjectLabel => 'Etiqueta';
   @override
@@ -286,8 +276,6 @@ class EsLocalizations implements AppLocalizations {
   String get scene3DAdd => 'Añadir';
   @override
   String get scene3DSave => 'Guardar';
-  @override
-  String get scene3DEdit => 'Editar';
   @override
   String get scene3DDelete => 'Eliminar';
   @override
@@ -451,7 +439,7 @@ class EsLocalizations implements AppLocalizations {
   String get moduleUnitConverterTitle => 'Conversor de unidades';
   @override
   String get moduleUnitConverterSubtitle =>
-      'Convierte longitud, tiempo, masa, temperatura, velocidad, ángulo';
+      'Longitud, masa, temperatura y más';
   @override
   String get sectionVariables => 'Variables';
   @override
@@ -946,7 +934,7 @@ class EsLocalizations implements AppLocalizations {
   String get moduleSudokuTitle => 'Solucionador de Sudoku';
   @override
   String get moduleSudokuSubtitle =>
-      'Mira cómo razona un solucionador: únicos, suposiciones y retroceso, paso a paso.';
+      'Resuelto paso a paso';
   @override
   String get sudokuSolveButton => 'Resolver';
   @override
@@ -1204,8 +1192,7 @@ class EsLocalizations implements AppLocalizations {
   String get moduleConstraintsTitle => 'Problemas de restricciones';
   @override
   String get moduleConstraintsSubtitle =>
-      'Ecuaciones diofánticas y criptoaritmos — encontrar soluciones '
-      'enteras y asignaciones de dígitos.';
+      'Ecuaciones enteras y criptoaritmos';
   @override
   String get constraintsTabDiophantine => 'Diofántico';
   @override
@@ -3310,9 +3297,6 @@ class EsLocalizations implements AppLocalizations {
   String get analysisLabsTitle =>
       'Laboratorio';
   @override
-  String get analysisLabsSubtitle =>
-      'Problemas de restricciones, solucionador de Sudoku y compositor de escenas 3D';
-  @override
   String get aboutOurApps =>
       'Nuestras apps';
   @override
@@ -3376,7 +3360,7 @@ class EsLocalizations implements AppLocalizations {
   String get settingsConstants => 'Referencia de constantes';
   @override
   String get settingsConstantsSubtitle =>
-      'Constantes físicas, matemáticas, químicas y astronómicas.';
+      'Matemáticas, física, química, astronomía';
 
   @override
   String get tabNum => 'Núm';
@@ -3739,15 +3723,13 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get unitConvSwap => 'Intercambiar';
   @override
-  String get unitConvSwapUnits => 'Intercambiar unidades';
-  @override
-  String get unitConvConvertsTo => 'equivale a';
-  @override
   String get unitConvDimArea => 'Área';
   @override
   String get unitConvDimVolume => 'Volumen';
   @override
   String get userFunctionsAddFunction => 'Añadir función';
+  @override
+  String get graphPlotType => 'Tipo de gráfica';
   @override
   String get graphModeParametric => 'Paramétrica';
   @override
