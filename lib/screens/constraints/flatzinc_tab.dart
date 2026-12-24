@@ -114,14 +114,13 @@ solve satisfy;
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(t.constraintsFlatZincIntro,
-              style: Theme.of(context).textTheme.bodySmall),
-          const SizedBox(height: 12),
+          _Intro(t.constraintsFlatZincIntro),
+          const SizedBox(height: 18),
           TextField(
             controller: _ctl,
             minLines: 8,
             maxLines: 20,
-            style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
+            style: const TextStyle(fontFamily: 'monospace', fontSize: 15),
             decoration: InputDecoration(
               labelText: t.constraintsFlatZincInputLabel,
               border: const OutlineInputBorder(),
@@ -130,7 +129,7 @@ solve satisfy;
           ),
           const SizedBox(height: 12),
           Wrap(
-            spacing: 12,
+            spacing: 8,
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
@@ -150,22 +149,14 @@ solve satisfy;
                 selected: _allSolutions,
                 onSelected: (v) => setState(() => _allSolutions = v),
               ),
-              PopupMenuButton<String>(
-                tooltip: t.constraintsDslExamplesTooltip,
-                onSelected: _loadExample,
-                itemBuilder: (context) => [
-                  for (final entry in _gallery)
-                    PopupMenuItem<String>(
-                      value: entry.source,
-                      child: Text(t.constraintsFlatZincExampleTitle(entry.id)),
-                    ),
-                ],
-                child: OutlinedButton.icon(
-                  onPressed: null,
-                  icon: const Icon(Icons.menu_book_outlined, size: 18),
-                  label: Text(t.constraintsDslExamplesButton),
-                ),
-              ),
+              _ExamplesButton([
+                for (final entry in _gallery)
+                  (
+                    icon: null,
+                    label: t.constraintsFlatZincExampleTitle(entry.id),
+                    onSelected: () => _loadExample(entry.source),
+                  ),
+              ]),
             ],
           ),
           if (_error != null) ...[
@@ -272,13 +263,10 @@ class _FlatZincOutputBlock extends StatelessWidget {
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(6),
-          ),
+          decoration: _panel(Theme.of(context).colorScheme),
           child: SelectableText(
             text,
-            style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+            style: const TextStyle(fontFamily: 'monospace', fontSize: 14),
           ),
         ),
       ],

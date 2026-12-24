@@ -969,6 +969,20 @@ class CspSolver {
     return out;
   }
 
+  /// Distinct values for [variables], where there can be more values than
+  /// variables. The pinned dart_csp's own `addAllDifferent` then drops values
+  /// that do occur in solutions; it is only exact when every value is used,
+  /// as in the rows, columns and boxes of a sudoku.
+  static void addPairwiseDistinct(csp.Problem problem, List<String> variables,
+      {String? label}) {
+    for (var i = 0; i < variables.length; i++) {
+      for (var j = i + 1; j < variables.length; j++) {
+        problem.addStringConstraint('${variables[i]} != ${variables[j]}',
+            label: label);
+      }
+    }
+  }
+
   /// Solves a cryptarithm of the form `WORD1 + WORD2 = WORD3` (or
   /// `-` instead of `+`). Each unique letter becomes a 0..9 variable;
   /// all letters are pairwise different; leading letters can't be 0;
@@ -1002,7 +1016,7 @@ class CspSolver {
       problem.addVariable(l, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
     }
     // All letters carry distinct digits.
-    problem.addAllDifferent(letters);
+    addPairwiseDistinct(problem, letters);
     // Leading letters can't be zero (no number with leading zeros).
     for (final w in words) {
       if (w.length > 1) {
@@ -2993,7 +3007,8 @@ class CspSolver {
     for (final l in letters) {
       problem.addVariable(l, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
     }
-    problem.addAllDifferent(letters, label: 'allDifferent letters');
+    addPairwiseDistinct(problem, letters,
+        label: 'allDifferent letters');
     for (final w in words) {
       if (w.length > 1) {
         problem.addStringConstraint('${w[0]} != 0',
@@ -3203,7 +3218,8 @@ class CspSolver {
         problem.addVariable(l, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
         initialDomains[l] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
       }
-      problem.addAllDifferent(letters, label: 'allDifferent');
+      addPairwiseDistinct(problem, letters,
+          label: 'allDifferent');
       for (final w in words) {
         if (w.length > 1) {
           problem.addStringConstraint('${w[0]} != 0', label: '${w[0]} ≠ 0');

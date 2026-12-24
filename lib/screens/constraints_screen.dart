@@ -40,14 +40,15 @@ import '../widgets/function_ref_help_popover.dart';
 import '../widgets/help_target.dart';
 import '../widgets/module_help_dialog.dart';
 
-part 'constraints/magic_square_tab.dart';
-part 'constraints/diophantine_tab.dart';
-part 'constraints/result_views.dart';
-part 'constraints/cryptarithm_tab.dart';
-part 'constraints/dsl_tab.dart';
 part 'constraints/cryptarithm_result.dart';
-part 'constraints/flatzinc_tab.dart';
+part 'constraints/cryptarithm_tab.dart';
+part 'constraints/diophantine_tab.dart';
+part 'constraints/dsl_tab.dart';
 part 'constraints/explain.dart';
+part 'constraints/flatzinc_tab.dart';
+part 'constraints/magic_square_tab.dart';
+part 'constraints/parts.dart';
+part 'constraints/result_views.dart';
 
 /// Solve boundary for the Magic square generator: emits the DSL program for
 /// an order-N square and returns the solver's first solution. Overridable in

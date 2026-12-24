@@ -1011,7 +1011,7 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get sudokuGenerateButton => 'Erzeugen';
   @override
-  String get sudokuGenerateSection => 'Schwierigkeit für neue Rätsel';
+  String get sudokuGenerateSection => 'Neues Rätsel';
   @override
   String get sudokuDifficultyEasy => 'Leicht';
   @override
@@ -4225,11 +4225,12 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get valueTableStep => 'Schrittweite';
   @override
-  String get valueTableGenerate => 'Tabelle erzeugen';
-  @override
   String get valueTableGenerateFailed => 'Werte konnten nicht erzeugt werden. Prüfe Intervall und Ausdruck.';
   @override
-  String get valueTableChooseInterval => 'Wähle ein Intervall, um Werte anzuzeigen.';
+  String get valueTableBadInterval => 'Zahlen mit Von ≤ Bis und Schrittweite > 0 eingeben.';
+  @override
+  String get valueTableTooManyRows =>
+      'Größeren Schritt wählen: Eine Tabelle fasst bis zu 501 Zeilen.';
   @override
   String get valueTableCopied => 'Tabelle kopiert';
   @override

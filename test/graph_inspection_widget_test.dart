@@ -22,7 +22,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(GraphValueTableDialog), findsOneWidget);
     await tester.enterText(find.widgetWithText(TextField, 'Step'), '0');
-    await tester.tap(find.text('Generate table'));
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
     expect(find.textContaining('Step > 0'), findsOneWidget);
     expect(tester.takeException(), isNull);

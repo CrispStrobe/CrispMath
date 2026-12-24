@@ -5,8 +5,9 @@
 part of '../constraints_screen.dart';
 
 class _CryptarithmResultBlock extends StatelessWidget {
+  final String puzzle;
   final CryptarithmResult result;
-  const _CryptarithmResultBlock({required this.result});
+  const _CryptarithmResultBlock({required this.puzzle, required this.result});
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +34,13 @@ class _CryptarithmResultBlock extends StatelessWidget {
     }
     final sorted = result.assignment.entries.toList()
       ..sort((a, b) => a.key.compareTo(b.key));
-    final body = sorted.map((e) => '${e.key} = ${e.value}').join('\n');
+    final body = sorted.map((e) => '${e.key} = ${e.value}').join('   ');
+    // The sum itself says more than the letters one by one.
+    final sum = puzzle
+        .toUpperCase()
+        .split('')
+        .map((c) => result.assignment[c]?.toString() ?? c)
+        .join();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -42,13 +49,27 @@ class _CryptarithmResultBlock extends StatelessWidget {
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(6),
-          ),
-          child: SelectableText(
-            body,
-            style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
+          decoration: _panel(Theme.of(context).colorScheme),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SelectableText(
+                sum,
+                key: const ValueKey('cryptarithm-sum'),
+                style: const TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: 22,
+                    fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 8),
+              SelectableText(
+                body,
+                style: TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: 14,
+                    color: scheme.onSurfaceVariant),
+              ),
+            ],
           ),
         ),
       ],

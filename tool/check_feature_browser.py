@@ -71,7 +71,6 @@ async def check(args):
             if args.start_stage <= 1:
                 await page.get_by_role('button', name='Value table', exact=True).click(timeout=60000)
                 print('Value table open', flush=True)
-                await page.get_by_role('button', name='Generate table', exact=True).click()
                 await page.get_by_role('button', name='Copy CSV', exact=True).click(timeout=90000)
                 csv = await page.evaluate('navigator.clipboard.readText()')
                 assert csv.startswith('x,y\n'), csv

@@ -127,11 +127,7 @@ class _MusBlock extends StatelessWidget {
           BuildContext context, ColorScheme scheme, List<MusEntry> entries) =>
       Container(
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: scheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: scheme.outlineVariant),
-        ),
+        decoration: _panel(scheme),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

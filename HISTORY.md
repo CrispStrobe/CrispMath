@@ -1,3 +1,18 @@
+## 24 December 2026 — Cryptarithms that are solved, and module pages that lead with the answer
+
+`BASE + BALL = GAMES` was reported as having no solution; it is 7483 + 7455 = 14938. The
+pinned dart_csp drops valid values in `allDifferent` when there are more values than
+variables. Cryptarithms and killer cages across rows, columns and boxes now state the
+rule pair by pair, and are compared with counting every assignment. The Free-form tab did
+so already, and ordinary sudokus are not affected. The FlatZinc tab builds its model
+inside dart_csp and still has the fault until that dependency is updated.
+
+A solved cryptarithm shows the sum. The value table is filled when it opens and follows
+the interval as it is typed. In the Sudoku solver, solving comes before the settings for
+a new puzzle, the replay stands at the top of the panel, and its buttons no longer move
+when an explanation is longer. The Examples buttons of the constraint tabs looked
+disabled; they look like buttons now, and less common actions moved into one menu.
+
 ## 24 December 2026 — Graphs that follow the typing, and calm Labs pages
 
 The curve is drawn while its function is typed; Enter keeps it. A mistake is told at

@@ -538,14 +538,13 @@ Committee contains 1''',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(t.constraintsDslIntro,
-              style: Theme.of(context).textTheme.bodySmall),
-          const SizedBox(height: 12),
+          _Intro(t.constraintsDslIntro),
+          const SizedBox(height: 18),
           TextField(
             controller: _ctl,
             minLines: 6,
             maxLines: 16,
-            style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
+            style: const TextStyle(fontFamily: 'monospace', fontSize: 15),
             decoration: InputDecoration(
               labelText: t.constraintsDslInputLabel,
               border: const OutlineInputBorder(),
@@ -554,7 +553,7 @@ Committee contains 1''',
           ),
           const SizedBox(height: 12),
           Wrap(
-            spacing: 12,
+            spacing: 8,
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
@@ -576,35 +575,6 @@ Committee contains 1''',
                   icon: const Icon(Icons.close, size: 18),
                   label: Text(t.constraintsCancelButton),
                 ),
-              // Round 72: pre-built example programs. Selecting a
-              // menu item replaces the TextField with that program.
-              PopupMenuButton<String>(
-                tooltip: t.constraintsDslExamplesTooltip,
-                onSelected: _loadExample,
-                itemBuilder: (context) => [
-                  for (final entry in _gallery)
-                    PopupMenuItem<String>(
-                      value: entry.program,
-                      child: Text(t.constraintsDslExampleTitle(entry.id)),
-                    ),
-                ],
-                child: OutlinedButton.icon(
-                  // The PopupMenuButton's child handles taps; the
-                  // button's own onPressed is intentionally null.
-                  onPressed: null,
-                  icon: const Icon(Icons.menu_book_outlined, size: 18),
-                  label: Text(t.constraintsDslExamplesButton),
-                ),
-              ),
-              // Round E.3: emit a FlatZinc translation of the
-              // currently-typed program. Sits next to Examples so
-              // the cluster of "what to do with this DSL"
-              // affordances stays in one place.
-              OutlinedButton.icon(
-                onPressed: _doExport,
-                icon: const Icon(Icons.code, size: 18),
-                label: Text(t.constraintsExportFlatZinc),
-              ),
               // Round F: AC-3 propagation step-trace visualizer.
               OutlinedButton.icon(
                 onPressed: _tracing ? null : _visualize,
@@ -617,20 +587,37 @@ Committee contains 1''',
                     : const Icon(Icons.slideshow_outlined, size: 18),
                 label: Text(t.constraintsVisualizeButton),
               ),
-              // Round 112 (C8): run the same program under several
-              // search heuristics and show a solver-stats comparison.
-              OutlinedButton.icon(
-                onPressed:
-                    _solving ? null : () => _solve(compareStrategies: true),
-                icon: const Icon(Icons.speed_outlined, size: 18),
-                label: Text(t.constraintsCompareStrategies),
-              ),
-              // Round 113 (C9): draw the constraint-network graph.
-              OutlinedButton.icon(
-                onPressed: _showStructure,
-                icon: const Icon(Icons.hub_outlined, size: 18),
-                label: Text(t.constraintsStructureButton),
-              ),
+              _ExamplesButton([
+                for (final entry in _gallery)
+                  (
+                    icon: null,
+                    label: t.constraintsDslExampleTitle(entry.id),
+                    onSelected: () => _loadExample(entry.program),
+                  ),
+              ]),
+              _MoreButton([
+                // Round 112 (C8): run the same program under several
+                // search heuristics and show a solver-stats comparison.
+                (
+                  icon: Icons.speed_outlined,
+                  label: t.constraintsCompareStrategies,
+                  onSelected: () {
+                    if (!_solving) _solve(compareStrategies: true);
+                  },
+                ),
+                // Round 113 (C9): draw the constraint-network graph.
+                (
+                  icon: Icons.hub_outlined,
+                  label: t.constraintsStructureButton,
+                  onSelected: _showStructure,
+                ),
+                // Round E.3: emit a FlatZinc translation.
+                (
+                  icon: Icons.code,
+                  label: t.constraintsExportFlatZinc,
+                  onSelected: _doExport,
+                ),
+              ]),
             ],
           ),
           // Round 105b (P6): in help mode, reveal a reference row of
@@ -839,13 +826,10 @@ class _FlatZincExportBlock extends StatelessWidget {
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: scheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(6),
-          ),
+          decoration: _panel(Theme.of(context).colorScheme),
           child: SelectableText(
             src,
-            style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+            style: const TextStyle(fontFamily: 'monospace', fontSize: 14),
           ),
         ),
       ],

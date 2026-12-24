@@ -1003,7 +1003,7 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get sudokuGenerateButton => 'Generate';
   @override
-  String get sudokuGenerateSection => 'New puzzle difficulty';
+  String get sudokuGenerateSection => 'New puzzle';
   @override
   String get sudokuDifficultyEasy => 'Easy';
   @override
@@ -2610,11 +2610,12 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get valueTableStep => 'Step';
   @override
-  String get valueTableGenerate => 'Generate table';
-  @override
   String get valueTableGenerateFailed => 'Could not generate values. Check the interval and expression.';
   @override
-  String get valueTableChooseInterval => 'Choose an interval to inspect values.';
+  String get valueTableBadInterval => 'Use numbers with From ≤ To and Step > 0.';
+  @override
+  String get valueTableTooManyRows =>
+      'Choose a larger step: a table holds up to 501 rows.';
   @override
   String get valueTableCopied => 'Table copied';
   @override

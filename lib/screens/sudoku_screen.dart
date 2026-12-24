@@ -660,48 +660,13 @@ class _SudokuScreenState extends State<SudokuScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _SizeVariantPickers(
-            layout: _puzzle.layout,
-            variant: _puzzle.variant,
-            onLayoutChanged: (l) => _switchLayoutOrVariant(l, null),
-            onVariantChanged: (v) => _switchLayoutOrVariant(null, v),
-            labels: t,
-          ),
-          const SizedBox(height: 12),
+          // First what solves the puzzle on the board, then what changes it.
           _PresetPicker(
             current: _puzzle,
             onPick: _loadPreset,
             labelOf: (p) => _localizedPresetLabel(t, p),
           ),
           const SizedBox(height: 12),
-          _GeneratorRow(
-            difficulty: _genDifficulty,
-            generating: _generating,
-            // Killer generation isn't shipped in V1 — cage
-            // partition + per-cage sum is a separate solver
-            // pass. Keep the controls visible but disabled so
-            // the UX is consistent across variants.
-            disabled: _puzzle.variant == SudokuVariant.killer,
-            onDifficulty: (d) => setState(() => _genDifficulty = d),
-            onGenerate: _generate,
-            labels: t,
-          ),
-          const SizedBox(height: 16),
-          Text(t.sudokuEnterClues,
-              style: Theme.of(context).textTheme.bodySmall),
-          const SizedBox(height: 6),
-          _DigitPad(
-            side: layout.side,
-            onPress: _setDigit,
-          ),
-          const SizedBox(height: 8),
-          _HintLevelPicker(
-            level: _hintLevel,
-            computing: _computingAdvanced,
-            onChanged: _setHintLevel,
-            labels: t,
-          ),
-          const SizedBox(height: 8),
           FilledButton.icon(
             onPressed: _solving ? null : _solve,
             icon: _solving
@@ -750,6 +715,47 @@ class _SudokuScreenState extends State<SudokuScreen> {
                   ),
                 ),
             ],
+          ),
+          const SizedBox(height: 20),
+          Text(t.sudokuEnterClues,
+              style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 6),
+          _DigitPad(
+            side: layout.side,
+            onPress: _setDigit,
+          ),
+          const SizedBox(height: 8),
+          _HintLevelPicker(
+            level: _hintLevel,
+            computing: _computingAdvanced,
+            onChanged: _setHintLevel,
+            labels: t,
+          ),
+          const SizedBox(height: 20),
+          const Divider(height: 1),
+          const SizedBox(height: 16),
+          Text(t.sudokuGenerateSection,
+              style: Theme.of(context).textTheme.titleSmall),
+          const SizedBox(height: 8),
+          _SizeVariantPickers(
+            layout: _puzzle.layout,
+            variant: _puzzle.variant,
+            onLayoutChanged: (l) => _switchLayoutOrVariant(l, null),
+            onVariantChanged: (v) => _switchLayoutOrVariant(null, v),
+            labels: t,
+          ),
+          const SizedBox(height: 8),
+          _GeneratorRow(
+            difficulty: _genDifficulty,
+            generating: _generating,
+            // Killer generation isn't shipped in V1 — cage
+            // partition + per-cage sum is a separate solver
+            // pass. Keep the controls visible but disabled so
+            // the UX is consistent across variants.
+            disabled: _puzzle.variant == SudokuVariant.killer,
+            onDifficulty: (d) => setState(() => _genDifficulty = d),
+            onGenerate: _generate,
+            labels: t,
           ),
         ],
       ),
@@ -803,13 +809,15 @@ class _SudokuScreenState extends State<SudokuScreen> {
                     child: SingleChildScrollView(
                       child: Column(
                         children: [
-                          controlsBlock,
+                          // On top: below the controls nobody sees that
+                          // solving did anything.
                           if (replayBlock != null)
                             Padding(
                               key: const ValueKey('sudoku-replay-section'),
-                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
                               child: replayBlock,
                             ),
+                          controlsBlock,
                         ],
                       ),
                     ),
@@ -1255,11 +1263,33 @@ class _VisualizerControls extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final wide = MediaQuery.sizeOf(context).width >= 720;
+    // Round 81: constraint-context caption — names the row /
+    // column / box / cage / diagonal / disjoint-group overlays
+    // the just-assigned cell sits in. Its height changes from step to
+    // step: below the buttons it cannot move them away from the pointer.
+    // On phones it stays next to the grid it explains.
+    final reason = Padding(
+      padding: EdgeInsets.only(top: wide ? 10 : 4),
+      child: Semantics(
+        // Announce the new reason when replay steps move.
+        liveRegion: true,
+        child: Text(
+          caption,
+          style: (wide
+                  ? Theme.of(context).textTheme.bodySmall
+                  : Theme.of(context).textTheme.bodyMedium)
+              ?.copyWith(
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+    );
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(6),
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1275,25 +1305,7 @@ class _VisualizerControls extends StatelessWidget {
                   style: const TextStyle(fontFamily: 'monospace')),
             ],
           ),
-          // Round 81: constraint-context caption — names the row /
-          // column / box / cage / diagonal / disjoint-group overlays
-          // the just-assigned cell sits in.
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Semantics(
-              // Announce the new reason when replay steps move.
-              liveRegion: true,
-              child: Text(
-                caption,
-                style: (MediaQuery.sizeOf(context).width < 720
-                        ? Theme.of(context).textTheme.bodyMedium
-                        : Theme.of(context).textTheme.bodySmall)
-                    ?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ),
+          if (!wide) reason,
           Slider(
             min: 0,
             max: (total - 1).toDouble(),
@@ -1334,6 +1346,7 @@ class _VisualizerControls extends StatelessWidget {
               _speedSelector(context),
             ],
           ),
+          if (wide) reason,
         ],
       ),
     );
@@ -1353,6 +1366,7 @@ class _VisualizerControls extends StatelessWidget {
         MediaQuery.textScalerOf(context).scale(14) > 20;
     if (!compact) {
       return SegmentedButton<_Speed>(
+        showSelectedIcon: false,
         segments: [
           ButtonSegment(
             value: _Speed.slow,
@@ -1424,6 +1438,7 @@ class _SizeVariantPickers extends StatelessWidget {
         // Size picker — wrap so 4 segments fit on narrow phones.
         Wrap(
           spacing: 4,
+          runSpacing: 4,
           children: [
             for (final l in SudokuLayout.all)
               ChoiceChip(
@@ -1440,6 +1455,7 @@ class _SizeVariantPickers extends StatelessWidget {
         // the standard 360 px panel width).
         Wrap(
           spacing: 4,
+          runSpacing: 4,
           children: [
             // Round 105b (P6): in help mode each variant chip opens
             // the Function Reference popover for that variant's rules
@@ -1492,15 +1508,9 @@ class _GeneratorRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The difficulty chips belong to the generator: the heading keeps
-    // them from reading as the loaded preset's difficulty (a hard preset
-    // must not appear as "Medium").
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(labels.sudokuGenerateSection,
-            style: Theme.of(context).textTheme.titleSmall),
-        const SizedBox(height: 4),
         // Round 70: Wrap so the difficulty picker + Generate button
         // flow onto a second line on narrow right panels rather than
         // overflowing horizontally.
@@ -1524,7 +1534,7 @@ class _GeneratorRow extends StatelessWidget {
                   ),
               ],
             ),
-            FilledButton.icon(
+            FilledButton.tonalIcon(
               onPressed: (generating || disabled) ? null : onGenerate,
               icon: generating
                   ? const SizedBox(

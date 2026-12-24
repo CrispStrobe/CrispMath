@@ -1,10 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../engine/graph_inspection.dart';
 import '../localization/app_localizations.dart';
 import '../services/graph_sampling_service.dart';
+import 'module_page.dart';
 
+/// Values of a plotted function. The table is there from the start and
+/// follows what is typed.
 class GraphValueTableDialog extends StatefulWidget {
   final Map<int, String> functions;
   const GraphValueTableDialog({super.key, required this.functions});
@@ -19,125 +24,202 @@ class _GraphValueTableDialogState extends State<GraphValueTableDialog> {
   final _step = TextEditingController(text: '1');
   late int _slot = widget.functions.keys.first;
   List<List<double?>>? _rows;
-  String? _error;
-  bool _busy = false;
+  String Function(AppLocalizations)? _error;
+  Timer? _timer;
+
+  /// Only the latest request may fill the table.
+  int _request = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _calculate();
+  }
+
   @override
   void dispose() {
+    _timer?.cancel();
     _from.dispose();
     _to.dispose();
     _step.dispose();
     super.dispose();
   }
 
-  Future<void> _generate() async {
-    setState(() {
-      _busy = true;
-      _error = null;
-      _rows = null;
-    });
+  void _onTyped(String _) {
+    _timer?.cancel();
+    // What was asked for before must not arrive as the answer to this.
+    _request++;
+    _timer = Timer(const Duration(milliseconds: 250), _calculate);
+  }
+
+  Future<void> _calculate() async {
+    final request = ++_request;
+    final from = readModuleNumber(_from.text);
+    final to = readModuleNumber(_to.text);
+    final step = readModuleNumber(_step.text);
+    void fail(String Function(AppLocalizations) error) => setState(() {
+          _error = error;
+          _rows = null;
+        });
+    if (from == null || to == null || step == null || step <= 0 || to < from) {
+      return fail((t) => t.valueTableBadInterval);
+    }
+    final List<double> xs;
     try {
-      final xs = graphTableCoordinates(double.parse(_from.text),
-          double.parse(_to.text), double.parse(_step.text));
+      xs = graphTableCoordinates(from, to, step);
+    } on ArgumentError {
+      return fail((t) => t.valueTableTooManyRows);
+    }
+    try {
       final rows =
           await GraphSamplingService.values(widget.functions[_slot]!, xs);
-      if (mounted) setState(() => _rows = rows);
-    } catch (e) {
-      if (mounted) {
-        setState(() => _error = e is ArgumentError
-            ? e.message.toString()
-            : _t.valueTableGenerateFailed);
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
+      if (!mounted || request != _request) return;
+      setState(() {
+        _error = null;
+        _rows = rows;
+      });
+    } catch (_) {
+      if (!mounted || request != _request) return;
+      fail((t) => t.valueTableGenerateFailed);
     }
   }
 
+  /// Short enough to read; the copies carry every digit.
+  static String _number(double value) {
+    final text = value.toStringAsPrecision(10);
+    if (value == 0) return '0';
+    final e = text.indexOf('e');
+    final digits = e < 0 ? text : text.substring(0, e);
+    return (digits.contains('.')
+            ? digits.replaceFirst(RegExp(r'\.?0+$'), '')
+            : digits) +
+        (e < 0 ? '' : text.substring(e));
+  }
+
+  Future<void> _copy(String text, String message) async {
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(message), duration: const Duration(seconds: 2)));
+  }
+
   Widget _field(TextEditingController c, String label) => Expanded(
-      child: Padding(
-          padding: const EdgeInsets.all(4),
-          child: TextField(
-              controller: c,
-              enabled: !_busy,
-              keyboardType: const TextInputType.numberWithOptions(
-                  signed: true, decimal: true),
-              decoration: InputDecoration(
-                  labelText: label, border: const OutlineInputBorder()))));
+      child: TextField(
+          controller: c,
+          onChanged: _onTyped,
+          keyboardType: const TextInputType.numberWithOptions(
+              signed: true, decimal: true),
+          decoration: InputDecoration(
+              labelText: label,
+              isDense: true,
+              border: const OutlineInputBorder())));
+
+  Widget _row(Widget x, Widget y) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        child: Row(children: [
+          Expanded(
+              flex: 2, child: Align(alignment: Alignment.centerRight, child: x)),
+          const SizedBox(width: 24),
+          Expanded(
+              flex: 3, child: Align(alignment: Alignment.centerRight, child: y)),
+        ]),
+      );
+
+  Widget _table(List<List<double?>> rows) {
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    const tabular = TextStyle(fontFeatures: [FontFeature.tabularFigures()]);
+    return Column(children: [
+      DefaultTextStyle.merge(
+        style: TextStyle(color: muted, fontWeight: FontWeight.w600),
+        child: _row(const Text('x'), Text('Y${_slot + 1}')),
+      ),
+      const Divider(height: 1),
+      Expanded(
+        child: ListView.builder(
+          key: const ValueKey('value-table-rows'),
+          itemCount: rows.length,
+          itemBuilder: (_, i) => MergeSemantics(
+            child: _row(
+              Text(_number(rows[i][0]!), style: tabular),
+              rows[i][1] == null
+                  ? Text(_t.graphUndefined, style: TextStyle(color: muted))
+                  : Text(_number(rows[i][1]!), style: tabular),
+            ),
+          ),
+        ),
+      ),
+    ]);
+  }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-          title: Text(_t.valueTableTitle),
-          content: SizedBox(
-              width: 480,
-              height: 420,
-              child: Column(children: [
-                DropdownButtonFormField<int>(
-                    initialValue: _slot,
-                    isExpanded: true,
-                    decoration: InputDecoration(labelText: _t.valueTableFunction),
-                    items: [
-                      for (final entry in widget.functions.entries)
-                        DropdownMenuItem(
-                            value: entry.key,
-                            child: Text('Y${entry.key + 1} = ${entry.value}',
-                                overflow: TextOverflow.ellipsis))
-                    ],
-                    onChanged: _busy
-                        ? null
-                        : (v) => setState(() {
-                              _slot = v!;
-                              _rows = null;
-                            })),
-                Row(children: [
-                  _field(_from, _t.valueTableFrom),
-                  _field(_to, _t.valueTableTo),
-                  _field(_step, _t.valueTableStep)
-                ]),
-                FilledButton(
-                    onPressed: _busy ? null : _generate,
-                    child: Text(_t.valueTableGenerate)),
-                if (_busy) const LinearProgressIndicator(),
-                if (_error != null)
-                  Text(_error!,
-                      style: TextStyle(
-                          color: Theme.of(context).colorScheme.error)),
-                const SizedBox(height: 8),
-                Expanded(
-                    child: _rows == null
-                        ? Center(
-                            child: Text(_t.valueTableChooseInterval))
-                        : SingleChildScrollView(
-                            child: SelectableText(
-                                graphValuesText(_rows!, separator: '\t'),
-                                style:
-                                    const TextStyle(fontFamily: 'monospace')))),
-              ])),
-          actions: [
-            TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(_t.dialogClose)),
-            TextButton(
-                onPressed: _rows == null
-                    ? null
-                    : () async {
-                        await Clipboard.setData(ClipboardData(
-                            text: graphValuesText(_rows!, separator: '\t')));
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(_t.valueTableCopied)));
-                        }
-                      },
-                child: Text(_t.valueTableCopyTable)),
-            TextButton(
-                onPressed: _rows == null
-                    ? null
-                    : () async {
-                        await Clipboard.setData(
-                            ClipboardData(text: graphValuesText(_rows!)));
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text(_t.valueTableCsvCopied)));
-                        }
-                      },
-                child: Text(_t.valueTableCopyCsv)),
-          ]);
+  Widget build(BuildContext context) {
+    final rows = _rows;
+    return AlertDialog(
+        title: Text(_t.valueTableTitle),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        content: SizedBox(
+            width: 480,
+            height: 460,
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // The floating labels need room above the fields.
+                  const SizedBox(height: 6),
+                  DropdownButtonFormField<int>(
+                      initialValue: _slot,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                          labelText: _t.valueTableFunction,
+                          isDense: true,
+                          border: const OutlineInputBorder()),
+                      items: [
+                        for (final entry in widget.functions.entries)
+                          DropdownMenuItem(
+                              value: entry.key,
+                              child: Text('Y${entry.key + 1} = ${entry.value}',
+                                  overflow: TextOverflow.ellipsis))
+                      ],
+                      onChanged: (v) {
+                        setState(() => _slot = v!);
+                        _calculate();
+                      }),
+                  const SizedBox(height: 14),
+                  Row(children: [
+                    _field(_from, _t.valueTableFrom),
+                    const SizedBox(width: 8),
+                    _field(_to, _t.valueTableTo),
+                    const SizedBox(width: 8),
+                    _field(_step, _t.valueTableStep)
+                  ]),
+                  const SizedBox(height: 8),
+                  if (_error != null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 8),
+                      child: Text(_error!(_t),
+                          style: TextStyle(
+                              color: Theme.of(context).colorScheme.error)),
+                    ),
+                  Expanded(
+                      child:
+                          rows == null ? const SizedBox.shrink() : _table(rows)),
+                ])),
+        actions: [
+          TextButton(
+              onPressed: rows == null
+                  ? null
+                  : () => _copy(graphValuesText(rows, separator: '\t'),
+                      _t.valueTableCopied),
+              child: Text(_t.valueTableCopyTable)),
+          TextButton(
+              onPressed: rows == null
+                  ? null
+                  : () => _copy(graphValuesText(rows), _t.valueTableCsvCopied),
+              child: Text(_t.valueTableCopyCsv)),
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(_t.dialogClose)),
+        ]);
+  }
 }

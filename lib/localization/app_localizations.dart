@@ -1189,9 +1189,9 @@ abstract class AppLocalizations {
   String get valueTableFrom;
   String get valueTableTo;
   String get valueTableStep;
-  String get valueTableGenerate;
   String get valueTableGenerateFailed;
-  String get valueTableChooseInterval;
+  String get valueTableBadInterval;
+  String get valueTableTooManyRows;
   String get valueTableCopied;
   String get valueTableCopyTable;
   String get valueTableCsvCopied;

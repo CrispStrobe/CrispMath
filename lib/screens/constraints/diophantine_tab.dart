@@ -168,16 +168,16 @@ class _DiophantineTabState extends State<_DiophantineTab> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(t.constraintsDiophantineIntro,
-              style: Theme.of(context).textTheme.bodySmall),
-          const SizedBox(height: 12),
+          _Intro(t.constraintsDiophantineIntro),
+          const SizedBox(height: 18),
           TextField(
             controller: _varsCtl,
             maxLines: 4,
-            style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
+            style: const TextStyle(fontFamily: 'monospace', fontSize: 15),
             decoration: InputDecoration(
               labelText: t.constraintsVariablesLabel,
               helperText: t.constraintsVariablesHint,
+              helperMaxLines: 3,
               border: const OutlineInputBorder(),
             ),
           ),
@@ -185,10 +185,11 @@ class _DiophantineTabState extends State<_DiophantineTab> {
           TextField(
             controller: _constraintsCtl,
             maxLines: 6,
-            style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
+            style: const TextStyle(fontFamily: 'monospace', fontSize: 15),
             decoration: InputDecoration(
               labelText: t.constraintsConstraintsLabel,
               helperText: t.constraintsConstraintsHint,
+              helperMaxLines: 3,
               border: const OutlineInputBorder(),
             ),
           ),

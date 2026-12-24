@@ -1015,7 +1015,7 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get sudokuGenerateButton => 'Générer';
   @override
-  String get sudokuGenerateSection => 'Difficulté des nouveaux puzzles';
+  String get sudokuGenerateSection => 'Nouveau puzzle';
   @override
   String get sudokuDifficultyEasy => 'Facile';
   @override
@@ -4163,11 +4163,12 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get valueTableStep => 'Pas';
   @override
-  String get valueTableGenerate => 'Générer le tableau';
-  @override
   String get valueTableGenerateFailed => 'Impossible de générer les valeurs. Vérifiez l’intervalle et l’expression.';
   @override
-  String get valueTableChooseInterval => 'Choisissez un intervalle pour examiner les valeurs.';
+  String get valueTableBadInterval => 'Saisir des nombres avec De ≤ À et Pas > 0.';
+  @override
+  String get valueTableTooManyRows =>
+      'Choisir un pas plus grand : un tableau contient jusqu’à 501 lignes.';
   @override
   String get valueTableCopied => 'Tableau copié';
   @override
