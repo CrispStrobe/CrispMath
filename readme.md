@@ -113,8 +113,11 @@ included.
   of samples is trimmed so isolated poles do not dominate the range.
 - **Curve sketching** — a Kurvendiskussion pipeline that reports zeros,
   extrema, inflection points and symmetry.
-- **3D** — `z = f(x, y)` as a rotated wireframe over a cached sample grid.
-- **Geometry modules** — plane and conic-section analysis in the Analysis hub.
+- **3D** — `z = f(x, y)` as a rotated wireframe over a cached sample grid, and a scene of
+  planes, spheres, quadrics, lines and parametric objects with their intersections. Surfaces
+  are typed as equations.
+- **Geometry modules** — conic sections and planes from their equation, drawn with foci,
+  asymptotes and intercepts, in the Analysis hub.
 - **Links to documents** — a graph slot can be bound to a notepad expression and
   follows the document's variables.
 
@@ -346,7 +349,7 @@ docs/                # audits, findings and per-release evidence
 
 The repository treats behaviour, not compilation, as the deliverable:
 
-- **<!-- AUTO:test_file_count -->308<!-- /AUTO:test_file_count --> test files** across unit, widget, integration and native suites.
+- **<!-- AUTO:test_file_count -->312<!-- /AUTO:test_file_count --> test files** across unit, widget, integration and native suites.
 - **789 accumulated math cases** audited independently across native Linux,
   WebAssembly and packaged macOS, plus 52 round-eleven references exercised
   through real desktop and phone UI checks — see `docs/round11-math-audit-52.md`.

@@ -257,8 +257,6 @@ class EnLocalizations implements AppLocalizations {
   String get module3DSceneSubtitle =>
       'Planes, lines, spheres and quadrics';
   @override
-  String get scene3DAddPlane => 'Add plane';
-  @override
   String get scene3DEditPlane => 'Edit plane';
   @override
   String get scene3DPlane => 'Plane';
@@ -266,8 +264,6 @@ class EnLocalizations implements AppLocalizations {
   String get scene3DLine => 'Line';
   @override
   String get scene3DSphere => 'Sphere';
-  @override
-  String get scene3DObjectLabel => 'Label';
   @override
   String get scene3DColor => 'Color';
   @override
@@ -280,19 +276,21 @@ class EnLocalizations implements AppLocalizations {
   String get scene3DHide => 'Hide';
   @override
   String get scene3DShow => 'Show';
-  @override
-  String get scene3DLabelRequired => 'Label required';
-  @override
-  String get scene3DCoefRequired => 'Required';
-  @override
-  String get scene3DCoefInvalid => 'Not a number';
-  @override
-  String get scene3DPlaneZeroNormal =>
-      'Normal vector (a, b, c) must be non-zero';
 
   // -- P9-A3 --
   @override
   String get scene3DAddObject => 'Add object';
+  @override
+  String get scene3DEquation => 'Equation';
+  @override
+  String get scene3DEquationHint => 'An equation in x, y and z, such as x + y + 2z = 2, x² + y² + z² = 9 or z = sin(x)·cos(y)';
+  @override
+  String get scene3DEditSurface => 'Edit surface';
+  @override
+  String get scene3DName => 'Name';
+  @override
+  String scene3DNoPoints(String names) =>
+      'Nothing to draw: use numbers, functions and $names';
   @override
   String get scene3DAddLine => 'Add line';
   @override
@@ -1696,20 +1694,19 @@ class EnLocalizations implements AppLocalizations {
   String get userFunctionsTitle => 'User-defined functions';
   @override
   String get userFunctionsHelp =>
-      'Define a function once, call it from any expression. e.g. '
-      '`f(x) = x^2 + 1`, then `f(3) + 1` evaluates to 11. Composition '
-      '`g(f(x))` works as long as both are defined.';
+      'Then use it in any calculation, like f(3) + 1 or g(f(x))';
   @override
-  String get userFunctionsEmpty =>
-      'No user-defined functions yet. Tap Add to create your first.';
+  String get userFunctionsForm =>
+      'Write it like f(x) = x^2 + 1 or dist(a, b) = sqrt(a^2 + b^2)';
+  @override
+  String userFunctionsReserved(String name) =>
+      '$name already has a meaning. Choose another name.';
   @override
   String get userFunctionsAdd => 'Add';
   @override
   String get userFunctionsEdit => 'Edit';
   @override
   String get userFunctionsDelete => 'Delete';
-  @override
-  String get userFunctionsName => 'Name';
   @override
   String get userFunctionsNameHelp =>
       'Single lowercase letter (a..z) that won\'t collide with built-ins.';
@@ -1718,12 +1715,6 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get userFunctionsNameInvalid =>
       'Must be a single lowercase letter (a..z).';
-  @override
-  String get userFunctionsParam => 'Parameter';
-  @override
-  String get userFunctionsBody => 'Body';
-  @override
-  String get userFunctionsBodyRequired => 'Function body required';
   @override
   String get settingsUserFunctions => 'User-defined functions';
   @override
@@ -2572,6 +2563,38 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get conicNotAConicSentence => 'Not a conic.';
   @override
+  String get conicHint => 'An equation in x and y with powers up to 2, such as x²/9 + y²/4 = 1';
+  @override
+  String get conicGeneralForm => 'General form';
+  @override
+  String get conicFoci => 'Foci';
+  @override
+  String get conicFocus => 'Focus';
+  @override
+  String get conicVertices => 'Vertices';
+  @override
+  String get conicVertex => 'Vertex';
+  @override
+  String get conicDirectrix => 'Directrix';
+  @override
+  String get conicAsymptotes => 'Asymptotes';
+  @override
+  String get conicLines => 'Lines';
+  @override
+  String get conicSinglePoint => 'Single point';
+  @override
+  String get conicNoPoints => 'No real points';
+  @override
+  String get conicPlotLabel => 'Graph of the conic section';
+  @override
+  String get planeHint => 'An equation in x, y and z without powers, such as x + 2y − 2z = 6';
+  @override
+  String get planeParametricForm => 'Parametric form';
+  @override
+  String get planeParallelDirections => 'The two directions are parallel; they do not span a plane.';
+  @override
+  String get planeViewLabel => 'The plane in space';
+  @override
   String get conicEquationHeading => 'Equation:';
   @override
   String conicType(String kind) => 'Type: $kind';
@@ -2579,8 +2602,6 @@ class EnLocalizations implements AppLocalizations {
   String conicRotationAngle(String radians, String degrees) => 'Rotation angle θ = $radians rad ($degrees°)';
   @override
   String conicCenter(String x, String y) => 'Center: ($x, $y)';
-  @override
-  String get conicParabolaAxisNote => 'Parabola — axis along the eigenvector of [A B/2; B/2 C] with eigenvalue 0.';
   @override
   String conicSemiTransverseAxis(String value) => 'Semi-transverse axis a = $value';
   @override
@@ -2613,8 +2634,6 @@ class EnLocalizations implements AppLocalizations {
   String planeHessianNormalForm(String value) => 'Hessian normal form: n̂·x = $value';
   @override
   String planeSignedDistance(String value) => 'Signed distance from origin: $value';
-  @override
-  String planePointOnPlane(String point) => 'Point on plane: $point';
   @override
   String get planeAxisIntercepts => 'Axis intercepts:';
   @override
@@ -2688,10 +2707,6 @@ class EnLocalizations implements AppLocalizations {
   String get scene3DShortHyperboloid1 => 'Hyperboloid (1)';
   @override
   String get scene3DShortHyperboloid2 => 'Hyperboloid (2)';
-  @override
-  String scene3DParamSteps(String param) => '$param steps';
-  @override
-  String get scene3DCurveSteps => 'steps';
   @override
   String constraintsMagicSolveFailed(String error) => 'Magic-square solve failed: $error';
   @override

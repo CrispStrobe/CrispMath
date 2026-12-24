@@ -262,8 +262,6 @@ class FrLocalizations implements AppLocalizations {
   String get module3DSceneSubtitle =>
       'Plans, droites, sphères, quadriques';
   @override
-  String get scene3DAddPlane => 'Ajouter un plan';
-  @override
   String get scene3DEditPlane => 'Modifier le plan';
   @override
   String get scene3DPlane => 'Plan';
@@ -271,8 +269,6 @@ class FrLocalizations implements AppLocalizations {
   String get scene3DLine => 'Droite';
   @override
   String get scene3DSphere => 'Sphère';
-  @override
-  String get scene3DObjectLabel => 'Étiquette';
   @override
   String get scene3DColor => 'Couleur';
   @override
@@ -285,19 +281,21 @@ class FrLocalizations implements AppLocalizations {
   String get scene3DHide => 'Masquer';
   @override
   String get scene3DShow => 'Afficher';
-  @override
-  String get scene3DLabelRequired => 'Étiquette requise';
-  @override
-  String get scene3DCoefRequired => 'Requis';
-  @override
-  String get scene3DCoefInvalid => 'Nombre invalide';
-  @override
-  String get scene3DPlaneZeroNormal =>
-      'Le vecteur normal (a, b, c) doit être non nul';
 
   // -- P9-A3 --
   @override
   String get scene3DAddObject => 'Ajouter un objet';
+  @override
+  String get scene3DEquation => 'Équation';
+  @override
+  String get scene3DEquationHint => 'Une équation en x, y et z, comme x + y + 2z = 2, x² + y² + z² = 9 ou z = sin(x)·cos(y)';
+  @override
+  String get scene3DEditSurface => 'Modifier la surface';
+  @override
+  String get scene3DName => 'Nom';
+  @override
+  String scene3DNoPoints(String names) =>
+      'Rien à tracer : utilise des nombres, des fonctions et $names';
   @override
   String get scene3DAddLine => 'Ajouter une droite';
   @override
@@ -3239,21 +3237,19 @@ class FrLocalizations implements AppLocalizations {
   String get userFunctionsTitle => 'Fonctions personnalisées';
   @override
   String get userFunctionsHelp =>
-      'Définis une fonction une fois, appelle-la depuis n\'importe quelle '
-      'expression. Par ex. `f(x) = x^2 + 1`, alors `f(3) + 1` vaut 11. '
-      'La composition `g(f(x))` fonctionne tant que les deux sont définies.';
+      'Utilisable ensuite dans tout calcul, comme f(3) + 1 ou g(f(x))';
   @override
-  String get userFunctionsEmpty =>
-      'Pas encore de fonctions personnalisées. Appuie sur Ajouter pour en '
-      'créer une.';
+  String get userFunctionsForm =>
+      'Écris-la comme f(x) = x^2 + 1 ou dist(a, b) = sqrt(a^2 + b^2)';
+  @override
+  String userFunctionsReserved(String name) =>
+      '$name a déjà un sens. Choisis un autre nom.';
   @override
   String get userFunctionsAdd => 'Ajouter';
   @override
   String get userFunctionsEdit => 'Modifier';
   @override
   String get userFunctionsDelete => 'Supprimer';
-  @override
-  String get userFunctionsName => 'Nom';
   @override
   String get userFunctionsNameHelp =>
       'Une seule lettre minuscule (a..z) qui n\'entre pas en conflit '
@@ -3263,12 +3259,6 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get userFunctionsNameInvalid =>
       'Doit être une seule lettre minuscule (a..z).';
-  @override
-  String get userFunctionsParam => 'Paramètre';
-  @override
-  String get userFunctionsBody => 'Corps';
-  @override
-  String get userFunctionsBodyRequired => 'Corps de fonction requis';
   @override
   String get settingsUserFunctions => 'Fonctions personnalisées';
   @override
@@ -4125,6 +4115,38 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get conicNotAConicSentence => 'Ce n’est pas une conique.';
   @override
+  String get conicHint => 'Une équation en x et y, de degré 2 au plus, comme x²/9 + y²/4 = 1';
+  @override
+  String get conicGeneralForm => 'Forme générale';
+  @override
+  String get conicFoci => 'Foyers';
+  @override
+  String get conicFocus => 'Foyer';
+  @override
+  String get conicVertices => 'Sommets';
+  @override
+  String get conicVertex => 'Sommet';
+  @override
+  String get conicDirectrix => 'Directrice';
+  @override
+  String get conicAsymptotes => 'Asymptotes';
+  @override
+  String get conicLines => 'Droites';
+  @override
+  String get conicSinglePoint => 'Point isolé';
+  @override
+  String get conicNoPoints => 'Aucun point réel';
+  @override
+  String get conicPlotLabel => 'Graphe de la conique';
+  @override
+  String get planeHint => 'Une équation en x, y et z sans puissances, comme x + 2y − 2z = 6';
+  @override
+  String get planeParametricForm => 'Forme paramétrique';
+  @override
+  String get planeParallelDirections => 'Les deux directions sont parallèles : elles n’engendrent pas de plan.';
+  @override
+  String get planeViewLabel => 'Le plan dans l’espace';
+  @override
   String get conicEquationHeading => 'Équation :';
   @override
   String conicType(String kind) => 'Type : $kind';
@@ -4132,8 +4154,6 @@ class FrLocalizations implements AppLocalizations {
   String conicRotationAngle(String radians, String degrees) => 'Angle de rotation θ = $radians rad ($degrees°)';
   @override
   String conicCenter(String x, String y) => 'Centre : ($x, $y)';
-  @override
-  String get conicParabolaAxisNote => 'Parabole — axe selon le vecteur propre de [A B/2; B/2 C] de valeur propre 0.';
   @override
   String conicSemiTransverseAxis(String value) => 'Demi-axe transverse a = $value';
   @override
@@ -4166,8 +4186,6 @@ class FrLocalizations implements AppLocalizations {
   String planeHessianNormalForm(String value) => 'Forme normale de Hesse : n̂·x = $value';
   @override
   String planeSignedDistance(String value) => 'Distance signée à l’origine : $value';
-  @override
-  String planePointOnPlane(String point) => 'Point du plan : $point';
   @override
   String get planeAxisIntercepts => 'Intersections avec les axes :';
   @override
@@ -4241,10 +4259,6 @@ class FrLocalizations implements AppLocalizations {
   String get scene3DShortHyperboloid1 => 'Hyperboloïde (1)';
   @override
   String get scene3DShortHyperboloid2 => 'Hyperboloïde (2)';
-  @override
-  String scene3DParamSteps(String param) => 'pas en $param';
-  @override
-  String get scene3DCurveSteps => 'pas';
   @override
   String constraintsMagicSolveFailed(String error) => 'Échec de la résolution du carré magique : $error';
   @override

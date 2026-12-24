@@ -262,8 +262,6 @@ class DeLocalizations implements AppLocalizations {
   String get module3DSceneSubtitle =>
       'Ebenen, Geraden, Kugeln, Quadriken';
   @override
-  String get scene3DAddPlane => 'Ebene hinzufügen';
-  @override
   String get scene3DEditPlane => 'Ebene bearbeiten';
   @override
   String get scene3DPlane => 'Ebene';
@@ -271,8 +269,6 @@ class DeLocalizations implements AppLocalizations {
   String get scene3DLine => 'Gerade';
   @override
   String get scene3DSphere => 'Kugel';
-  @override
-  String get scene3DObjectLabel => 'Bezeichnung';
   @override
   String get scene3DColor => 'Farbe';
   @override
@@ -285,19 +281,21 @@ class DeLocalizations implements AppLocalizations {
   String get scene3DHide => 'Ausblenden';
   @override
   String get scene3DShow => 'Einblenden';
-  @override
-  String get scene3DLabelRequired => 'Bezeichnung erforderlich';
-  @override
-  String get scene3DCoefRequired => 'Erforderlich';
-  @override
-  String get scene3DCoefInvalid => 'Keine gültige Zahl';
-  @override
-  String get scene3DPlaneZeroNormal =>
-      'Normalenvektor (a, b, c) darf nicht null sein';
 
   // -- P9-A3 --
   @override
   String get scene3DAddObject => 'Objekt hinzufügen';
+  @override
+  String get scene3DEquation => 'Gleichung';
+  @override
+  String get scene3DEquationHint => 'Eine Gleichung in x, y und z, etwa x + y + 2z = 2, x² + y² + z² = 9 oder z = sin(x)·cos(y)';
+  @override
+  String get scene3DEditSurface => 'Fläche bearbeiten';
+  @override
+  String get scene3DName => 'Name';
+  @override
+  String scene3DNoPoints(String names) =>
+      'Nichts zu zeichnen: Zahlen, Funktionen und $names verwenden';
   @override
   String get scene3DAddLine => 'Gerade hinzufügen';
   @override
@@ -3300,21 +3298,19 @@ class DeLocalizations implements AppLocalizations {
   String get userFunctionsTitle => 'Benutzerdefinierte Funktionen';
   @override
   String get userFunctionsHelp =>
-      'Definiere eine Funktion einmal, rufe sie aus jedem Ausdruck auf. '
-      'Z. B. `f(x) = x^2 + 1`, dann ergibt `f(3) + 1` den Wert 11. Auch '
-      'die Komposition `g(f(x))` funktioniert, sofern beide definiert sind.';
+      'Danach in jeder Rechnung verwendbar, etwa f(3) + 1 oder g(f(x))';
   @override
-  String get userFunctionsEmpty =>
-      'Noch keine benutzerdefinierten Funktionen. Tippe Hinzufügen, um '
-      'die erste anzulegen.';
+  String get userFunctionsForm =>
+      'So schreiben: f(x) = x^2 + 1 oder dist(a, b) = sqrt(a^2 + b^2)';
+  @override
+  String userFunctionsReserved(String name) =>
+      '$name hat schon eine Bedeutung. Wähle einen anderen Namen.';
   @override
   String get userFunctionsAdd => 'Hinzufügen';
   @override
   String get userFunctionsEdit => 'Bearbeiten';
   @override
   String get userFunctionsDelete => 'Löschen';
-  @override
-  String get userFunctionsName => 'Name';
   @override
   String get userFunctionsNameHelp =>
       'Einzelner Kleinbuchstabe (a..z), der nicht mit eingebauten Namen '
@@ -3324,12 +3320,6 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get userFunctionsNameInvalid =>
       'Muss ein einzelner Kleinbuchstabe (a..z) sein.';
-  @override
-  String get userFunctionsParam => 'Parameter';
-  @override
-  String get userFunctionsBody => 'Rumpf';
-  @override
-  String get userFunctionsBodyRequired => 'Funktionsrumpf erforderlich';
   @override
   String get settingsUserFunctions => 'Benutzerdefinierte Funktionen';
   @override
@@ -4187,6 +4177,38 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get conicNotAConicSentence => 'Kein Kegelschnitt.';
   @override
+  String get conicHint => 'Eine Gleichung in x und y mit Potenzen bis 2, etwa x²/9 + y²/4 = 1';
+  @override
+  String get conicGeneralForm => 'Allgemeine Form';
+  @override
+  String get conicFoci => 'Brennpunkte';
+  @override
+  String get conicFocus => 'Brennpunkt';
+  @override
+  String get conicVertices => 'Scheitelpunkte';
+  @override
+  String get conicVertex => 'Scheitelpunkt';
+  @override
+  String get conicDirectrix => 'Leitlinie';
+  @override
+  String get conicAsymptotes => 'Asymptoten';
+  @override
+  String get conicLines => 'Geraden';
+  @override
+  String get conicSinglePoint => 'Einzelner Punkt';
+  @override
+  String get conicNoPoints => 'Keine reellen Punkte';
+  @override
+  String get conicPlotLabel => 'Graph des Kegelschnitts';
+  @override
+  String get planeHint => 'Eine Gleichung in x, y und z ohne Potenzen, etwa x + 2y − 2z = 6';
+  @override
+  String get planeParametricForm => 'Parameterform';
+  @override
+  String get planeParallelDirections => 'Die beiden Richtungen sind parallel; sie spannen keine Ebene auf.';
+  @override
+  String get planeViewLabel => 'Die Ebene im Raum';
+  @override
   String get conicEquationHeading => 'Gleichung:';
   @override
   String conicType(String kind) => 'Typ: $kind';
@@ -4194,8 +4216,6 @@ class DeLocalizations implements AppLocalizations {
   String conicRotationAngle(String radians, String degrees) => 'Drehwinkel θ = $radians rad ($degrees°)';
   @override
   String conicCenter(String x, String y) => 'Mittelpunkt: ($x, $y)';
-  @override
-  String get conicParabolaAxisNote => 'Parabel — Achse entlang des Eigenvektors von [A B/2; B/2 C] zum Eigenwert 0.';
   @override
   String conicSemiTransverseAxis(String value) => 'Reelle Halbachse a = $value';
   @override
@@ -4228,8 +4248,6 @@ class DeLocalizations implements AppLocalizations {
   String planeHessianNormalForm(String value) => 'Hessesche Normalform: n̂·x = $value';
   @override
   String planeSignedDistance(String value) => 'Vorzeichenbehafteter Abstand zum Ursprung: $value';
-  @override
-  String planePointOnPlane(String point) => 'Punkt auf der Ebene: $point';
   @override
   String get planeAxisIntercepts => 'Achsenschnittpunkte:';
   @override
@@ -4303,10 +4321,6 @@ class DeLocalizations implements AppLocalizations {
   String get scene3DShortHyperboloid1 => 'Hyperboloid (1)';
   @override
   String get scene3DShortHyperboloid2 => 'Hyperboloid (2)';
-  @override
-  String scene3DParamSteps(String param) => '$param-Schritte';
-  @override
-  String get scene3DCurveSteps => 'Schritte';
   @override
   String constraintsMagicSolveFailed(String error) => 'Lösen des magischen Quadrats fehlgeschlagen: $error';
   @override

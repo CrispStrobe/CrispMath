@@ -445,17 +445,14 @@ void main() {
         for (final s in [
           t.userFunctionsTitle,
           t.userFunctionsHelp,
-          t.userFunctionsEmpty,
+          t.userFunctionsForm,
+          t.userFunctionsReserved('sin'),
           t.userFunctionsAdd,
           t.userFunctionsEdit,
           t.userFunctionsDelete,
-          t.userFunctionsName,
           t.userFunctionsNameHelp,
           t.userFunctionsNameRequired,
           t.userFunctionsNameInvalid,
-          t.userFunctionsParam,
-          t.userFunctionsBody,
-          t.userFunctionsBodyRequired,
           t.settingsUserFunctions,
         ]) {
           expect(s.trim(), isNotEmpty);

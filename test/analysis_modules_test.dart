@@ -5,6 +5,7 @@ import 'package:crisp_math/screens/curve_analysis_input_screen.dart';
 import 'package:crisp_math/screens/graphing_3d_screen.dart';
 import 'package:crisp_math/screens/plane_analysis_screen.dart';
 import 'package:crisp_math/widgets/calculator_keypad.dart';
+import 'package:crisp_math/widgets/conic_plot.dart';
 import 'package:crisp_math/widgets/module_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -48,27 +49,58 @@ void main() {
 
   testWidgets('a conic is classified while it is typed', (tester) async {
     await show(tester, const ConicSectionScreen());
+    final equation = find.byType(TextField);
+    Future<void> type(String text) async {
+      await tester.enterText(equation, text);
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    }
+
     expect(find.text('Circle'), findsOneWidget);
-    await tester.enterText(find.widgetWithText(TextField, 'C'), '1/4');
-    await tester.pump();
+    expect(find.text('(2, 3)'), findsOneWidget);
+    expect(find.byType(ConicPlot), findsOneWidget);
+    await type('x²/9 + y²/4 = 1');
     expect(find.text('Ellipse'), findsOneWidget);
-    await tester.enterText(find.widgetWithText(TextField, 'C'), '-1');
+    // √5 to either side.
+    expect(find.text('(-2.23607, 0),  (2.23607, 0)'), findsOneWidget);
+    await type('x^2/4 - y^2 = 1');
+    expect(find.text('Hyperbola'), findsOneWidget);
+    expect(find.text('y = 0.5x,  y = -0.5x'), findsOneWidget);
+    await type('y = x^2');
+    expect(find.text('Parabola'), findsOneWidget);
+    expect(find.text('y = -0.25'), findsOneWidget);
+    // Half an equation is none, and has no result rather than the one before.
+    await type('y = x^');
+    expect(find.text('Parabola'), findsNothing);
+    expect(find.byType(ConicPlot), findsNothing);
+    expect(find.textContaining('An equation in x and y'), findsOneWidget);
+    await type('x^2 + y^2 + z^2 = 1');
+    expect(find.byType(ConicPlot), findsNothing);
+    await type('x^2 + y^2 = -1');
+    expect(find.text('No real points'), findsOneWidget);
+    await type('x^2 = y^2');
+    expect(find.text('y = x,  y = -x'), findsOneWidget);
+    await type('x + y = 2');
+    expect(find.text('y = -x + 2'), findsOneWidget);
+    await tester.tap(find.widgetWithText(ActionChip, 'x*y = 1'));
     await tester.pump();
     expect(find.text('Hyperbola'), findsOneWidget);
-    // Half a number is no number, and no result rather than one for zero.
-    await tester.enterText(find.widgetWithText(TextField, 'C'), '1/');
-    await tester.pump();
-    expect(find.text('Hyperbola'), findsNothing);
-    expect(find.text('Parabola'), findsNothing);
   });
 
   testWidgets('a plane follows its coefficients', (tester) async {
     await show(tester, const PlaneAnalysisScreen());
-    expect(find.text('x + 2y - 2z = 6'), findsOneWidget);
+    // In the field, among the examples and as the result.
+    expect(find.text('x + 2y - 2z = 6'), findsNWidgets(3));
     expect(find.text('(0, 3, 0)'), findsOneWidget);
-    await tester.enterText(find.widgetWithText(TextField, 'b'), '1/2');
+    // (6, 0, 0) and the directions satisfy the equation without its 6.
+    expect(find.text('(6, 0, 0) + s·(-2, 1, 0) + t·(2, 0, 1)'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'x + y/2 - 2z = 6');
     await tester.pump();
     expect(find.text('(0, 12, 0)'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'x^2 + y = 6');
+    await tester.pump();
+    expect(find.textContaining('An equation in x, y and z'), findsOneWidget);
+    expect(find.text('(0, 12, 0)'), findsNothing);
     await tester.tap(find.text('Parametric'));
     await tester.pump();
     expect(find.text('x = 1'), findsOneWidget);

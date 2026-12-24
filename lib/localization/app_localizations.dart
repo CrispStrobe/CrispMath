@@ -156,25 +156,24 @@ abstract class AppLocalizations {
   // -- P9-A2: 3D Scene module --
   String get module3DScene;
   String get module3DSceneSubtitle;
-  String get scene3DAddPlane;
   String get scene3DEditPlane;
   String get scene3DPlane;
   String get scene3DLine;
   String get scene3DSphere;
-  String get scene3DObjectLabel;
   String get scene3DColor;
   String get scene3DAdd;
   String get scene3DSave;
   String get scene3DDelete;
   String get scene3DHide;
   String get scene3DShow;
-  String get scene3DLabelRequired;
-  String get scene3DCoefRequired;
-  String get scene3DCoefInvalid;
-  String get scene3DPlaneZeroNormal;
 
   // -- P9-A3: lines + spheres --
   String get scene3DAddObject;
+  String get scene3DEquation;
+  String get scene3DEquationHint;
+  String get scene3DEditSurface;
+  String get scene3DName;
+  String scene3DNoPoints(String names);
   String get scene3DAddLine;
   String get scene3DEditLine;
   String get scene3DAddSphere;
@@ -824,17 +823,14 @@ abstract class AppLocalizations {
   // -- User-defined functions --
   String get userFunctionsTitle;
   String get userFunctionsHelp;
-  String get userFunctionsEmpty;
+  String get userFunctionsForm;
+  String userFunctionsReserved(String name);
   String get userFunctionsAdd;
   String get userFunctionsEdit;
   String get userFunctionsDelete;
-  String get userFunctionsName;
   String get userFunctionsNameHelp;
   String get userFunctionsNameRequired;
   String get userFunctionsNameInvalid;
-  String get userFunctionsParam;
-  String get userFunctionsBody;
-  String get userFunctionsBodyRequired;
   String get settingsUserFunctions;
 
   // -- Onboarding tour (first-launch overlay) --
@@ -1170,11 +1166,26 @@ abstract class AppLocalizations {
   String get statsDistBinomial;
   String get statsTestPicker;
   String get conicNotAConicSentence;
+  String get conicHint;
+  String get conicGeneralForm;
+  String get conicFoci;
+  String get conicFocus;
+  String get conicVertices;
+  String get conicVertex;
+  String get conicDirectrix;
+  String get conicAsymptotes;
+  String get conicLines;
+  String get conicSinglePoint;
+  String get conicNoPoints;
+  String get conicPlotLabel;
+  String get planeHint;
+  String get planeParametricForm;
+  String get planeParallelDirections;
+  String get planeViewLabel;
   String get conicEquationHeading;
   String conicType(String kind);
   String conicRotationAngle(String radians, String degrees);
   String conicCenter(String x, String y);
-  String get conicParabolaAxisNote;
   String conicSemiTransverseAxis(String value);
   String conicSemiConjugateAxis(String value);
   String conicSemiMajorAxis(String value);
@@ -1191,7 +1202,6 @@ abstract class AppLocalizations {
   String planeUnitNormal(String vector);
   String planeHessianNormalForm(String value);
   String planeSignedDistance(String value);
-  String planePointOnPlane(String point);
   String get planeAxisIntercepts;
   String planeAxisIntercept(String axis, String point);
   String planeAxisParallel(String axis);
@@ -1228,8 +1238,6 @@ abstract class AppLocalizations {
   String get scene3DShortParaboloid;
   String get scene3DShortHyperboloid1;
   String get scene3DShortHyperboloid2;
-  String scene3DParamSteps(String param);
-  String get scene3DCurveSteps;
   String constraintsMagicSolveFailed(String error);
   String constraintsPackingHeader(int width, int height);
   String constraintsSubcircuitHeader(int count);

@@ -108,4 +108,18 @@ void main() {
       expect(r.d.abs(), closeTo(1, _eps));
     });
   });
+
+  test('two directions span the plane', () {
+    for (final (a, b, c) in [
+      (1.0, 2.0, -2.0), (0.0, 1.0, 3.0), (0.0, 0.0, 5.0), (2.0, 0.0, 0.0), //
+    ]) {
+      final plane = analyzePlaneFromCoordinate(a, b, c, 6);
+      final (u, v) = planeDirections(plane);
+      final n = Vector3(a, b, c);
+      expect(n.dot(u), 0);
+      expect(n.dot(v), 0);
+      expect(u.cross(v).length, greaterThan(0));
+      expect('$u $v', isNot(contains('-0.0')));
+    }
+  });
 }

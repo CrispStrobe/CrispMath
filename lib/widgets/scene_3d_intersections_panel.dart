@@ -4,6 +4,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../engine/conic_math.dart';
 import '../engine/plane_math.dart' show Vector3;
 import '../engine/scene_3d/intersections.dart';
 import '../engine/scene_3d/scene_object.dart';
@@ -85,18 +86,28 @@ String _describe(Intersection result, AppLocalizations t) {
       return '${t.intersectionCircle}: C=${_pt(c.center)}, '
           'r=${_fmt(c.radius)}, n=${_pt(c.normal)}';
     case ConicSectionIntersection cs:
-      // Headline = conic kind; second line = the 6 coefficients
-      // in the plane's local frame so users can paste them into
-      // the existing Conic Section module.
-      return '${t.intersectionReason(cs.reasonKey)}\n'
-          'A=${_fmt(cs.cA)} B=${_fmt(cs.cB)} C=${_fmt(cs.cC)}\n'
-          'D=${_fmt(cs.cD)} E=${_fmt(cs.cE)} F=${_fmt(cs.cF)}';
+      final kind = t.intersectionReason(cs.reasonKey);
+      final conic =
+          analyzeConic(cs.cA, cs.cB, cs.cC, cs.cD, cs.cE, cs.cF);
+      String at(ConicPoint p) => _pt(cs.worldAt(_round(p.x), _round(p.y)));
+      final center = conic.center, a = conic.semiMajor, b = conic.semiMinor;
+      if (center != null && a != null && b != null) {
+        return conic.kind == ConicKind.circle || (a - b).abs() < 1e-9 * a
+            ? '$kind: C=${at(center)}, r=${_fmt(a)}'
+            : '$kind: C=${at(center)}, a=${_fmt(a)}, b=${_fmt(b)}';
+      }
+      if (conic.directrix != null) {
+        return '$kind: ${t.conicVertex} ${at(conic.vertices.single)}';
+      }
+      return kind;
     case CoincidentIntersection r:
       return t.intersectionReason(r.reasonKey);
     case ContainedIntersection r:
       return t.intersectionReason(r.reasonKey);
   }
 }
+
+double _round(double v) => v.abs() < 1e-12 ? 0 : v;
 
 String _pt(Vector3 v) => '(${_fmt(v.x)}, ${_fmt(v.y)}, ${_fmt(v.z)})';
 

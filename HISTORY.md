@@ -1,3 +1,25 @@
+## 24 December 2026 — Equations as they are written, and 3D the right way up
+
+Conic Sections asked for six coefficients and showed no curve. It reads an equation now,
+such as `x²/9 + y²/4 = 1` or `y = x^2`, and draws it with its centre, foci, asymptotes or
+directrix. Vertices, foci and the lines of a degenerate conic are listed as well. A
+hyperbola that opens along the axis of the smaller eigenvalue, such as `y²/4 − x² = 1`,
+had no semi-axes before. Planes reads `x + 2y − 2z = 6` and shows the plane with its
+points on the axes. "Open in 3D Scene" is offered for circles and unrotated ellipses only;
+other conics used to open a surface that had nothing to do with them.
+
+Both 3D views were drawn with z pointing down, so that `z = x² + y²` opened downwards.
+They share one projection now, z is up and the axes have names. In the 3D Scene, planes,
+spheres, every surface of second degree and graphs of `z = f(x, y)` are added by typing
+their equation. The dialogs for the other objects show what they make while it is typed,
+accept `1/3` and `2*pi`, and each new object has a colour of its own.
+
+In the browser, a few hundred formulas in a row that the engine could not read crashed
+the page; one 3D graph of `foo(x)` was enough. The engine loader left the stack as it was
+when a call failed. It is restored now.
+
+User-defined functions are typed in one line, `f(x) = x^2 + 1`, in the dialog too.
+
 ## 24 December 2026 — Statistics that can be seen
 
 The Statistics module had no charts. A sample now shows its histogram with a box plot, a

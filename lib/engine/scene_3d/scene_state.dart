@@ -8,7 +8,7 @@ import 'scene_object.dart';
 
 /// Default viewport — same starting orientation as Graphing3DScreen
 /// so the new module feels visually familiar.
-const double kDefaultSceneAzimuth = 0.5;
+const double kDefaultSceneAzimuth = -0.6;
 const double kDefaultSceneElevation = 0.6;
 const double kDefaultSceneZoom = 1.0;
 const double kDefaultSceneRange = 5.0;

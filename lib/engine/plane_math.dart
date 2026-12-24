@@ -136,3 +136,13 @@ PlaneAnalysis analyzePlaneFromParametric(Vector3 point, Vector3 u, Vector3 v) {
   final d = n.dot(point);
   return analyzePlaneFromCoordinate(n.x, n.y, n.z, d);
 }
+
+/// Two directions that span [plane], with coordinates as simple as its normal
+/// vector has.
+(Vector3, Vector3) planeDirections(PlaneAnalysis plane) {
+  final PlaneAnalysis(:a, :b, :c) = plane;
+  // Not `-b`: that is -0 for zero.
+  if (a != 0) return (Vector3(0 - b, a, 0), Vector3(0 - c, 0, a));
+  if (b != 0) return (const Vector3(1, 0, 0), Vector3(0, 0 - c, b));
+  return (const Vector3(1, 0, 0), const Vector3(0, 1, 0));
+}
