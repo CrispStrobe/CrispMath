@@ -24,8 +24,6 @@ import 'dart:math';
 
 import 'package:dart_csp/dart_csp.dart' as csp;
 
-import 'csp_solver.dart';
-
 /// Sudoku rule variants. `regular` is the classic row + column +
 /// box `allDifferent`; `x` adds the two diagonals as further
 /// `allDifferent` constraints (Sudoku-X); `killer` replaces the
@@ -867,9 +865,8 @@ class SudokuSolver {
     //
     // Round 64: SKIP the cage allDifferent when it's already
     // implied by an existing row/column/box allDifferent (cage
-    // is entirely within one row, one column, or one box). The others
-    // are posted pairwise: a cage has fewer cells than there are digits,
-    // where dart_csp's own allDifferent loses solutions.
+    // is entirely within one row, one column, or one box): it
+    // would only cost time.
     if (puzzle.cages != null) {
       final boxRows = puzzle.layout.boxRows;
       final boxCols = puzzle.layout.boxCols;
@@ -887,7 +884,7 @@ class SudokuSolver {
           final redundant =
               rows.length == 1 || cols.length == 1 || boxes.length == 1;
           if (!redundant) {
-            CspSolver.addPairwiseDistinct(p, keys);
+            p.addAllDifferent(keys);
           }
         }
         p.addLinearEquals(

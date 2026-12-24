@@ -279,7 +279,7 @@ Generated from `pubspec.yaml` and `tool/dependency_lock.json` by
 | Flutter | <!-- AUTO:flutter_version -->3.44.0<!-- /AUTO:flutter_version --> |
 | CrispEmbed runtime | <!-- AUTO:crispembed_revision -->d28ca2ea43a95934d673d1a54177fdf721614ade<!-- /AUTO:crispembed_revision --> |
 | `symbolic_math_bridge` | <!-- AUTO:bridge_revision -->e75dbbe916c238e6a109ba85aac227fe9bbe34b7<!-- /AUTO:bridge_revision --> |
-| `dart_csp` | <!-- AUTO:dart_csp_version -->2.3.0 (ce10138)<!-- /AUTO:dart_csp_version --> |
+| `dart_csp` | <!-- AUTO:dart_csp_version -->2.4.0 (f19de42)<!-- /AUTO:dart_csp_version --> |
 
 ---
 

@@ -1,11 +1,11 @@
 ## 24 December 2026 — Cryptarithms that are solved, and module pages that lead with the answer
 
-`BASE + BALL = GAMES` was reported as having no solution; it is 7483 + 7455 = 14938. The
-pinned dart_csp drops valid values in `allDifferent` when there are more values than
-variables. Cryptarithms and killer cages across rows, columns and boxes now state the
-rule pair by pair, and are compared with counting every assignment. The Free-form tab did
-so already, and ordinary sudokus are not affected. The FlatZinc tab builds its model
-inside dart_csp and still has the fault until that dependency is updated.
+`BASE + BALL = GAMES` was reported as having no solution; it is 7483 + 7455 = 14938. dart_csp
+2.3.0 dropped valid values in `allDifferent` when there were more values than variables.
+Killer cages across rows, columns and boxes and FlatZinc models had the same fault. It
+is gone with dart_csp 2.4.0 (`f19de42`); the results are compared with counting every
+assignment. The Free-form tab states the rule pair by pair and was right before, as were
+ordinary sudokus.
 
 A solved cryptarithm shows the sum. The value table is filled when it opens and follows
 the interval as it is typed. In the Sudoku solver, solving comes before the settings for

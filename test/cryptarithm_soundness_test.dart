@@ -1,4 +1,4 @@
-// A cryptarithm has fewer letters than there are digits. dart_csp's own
+// A cryptarithm has fewer letters than there are digits. dart_csp 2.3.0's
 // allDifferent then dropped digits that do occur in solutions, and solvable
 // puzzles were reported as unsolvable. Checked against counting everything.
 
@@ -6,6 +6,7 @@ import 'dart:math';
 
 import 'package:crisp_math/engine/csp_solver.dart';
 import 'package:crisp_math/engine/sudoku.dart';
+import 'package:dart_csp/dart_csp.dart' show FlatZinc;
 import 'package:flutter_test/flutter_test.dart';
 
 /// Whether any assignment of distinct digits solves `a + b = c`.
@@ -113,5 +114,30 @@ void main() {
             cage.fold<int>(0, (sum, c) => sum + solution[c]));
       }
     }
+  });
+
+  test('a FlatZinc model with more values than variables', () async {
+    const source = '''
+var 1..9: B :: output_var;
+var 0..9: A :: output_var;
+var 0..9: S :: output_var;
+var 0..9: E :: output_var;
+var 0..9: L :: output_var;
+var 1..9: G :: output_var;
+var 0..9: M :: output_var;
+constraint all_different_int([B, A, S, E, L, G, M]);
+constraint int_lin_eq([2000, -800, 9, -9, 11, -10000, -100],
+  [B, A, S, E, L, G, M], 0);
+solve satisfy;
+''';
+    final values = {
+      for (final m in RegExp(r'(\w) = (\d+);')
+          .allMatches(await FlatZinc.solve(source)))
+        m[1]!: int.parse(m[2]!)
+    };
+    expect(values.values.toSet(), hasLength(7));
+    int value(String w) =>
+        int.parse(w.split('').map((l) => values[l]).join());
+    expect(value('BASE') + value('BALL'), value('GAMES'));
   });
 }

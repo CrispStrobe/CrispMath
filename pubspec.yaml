@@ -42,7 +42,7 @@ dependencies:
   dart_csp:
     git:
       url: https://github.com/CrispStrobe/dart_csp.git
-      ref: ce10138a4bc857847429b9cfa3d4071854a5bbca
+      ref: f19de42eabdc2d9a0fdc8ba0bd366677736f6b45
 
   # Math rendering
   flutter_math_fork: ^0.7.2

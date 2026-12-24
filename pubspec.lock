@@ -148,11 +148,11 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: ce10138a4bc857847429b9cfa3d4071854a5bbca
-      resolved-ref: ce10138a4bc857847429b9cfa3d4071854a5bbca
+      ref: f19de42eabdc2d9a0fdc8ba0bd366677736f6b45
+      resolved-ref: f19de42eabdc2d9a0fdc8ba0bd366677736f6b45
       url: "https://github.com/CrispStrobe/dart_csp.git"
     source: git
-    version: "2.3.0"
+    version: "2.4.0"
   dart_jsonwebtoken:
     dependency: transitive
     description:
