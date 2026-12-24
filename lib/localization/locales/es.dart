@@ -4055,6 +4055,46 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get statsSignificanceLevel => 'Nivel de significación α';
   @override
+  String statsValueCount(int n) => n == 1 ? '1 valor' : '$n valores';
+  @override
+  String statsLeftOut(String items) => 'No es un número, omitido: $items';
+  @override
+  String get statsNotANumber => 'No es un número';
+  @override
+  String statsLengthMismatch(int a, int b) => 'Ambas listas necesitan la misma cantidad de valores (ahora $a y $b).';
+  @override
+  String statsNeedValues(int n) => 'Introduzca al menos $n valores.';
+  @override
+  String statsSignificant(String alpha) => 'Estadísticamente significativo con α = $alpha';
+  @override
+  String statsNotSignificant(String alpha) => 'No es estadísticamente significativo con α = $alpha';
+  @override
+  String get statsOutOfRange => 'Fuera de rango';
+  @override
+  String statsDragChart(String name) => 'Arrastre en el gráfico para cambiar $name.';
+  @override
+  String get statsDragInterval => 'Arrastre en el gráfico para mover los límites.';
+  @override
+  String get statsPredictAt => 'Predecir y para x';
+  @override
+  String get statsXMustDiffer => 'Todos los valores de x son iguales: no hay pendiente.';
+  @override
+  String get statsYPositive => 'Un ajuste exponencial necesita valores de y mayores que 0.';
+  @override
+  String get statsChartHistogram => 'Histograma con diagrama de caja';
+  @override
+  String get statsChartScatter => 'Diagrama de dispersión con curva ajustada';
+  @override
+  String get statsChartDistribution => 'Distribución con la probabilidad sombreada';
+  @override
+  String get statsDistNormal => 'Normal';
+  @override
+  String get statsDistStudent => 't de Student';
+  @override
+  String get statsDistBinomial => 'Binomial';
+  @override
+  String get statsTestPicker => 'Prueba';
+  @override
   String get conicNotAConicSentence => 'No es una cónica.';
   @override
   String get conicEquationHeading => 'Ecuación:';

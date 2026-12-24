@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 from urllib.parse import urljoin
 
-from playwright.async_api import async_playwright, expect
+from playwright.async_api import TimeoutError as ControlTimeout, async_playwright, expect
 
 from benchmark_workflows import bootstrap, context_for, next_frames
 
@@ -24,7 +24,7 @@ CASES = [
 ]
 
 
-from statistics_ui_reference_checks import rendered_rows, hypothesis_rows
+from statistics_ui_reference_checks import VERDICT, rendered_rows, hypothesis_rows
 
 # GOF p=erfc(sqrt(5)); t mean=1e10, SD=1, n=3 gives t=sqrt(3)*1e10.
 # The df2 survival asymptote is 1/(2*t²), hence upper=1/6e20.
@@ -70,11 +70,32 @@ async def real_click(page, locator, *, horizontal=False):
     raise AssertionError(f'Control could not be revealed: {await locator.count()} matches')
 
 
+async def choose_test(page, choice):
+    """Pick a hypothesis test: a chip, or an entry of the list on a phone."""
+    if page.viewport_size['width'] < 600:
+        entry = page.get_by_role('button', name=choice, exact=True).or_(
+            page.get_by_role('menuitem', name=choice, exact=True)).last
+        # A tap while the tab is still sliding in does nothing, as for a person.
+        for _ in range(4):
+            await real_click(page, page.get_by_role('button', name=re.compile('One-sample t')).first)
+            try:
+                await entry.wait_for(state='attached', timeout=2000)
+                break
+            except ControlTimeout:
+                continue
+        else:
+            raise AssertionError(('The list of tests did not open', choice))
+        await next_frames(page)
+        await real_click(page, entry)
+    else:
+        await real_click(page, page.get_by_label(choice, exact=True).or_(
+            page.get_by_text(choice, exact=True)).first)
+
+
 async def check_hypothesis(page, case_id, inputs, references, item, output, width):
     await real_click(page, page.get_by_label('Tests', exact=True), horizontal=True)
     choice = 'χ² goodness-of-fit' if case_id == 'chi-square-empty-bin' else 'One-sample t'
-    await real_click(page, page.get_by_label(choice, exact=True).or_(
-        page.get_by_text(choice, exact=True)).first)
+    await choose_test(page, choice)
     for label, value in inputs.items():
         field = page.get_by_role('textbox', name=re.compile('^'+re.escape(label)))
         await real_click(page, field)
@@ -94,21 +115,21 @@ async def check_hypothesis(page, case_id, inputs, references, item, output, widt
         item['inputsReadBack'][label] = actual
     successors = {'χ² statistic': 'Degrees of freedom',
                   'Degrees of freedom': 'p-value (upper tail)',
-                  'p-value (upper tail)': 'Reject H₀'} if case_id == 'chi-square-empty-bin' else {
+                  'p-value (upper tail)': None} if case_id == 'chi-square-empty-bin' else {
                       't-statistic': 'Degrees of freedom',
                       'Degrees of freedom': 'p-value (two-sided)',
                       'p-value (two-sided)': 'p-value (upper tail)',
                       'p-value (upper tail)': 'p-value (lower tail)'}
-    # Flutter renders the results as one aria-labelled semantic group; its
+    # Flutter renders the results as one semantic group of plain text; its
     # ordered text preserves actual row/value pairing. Never concatenate
     # labels from unrelated nodes or read a hidden computation API.
     first_label = 'χ² statistic' if case_id == 'chi-square-empty-bin' else 'Sample mean x̄'
-    group = page.get_by_label(re.compile('^'+re.escape(first_label)+r'\s'))
+    group = page.get_by_text(re.compile('^'+VERDICT+r'\s+'+re.escape(first_label)+r'\s'))
     await group.wait_for(state='attached')
     item['geometry'] = []
     for _ in range(12):
         assert await group.count() == 1, await group.count()
-        text = await group.get_attribute('aria-label')
+        text = await group.inner_text()
         rows = hypothesis_rows(text, successors)
         for label,value in references.items():
             assert rows[label]['value'] == value, (case_id,label,rows[label],value)
@@ -116,19 +137,20 @@ async def check_hypothesis(page, case_id, inputs, references, item, output, widt
           const r=el.getBoundingClientRect();
           return {x:r.x,y:r.y,width:r.width,height:r.height,
             visible:r.width>0&&r.height>0&&r.x>=0&&r.right<=innerWidth&&
-              r.y>=140&&r.bottom<=innerHeight};
+              r.y>=104&&r.bottom<=innerHeight};  // Below the tab bar.
         }""")
         item['geometry'].append(state)
         if state['visible']:
             item.update({'renderedTable': text, 'rows': rows,
-                         'tableSource': 'single-rendered-aria-label'})
+                         'tableSource': 'single-rendered-text'})
             break
         await page.mouse.move(page.viewport_size['width']*.8, page.viewport_size['height']*.65)
-        await page.mouse.wheel(0, -160 if state['y']<140 else 160)
+        await page.mouse.wheel(0, -160 if state['y']<104 else 160)
         await next_frames(page)
     else:
         raise AssertionError((case_id,'Result group not fully visible',item['geometry'],text))
-    assert 'Reject H₀ at α' in text, (case_id,text)
+    assert re.match(r'Statistically significant at α = 0\.05\s', text), (case_id,text)
+    assert re.search(r'\sReject H₀ at α', text), (case_id,text)
     await page.screenshot(path=str(output / f'{case_id}-{width}-result.png'))
 
 

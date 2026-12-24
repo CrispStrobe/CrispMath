@@ -4145,6 +4145,46 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get statsSignificanceLevel => 'Signifikanzniveau α';
   @override
+  String statsValueCount(int n) => n == 1 ? '1 Wert' : '$n Werte';
+  @override
+  String statsLeftOut(String items) => 'Keine Zahl, ausgelassen: $items';
+  @override
+  String get statsNotANumber => 'Keine Zahl';
+  @override
+  String statsLengthMismatch(int a, int b) => 'Beide Listen brauchen gleich viele Werte (jetzt $a und $b).';
+  @override
+  String statsNeedValues(int n) => 'Mindestens $n Werte eingeben.';
+  @override
+  String statsSignificant(String alpha) => 'Statistisch signifikant bei α = $alpha';
+  @override
+  String statsNotSignificant(String alpha) => 'Nicht statistisch signifikant bei α = $alpha';
+  @override
+  String get statsOutOfRange => 'Außerhalb des Bereichs';
+  @override
+  String statsDragChart(String name) => 'Im Diagramm ziehen, um $name zu ändern.';
+  @override
+  String get statsDragInterval => 'Im Diagramm ziehen, um die Grenzen zu verschieben.';
+  @override
+  String get statsPredictAt => 'y vorhersagen für x';
+  @override
+  String get statsXMustDiffer => 'Alle x-Werte sind gleich, daher gibt es keine Steigung.';
+  @override
+  String get statsYPositive => 'Eine Exponentialkurve braucht y-Werte über 0.';
+  @override
+  String get statsChartHistogram => 'Histogramm mit Boxplot';
+  @override
+  String get statsChartScatter => 'Streudiagramm mit Ausgleichskurve';
+  @override
+  String get statsChartDistribution => 'Verteilung mit markierter Wahrscheinlichkeit';
+  @override
+  String get statsDistNormal => 'Normal';
+  @override
+  String get statsDistStudent => 'Student-t';
+  @override
+  String get statsDistBinomial => 'Binomial';
+  @override
+  String get statsTestPicker => 'Test';
+  @override
   String get conicNotAConicSentence => 'Kein Kegelschnitt.';
   @override
   String get conicEquationHeading => 'Gleichung:';

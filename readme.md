@@ -95,11 +95,12 @@ groups and decimal comma. A click on a past calculation reuses it. German, Frenc
 
 ### Statistics
 
-Descriptive statistics with preset column layouts, linear, polynomial and
-exponential regression, normal and binomial distributions, and nine hypothesis
-tests: one/two-sample and paired t-tests, one-way ANOVA, chi-square
+Descriptive statistics with a histogram and box plot, linear, polynomial and
+exponential regression with a scatter plot, normal, Student t and binomial
+distributions whose charts can be dragged, and nine hypothesis tests: one/two-sample and paired t-tests, one-way ANOVA, chi-square
 goodness-of-fit and independence, Fisher's exact test, sign test and Wilcoxon
-rank-sum. Data can be pasted from the clipboard.
+rank-sum. Data can be pasted from the clipboard, two spreadsheet columns
+included.
 
 ### Graphing
 
@@ -345,7 +346,7 @@ docs/                # audits, findings and per-release evidence
 
 The repository treats behaviour, not compilation, as the deliverable:
 
-- **<!-- AUTO:test_file_count -->305<!-- /AUTO:test_file_count --> test files** across unit, widget, integration and native suites.
+- **<!-- AUTO:test_file_count -->308<!-- /AUTO:test_file_count --> test files** across unit, widget, integration and native suites.
 - **789 accumulated math cases** audited independently across native Linux,
   WebAssembly and packaged macOS, plus 52 round-eleven references exercised
   through real desktop and phone UI checks — see `docs/round11-math-audit-52.md`.

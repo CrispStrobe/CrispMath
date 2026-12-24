@@ -170,7 +170,7 @@ def normal_cdf_display(nodes, width, height):
     groups = []
     for node in nodes:
         match = re.fullmatch(r'PDF\(x\)\s+[0-9.eE+-]+\s+'+re.escape(label)+
-                             r'\s+([0-9.eE+-]+)\s+quantile\(p\)\s+[0-9.eE+-]+', node['text'])
+                             r'\s+([0-9.eE+-]+)(?:\s+P\(X > x\)\s+[0-9.eE+-]+)?\s+quantile\(p\)\s+[0-9.eE+-]+', node['text'])
         if match and visible(node):
             groups.append((match[1], node))
     if groups:

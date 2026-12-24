@@ -7,6 +7,8 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: StatisticsScreen()));
     await tester.tap(find.text('Distributions'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Student t'));
+    await tester.pumpAndSettle();
   }
   Finder field(String label) => find.byWidgetPredicate((widget) =>
       widget is TextField && widget.decoration?.labelText == label);

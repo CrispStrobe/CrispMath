@@ -1,3 +1,19 @@
+## 24 December 2026 — Statistics that can be seen
+
+The Statistics module had no charts. A sample now shows its histogram with a box plot, a
+regression its points and curve, and a distribution its probability as a shaded area.
+Dragging in the normal, Student t and binomial charts changes x, the bounds or k. A
+regression also predicts y for a given x.
+
+Values that could not be read were dropped without a word, so `1, 2, abc, 4` had a mean
+of three numbers; they are named below the field now, next to the number of values that
+were read. `1,5; 2,5` is read with decimal commas, a significance level of `0,2` is no
+longer taken for 0.05, and two columns pasted from a spreadsheet fill x and y. Lists of
+unequal length are explained instead of ending in an engine message or an empty page.
+
+A hypothesis test starts with its verdict and p-value. What was typed in a tab stays
+there when another one is opened; it used to be lost.
+
 ## 24 December 2026 — Cryptarithms that are solved, and module pages that lead with the answer
 
 `BASE + BALL = GAMES` was reported as having no solution; it is 7483 + 7455 = 14938. dart_csp

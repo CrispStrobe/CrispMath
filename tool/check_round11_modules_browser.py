@@ -13,7 +13,8 @@ from urllib.parse import urljoin
 
 from playwright.async_api import async_playwright, expect
 import check_new_math_browser as controls
-from check_round6_statistics_browser import real_click
+from check_round6_statistics_browser import choose_test, real_click
+from statistics_ui_reference_checks import VERDICT
 from check_round10_math_browser import reveal_tab
 
 from round11_module_reference_checks import STATISTICS, ENUMERATIONS, NUMBER, validate_enumeration, validate_full_precision
@@ -42,7 +43,7 @@ async def visible_row(page,label,expected):
         candidates=[]
         for node in nodes:
             box=node['box'];matches=re.findall(pattern,node['text'])
-            if len(matches)==1 and box['width']>0 and box['height']>0 and box['x']>=0 and box['x']+box['width']<=page.viewport_size['width']+1 and box['y']>=140 and box['y']+box['height']<=page.viewport_size['height']+1:
+            if len(matches)==1 and box['width']>0 and box['height']>0 and box['x']>=0 and box['x']+box['width']<=page.viewport_size['width']+1 and box['y']>=104 and box['y']+box['height']<=page.viewport_size['height']+1:
                 assert matches[0]==expected,(label,expected,node)
                 assert math.isfinite(float(matches[0])),node
                 if float(expected)>0:assert float(matches[0])>0,node
@@ -110,15 +111,18 @@ async def check_modules(args):
                         elif tab=='Tests':
                             await real_click(page,page.get_by_label('Tests',exact=True),horizontal=True)
                             choice='χ² goodness-of-fit'
-                            await real_click(page,page.get_by_label(choice,exact=True).or_(page.get_by_text(choice,exact=True)).first)
+                            await choose_test(page,choice)
                             item['inputsReadBack']=await fill_fields(page,inputs)
                             item['rows']={label:await visible_row(page,label,value)for label,value in refs.items()}
-                            group=page.get_by_label(re.compile(r'^χ² statistic\s'))
+                            group=page.get_by_text(re.compile('^'+VERDICT+r'\s+χ² statistic\s'))
                             assert await group.count()==1
-                            item['renderedTable']=await group.get_attribute('aria-label')
+                            item['renderedTable']=await group.inner_text()
+                            assert item['renderedTable'].startswith('Not statistically significant at α = 0.05'),item
                             assert 'Fail to reject H₀ at α' in item['renderedTable'],item
                         else:
                             await real_click(page,page.get_by_label(tab,exact=True),horizontal=True)
+                            for first,kind in (('n (trials)','Binomial'),('Degrees of freedom ν','Student t')):
+                                if first in inputs:await real_click(page,page.get_by_role('checkbox',name=kind,exact=True))
                             item['inputsReadBack']=await fill_fields(page,inputs)
                             if tab=='Descriptive':
                                 await real_click(page,page.get_by_role('button',name='Full precision',exact=True))

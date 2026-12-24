@@ -2530,6 +2530,46 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get statsSignificanceLevel => 'Significance level α';
   @override
+  String statsValueCount(int n) => n == 1 ? '1 value' : '$n values';
+  @override
+  String statsLeftOut(String items) => 'Not a number, left out: $items';
+  @override
+  String get statsNotANumber => 'Not a number';
+  @override
+  String statsLengthMismatch(int a, int b) => 'Both lists need the same number of values (now $a and $b).';
+  @override
+  String statsNeedValues(int n) => 'Enter at least $n values.';
+  @override
+  String statsSignificant(String alpha) => 'Statistically significant at α = $alpha';
+  @override
+  String statsNotSignificant(String alpha) => 'Not statistically significant at α = $alpha';
+  @override
+  String get statsOutOfRange => 'Out of range';
+  @override
+  String statsDragChart(String name) => 'Drag in the chart to change $name.';
+  @override
+  String get statsDragInterval => 'Drag in the chart to move the bounds.';
+  @override
+  String get statsPredictAt => 'Predict y at x';
+  @override
+  String get statsXMustDiffer => 'All x values are the same, so there is no slope.';
+  @override
+  String get statsYPositive => 'An exponential fit needs y values above 0.';
+  @override
+  String get statsChartHistogram => 'Histogram with box plot';
+  @override
+  String get statsChartScatter => 'Scatter plot with fitted curve';
+  @override
+  String get statsChartDistribution => 'Distribution with shaded probability';
+  @override
+  String get statsDistNormal => 'Normal';
+  @override
+  String get statsDistStudent => 'Student t';
+  @override
+  String get statsDistBinomial => 'Binomial';
+  @override
+  String get statsTestPicker => 'Test';
+  @override
   String get conicNotAConicSentence => 'Not a conic.';
   @override
   String get conicEquationHeading => 'Equation:';

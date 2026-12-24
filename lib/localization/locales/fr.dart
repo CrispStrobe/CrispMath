@@ -4083,6 +4083,46 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get statsSignificanceLevel => 'Seuil de signification α';
   @override
+  String statsValueCount(int n) => n < 2 ? '$n valeur' : '$n valeurs';
+  @override
+  String statsLeftOut(String items) => 'Pas un nombre, ignoré : $items';
+  @override
+  String get statsNotANumber => 'Pas un nombre';
+  @override
+  String statsLengthMismatch(int a, int b) => 'Les deux listes doivent avoir autant de valeurs (ici $a et $b).';
+  @override
+  String statsNeedValues(int n) => 'Saisissez au moins $n valeurs.';
+  @override
+  String statsSignificant(String alpha) => 'Statistiquement significatif au seuil α = $alpha';
+  @override
+  String statsNotSignificant(String alpha) => 'Non significatif au seuil α = $alpha';
+  @override
+  String get statsOutOfRange => 'Hors limites';
+  @override
+  String statsDragChart(String name) => 'Glissez dans le graphique pour modifier $name.';
+  @override
+  String get statsDragInterval => 'Glissez dans le graphique pour déplacer les bornes.';
+  @override
+  String get statsPredictAt => 'Prédire y pour x';
+  @override
+  String get statsXMustDiffer => 'Toutes les valeurs de x sont égales : il n’y a pas de pente.';
+  @override
+  String get statsYPositive => 'Un ajustement exponentiel demande des y supérieurs à 0.';
+  @override
+  String get statsChartHistogram => 'Histogramme avec boîte à moustaches';
+  @override
+  String get statsChartScatter => 'Nuage de points avec courbe ajustée';
+  @override
+  String get statsChartDistribution => 'Distribution avec probabilité colorée';
+  @override
+  String get statsDistNormal => 'Normale';
+  @override
+  String get statsDistStudent => 'Student';
+  @override
+  String get statsDistBinomial => 'Binomiale';
+  @override
+  String get statsTestPicker => 'Test';
+  @override
   String get conicNotAConicSentence => 'Ce n’est pas une conique.';
   @override
   String get conicEquationHeading => 'Équation :';
