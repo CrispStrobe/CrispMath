@@ -13,6 +13,8 @@ import 'package:flutter/material.dart';
 import '../engine/unit_catalog.dart';
 import '../engine/unit_converter.dart';
 import '../localization/app_localizations.dart';
+import 'calculator_input_bar.dart' show typesOnKeyboard;
+import 'module_page.dart';
 
 class UnitConverterDialog extends StatefulWidget {
   const UnitConverterDialog({super.key});
@@ -25,7 +27,11 @@ class _UnitConverterDialogState extends State<UnitConverterDialog> {
   UnitDimension _dimension = UnitDimension.length;
   late Unit _from;
   late Unit _to;
-  final TextEditingController _input = TextEditingController(text: '1');
+  // Selected, so that typing replaces it.
+  final TextEditingController _input = TextEditingController.fromValue(
+      const TextEditingValue(
+          text: '1',
+          selection: TextSelection(baseOffset: 0, extentOffset: 1)));
 
   @override
   void initState() {
@@ -59,98 +65,89 @@ class _UnitConverterDialogState extends State<UnitConverterDialog> {
     });
   }
 
-  String _resultText() {
-    final value = double.tryParse(_input.text);
-    if (value == null) return '—';
+  /// Null while the input is no number.
+  String? get _result {
+    final value = readModuleNumber(_input.text);
+    if (value == null) return null;
     final r = UnitConverter.convert(value, _from, _to);
     if (!r.ok) return r.error ?? AppLocalizations.of(context).unitConvError;
-    return UnitConverter.format(r.value, r.unit);
+    return UnitConverter.formatNumber(r.value);
   }
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    final units = UnitCatalog.unitsFor(_dimension);
+    final scheme = Theme.of(context).colorScheme;
     return AlertDialog(
       title: Text(t.moduleUnitConverterTitle),
       content: SizedBox(
         width: 420,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Dimension chip row — quick pick across categories.
-            Wrap(
-              spacing: 6,
-              runSpacing: 4,
-              children: [
-                for (final d in UnitCatalog.allDimensions())
-                  ChoiceChip(
-                    label: Text(_dimensionLabel(d, t)),
-                    selected: _dimension == d,
-                    onSelected: (_) => _switchDimension(d),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            // Value field.
-            TextField(
-              controller: _input,
-              keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true, signed: true),
-              decoration: InputDecoration(
-                labelText: t.dialogValue,
-                border: const OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 12),
-            // From/To row with a swap button in the middle.
-            Row(
-              children: [
-                Expanded(
-                    child: _unitDropdown(
-                        _from, (u) => setState(() => _from = u!), units)),
-                IconButton(
-                  icon: Icon(Icons.swap_horiz,
-                      semanticLabel:
-                          AppLocalizations.of(context).unitConvSwapUnits),
-                  tooltip: AppLocalizations.of(context).unitConvSwap,
-                  onPressed: _swap,
-                ),
-                Expanded(
-                    child: _unitDropdown(
-                        _to, (u) => setState(() => _to = u!), units)),
-              ],
-            ),
-            const SizedBox(height: 16),
-            // Result block.
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Row(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
                 children: [
-                  Icon(Icons.east,
-                      semanticLabel:
-                          AppLocalizations.of(context).unitConvConvertsTo,
-                      color: Theme.of(context).colorScheme.onPrimaryContainer),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      _resultText(),
-                      style: TextStyle(
-                        fontFamily: 'monospace',
-                        fontWeight: FontWeight.w600,
-                        color: Theme.of(context).colorScheme.onPrimaryContainer,
-                      ),
+                  for (final d in UnitCatalog.allDimensions())
+                    ChoiceChip(
+                      label: Text(_dimensionLabel(d, t)),
+                      selected: _dimension == d,
+                      visualDensity: VisualDensity.compact,
+                      onSelected: (_) => _switchDimension(d),
                     ),
-                  ),
                 ],
               ),
-            ),
-          ],
+              const SizedBox(height: 20),
+              _side(
+                child: TextField(
+                  controller: _input,
+                  autofocus: typesOnKeyboard,
+                  selectAllOnFocus: true,
+                  // Not a number pad: 1/3 and sqrt(2) are numbers too.
+                  keyboardType: TextInputType.text,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  style: const TextStyle(fontSize: 22),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    border: InputBorder.none,
+                    contentPadding: EdgeInsets.zero,
+                    hintText: t.dialogValue,
+                  ),
+                ),
+                unit: _from,
+                onUnit: (u) => setState(() => _from = u),
+              ),
+              Center(
+                child: IconButton(
+                  icon: const Icon(Icons.swap_vert),
+                  color: scheme.onSurfaceVariant,
+                  tooltip: t.unitConvSwap,
+                  onPressed: _swap,
+                ),
+              ),
+              _side(
+                child: Semantics(
+                  liveRegion: true,
+                  child: SelectableText(
+                    _result ?? '–',
+                    key: const ValueKey('unit-result'),
+                    style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w600,
+                        color: _result == null
+                            ? scheme.onSurfaceVariant
+                            : scheme.primary),
+                  ),
+                ),
+                unit: _to,
+                onUnit: (u) => setState(() => _to = u),
+              ),
+            ],
+          ),
         ),
       ),
       actions: [
@@ -162,24 +159,42 @@ class _UnitConverterDialogState extends State<UnitConverterDialog> {
     );
   }
 
-  Widget _unitDropdown(
-      Unit current, ValueChanged<Unit?> onChanged, List<Unit> units) {
-    return DropdownButtonFormField<Unit>(
-      initialValue: current,
-      isExpanded: true,
-      decoration: const InputDecoration(
-        border: OutlineInputBorder(),
-        isDense: true,
+  /// A number and its unit; both sides of the conversion look the same.
+  Widget _side(
+      {required Widget child,
+      required Unit unit,
+      required ValueChanged<Unit> onUnit}) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(12),
       ),
-      items: [
-        for (final u in units)
-          DropdownMenuItem(
-            value: u,
-            child: Text('${u.symbol} — ${u.name}',
-                overflow: TextOverflow.ellipsis),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          child,
+          DropdownButtonHideUnderline(
+            child: DropdownButton<Unit>(
+              value: unit,
+              isExpanded: true,
+              isDense: true,
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
+              items: [
+                for (final u in UnitCatalog.unitsFor(_dimension))
+                  DropdownMenuItem(
+                    value: u,
+                    child: Text('${u.name} (${u.symbol})',
+                        overflow: TextOverflow.ellipsis),
+                  ),
+              ],
+              onChanged: (u) => onUnit(u!),
+            ),
           ),
-      ],
-      onChanged: onChanged,
+        ],
+      ),
     );
   }
 

@@ -120,9 +120,6 @@ abstract class AppLocalizations {
   String get graphSamplingFailed;
   String get graphNoRealValues;
   String get graphRetry;
-  String graphingTitle(int count);
-  String functionRemoved(int slot);
-  String functionEditing(int slot);
   String get functionActions;
   String get functionEdit;
   String get functionRemove;
@@ -141,7 +138,6 @@ abstract class AppLocalizations {
   String get analyzeFunctions;
   String get selectFunctionToAnalyze;
   String get plotButton;
-  String get enterFunctionPrompt;
 
   // -- Analysis hub --
   String get moduleCurveSketching;
@@ -162,13 +158,13 @@ abstract class AppLocalizations {
   String get module3DSceneSubtitle;
   String get scene3DAddPlane;
   String get scene3DEditPlane;
-  String get scene3DEmpty;
-  String get scene3DPanelEmpty;
+  String get scene3DPlane;
+  String get scene3DLine;
+  String get scene3DSphere;
   String get scene3DObjectLabel;
   String get scene3DColor;
   String get scene3DAdd;
   String get scene3DSave;
-  String get scene3DEdit;
   String get scene3DDelete;
   String get scene3DHide;
   String get scene3DShow;
@@ -860,7 +856,6 @@ abstract class AppLocalizations {
   String get onboardingWorksheetBody;
   String get onboardingTryWorksheet;
   String get analysisLabsTitle;
-  String get analysisLabsSubtitle;
   String get aboutOurApps;
   String get aboutOurAppsIntro;
   String get aboutAppStore;
@@ -1012,11 +1007,10 @@ abstract class AppLocalizations {
   String get cmdPaletteNoResults;
   String get unitConvError;
   String get unitConvSwap;
-  String get unitConvSwapUnits;
-  String get unitConvConvertsTo;
   String get unitConvDimArea;
   String get unitConvDimVolume;
   String get userFunctionsAddFunction;
+  String get graphPlotType;
   String get graphModeParametric;
   String get graphModePolar;
   String get graphModeImplicit;
@@ -1195,9 +1189,9 @@ abstract class AppLocalizations {
   String get valueTableFrom;
   String get valueTableTo;
   String get valueTableStep;
-  String get valueTableGenerate;
   String get valueTableGenerateFailed;
-  String get valueTableChooseInterval;
+  String get valueTableBadInterval;
+  String get valueTableTooManyRows;
   String get valueTableCopied;
   String get valueTableCopyTable;
   String get valueTableCsvCopied;

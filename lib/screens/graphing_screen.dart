@@ -3,11 +3,13 @@
 import '../widgets/linked_source_dialog.dart';
 import '../engine/linked_graph.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import '../engine/graph_inspection.dart';
 import '../engine/graph_viewport.dart';
+import '../engine/numeric_fallback.dart';
 import '../widgets/graph_value_table_dialog.dart';
 import 'dart:math' as math;
 import 'dart:async';
@@ -27,6 +29,7 @@ import '../widgets/calculator_keypad.dart';
 import '../widgets/calculator_input_bar.dart' show typesOnKeyboard;
 import '../widgets/function_text_field.dart';
 import '../widgets/latex_input_field.dart';
+import '../widgets/start_examples.dart';
 
 /// 2D plot modes (roadmap C5.2).
 enum PlotMode { cartesian, parametric, polar, implicit, vectorField }
@@ -64,6 +67,15 @@ class GraphingScreenState extends State<GraphingScreen>
 
   /// Slot being edited from a function chip; Enter saves back to it.
   int? _editingSlot;
+
+  /// What is being typed, drawn before Enter adds it; the last form of it that
+  /// makes sense, so that the curve does not go out at every bracket.
+  String? _preview;
+  String _typed = '';
+  Timer? _previewTimer;
+
+  /// Why Enter did not accept the input.
+  String? _inputError;
   // The on-screen keypad starts hidden so the plot has the full graph area.
   // It expands when the user taps the input field, or via the toolbar toggle.
   bool _showKeypad = false;
@@ -102,6 +114,7 @@ class GraphingScreenState extends State<GraphingScreen>
     super.initState();
     _latexController.plainText = typesOnKeyboard;
     _tabController = TabController(length: 5, vsync: this);
+    _latexController.addListener(_onTyped);
     _appState.graphChanges.addListener(_handleGraphRequest);
     _handleGraphRequest();
     debugPrint("DEBUG: GraphingScreen initState - Screen initialized.");
@@ -178,85 +191,222 @@ class GraphingScreenState extends State<GraphingScreen>
   }
 
   void _focusInput() =>
-      (typesOnKeyboard ? _editorFocus : _screenFocusNode).requestFocus();
+      (typesOnKeyboard && _plotMode == PlotMode.cartesian
+              ? _editorFocus
+              : _screenFocusNode)
+          .requestFocus();
 
-  /// Plot-mode selector (roadmap C5.2) + expression inputs for the
-  /// active non-cartesian mode. Cartesian keeps the classic Y1..Y10 UI.
-  Widget _buildPlotModeBar() {
-    InputDecoration dec(String label) => InputDecoration(
-          labelText: label,
-          isDense: true,
-          border: const OutlineInputBorder(),
-        );
-    Widget field(TextEditingController c, String label) => Expanded(
+  void _onTyped() {
+    final text = LatexConversionUtils.fromLatex(_latexController.text.trim());
+    if (text == _typed) return;
+    setState(() {
+      _typed = text;
+      _inputError = null;
+      if (text.isEmpty) _preview = null;
+    });
+    _previewTimer?.cancel();
+    if (text.isEmpty) return;
+    _previewTimer = Timer(const Duration(milliseconds: 120), () {
+      if (mounted && _canPreview(text)) setState(() => _preview = text);
+    });
+  }
+
+  static final _usesX = RegExp(r'(?<![A-Za-z_])x(?![A-Za-z_0-9(])');
+
+  /// Half a name, such as `si`, would pass for a parameter.
+  bool _canPreview(String text) =>
+      _validateGraphInput(text, AppLocalizations.of(context)) == null &&
+      (_usesX.hasMatch(text) ||
+          NumericFallbackEvaluator.evalNumeric(text) != null);
+
+  /// The slot that Enter would write to, or -1.
+  int get _targetSlot =>
+      _editingSlot ?? _appState.graphFunctions.indexWhere((f) => f.isEmpty);
+
+  /// What the plot shows, by slot: the functions, and what is being typed.
+  Map<int, String> get _plotted {
+    final target = _targetSlot, preview = _preview;
+    return {
+      for (final (slot, function) in _appState.graphFunctions.indexed)
+        if (slot == target && preview != null)
+          slot: preview
+        else if (function.isNotEmpty)
+          slot: function,
+    };
+  }
+
+  /// What kind of plot this is, in front of its input.
+  Widget _plotModeMenu() {
+    final t = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final names = {
+      PlotMode.cartesian: 'y = f(x)',
+      PlotMode.parametric: t.graphModeParametric,
+      PlotMode.polar: t.graphModePolar,
+      PlotMode.implicit: t.graphModeImplicit,
+      PlotMode.vectorField: t.graphModeVectorField,
+    };
+    return PopupMenuButton<PlotMode>(
+      key: const ValueKey('graph-plot-mode'),
+      tooltip: t.graphPlotType,
+      initialValue: _plotMode,
+      onSelected: (mode) {
+        setState(() => _plotMode = mode);
+        if (mode == PlotMode.cartesian) _focusInput();
+      },
+      itemBuilder: (_) => [
+        for (final MapEntry(key: mode, value: name) in names.entries)
+          CheckedPopupMenuItem(
+              value: mode, checked: mode == _plotMode, child: Text(name)),
+      ],
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(_plotMode == PlotMode.cartesian ? 'y =' : names[_plotMode]!,
+                style: TextStyle(
+                    fontSize: _plotMode == PlotMode.cartesian ? 18 : 14)),
+            Icon(Icons.arrow_drop_down,
+                size: 20, color: scheme.onSurfaceVariant),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The expressions of a plot that is not a function of x.
+  Widget _specialInputs() {
+    final fields = [
+      for (final (controller, label) in switch (_plotMode) {
+        PlotMode.cartesian => const <(TextEditingController, String)>[],
+        PlotMode.parametric => [(_paramXCtrl, 'x(t)'), (_paramYCtrl, 'y(t)')],
+        PlotMode.polar => [(_polarCtrl, 'r(θ)')],
+        PlotMode.implicit => [(_implicitCtrl, 'F(x, y) = 0')],
+        PlotMode.vectorField => [
+            (_vfUCtrl, 'dx/dt = u(x,y)'),
+            (_vfVCtrl, 'dy/dt = v(x,y)'),
+          ],
+      })
+        Expanded(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: TextField(
-              controller: c,
-              decoration: dec(label),
-              style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
+              controller: controller,
+              decoration: InputDecoration(
+                labelText: label,
+                isDense: true,
+                border: const OutlineInputBorder(),
+              ),
+              style: const TextStyle(fontSize: 16),
+              autocorrect: false,
+              enableSuggestions: false,
               onChanged: (_) => setState(() {}),
             ),
           ),
-        );
-
-    final inputs = switch (_plotMode) {
-      PlotMode.cartesian => const SizedBox.shrink(),
-      PlotMode.parametric => Row(
-          children: [field(_paramXCtrl, 'x(t)'), field(_paramYCtrl, 'y(t)')],
         ),
-      PlotMode.polar => Row(children: [field(_polarCtrl, 'r(θ)')]),
-      PlotMode.implicit => Row(children: [field(_implicitCtrl, 'F(x, y) = 0')]),
-      PlotMode.vectorField => Row(
-          children: [
-            field(_vfUCtrl, 'dx/dt = u(x,y)'),
-            field(_vfVCtrl, 'dy/dt = v(x,y)'),
-          ],
-        ),
-    };
-
+    ];
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+      child: LayoutBuilder(
+        builder: (_, constraints) => constraints.maxWidth < 600
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [_plotModeMenu(), Row(children: fields)])
+            : Row(children: [_plotModeMenu(), ...fields]),
+      ),
+    );
+  }
+
+  Widget _functionInput() {
+    final t = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final editing = _editingSlot;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: SegmentedButton<PlotMode>(
-              showSelectedIcon: false,
-              style: const ButtonStyle(
-                visualDensity: VisualDensity.compact,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          GestureDetector(
+            onTap: () {
+              setState(() {
+                _isInputFocused = true;
+                _showKeypad |= !typesOnKeyboard;
+              });
+              _focusInput();
+            },
+            child: Container(
+              height: 52,
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainer,
+                border: Border.all(
+                  color: _inputError != null
+                      ? scheme.error
+                      : _isInputFocused
+                          ? scheme.primary
+                          : scheme.outlineVariant,
+                  width: 1.5,
+                ),
+                borderRadius: BorderRadius.circular(12),
               ),
-              segments: [
-                const ButtonSegment(
-                  value: PlotMode.cartesian,
-                  label: Text('y = f(x)'),
-                ),
-                ButtonSegment(
-                  value: PlotMode.parametric,
-                  label: Text(AppLocalizations.of(context).graphModeParametric),
-                ),
-                ButtonSegment(
-                    value: PlotMode.polar,
-                    label: Text(AppLocalizations.of(context).graphModePolar)),
-                ButtonSegment(
-                  value: PlotMode.implicit,
-                  label: Text(AppLocalizations.of(context).graphModeImplicit),
-                ),
-                ButtonSegment(
-                  value: PlotMode.vectorField,
-                  label:
-                      Text(AppLocalizations.of(context).graphModeVectorField),
-                ),
-              ],
-              selected: {_plotMode},
-              onSelectionChanged: (sel) =>
-                  setState(() => _plotMode = sel.first),
+              child: Row(
+                children: [
+                  if (editing == null)
+                    _plotModeMenu()
+                  else
+                    Padding(
+                      padding: const EdgeInsets.only(left: 14, right: 8),
+                      child: Row(children: [
+                        CircleAvatar(
+                            backgroundColor: graphFunctionColor(editing),
+                            radius: 6),
+                        const SizedBox(width: 8),
+                        Text('Y${editing + 1} =',
+                            style: const TextStyle(fontSize: 18)),
+                      ]),
+                    ),
+                  Expanded(
+                    child: typesOnKeyboard
+                        ? FunctionTextField(
+                            controller: _latexController,
+                            focusNode: _editorFocus,
+                            onSubmitted: _addFunction,
+                          )
+                        : Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: LatexInputField(
+                              controller: _latexController,
+                              alignment: Alignment.centerLeft,
+                              fontSize: 26,
+                            ),
+                          ),
+                  ),
+                  if (editing != null)
+                    IconButton(
+                        icon: const Icon(Icons.close, size: 20),
+                        color: scheme.onSurfaceVariant,
+                        tooltip: t.cancel,
+                        onPressed: _stopEditing),
+                  if (_typed.isNotEmpty)
+                    IconButton(
+                        icon: Icon(editing == null ? Icons.add : Icons.check),
+                        color: scheme.primary,
+                        tooltip: t.plotButton,
+                        onPressed: _addFunction),
+                  const SizedBox(width: 4),
+                ],
+              ),
             ),
           ),
-          if (_plotMode != PlotMode.cartesian)
-            Padding(padding: const EdgeInsets.only(top: 6), child: inputs),
+          if (_inputError case final error?)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(error,
+                    style: TextStyle(color: scheme.error, fontSize: 13)),
+              ),
+            ),
         ],
       ),
     );
@@ -266,7 +416,8 @@ class GraphingScreenState extends State<GraphingScreen>
   void dispose() {
     _appState.graphChanges.removeListener(_handleGraphRequest);
     _graphNavigationGeneration++;
-    debugPrint("DEBUG: GraphingScreen disposing.");
+    _previewTimer?.cancel();
+    _wheelTimer?.cancel();
     _latexController.dispose();
     _screenFocusNode.dispose();
     _traceFocus.dispose();
@@ -327,6 +478,15 @@ class GraphingScreenState extends State<GraphingScreen>
   }
 
   KeyEventResult _onKey(FocusNode _, KeyEvent event) {
+    // Other plots have text fields of their own.
+    if (_plotMode != PlotMode.cartesian) return KeyEventResult.ignored;
+    if (_editingSlot != null &&
+        _latexController.text.isEmpty &&
+        event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.escape) {
+      _stopEditing();
+      return KeyEventResult.handled;
+    }
     if (!typesOnKeyboard) {
       return _handleKeyboardInput(event)
           ? KeyEventResult.handled
@@ -447,13 +607,7 @@ class GraphingScreenState extends State<GraphingScreen>
     // painter's empty-curve render.
     final validationError = _validateGraphInput(textToAdd, t);
     if (validationError != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(validationError),
-          backgroundColor: Theme.of(context).colorScheme.error,
-          duration: const Duration(seconds: 4),
-        ),
-      );
+      setState(() => _inputError = validationError);
       return;
     }
 
@@ -482,12 +636,7 @@ class GraphingScreenState extends State<GraphingScreen>
       setState(() => _isInputFocused = true);
       _focusInput();
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(t.allSlotsFull),
-          duration: const Duration(seconds: 3),
-        ),
-      );
+      setState(() => _inputError = t.allSlotsFull);
     }
   }
 
@@ -534,39 +683,27 @@ class GraphingScreenState extends State<GraphingScreen>
 
   /// Load a graphed function into the input; Enter writes it back.
   void _editFunction(int slot) {
-    final t = AppLocalizations.of(context);
     _latexController.clear();
     _latexController.insert(_appState.graphFunctions[slot]);
     setState(() {
       _editingSlot = slot;
       _isInputFocused = true;
+      _showKeypad |= !typesOnKeyboard;
     });
     _focusInput();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(t.functionEditing(slot + 1)),
-        duration: const Duration(seconds: 2),
-      ),
-    );
   }
 
-  void _removeFunction(String functionToRemove) {
-    final t = AppLocalizations.of(context);
-    final index = _appState.graphFunctions.indexOf(functionToRemove);
-    if (index != -1) {
-      if (_editingSlot == index) {
-        _latexController.clear();
-        setState(() => _editingSlot = null);
-      }
-      _recordGraph();
-      _appState.clearFunction(index);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(t.functionRemoved(index + 1)),
-          duration: const Duration(seconds: 1),
-        ),
-      );
-    }
+  void _stopEditing() {
+    _latexController.clear();
+    setState(() => _editingSlot = null);
+    _focusInput();
+  }
+
+  /// The undo button of the bar brings it back.
+  void _removeFunction(int slot) {
+    if (_editingSlot == slot) _stopEditing();
+    _recordGraph();
+    _appState.clearFunction(slot);
   }
 
   void _showLinkedSource(int slot) {
@@ -746,17 +883,44 @@ class GraphingScreenState extends State<GraphingScreen>
     });
   }
 
-  void _zoomIn() {
+  void _zoomIn() => _zoomButton(1.4);
+
+  void _zoomOut() => _zoomButton(1 / 1.4);
+
+  void _zoomButton(double factor) {
     _recordGraph();
-    setState(() {
-      _scale = (_scale * 1.4).clamp(1e-12, 1e12);
-    });
+    setState(() => _zoomAt(_plotSize.center(Offset.zero), factor));
   }
 
-  void _zoomOut() {
-    _recordGraph();
+  /// Scales by [factor] and leaves what is at [point] of the plot there.
+  void _zoomAt(Offset point, double factor) {
+    final scale = (_scale * factor).clamp(1e-12, 1e12);
+    final fromCenter = point - _plotSize.center(Offset.zero);
+    _offset = fromCenter - (fromCenter - _offset) * (scale / _scale);
+    _scale = scale;
+  }
+
+  Timer? _wheelTimer;
+
+  void _onWheel(PointerSignalEvent event) {
+    final factor = switch (event) {
+      PointerScrollEvent(:final scrollDelta) =>
+        math.exp(-scrollDelta.dy.clamp(-400, 400) / 500),
+      // Two fingers on a trackpad, in a browser.
+      PointerScaleEvent(:final scale) => scale,
+      _ => 1.0,
+    };
+    if (factor == 1 || factor <= 0) return;
+    // One turn of the wheel is one change to undo.
+    if (_wheelTimer == null) _recordGraph();
+    _wheelTimer?.cancel();
+    _wheelTimer = Timer(const Duration(milliseconds: 250), () {
+      _wheelTimer = null;
+      if (mounted) setState(() => _interacting = false);
+    });
     setState(() {
-      _scale = (_scale / 1.4).clamp(1e-12, 1e12);
+      _interacting = true;
+      _zoomAt(event.localPosition, factor);
     });
   }
 
@@ -912,13 +1076,13 @@ class GraphingScreenState extends State<GraphingScreen>
             }
           }
 
+          final cartesian = _plotMode == PlotMode.cartesian;
+          final plotted = _plotted;
           return Scaffold(
             resizeToAvoidBottomInset: true,
             appBar: AppBar(
               title: Text(
-                AppLocalizations.of(
-                  context,
-                ).graphingTitle(activeFunctions.length),
+                AppLocalizations.of(context).navGraphing,
               ),
               actions: _actions(activeFunctions.isNotEmpty),
             ),
@@ -946,7 +1110,6 @@ class GraphingScreenState extends State<GraphingScreen>
                                     onPressed: () =>
                                         _showLinkedSource(entry.key)),
                             ])),
-                  _buildPlotModeBar(),
                   if (_tracing &&
                       activeFunctionIndices.isNotEmpty &&
                       _plotMode == PlotMode.cartesian)
@@ -977,7 +1140,11 @@ class GraphingScreenState extends State<GraphingScreen>
                     child: Stack(
                       fit: StackFit.expand,
                       children: [
-                    GestureDetector(
+                    Listener(
+                      onPointerSignal: (event) => GestureBinding
+                          .instance.pointerSignalResolver
+                          .register(event, _onWheel),
+                      child: GestureDetector(
                       // The plot's raw pointer handlers own tracing and panning.
                       // A semantic tap button over the entire plot consumes web
                       // touch events before they reach those handlers.
@@ -1002,12 +1169,10 @@ class GraphingScreenState extends State<GraphingScreen>
                       onScaleUpdate: (details) {
                         if (_tracing) return;
                         setState(() {
-                          _scale = (_startScale * details.scale).clamp(
-                            1e-12,
-                            1e12,
-                          );
-                          _offset = _startOffset +
-                              (details.localFocalPoint - _focalStart);
+                          _scale = _startScale;
+                          _offset = _startOffset;
+                          _zoomAt(_focalStart, details.scale);
+                          _offset += details.localFocalPoint - _focalStart;
                         });
                       },
                       onScaleEnd: (_) => setState(() => _interacting = false),
@@ -1031,14 +1196,14 @@ class GraphingScreenState extends State<GraphingScreen>
                                       _plotMode == PlotMode.cartesian &&
                                       activeFunctionIndices.isNotEmpty
                                   ? math.max(0,
-                                      activeFunctionIndices.indexOf(_traceSlot))
+                                      plotted.keys.toList().indexOf(_traceSlot))
                                   : null,
                               painter: GraphPainter(
-                                functions: _plotMode == PlotMode.cartesian
-                                    ? activeFunctions
+                                functions: cartesian
+                                    ? plotted.values.toList()
                                     : const [],
-                                functionIndices: _plotMode == PlotMode.cartesian
-                                    ? activeFunctionIndices
+                                functionIndices: cartesian
+                                    ? plotted.keys.toList()
                                     : const [],
                                 plotMode: _plotMode,
                                 parametricX: _paramXCtrl.text,
@@ -1070,6 +1235,7 @@ class GraphingScreenState extends State<GraphingScreen>
                         ),
                       ),
                     ),
+                    ),
                         Positioned(
                           right: 12,
                           bottom: 12,
@@ -1081,82 +1247,14 @@ class GraphingScreenState extends State<GraphingScreen>
 
                   // --- CONTROLS AREA ---
                   const Divider(height: 1),
-                  _buildActiveFunctionsList(
-                    activeFunctionIndices,
-                    activeFunctions,
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16.0,
-                      vertical: 8.0,
-                    ),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: () {
-                              debugPrint(
-                                "DEBUG: Input field tapped. Focusing for keyboard input.",
-                              );
-                              setState(() {
-                                _isInputFocused = true;
-                                _showKeypad |= !typesOnKeyboard;
-                              });
-                              _focusInput();
-                            },
-                            child: Container(
-                              height: 50,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12.0,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .surfaceContainer,
-                                border: Border.all(
-                                  color: _isInputFocused
-                                      ? Theme.of(context).colorScheme.primary
-                                      : Theme.of(context)
-                                          .colorScheme
-                                          .outlineVariant,
-                                  width: 1.5,
-                                ),
-                                borderRadius: BorderRadius.circular(12.0),
-                              ),
-                              child: Row(
-                                children: [
-                                  const Text(
-                                    "y = ",
-                                    style: TextStyle(fontSize: 18),
-                                  ),
-                                  Expanded(
-                                    child: typesOnKeyboard
-                                        ? FunctionTextField(
-                                            controller: _latexController,
-                                            focusNode: _editorFocus,
-                                            onSubmitted: _addFunction,
-                                          )
-                                        : LatexInputField(
-                                            controller: _latexController,
-                                            alignment: Alignment.centerLeft,
-                                          ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        FilledButton.tonalIcon(
-                          icon: const Icon(Icons.add_chart),
-                          label: Text(AppLocalizations.of(context).plotButton),
-                          onPressed: _addFunction,
-                        ),
-                      ],
-                    ),
-                  ),
+                  if (cartesian) ...[
+                    _buildActiveFunctionsList(
+                        activeFunctionIndices, activeFunctions),
+                    _functionInput(),
+                  ] else
+                    _specialInputs(),
                   Visibility(
-                    visible: _showKeypad,
+                    visible: _showKeypad && cartesian,
                     child: Expanded(
                       // Smaller flex than the plot so graphed functions still
                       // dominate vertically when the keypad is open.
@@ -1184,16 +1282,18 @@ class GraphingScreenState extends State<GraphingScreen>
     List<String> activeFunctions,
   ) {
     if (activeFunctions.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(16),
-        child: Text(
-          AppLocalizations.of(context).enterFunctionPrompt,
-          textAlign: TextAlign.center,
-          style: Theme.of(
-            context,
-          ).textTheme.bodyMedium?.copyWith(color: Colors.grey.shade600),
-        ),
-      );
+      return _typed.isNotEmpty
+          ? const SizedBox.shrink()
+          : Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: StartExamples(
+                examples: const ['x^2 - 2', 'sin(x)', 'a*x + b', '1/x'],
+                onExample: (example) {
+                  _latexController.insert(example);
+                  _addFunction();
+                },
+              ),
+            );
     }
 
     // Detect parameters per function. Empty list means no sliders for
@@ -1215,8 +1315,11 @@ class GraphingScreenState extends State<GraphingScreen>
       });
     }
 
-    final anyParams = paramsPerSlot.values.any((p) => p.isNotEmpty);
-    final maxHeight = anyParams ? 130.0 : 56.0; // 56 avoids a 6px chip overflow
+    // Two parameters are in sight; more of them scroll.
+    final shown = paramsPerSlot.values
+        .fold<int>(0, (most, params) => math.max(most, params.length))
+        .clamp(0, 2);
+    final maxHeight = 48.0 + shown * 32;
 
     return SizedBox(
       height: maxHeight,
@@ -1231,23 +1334,42 @@ class GraphingScreenState extends State<GraphingScreen>
           final color = graphFunctionColor(originalIndex);
           final params = paramsPerSlot[originalIndex] ?? const <String>[];
           return Container(
-            margin: const EdgeInsets.only(right: 12),
+            margin: const EdgeInsets.only(right: 8),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Chip(
-                  avatar: CircleAvatar(backgroundColor: color, radius: 8),
-                  label: SizedBox(
-                    width: 140,
-                    child: Text(
-                      '$yLabel = $funcText',
-                      overflow: TextOverflow.ellipsis,
+                Material(
+                  color: Theme.of(context).colorScheme.surfaceContainer,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                    side: BorderSide(
+                        color: _editingSlot == originalIndex
+                            ? color
+                            : Colors.transparent),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  InkWell(
+                    onTap: () => _editFunction(originalIndex),
+                    child: Container(
+                      height: 40,
+                      padding: const EdgeInsets.only(left: 12, right: 4),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        CircleAvatar(backgroundColor: color, radius: 6),
+                        const SizedBox(width: 8),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 220),
+                          child: Text('$yLabel = $funcText',
+                              overflow: TextOverflow.ellipsis),
+                        ),
+                      ]),
                     ),
                   ),
-                  backgroundColor: color.withValues(alpha: 0.1),
-                  side: BorderSide(color: color, width: 1),
-                  deleteIcon: PopupMenuButton<String>(
+                  SizedBox(
+                    width: 40,
+                    height: 40,
+                    child: PopupMenuButton<String>(
                     key: ValueKey('graph-function-actions-$originalIndex'),
                     tooltip: '$yLabel: ${AppLocalizations.of(context).functionActions}',
                     icon: const Icon(Icons.more_horiz, size: 16),
@@ -1261,7 +1383,7 @@ class GraphingScreenState extends State<GraphingScreen>
                         case 'source':
                           _appState.requestOpenNotepadSource(originalIndex);
                         case 'remove':
-                          _removeFunction(funcText);
+                          _removeFunction(originalIndex);
                       }
                     },
                     itemBuilder: (context) {
@@ -1295,14 +1417,15 @@ class GraphingScreenState extends State<GraphingScreen>
                         ),
                       ];
                     },
+                    ),
                   ),
-                  // Chip only shows deleteIcon with onDeleted; the menu
-                  // above handles the actions itself.
-                  onDeleted: () {},
+                  ]),
                 ),
                 if (params.isNotEmpty)
-                  SizedBox(
-                    width: 180,
+                  Expanded(
+                    child: SizedBox(
+                    width: 240,
+                    child: SingleChildScrollView(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -1317,6 +1440,8 @@ class GraphingScreenState extends State<GraphingScreen>
                             },
                           ),
                       ],
+                    ),
+                    ),
                     ),
                   ),
               ],
@@ -1486,14 +1611,22 @@ class GraphPainter extends CustomPainter {
       ..color = ink.withValues(alpha: 0.15)
       ..strokeWidth = 1;
 
+    void lines(double sx, double sy) {
+      for (double x = centerX % sx; x < size.width; x += sx) {
+        canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
+      }
+      for (double y = centerY % sy; y < size.height; y += sy) {
+        canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
+      }
+    }
+
+    // A strong line at every number, and four faint ones between.
     final sx = graphGridStep(unit) * unit;
     final sy = graphGridStep(unit * yRatio) * unit * yRatio;
-    for (double x = centerX % sx; x < size.width; x += sx) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), gridPaint);
-    }
-    for (double y = centerY % sy; y < size.height; y += sy) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), gridPaint);
-    }
+    gridPaint.color = ink.withValues(alpha: 0.05);
+    lines(sx / 5, sy / 5);
+    gridPaint.color = ink.withValues(alpha: 0.13);
+    lines(sx, sy);
   }
 
   void _drawAxes(Canvas canvas, Size size, double centerX, double centerY) {
@@ -1519,23 +1652,12 @@ class GraphPainter extends CustomPainter {
     double unit,
   ) {
     final textPainter = TextPainter(textDirection: TextDirection.ltr);
-    final textStyle = TextStyle(color: ink.withValues(alpha: 0.75), fontSize: 11);
+    final textStyle = TextStyle(
+        color: ink.withValues(alpha: 0.75),
+        fontSize: 11,
+        backgroundColor: paper);
 
-    double getNiceStep(double idealStep) {
-      if (idealStep <= 0) return 1.0;
-      final double powerOf10 =
-          math.pow(10, (math.log(idealStep) / math.ln10).floor()).toDouble();
-      final double normalized = idealStep / powerOf10;
-
-      if (normalized < 1.5) return 1.0 * powerOf10;
-      if (normalized < 3.5) return 2.0 * powerOf10;
-      if (normalized < 7.5) return 5.0 * powerOf10;
-      return 10.0 * powerOf10;
-    }
-
-    const double pixelsPerLabel = 80.0;
-    final double idealStep = pixelsPerLabel / unit;
-    final double step = getNiceStep(idealStep);
+    final double step = graphGridStep(unit);
     final int precision =
         ((step < 1) ? (-math.log(step) / math.ln10).ceil() : 0).clamp(0, 15);
 
@@ -1563,14 +1685,14 @@ class GraphPainter extends CustomPainter {
 
     // Y-axis labels
     final unitY = unit * yRatio;
-    final stepY = getNiceStep(pixelsPerLabel / unitY);
+    final stepY = graphGridStep(unitY);
     final precisionY =
         ((stepY < 1) ? (-math.log(stepY) / math.ln10).ceil() : 0).clamp(0, 15);
     final double startY = -(size.height - centerY) / unitY;
     final double endY = centerY / unitY;
 
     for (double i = (startY / stepY).floor() * stepY; i <= endY; i += stepY) {
-      if (i.abs() < step / 100) continue; // Skip origin
+      if (i.abs() < stepY / 100) continue; // Skip origin
 
       final y = centerY - i * unitY;
       if (y < 15 || y > size.height - 15) continue;
@@ -1888,6 +2010,10 @@ class _SampledGraphState extends State<_SampledGraph> {
   GraphSamples _samples = const GraphSamples();
   String? _key;
   String? _contentKey;
+
+  /// Slots and expressions of the curves in [_samples].
+  List<int> _slots = const [];
+  List<String> _expressions = const [];
   Timer? _timer;
   int _generation = 0;
   bool _busy = false;
@@ -1943,7 +2069,26 @@ class _SampledGraphState extends State<_SampledGraph> {
       request['vfU'],
       request['vfV'],
     ]);
-    if (_contentKey != contentKey) _samples = const GraphSamples();
+    if (_contentKey != contentKey) {
+      final slots = widget.painter.functionIndices;
+      final expressions = (request['functions'] as List).cast<String>();
+      // While a function is typed or a parameter moves, its curve stays until
+      // the new one is there. A trace never reads from the old one.
+      List<PlotPt> kept(int i) {
+        final old = _slots.indexOf(slots[i]);
+        return old >= 0 &&
+                old < _samples.curves.length &&
+                (widget.traceIndex == null ||
+                    _expressions[old] == expressions[i])
+            ? _samples.curves[old]
+            : const [];
+      }
+
+      _samples = GraphSamples(
+          curves: [for (var i = 0; i < slots.length; i++) kept(i)]);
+      _slots = slots;
+      _expressions = expressions;
+    }
     _contentKey = contentKey;
     ++_generation;
     _latestRequest = request;
@@ -1994,6 +2139,7 @@ class _SampledGraphState extends State<_SampledGraph> {
         setState(() {
           _busy = false;
           _error = true;
+          _samples = const GraphSamples();
         });
       }
     } finally {

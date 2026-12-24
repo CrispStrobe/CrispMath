@@ -15,6 +15,7 @@ class StartExamples extends StatelessWidget {
     this.tourLabel,
     this.examples = calculatorExamples,
     this.alignment = WrapAlignment.start,
+    this.crossAlignment,
   });
 
   /// Puts an example into the input.
@@ -25,6 +26,9 @@ class StartExamples extends StatelessWidget {
   final String? tourLabel;
   final List<String> examples;
   final WrapAlignment alignment;
+
+  /// Of the heading; next to the first example if null.
+  final CrossAxisAlignment? crossAlignment;
 
   static const calculatorExamples = [
     '20% of 150',
@@ -46,8 +50,8 @@ class StartExamples extends StatelessWidget {
       reverse: true,
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment:
-            start ? CrossAxisAlignment.start : CrossAxisAlignment.end,
+        crossAxisAlignment: crossAlignment ??
+            (start ? CrossAxisAlignment.start : CrossAxisAlignment.end),
         children: [
           Text(t.startTry,
               style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),

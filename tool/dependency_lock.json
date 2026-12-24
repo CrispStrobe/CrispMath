@@ -10,7 +10,7 @@
   "playwright": "1.61.0",
   "candidate": "v1.2.0-rc.3",
   "dart_csp": {
-    "revision": "ce10138a4bc857847429b9cfa3d4071854a5bbca",
-    "version": "2.3.0"
+    "revision": "f19de42eabdc2d9a0fdc8ba0bd366677736f6b45",
+    "version": "2.4.0"
   }
 }

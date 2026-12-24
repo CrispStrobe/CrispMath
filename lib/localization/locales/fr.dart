@@ -189,13 +189,6 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get graphRetry => 'Réessayer';
   @override
-  String graphingTitle(int count) => 'Graphes ($count fonctions)';
-  @override
-  String functionRemoved(int slot) => 'Y$slot supprimée';
-  @override
-  String functionEditing(int slot) =>
-      'Modification de Y$slot : Entrée pour enregistrer';
-  @override
   String get functionActions => 'Actions de la fonction';
   @override
   String get functionEdit => 'Modifier';
@@ -234,10 +227,6 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get plotButton => 'Tracer';
   @override
-  String get enterFunctionPrompt =>
-      'Saisissez une fonction ci-dessous pour la tracer.';
-
-  @override
   String get moduleCurveSketching => 'Étude de fonction';
   @override
   String get moduleCurveSketchingSubtitle =>
@@ -246,22 +235,22 @@ class FrLocalizations implements AppLocalizations {
   String get modulePlanes => 'Plans';
   @override
   String get modulePlanesSubtitle =>
-      'Analyser des plans 3D en forme cartésienne ou paramétrique';
+      'En forme cartésienne ou paramétrique';
   @override
   String get moduleConics => 'Coniques';
   @override
   String get moduleConicsSubtitle =>
-      'Classer Ax² + Bxy + Cy² + Dx + Ey + F = 0';
+      'Cercles, ellipses, paraboles, hyperboles';
   @override
   String get moduleStatistics => 'Statistiques';
   @override
   String get moduleStatisticsSubtitle =>
-      'Statistiques descriptives, régression linéaire, lois normale & binomiale';
+      'Résumés, régression, lois';
   @override
   String get module3DTitle => 'Graphique 3D';
   @override
   String get module3DSubtitle =>
-      'Tracer z = f(x, y) comme une surface filaire rotative';
+      'Surfaces z = f(x, y)';
   @override
   String get module3DFunctionLabel => 'f(x, y)';
   @override
@@ -271,16 +260,17 @@ class FrLocalizations implements AppLocalizations {
   String get module3DScene => 'Scène 3D';
   @override
   String get module3DSceneSubtitle =>
-      'Rendre plusieurs objets 3D ensemble — plans, droites, sphères, quadriques';
+      'Plans, droites, sphères, quadriques';
   @override
   String get scene3DAddPlane => 'Ajouter un plan';
   @override
   String get scene3DEditPlane => 'Modifier le plan';
   @override
-  String get scene3DEmpty =>
-      'Glisser pour tourner · pincer pour zoomer · appuyer sur + pour ajouter un plan';
+  String get scene3DPlane => 'Plan';
   @override
-  String get scene3DPanelEmpty => 'Aucun objet pour l\'instant';
+  String get scene3DLine => 'Droite';
+  @override
+  String get scene3DSphere => 'Sphère';
   @override
   String get scene3DObjectLabel => 'Étiquette';
   @override
@@ -289,8 +279,6 @@ class FrLocalizations implements AppLocalizations {
   String get scene3DAdd => 'Ajouter';
   @override
   String get scene3DSave => 'Enregistrer';
-  @override
-  String get scene3DEdit => 'Modifier';
   @override
   String get scene3DDelete => 'Supprimer';
   @override
@@ -455,7 +443,7 @@ class FrLocalizations implements AppLocalizations {
   String get moduleUnitConverterTitle => 'Convertisseur d\'unités';
   @override
   String get moduleUnitConverterSubtitle =>
-      'Convertir longueurs, temps, masse, température, vitesse, angle';
+      'Longueur, masse, température, etc.';
   @override
   String get sectionVariables => 'Variables';
   @override
@@ -952,7 +940,7 @@ class FrLocalizations implements AppLocalizations {
   String get moduleSudokuTitle => 'Solveur de Sudoku';
   @override
   String get moduleSudokuSubtitle =>
-      'Voir comment un solveur raisonne : singletons, hypothèses et retour arrière, pas à pas.';
+      'Résolu pas à pas';
   @override
   String get sudokuSolveButton => 'Résoudre';
   @override
@@ -1027,7 +1015,7 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get sudokuGenerateButton => 'Générer';
   @override
-  String get sudokuGenerateSection => 'Difficulté des nouveaux puzzles';
+  String get sudokuGenerateSection => 'Nouveau puzzle';
   @override
   String get sudokuDifficultyEasy => 'Facile';
   @override
@@ -1211,8 +1199,7 @@ class FrLocalizations implements AppLocalizations {
   String get moduleConstraintsTitle => 'Problèmes de contraintes';
   @override
   String get moduleConstraintsSubtitle =>
-      'Équations diophantiennes et cryptarithmes — trouver des '
-      'solutions entières et des attributions de chiffres.';
+      'Équations entières et cryptarithmes';
   @override
   String get constraintsTabDiophantine => 'Diophantien';
   @override
@@ -3339,9 +3326,6 @@ class FrLocalizations implements AppLocalizations {
   String get analysisLabsTitle =>
       'Labo';
   @override
-  String get analysisLabsSubtitle =>
-      'Problèmes de contraintes, solveur de Sudoku et compositeur de scènes 3D';
-  @override
   String get aboutOurApps =>
       'Nos apps';
   @override
@@ -3405,7 +3389,7 @@ class FrLocalizations implements AppLocalizations {
   String get settingsConstants => 'Référence des constantes';
   @override
   String get settingsConstantsSubtitle =>
-      'Constantes physiques, mathématiques, chimiques et astronomiques.';
+      'Mathématiques, physique, chimie, astronomie';
 
   @override
   String get tabNum => 'Num';
@@ -3767,15 +3751,13 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get unitConvSwap => 'Inverser';
   @override
-  String get unitConvSwapUnits => 'Inverser les unités';
-  @override
-  String get unitConvConvertsTo => 'se convertit en';
-  @override
   String get unitConvDimArea => 'Aire';
   @override
   String get unitConvDimVolume => 'Volume';
   @override
   String get userFunctionsAddFunction => 'Ajouter une fonction';
+  @override
+  String get graphPlotType => 'Type de tracé';
   @override
   String get graphModeParametric => 'Paramétrique';
   @override
@@ -4181,11 +4163,12 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get valueTableStep => 'Pas';
   @override
-  String get valueTableGenerate => 'Générer le tableau';
-  @override
   String get valueTableGenerateFailed => 'Impossible de générer les valeurs. Vérifiez l’intervalle et l’expression.';
   @override
-  String get valueTableChooseInterval => 'Choisissez un intervalle pour examiner les valeurs.';
+  String get valueTableBadInterval => 'Saisir des nombres avec De ≤ À et Pas > 0.';
+  @override
+  String get valueTableTooManyRows =>
+      'Choisir un pas plus grand : un tableau contient jusqu’à 501 lignes.';
   @override
   String get valueTableCopied => 'Tableau copié';
   @override

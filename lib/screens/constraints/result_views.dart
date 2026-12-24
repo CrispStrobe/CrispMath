@@ -90,13 +90,10 @@ class _ResultBlock extends StatelessWidget {
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(6),
-          ),
+          decoration: _panel(Theme.of(context).colorScheme),
           child: SelectableText(
             body,
-            style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+            style: const TextStyle(fontFamily: 'monospace', fontSize: 14),
           ),
         ),
         // Set-variable overlay: present when the DSL program declared

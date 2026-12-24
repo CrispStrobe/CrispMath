@@ -8,9 +8,11 @@
 
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../engine/app_state.dart';
+import '../engine/plane_math.dart' show Vector3;
 import '../engine/scene_3d/intersections.dart';
 import '../engine/scene_3d/scene_object.dart';
 import '../localization/app_localizations.dart';
@@ -18,6 +20,7 @@ import '../widgets/module_help_dialog.dart';
 import '../widgets/scene_3d_intersections_panel.dart';
 import '../widgets/scene_3d_object_dialogs.dart';
 import '../widgets/scene_3d_painter.dart';
+import '../widgets/start_examples.dart';
 
 class Scene3DScreen extends StatefulWidget {
   const Scene3DScreen({super.key});
@@ -251,19 +254,16 @@ class _Scene3DScreenState extends State<Scene3DScreen> {
     final intersectionResults =
         intersections.map((e) => e.result).toList(growable: false);
 
-    final sidePanel = Column(
-      children: [
-        Expanded(
-          flex: 3,
-          child: _buildObjectPanel(context, t, scene.objects),
-        ),
-        const Divider(height: 1),
-        Expanded(
-          flex: 2,
-          child: Scene3DIntersectionsPanel(entries: intersections),
-        ),
-      ],
-    );
+    final empty = scene.objects.isEmpty;
+    final view = _buildViewport(context, t, intersectionResults);
+    final sidePanel = CustomScrollView(slivers: [
+      const SliverPadding(padding: EdgeInsets.only(top: 8)),
+      _buildObjectList(t, scene.objects),
+      SliverToBoxAdapter(child: _addButton(t)),
+      SliverToBoxAdapter(
+          child: Scene3DIntersectionsPanel(entries: intersections)),
+      const SliverPadding(padding: EdgeInsets.only(bottom: 16)),
+    ]);
 
     return Scaffold(
       appBar: AppBar(
@@ -277,31 +277,99 @@ class _Scene3DScreenState extends State<Scene3DScreen> {
           const ModuleHelpButton(kind: ModuleHelpKind.scene3D),
         ],
       ),
-      body: wide
-          ? Row(
+      body: empty
+          ? Column(
               children: [
-                Expanded(
-                  flex: 3,
-                  child: _buildViewport(context, t, intersectionResults),
+                Expanded(child: view),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: Column(children: [
+                    StartExamples(
+                      alignment: WrapAlignment.center,
+                      crossAlignment: CrossAxisAlignment.center,
+                      examples: _examples(t).keys.toList(),
+                      onExample: (name) =>
+                          _examples(t)[name]!.forEach(_appState.addOrUpdateSceneObject),
+                    ),
+                    _addButton(t),
+                  ]),
                 ),
-                SizedBox(width: 340, child: sidePanel),
               ],
             )
-          : Column(
-              children: [
-                Expanded(
-                  child: _buildViewport(context, t, intersectionResults),
+          : wide
+              ? Row(
+                  children: [
+                    Expanded(child: view),
+                    const VerticalDivider(width: 1),
+                    SizedBox(width: 340, child: sidePanel),
+                  ],
+                )
+              : Column(
+                  children: [
+                    Expanded(flex: 3, child: view),
+                    const Divider(height: 1),
+                    Expanded(flex: 2, child: sidePanel),
+                  ],
                 ),
-                SizedBox(height: 280, child: sidePanel),
-              ],
-            ),
-      floatingActionButton: FloatingActionButton.extended(
-        icon: const Icon(Icons.add),
-        label: Text(t.scene3DAddObject),
-        onPressed: _showAddSheet,
-      ),
     );
   }
+
+  Widget _addButton(AppLocalizations t) => Align(
+        alignment: _appState.scene3D.objects.isEmpty
+            ? Alignment.center
+            : Alignment.centerLeft,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          child: TextButton.icon(
+            icon: const Icon(Icons.add),
+            label: Text(t.scene3DAddObject),
+            onPressed: _showAddSheet,
+          ),
+        ),
+      );
+
+  /// Two objects each, so that there is something to see where they meet.
+  static Map<String, List<SceneObject>> _examples(AppLocalizations t) {
+    final plane = PlaneObject(
+        id: 'example-plane',
+        label: t.scene3DPlane,
+        color: kSceneObjectPalette[1],
+        a: 1,
+        b: 1,
+        c: 2,
+        d: 2);
+    final sphere = SphereObject(
+        id: 'example-sphere',
+        label: t.scene3DSphere,
+        color: kSceneObjectPalette[3],
+        center: const Vector3(0, 0, 0),
+        radius: 3);
+    return {
+      '${t.scene3DSphere} + ${t.scene3DPlane}': [sphere, plane],
+      '${t.scene3DPlane} + ${t.scene3DPlane}': [
+        plane,
+        PlaneObject(
+            id: 'example-plane-2',
+            label: '${t.scene3DPlane} 2',
+            color: kSceneObjectPalette[2],
+            a: 1,
+            b: -1,
+            c: 0,
+            d: 1),
+      ],
+      '${t.scene3DSphere} + ${t.scene3DLine}': [
+        sphere,
+        LineObject(
+            id: 'example-line',
+            label: t.scene3DLine,
+            color: kSceneObjectPalette[2],
+            point: const Vector3(0, 0, 1),
+            direction: const Vector3(1, 2, 1)),
+      ],
+    };
+  }
+
+  double _zoomBefore = 1;
 
   Widget _buildViewport(
     BuildContext context,
@@ -309,80 +377,55 @@ class _Scene3DScreenState extends State<Scene3DScreen> {
     List<Intersection> intersections,
   ) {
     final scene = _appState.scene3D;
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.black,
-        border: Border.all(color: Colors.grey.shade800),
-      ),
-      child: GestureDetector(
-        onScaleStart: (_) {},
-        onScaleUpdate: (d) {
-          final newAz = scene.azimuth - d.focalPointDelta.dx * 0.01;
-          final newEl = (scene.elevation + d.focalPointDelta.dy * 0.01)
-              .clamp(-math.pi / 2 + 0.01, math.pi / 2 - 0.01);
-          final newZoom = d.scale != 1.0
-              ? (scene.zoom * d.scale).clamp(0.2, 5.0)
-              : scene.zoom;
+    return Listener(
+      onPointerSignal: (event) {
+        if (event is PointerScrollEvent) {
           _appState.updateSceneViewport(
-            azimuth: newAz,
-            elevation: newEl,
-            zoom: newZoom,
-          );
-        },
-        child: CustomPaint(
-          painter: Scene3DPainter(
-            scene: scene,
-            intersections: intersections,
+              zoom: (scene.zoom * math.exp(-event.scrollDelta.dy / 500))
+                  .clamp(0.2, 5.0));
+        }
+      },
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onScaleStart: (_) => _zoomBefore = scene.zoom,
+        onScaleUpdate: (d) => _appState.updateSceneViewport(
+          azimuth: scene.azimuth - d.focalPointDelta.dx * 0.01,
+          elevation: (scene.elevation + d.focalPointDelta.dy * 0.01)
+              .clamp(-math.pi / 2 + 0.01, math.pi / 2 - 0.01),
+          // The scale counts from the start of the pinch.
+          zoom: (_zoomBefore * d.scale).clamp(0.2, 5.0),
+        ),
+        child: ClipRect(
+          child: CustomPaint(
+            painter: Scene3DPainter(
+              scene: scene,
+              intersections: intersections,
+              ink: Theme.of(context).colorScheme.onSurface,
+              highlight: Theme.of(context).brightness == Brightness.dark
+                  ? kIntersectionColor
+                  : const Color(0xFF00838F),
+            ),
+            size: Size.infinite,
           ),
-          size: Size.infinite,
-          child: scene.objects.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(32),
-                    child: Text(
-                      t.scene3DEmpty,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.grey.shade500,
-                        fontSize: 14,
-                      ),
-                    ),
-                  ),
-                )
-              : null,
         ),
       ),
     );
   }
 
-  Widget _buildObjectPanel(
-    BuildContext context,
-    AppLocalizations t,
-    List<SceneObject> objects,
-  ) {
-    if (objects.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Text(
-            t.scene3DPanelEmpty,
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.grey.shade600),
-          ),
-        ),
-      );
-    }
-    return ReorderableListView.builder(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+  Widget _buildObjectList(AppLocalizations t, List<SceneObject> objects) {
+    return SliverReorderableList(
       itemCount: objects.length,
-      buildDefaultDragHandles: false,
       onReorderItem: (oldIndex, newIndex) {
         _appState.reorderSceneObjects(oldIndex, newIndex);
       },
       itemBuilder: (ctx, i) {
         final obj = objects[i];
-        return ListTile(
+        return Material(
           key: ValueKey(obj.id),
+          type: MaterialType.transparency,
+          child: ListTile(
+          contentPadding: const EdgeInsets.only(left: 16, right: 8),
+          onTap: () => _editObject(obj),
           leading: ReorderableDragStartListener(
             index: i,
             child: Container(
@@ -401,10 +444,7 @@ class _Scene3DScreenState extends State<Scene3DScreen> {
           title: Text(obj.label),
           subtitle: Text(
             _subtitleFor(obj),
-            style: const TextStyle(
-              fontSize: 11,
-              fontFamily: 'monospace',
-            ),
+            style: const TextStyle(fontSize: 13),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
@@ -420,16 +460,12 @@ class _Scene3DScreenState extends State<Scene3DScreen> {
                 onPressed: () => _toggleVisibility(obj),
               ),
               IconButton(
-                icon: const Icon(Icons.edit, size: 20),
-                tooltip: t.scene3DEdit,
-                onPressed: () => _editObject(obj),
-              ),
-              IconButton(
                 icon: const Icon(Icons.delete_outline, size: 20),
                 tooltip: t.scene3DDelete,
                 onPressed: () => _appState.removeSceneObject(obj.id),
               ),
             ],
+          ),
           ),
         );
       },
@@ -498,9 +534,10 @@ class _Scene3DScreenState extends State<Scene3DScreen> {
 
   static String _fmt(double v) {
     if ((v - v.roundToDouble()).abs() < 1e-9) return v.round().toString();
-    return v
-        .toStringAsPrecision(6)
-        .replaceAll(RegExp(r'0+$'), '')
-        .replaceAll(RegExp(r'\.$'), '');
+    final text = v.toStringAsPrecision(6);
+    // The zeros of 100000 are no decimals.
+    return text.contains('.') && !text.contains('e')
+        ? text.replaceAll(RegExp(r'\.?0+$'), '')
+        : text;
   }
 }

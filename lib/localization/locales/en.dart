@@ -185,13 +185,6 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get graphRetry => 'Retry';
   @override
-  String graphingTitle(int count) => 'Graphing ($count functions)';
-  @override
-  String functionRemoved(int slot) => 'Removed Y$slot';
-  @override
-  String functionEditing(int slot) =>
-      'Editing Y$slot: press Enter to save';
-  @override
   String get functionActions => 'Function actions';
   @override
   String get functionEdit => 'Edit';
@@ -230,9 +223,6 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get plotButton => 'Plot';
   @override
-  String get enterFunctionPrompt => 'Enter a function below to start graphing.';
-
-  @override
   String get moduleCurveSketching => 'Curve Sketching';
   @override
   String get moduleCurveSketchingSubtitle => 'Full analysis of a function f(x)';
@@ -240,22 +230,22 @@ class EnLocalizations implements AppLocalizations {
   String get modulePlanes => 'Planes';
   @override
   String get modulePlanesSubtitle =>
-      'Analyze 3D planes in coordinate or parametric form';
+      'In coordinate or parametric form';
   @override
   String get moduleConics => 'Conic Sections';
   @override
   String get moduleConicsSubtitle =>
-      'Classify Ax² + Bxy + Cy² + Dx + Ey + F = 0';
+      'Circles, ellipses, parabolas, hyperbolas';
   @override
   String get moduleStatistics => 'Statistics';
   @override
   String get moduleStatisticsSubtitle =>
-      'Descriptive stats, linear regression, normal & binomial distributions';
+      'Averages, regression, distributions';
   @override
   String get module3DTitle => '3D Graphing';
   @override
   String get module3DSubtitle =>
-      'Plot z = f(x, y) as a rotatable wireframe surface';
+      'Surfaces z = f(x, y)';
   @override
   String get module3DFunctionLabel => 'f(x, y)';
   @override
@@ -265,16 +255,17 @@ class EnLocalizations implements AppLocalizations {
   String get module3DScene => '3D Scene';
   @override
   String get module3DSceneSubtitle =>
-      'Render multiple 3D objects together — planes, lines, spheres, quadrics';
+      'Planes, lines, spheres and quadrics';
   @override
   String get scene3DAddPlane => 'Add plane';
   @override
   String get scene3DEditPlane => 'Edit plane';
   @override
-  String get scene3DEmpty =>
-      'Drag to rotate · pinch to zoom · tap the + button to add a plane';
+  String get scene3DPlane => 'Plane';
   @override
-  String get scene3DPanelEmpty => 'No objects yet';
+  String get scene3DLine => 'Line';
+  @override
+  String get scene3DSphere => 'Sphere';
   @override
   String get scene3DObjectLabel => 'Label';
   @override
@@ -283,8 +274,6 @@ class EnLocalizations implements AppLocalizations {
   String get scene3DAdd => 'Add';
   @override
   String get scene3DSave => 'Save';
-  @override
-  String get scene3DEdit => 'Edit';
   @override
   String get scene3DDelete => 'Delete';
   @override
@@ -448,7 +437,7 @@ class EnLocalizations implements AppLocalizations {
   String get moduleUnitConverterTitle => 'Unit Converter';
   @override
   String get moduleUnitConverterSubtitle =>
-      'Convert across length, time, mass, temperature, velocity, angle';
+      'Length, mass, temperature and more';
   @override
   String get sectionVariables => 'Variables';
   @override
@@ -939,7 +928,7 @@ class EnLocalizations implements AppLocalizations {
   String get moduleSudokuTitle => 'Sudoku solver';
   @override
   String get moduleSudokuSubtitle =>
-      'See how a solver reasons: singles, guesses and backtracking, step by step.';
+      'Solved step by step';
   @override
   String get sudokuSolveButton => 'Solve';
   @override
@@ -1014,7 +1003,7 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get sudokuGenerateButton => 'Generate';
   @override
-  String get sudokuGenerateSection => 'New puzzle difficulty';
+  String get sudokuGenerateSection => 'New puzzle';
   @override
   String get sudokuDifficultyEasy => 'Easy';
   @override
@@ -1190,8 +1179,7 @@ class EnLocalizations implements AppLocalizations {
   String get moduleConstraintsTitle => 'Constraint problems';
   @override
   String get moduleConstraintsSubtitle =>
-      'Diophantine equations and cryptarithms — find integer '
-      'solutions and digit assignments.';
+      'Integer equations and cryptarithms';
   @override
   String get constraintsTabDiophantine => 'Diophantine';
   @override
@@ -1791,9 +1779,6 @@ class EnLocalizations implements AppLocalizations {
   String get analysisLabsTitle =>
       'Labs';
   @override
-  String get analysisLabsSubtitle =>
-      'Constraint problems, Sudoku solver and the 3D scene composer';
-  @override
   String get aboutOurApps =>
       'Our apps';
   @override
@@ -1855,7 +1840,7 @@ class EnLocalizations implements AppLocalizations {
   String get settingsConstants => 'Constants reference';
   @override
   String get settingsConstantsSubtitle =>
-      'Physical, mathematical, chemistry, and astronomy constants.';
+      'Mathematics, physics, chemistry, astronomy';
 
   @override
   String get tabNum => 'Num';
@@ -2213,15 +2198,13 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get unitConvSwap => 'Swap';
   @override
-  String get unitConvSwapUnits => 'Swap units';
-  @override
-  String get unitConvConvertsTo => 'converts to';
-  @override
   String get unitConvDimArea => 'Area';
   @override
   String get unitConvDimVolume => 'Volume';
   @override
   String get userFunctionsAddFunction => 'Add function';
+  @override
+  String get graphPlotType => 'Plot type';
   @override
   String get graphModeParametric => 'Parametric';
   @override
@@ -2627,11 +2610,12 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get valueTableStep => 'Step';
   @override
-  String get valueTableGenerate => 'Generate table';
-  @override
   String get valueTableGenerateFailed => 'Could not generate values. Check the interval and expression.';
   @override
-  String get valueTableChooseInterval => 'Choose an interval to inspect values.';
+  String get valueTableBadInterval => 'Use numbers with From ≤ To and Step > 0.';
+  @override
+  String get valueTableTooManyRows =>
+      'Choose a larger step: a table holds up to 501 rows.';
   @override
   String get valueTableCopied => 'Table copied';
   @override

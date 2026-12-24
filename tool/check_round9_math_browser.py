@@ -70,11 +70,9 @@ async def check_modules(args):
                         report['appSource']=item['appSource']=app_source
                         await page.get_by_role('button',name=re.compile(r'^Analysis')).click()
                         if references:
-                            card = page.get_by_text(re.compile(r'^Statistics\s+Descriptive stats, linear regression, normal & binomial distributions'))
+                            card = page.get_by_text(re.compile(r'^Statistics\s+Averages, regression, distributions'))
                         else:
-                            # Constraint problems sit in the collapsed Labs section.
-                            await real_click(page,page.get_by_text(re.compile(r'^Labs\s+Constraint problems, Sudoku')))
-                            card = page.get_by_text(re.compile(r'^Constraint problems\s+Diophantine equations and cryptarithms'))
+                            card = page.get_by_text(re.compile(r'^Constraint problems\s+Integer equations and cryptarithms'))
                         await real_click(page,card)
                         if not references: await reveal_tab(page,'Free-form')
                         field = page.get_by_role('textbox').first if references else page.get_by_role('textbox',name=re.compile(r'^Constraint program'))

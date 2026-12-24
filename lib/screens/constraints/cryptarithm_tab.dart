@@ -13,6 +13,9 @@ class _CryptarithmTab extends StatefulWidget {
 class _CryptarithmTabState extends State<_CryptarithmTab> {
   final _ctl = TextEditingController(text: 'SEND + MORE = MONEY');
   CryptarithmResult? _result;
+
+  /// What [_result] belongs to; the field may have changed since.
+  String _solved = '';
   bool _solving = false;
   CspMusResult? _mus;
   bool _explaining = false;
@@ -49,17 +52,27 @@ class _CryptarithmTabState extends State<_CryptarithmTab> {
     super.dispose();
   }
 
+  /// Classics to start from.
+  static const _examples = [
+    'SEND + MORE = MONEY',
+    'BASE + BALL = GAMES',
+    'CROSS + ROADS = DANGER',
+    'TWO + TWO = FOUR',
+  ];
+
   Future<void> _solve() async {
+    final puzzle = _ctl.text;
     setState(() {
       _solving = true;
       _mus = null;
       _trace = null;
     });
-    final r = await CspSolver.solveCryptarithm(_ctl.text);
+    final r = await CspSolver.solveCryptarithm(puzzle);
     if (!mounted) return;
     setState(() {
       _solving = false;
       _result = r;
+      _solved = puzzle;
     });
   }
 
@@ -92,12 +105,12 @@ class _CryptarithmTabState extends State<_CryptarithmTab> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(t.constraintsCryptarithmIntro,
-              style: Theme.of(context).textTheme.bodySmall),
-          const SizedBox(height: 12),
+          _Intro(t.constraintsCryptarithmIntro),
+          const SizedBox(height: 18),
           TextField(
             controller: _ctl,
-            style: const TextStyle(fontFamily: 'monospace', fontSize: 14),
+            style: const TextStyle(fontFamily: 'monospace', fontSize: 18),
+            onSubmitted: _solving ? null : (_) => _solve(),
             decoration: InputDecoration(
               labelText: t.constraintsCryptarithmInputLabel,
               hintText: 'SEND + MORE = MONEY',
@@ -134,11 +147,22 @@ class _CryptarithmTabState extends State<_CryptarithmTab> {
                     : const Icon(Icons.slideshow_outlined, size: 18),
                 label: Text(t.constraintsVisualizeButton),
               ),
+              _ExamplesButton([
+                for (final puzzle in _examples)
+                  (
+                    icon: null,
+                    label: puzzle,
+                    onSelected: () {
+                      _ctl.text = puzzle;
+                      _solve();
+                    },
+                  ),
+              ]),
             ],
           ),
           if (_result != null) ...[
             const SizedBox(height: 16),
-            _CryptarithmResultBlock(result: _result!),
+            _CryptarithmResultBlock(puzzle: _solved, result: _result!),
             // Surface Explain only on the "no assignment" case, not
             // on shape-parse errors where the model wasn't built.
             if (!_result!.ok && _result!.error!.contains('No assignment')) ...[

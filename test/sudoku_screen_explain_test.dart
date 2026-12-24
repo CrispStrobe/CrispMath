@@ -219,7 +219,7 @@ void main() {
     await pumpScreen(tester);
     // A fresh screen starts on the easy 9×9 preset.
     expect(chipSelected(tester, 'Easy'), isTrue);
-    expect(find.text('New puzzle difficulty'), findsOneWidget);
+    expect(find.text('New puzzle'), findsOneWidget);
 
     await pickPreset(tester, '9×9 hard (AI Escargot)');
     // The hard preset must not leave "Medium" highlighted as if it

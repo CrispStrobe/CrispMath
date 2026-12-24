@@ -26,8 +26,18 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// The kinds of plot are in the menu in front of the input.
+  Future<void> choose(WidgetTester tester, String mode) async {
+    await tester.tap(find.byKey(const ValueKey('graph-plot-mode')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(CheckedPopupMenuItem<PlotMode>, mode));
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('mode selector offers all four plot modes', (tester) async {
     await pump(tester);
+    await tester.tap(find.byKey(const ValueKey('graph-plot-mode')));
+    await tester.pumpAndSettle();
     expect(find.text('y = f(x)'), findsOneWidget);
     expect(find.text('Parametric'), findsOneWidget);
     expect(find.text('Polar'), findsOneWidget);
@@ -37,8 +47,7 @@ void main() {
   testWidgets('parametric mode shows x(t)/y(t) inputs and renders',
       (tester) async {
     await pump(tester);
-    await tester.tap(find.text('Parametric'));
-    await tester.pumpAndSettle();
+    await choose(tester, 'Parametric');
     expect(find.widgetWithText(TextField, 'cos(t)'), findsOneWidget);
     expect(find.widgetWithText(TextField, 'sin(t)'), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -46,24 +55,21 @@ void main() {
 
   testWidgets('polar mode shows r(θ) input and renders', (tester) async {
     await pump(tester);
-    await tester.tap(find.text('Polar'));
-    await tester.pumpAndSettle();
+    await choose(tester, 'Polar');
     expect(find.widgetWithText(TextField, '1 + cos(theta)'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('implicit mode shows F(x,y) input and renders', (tester) async {
     await pump(tester);
-    await tester.tap(find.text('Implicit'));
-    await tester.pumpAndSettle();
+    await choose(tester, 'Implicit');
     expect(find.widgetWithText(TextField, 'x^2 + y^2 - 4'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('editing a parametric expression does not throw', (tester) async {
     await pump(tester);
-    await tester.tap(find.text('Parametric'));
-    await tester.pumpAndSettle();
+    await choose(tester, 'Parametric');
     await tester.enterText(
         find.widgetWithText(TextField, 'cos(t)'), '2*cos(t)');
     await tester.pumpAndSettle();
@@ -73,10 +79,8 @@ void main() {
   testWidgets('switching back to cartesian restores the classic view',
       (tester) async {
     await pump(tester);
-    await tester.tap(find.text('Implicit'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('y = f(x)'));
-    await tester.pumpAndSettle();
+    await choose(tester, 'Implicit');
+    await choose(tester, 'y = f(x)');
     // The implicit input is gone in cartesian mode.
     expect(find.widgetWithText(TextField, 'x^2 + y^2 - 4'), findsNothing);
     expect(tester.takeException(), isNull);

@@ -75,7 +75,7 @@ async def check_normal_cdf(args):
                     report['appSource'] = source
                     item['appSource'] = source
                     await page.get_by_role('button',name=re.compile(r'^Analysis')).click()
-                    await page.get_by_text(re.compile(r'^Statistics\s+Descriptive stats, linear regression, normal & binomial distributions')).click()
+                    await page.get_by_text(re.compile(r'^Statistics\s+Averages, regression, distributions')).click()
                     await real_click(page,page.get_by_label('Distributions',exact=True),horizontal=True)
                     for label,value in NORMAL_CDF_INPUTS.items():
                         field = page.get_by_role('textbox',name=re.compile('^'+re.escape(label)))

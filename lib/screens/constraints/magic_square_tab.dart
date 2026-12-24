@@ -94,10 +94,7 @@ class _MagicSquareTabState extends State<_MagicSquareTab> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            t.constraintsMagicIntro,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
+          _Intro(t.constraintsMagicIntro),
           const SizedBox(height: 16),
           Row(
             children: [

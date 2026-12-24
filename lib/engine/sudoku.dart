@@ -865,11 +865,8 @@ class SudokuSolver {
     //
     // Round 64: SKIP the cage allDifferent when it's already
     // implied by an existing row/column/box allDifferent (cage
-    // is entirely within one row, one column, or one box).
-    // Adding the redundant constraint exposes a propagation
-    // pathology in dart_csp's GAC propagator that incorrectly
-    // prunes valid solutions when multiple allDifferents share
-    // the same variable subset.
+    // is entirely within one row, one column, or one box): it
+    // would only cost time.
     if (puzzle.cages != null) {
       final boxRows = puzzle.layout.boxRows;
       final boxCols = puzzle.layout.boxCols;

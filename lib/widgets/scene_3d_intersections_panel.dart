@@ -31,15 +31,13 @@ class Scene3DIntersectionsPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
     if (entries.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Text(
-            t.scene3DIntersectionsEmpty,
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
-          ),
+      return Padding(
+        padding: const EdgeInsets.all(16),
+        child: Text(
+          t.scene3DIntersectionsEmpty,
+          style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
         ),
       );
     }
@@ -47,46 +45,23 @@ class Scene3DIntersectionsPanel extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
           child: Text(
             t.scene3DIntersectionsTitle(entries.length),
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .onSurface
-                      .withValues(alpha: 0.7),
-                ),
+            style: Theme.of(context)
+                .textTheme
+                .titleSmall
+                ?.copyWith(color: scheme.onSurfaceVariant),
           ),
         ),
-        Expanded(
-          child: ListView.separated(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            itemCount: entries.length,
-            separatorBuilder: (_, __) => const Divider(height: 1),
-            itemBuilder: (ctx, i) {
-              final entry = entries[i];
-              return ListTile(
-                dense: true,
-                title: Text(
-                  '${entry.a.label} ∩ ${entry.b.label}',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-                subtitle: Text(
-                  _describe(entry.result, t),
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontFamily: 'monospace',
-                  ),
-                  maxLines: 4,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              );
-            },
+        for (final entry in entries)
+          ListTile(
+            title: Text('${entry.a.label} ∩ ${entry.b.label}'),
+            subtitle: SelectableText(
+              _describe(entry.result, t),
+              style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+            ),
           ),
-        ),
       ],
     );
   }
@@ -127,8 +102,9 @@ String _pt(Vector3 v) => '(${_fmt(v.x)}, ${_fmt(v.y)}, ${_fmt(v.z)})';
 
 String _fmt(double v) {
   if ((v - v.roundToDouble()).abs() < 1e-9) return v.round().toString();
-  return v
-      .toStringAsPrecision(6)
-      .replaceAll(RegExp(r'0+$'), '')
-      .replaceAll(RegExp(r'\.$'), '');
+  final text = v.toStringAsPrecision(6);
+    // The zeros of 100000 are no decimals.
+    return text.contains('.') && !text.contains('e')
+        ? text.replaceAll(RegExp(r'\.?0+$'), '')
+        : text;
 }

@@ -32,9 +32,15 @@ class Scene3DPainter extends CustomPainter {
   /// the same list into the results panel (single source of truth).
   final List<Intersection> intersections;
 
+  /// Rings around the points, and the colour of everything where two objects
+  /// meet.
+  final Color ink, highlight;
+
   Scene3DPainter({
     required this.scene,
     this.intersections = const [],
+    this.ink = Colors.white,
+    this.highlight = kIntersectionColor,
   });
 
   @override
@@ -642,12 +648,12 @@ class Scene3DPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1.5
-        ..color = Colors.white,
+        ..color = ink,
     );
     canvas.drawCircle(
       centerScreen,
       4.5,
-      Paint()..color = kIntersectionColor,
+      Paint()..color = highlight,
     );
   }
 
@@ -686,7 +692,7 @@ class Scene3DPainter extends CustomPainter {
     final stroke = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.5
-      ..color = kIntersectionColor;
+      ..color = highlight;
     canvas.drawLine(project(a.x, a.y, a.z), project(b.x, b.y, b.z), stroke);
   }
 
@@ -718,7 +724,7 @@ class Scene3DPainter extends CustomPainter {
     final stroke = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.0
-      ..color = kIntersectionColor;
+      ..color = highlight;
 
     Offset? prev;
     for (var i = 0; i <= samples; i++) {
@@ -755,7 +761,7 @@ class Scene3DPainter extends CustomPainter {
     final stroke = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2.0
-      ..color = kIntersectionColor;
+      ..color = highlight;
     final step = (2 * range) / n;
 
     // Precompute F at every grid corner.
@@ -844,6 +850,8 @@ class Scene3DPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant Scene3DPainter old) =>
       old.scene != scene ||
+      old.ink != ink ||
+      old.highlight != highlight ||
       old.intersections != intersections ||
       old.scene.azimuth != scene.azimuth ||
       old.scene.elevation != scene.elevation ||

@@ -56,7 +56,6 @@ void main() {
           t.hideAnnotations,
           t.analyzeFunctions,
           t.plotButton,
-          t.enterFunctionPrompt,
         ]) {
           expect(s.trim(), isNotEmpty);
         }
@@ -158,8 +157,6 @@ void main() {
       });
 
       test('templated methods produce well-formed strings', () {
-        expect(t.graphingTitle(3).trim(), isNotEmpty);
-        expect(t.functionRemoved(2).trim(), isNotEmpty);
         expect(t.solveFor(1).trim(), isNotEmpty);
         expect(t.whereY(1, 'x^2').trim(), isNotEmpty);
         expect(t.aboutVersion('1.0').trim(), isNotEmpty);

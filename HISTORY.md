@@ -1,3 +1,35 @@
+## 24 December 2026 — Cryptarithms that are solved, and module pages that lead with the answer
+
+`BASE + BALL = GAMES` was reported as having no solution; it is 7483 + 7455 = 14938. dart_csp
+2.3.0 dropped valid values in `allDifferent` when there were more values than variables.
+Killer cages across rows, columns and boxes and FlatZinc models had the same fault. It
+is gone with dart_csp 2.4.0 (`f19de42`); the results are compared with counting every
+assignment. The Free-form tab states the rule pair by pair and was right before, as were
+ordinary sudokus.
+
+A solved cryptarithm shows the sum. The value table is filled when it opens and follows
+the interval as it is typed. In the Sudoku solver, solving comes before the settings for
+a new puzzle, the replay stands at the top of the panel, and its buttons no longer move
+when an explanation is longer. The Examples buttons of the constraint tabs looked
+disabled; they look like buttons now, and less common actions moved into one menu.
+
+## 24 December 2026 — Graphs that follow the typing, and calm Labs pages
+
+The curve is drawn while its function is typed; Enter keeps it. A mistake is told at
+the input instead of in a message over it. A click on a function edits it in place, and
+Escape or the cross leaves it as it was. The kind of plot is a small menu in front of
+the input, where a row of buttons used to be cut off on phones. The wheel and a pinch
+zoom at the pointer; both used to zoom at the origin or not at all. Labels stand at the
+strong grid lines.
+
+The Analysis tab shows its Labs modules without a click. The 3D scene has examples to
+start from, follows the theme, zooms with the wheel and by a pinch's own scale, which
+used to add up with every movement. Its coordinates lost the zeros of a number such as
+100000.4, shown as 1; they are kept now. The unit converter takes `1/4` and `0,5`, and
+the constants show every digit: the speed of light was rounded to 2.997925e+8.
+
+In a browser the arrow keys now choose in every menu. Flutter scrolls with them there.
+
 ## 23 December 2026 — A finished notepad line leaves the next one free
 
 After `1 atm in bar` the notepad still offered `barye`, in a list over the next line: a
