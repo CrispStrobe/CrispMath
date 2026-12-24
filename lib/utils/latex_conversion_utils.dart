@@ -501,7 +501,9 @@ class LatexConversionUtils {
     result = result.replaceAll(RegExp(r'\s*-\s*'), '-');
     result = result.replaceAll(RegExp(r'\s*/\s*'), '/');
     result = result.replaceAll(RegExp(r'\s*\^\s*'), '^');
-    result = result.replaceAll(RegExp(r'\s*=\s*'), '= ');
+    // `==` compares and is one sign.
+    result = result.replaceAllMapped(
+        RegExp(r'\s*(={1,2})\s*'), (m) => '${m[1]} ');
 
     // Remove multiple spaces
     result = result.replaceAll(RegExp(r'\s+'), ' ').trim();

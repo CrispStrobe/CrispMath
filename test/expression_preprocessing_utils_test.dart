@@ -237,7 +237,7 @@ void main() {
         ExpressionPreprocessingUtils.normalizeComplexResult(s);
 
     test('sign inside a solution set stays glued', () {
-      expect(norm('x = {2, -2}'), 'x = {2, -2}');
+      expect(norm('x = {2, -2}'), 'x = {-2, 2}');
     });
 
     test('sign after an opening parenthesis stays glued', () {

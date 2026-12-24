@@ -43,7 +43,7 @@ void main() {
       '0.333333333333',
       '5', // bare integer
       '1.41421356237',
-      'x = {2, -2}', // solution set
+      'x = {-2, 2}', // solution set, already in order
       'x = -3/2', // equation
       'Matrix([[1, 2], [3, 4]])', // matrix
       '0.0 + 1.0*I', // complex

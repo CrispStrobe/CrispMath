@@ -33,7 +33,12 @@ import 'numerical.dart';
 import 'polynomial.dart';
 import 'polynomial_mod.dart';
 import 'step_engine.dart';
+import 'comparison_evaluator.dart';
+import 'equation_isolation.dart';
+import 'polynomial_roots.dart';
+import 'symbolic_calculus.dart';
 import 'symbolic_expr.dart';
+import 'symbolic_integral.dart';
 import 'symbolic_limit.dart';
 import 'symbolic_taylor.dart';
 import 'symbolic_web.dart';
@@ -191,6 +196,11 @@ class CalculatorEngine {
 
   String evaluate(String expression) {
     expression = _plainSigns(expression);
+    final truth = ComparisonEvaluator.evaluate(expression);
+    if (truth != null) {
+      lastResultEvidence = null;
+      return '$truth';
+    }
     // Preserve arbitrary-size integer arithmetic before the bridge converts
     // numeric expressions to floating point. The bounded rational parser
     // preserves precedence and never labels a floating-point fallback exact.
@@ -407,6 +417,50 @@ class CalculatorEngine {
           ? '$symbol = ${polynomial.single}'
           : '$symbol = {${polynomial.join(', ')}}';
     }
+    final isolated = EquationIsolation.solve(candidates, symbol);
+    if (isolated != null) {
+      lastResultEvidence = const ResultEvidence(
+          ResultAccuracy.exact, ComputationMethod.symbolicEvaluation);
+      if (isolated.isEmpty) return '$symbol = (no real solutions)';
+      return isolated.length == 1
+          ? '$symbol = ${isolated.single}'
+          : '$symbol = {${isolated.join(', ')}}';
+    }
+    final exact = _solveOnBridge(candidates, symbol);
+    // Cardano's formula fills a page; nobody can read a value from it.
+    if (!exact.startsWith('Error') && exact.length < 200) return exact;
+    final all = PolynomialRoots.solve(candidates, symbol);
+    if (all != null) {
+      lastResultEvidence = ResultEvidence(
+          all.exact ? ResultAccuracy.exact : ResultAccuracy.approximate,
+          all.exact
+              ? ComputationMethod.symbolicEvaluation
+              : ComputationMethod.numericFallback);
+      final sign = all.exact ? '=' : '≈';
+      return all.roots.length == 1
+          ? '$symbol $sign ${all.roots.single}'
+          : '$symbol $sign {${all.roots.join(', ')}}';
+    }
+    return _searchRoots(candidates, symbol) ?? exact;
+  }
+
+  /// Roots found by sampling. Their digits are rounded, so `≈` stands before
+  /// them; `…` says that there are more.
+  String? _searchRoots(String equation, String symbol) {
+    final found = EquationIsolation.search(equation, symbol);
+    if (found == null) return null;
+    if (found.roots.isEmpty) return 'Error: no real solution found';
+    lastResultEvidence = ResultEvidence(
+        found.exact ? ResultAccuracy.exact : ResultAccuracy.approximate,
+        ComputationMethod.numericFallback);
+    final sign = found.exact ? '=' : '≈';
+    final list = [...found.roots, if (found.more) '…'];
+    return list.length == 1
+        ? '$symbol $sign ${list.single}'
+        : '$symbol $sign {${list.join(', ')}}';
+  }
+
+  String _solveOnBridge(String candidates, String symbol) {
     final bridge = _liveBridge;
     if (bridge == null) {
       // Web / native-less: solve linear & quadratic polynomials in pure
@@ -438,6 +492,8 @@ class CalculatorEngine {
   }
 
   String factor(String expression) {
+    final integer = _factorInteger(expression.trim());
+    if (integer != null) return integer;
     final multivariate = MultivariateFactoring.factor(expression);
     if (multivariate != null) return multivariate;
     // Native builds (bridge ≥ the FLINT-factor release) do COMPLETE
@@ -455,6 +511,24 @@ class CalculatorEngine {
     final web = SymbolicWeb.factor(expression);
     if (web != null) return web;
     return _bridgeCall('factor', (b) => b.factor(expression));
+  }
+
+  /// `360` as `2^3*3^2*5`. Null for what is no integer or takes too long.
+  static String? _factorInteger(String text) {
+    if (!RegExp(r'^\d{1,13}$').hasMatch(text)) return null;
+    var rest = int.parse(text);
+    if (rest < 2) return null;
+    final parts = <String>[];
+    for (var p = 2; p * p <= rest; p += p == 2 ? 1 : 2) {
+      var power = 0;
+      while (rest % p == 0) {
+        rest ~/= p;
+        power++;
+      }
+      if (power > 0) parts.add(power == 1 ? '$p' : '$p^$power');
+    }
+    if (rest > 1) parts.add('$rest');
+    return parts.join('*');
   }
 
   String expand(String expression) {
@@ -498,6 +572,9 @@ class CalculatorEngine {
       final web = SymbolicWeb.differentiate(expression, variable);
       if (web != null) return web;
     }
+    // The bridge of the browser fails on quotients and roots.
+    final own = SymbolicCalculus.differentiate(expression, variable);
+    if (own != null) return own;
     return _bridgeCall(
       'differentiate',
       (b) => b.differentiate(expression, variable),
@@ -1614,38 +1691,7 @@ class CalculatorEngine {
     // trig), which only needs differentiate/simplify/evaluate — all of
     // which work on native (bridge) and partially on web (SymbolicWeb).
 
-    if (indefinite) {
-      // 1. Exact polynomial antiderivative (consistent format, no engine
-      //    round-trips) — reliable on every platform.
-      final poly = SymbolicWeb.integrate(expression, variable);
-      if (poly != null) {
-        lastResultEvidence = const ResultEvidence(
-            ResultAccuracy.symbolic, ComputationMethod.polynomialIntegration);
-        return '$poly + C';
-      }
-      // 2. Complete rational-function integrator (roadmap C3): polynomial
-      //    part + Hermite-style power reduction + exact log/atan terms
-      //    over linear and quadratic irreducible factors. Pure Dart,
-      //    exact ℚ arithmetic; uses native FLINT factoring when loaded.
-      final rational = RationalIntegrator.integrate(this, expression, variable);
-      if (rational != null) {
-        lastResultEvidence = const ResultEvidence(
-            ResultAccuracy.symbolic, ComputationMethod.rationalIntegration);
-        return '$rational + C';
-      }
-      // 3. Broad textbook integrator (trig/exp/IBP/u-sub/partial fractions).
-      //    Resolves on native; on web it handles only what SymbolicWeb can
-      //    back its differentiate/simplify checks with.
-      final anti = StepEngine.antiderivative(expression, variable, this);
-      if (anti != null) {
-        lastResultEvidence = const ResultEvidence(
-            ResultAccuracy.symbolic, ComputationMethod.integrationRules);
-        return '$anti + C';
-      }
-      return bridge == null
-          ? 'Error: integrate requires native library'
-          : 'Error: could not integrate (no matching rule)';
-    }
+    if (indefinite) return _indefinite(expression, variable);
 
     // Definite integration.
     final improper = ImproperExponentialIntegral.definite(
@@ -1716,6 +1762,62 @@ class CalculatorEngine {
       return _definiteNumerical(bridge, integrand, variable, lower, upper);
     }
     return 'Error: integrate requires native library';
+  }
+
+  /// An antiderivative in the raw form of the rules, `2*log(x) + C`, that the
+  /// solver of differential equations takes apart.
+  String integrateForOde(String expression, String variable) {
+    final raw = _indefinite(expression, variable, tidy: false);
+    return raw.startsWith('Error')
+        ? _indefinite(expression, variable).replaceAll('ln(', 'log(')
+        : raw;
+  }
+
+  String _indefinite(String expression, String variable, {bool tidy = true}) {
+    // 1. Exact polynomial antiderivative (consistent format, no engine
+    //    round-trips) — reliable on every platform.
+    final poly = SymbolicWeb.integrate(expression, variable);
+    if (poly != null) {
+      lastResultEvidence = const ResultEvidence(
+          ResultAccuracy.symbolic, ComputationMethod.polynomialIntegration);
+      return '$poly + C';
+    }
+    // 2. Complete rational-function integrator (roadmap C3): polynomial
+    //    part + Hermite-style power reduction + exact log/atan terms
+    //    over linear and quadratic irreducible factors. Pure Dart,
+    //    exact ℚ arithmetic; uses native FLINT factoring when loaded.
+    final rational = RationalIntegrator.integrate(this, expression, variable);
+    if (rational != null) {
+      lastResultEvidence = const ResultEvidence(
+          ResultAccuracy.symbolic, ComputationMethod.rationalIntegration);
+      final shown = tidy
+          ? SymbolicCalculus.tidyAntiderivative(rational, expression, variable)
+          : null;
+      return '${shown ?? rational} + C';
+    }
+    // Table, parts, substitution; each answer checked by its derivative.
+    final textbook = tidy
+        ? SymbolicIntegral.integrate(expression, variable,
+            rational: (source, x) =>
+                RationalIntegrator.integrate(this, source, x))
+        : null;
+    if (textbook != null) {
+      lastResultEvidence = const ResultEvidence(
+          ResultAccuracy.symbolic, ComputationMethod.integrationRules);
+      return '$textbook + C';
+    }
+    // 3. Broad textbook integrator (trig/exp/IBP/u-sub/partial fractions).
+    //    Resolves on native; on web it handles only what SymbolicWeb can
+    //    back its differentiate/simplify checks with.
+    final anti = StepEngine.antiderivative(expression, variable, this);
+    if (anti != null) {
+      lastResultEvidence = const ResultEvidence(
+          ResultAccuracy.symbolic, ComputationMethod.integrationRules);
+      return '$anti + C';
+    }
+    return _liveBridge == null
+        ? 'Error: integrate requires native library'
+        : 'Error: could not integrate (no matching rule)';
   }
 
   /// FTC for a known antiderivative string: finite real F(upper) − F(lower).

@@ -755,6 +755,21 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get errorOutsideDomain => 'No hay resultado para este argumento.';
   @override
+  String get errorNoRealSolution => 'No se encontró ninguna solución real.';
+  @override
+  String get errorNoAntiderivative =>
+      'No se encontró ninguna primitiva. Con límites se puede calcular el valor, por ejemplo integrate(f, x, 0, 1).';
+  @override
+  String get errorCannotSolveInequality => 'No se pudo resolver esta inecuación.';
+  @override
+  String get errorCannotSolve => 'No se pudo resolver esta ecuación.';
+  @override
+  String get errorCannotDifferentiate => 'No se encontró la derivada de esta expresión.';
+  @override
+  String get resultNoSolution => 'Sin solución';
+  @override
+  String get resultNoRealSolution => 'Sin solución real';
+  @override
   String errorUnknownTarget(String name) =>
       'Unidad o formato desconocido: $name';
   @override

@@ -751,6 +751,21 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get errorOutsideDomain => 'There is no result for this argument.';
   @override
+  String get errorNoRealSolution => 'No real solution found.';
+  @override
+  String get errorNoAntiderivative =>
+      'No antiderivative found. With limits the value can be computed, as in integrate(f, x, 0, 1).';
+  @override
+  String get errorCannotSolveInequality => 'This inequality could not be solved.';
+  @override
+  String get errorCannotSolve => 'This equation could not be solved.';
+  @override
+  String get errorCannotDifferentiate => 'No derivative found for this expression.';
+  @override
+  String get resultNoSolution => 'No solution';
+  @override
+  String get resultNoRealSolution => 'No real solution';
+  @override
   String errorUnknownTarget(String name) =>
       'Unknown unit or format: $name';
   @override

@@ -760,6 +760,21 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get errorOutsideDomain => 'Il n’y a pas de résultat pour cet argument.';
   @override
+  String get errorNoRealSolution => 'Aucune solution réelle trouvée.';
+  @override
+  String get errorNoAntiderivative =>
+      'Aucune primitive trouvée. Avec des bornes, la valeur se calcule, par exemple integrate(f, x, 0, 1).';
+  @override
+  String get errorCannotSolveInequality => 'Cette inéquation n’a pas pu être résolue.';
+  @override
+  String get errorCannotSolve => 'Cette équation n’a pas pu être résolue.';
+  @override
+  String get errorCannotDifferentiate => 'Aucune dérivée trouvée pour cette expression.';
+  @override
+  String get resultNoSolution => 'Aucune solution';
+  @override
+  String get resultNoRealSolution => 'Aucune solution réelle';
+  @override
   String errorUnknownTarget(String name) =>
       'Unité ou format inconnu : $name';
   @override

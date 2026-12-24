@@ -758,6 +758,22 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get errorOutsideDomain => 'Für dieses Argument gibt es kein Ergebnis.';
   @override
+  String get errorNoRealSolution => 'Keine reelle Lösung gefunden.';
+  @override
+  String get errorNoAntiderivative =>
+      'Keine Stammfunktion gefunden. Mit Grenzen lässt sich der Wert berechnen, etwa integrate(f, x, 0, 1).';
+  @override
+  String get errorCannotSolveInequality => 'Diese Ungleichung konnte nicht gelöst werden.';
+  @override
+  String get errorCannotSolve => 'Diese Gleichung konnte nicht gelöst werden.';
+  @override
+  String get errorCannotDifferentiate =>
+      'Für diesen Ausdruck wurde keine Ableitung gefunden.';
+  @override
+  String get resultNoSolution => 'Keine Lösung';
+  @override
+  String get resultNoRealSolution => 'Keine reelle Lösung';
+  @override
   String errorUnknownTarget(String name) =>
       'Unbekannte Einheit oder Darstellung: $name';
   @override

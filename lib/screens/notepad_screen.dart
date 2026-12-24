@@ -62,6 +62,7 @@ import 'package:image_picker/image_picker.dart';
 import '../engine/notepad_templates.dart';
 import '../engine/notepad_undo.dart' as undo;
 import '../localization/app_localizations.dart';
+import '../utils/result_latex.dart';
 import '../utils/result_style.dart';
 import '../utils/error_formatter.dart';
 import '../utils/expression_preprocessing_utils.dart';

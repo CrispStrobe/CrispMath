@@ -14,6 +14,7 @@ import '../localization/app_localizations.dart';
 import '../utils/error_formatter.dart';
 import '../utils/exact_integer.dart';
 import '../utils/math_display_utils.dart';
+import '../utils/result_latex.dart';
 import '../utils/result_style.dart';
 import 'angle_mode_button.dart';
 import 'boolean_chip.dart';
@@ -107,7 +108,8 @@ class _HistoryRowState extends State<HistoryRow> {
     if (wanted != _secondFor) {
       _secondFor = wanted;
       _second = secondResult(_entry.ansValue, widget.secondForm,
-          style: widget.style, shown: _entry.result);
+              style: widget.style, shown: _entry.result) ??
+          approximateLine(_entry.result, widget.style);
     }
     return _second;
   }
@@ -149,13 +151,50 @@ class _HistoryRowState extends State<HistoryRow> {
         ),
       );
 
+  /// A formula, in several lines if it is long.
+  Widget _formula(String latex, String shown, ColorScheme scheme) =>
+      LayoutBuilder(builder: (context, constraints) {
+        final size = widget.atStart ? 22.0 : 24.0;
+        final wide = MediaQuery.textScalerOf(context).scale(size) * 0.52;
+        final fits = latexWidth(latex) * wide <= constraints.maxWidth;
+        final lines = fits
+            ? [latex]
+            : latexLines(latex, constraints.maxWidth ~/ (wide * 0.9));
+        return Column(
+          crossAxisAlignment: widget.atStart
+              ? CrossAxisAlignment.start
+              : CrossAxisAlignment.end,
+          children: [
+            for (final line in lines)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Math.tex(
+                    line,
+                    textStyle: TextStyle(
+                        fontSize: fits ? size : size * 0.9,
+                        color: scheme.onSurface),
+                    onErrorFallback: (_) => Text(
+                        lines.length == 1 ? shown : line,
+                        style:
+                            TextStyle(fontSize: 18, color: scheme.onSurface)),
+                  ),
+                ),
+              ),
+          ],
+        );
+      });
+
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final result = _entry.result;
     final isError = EngineErrorFormatter.isError(result);
-    final isValue = !isError && !EngineErrorFormatter.isStatus(result);
+    final isValue = !isError &&
+        !EngineErrorFormatter.isStatus(result) &&
+        !EngineErrorFormatter.isWithoutSolution(result);
     // Arbitrary-precision integers (100! has 158 digits) are shortened in the
     // middle, explained by a tooltip, and copied in full by a click.
     final digitCount = isError ? 0 : ExactInteger.digitCount(result);
@@ -175,12 +214,21 @@ class _HistoryRowState extends State<HistoryRow> {
         : '${t.settingsAngleMode}: ${_angleName(angle, t)}';
 
     final matrix = isValue ? matrixResultCells(result) : null;
+    final latex = isValue && matrix == null
+        ? resultLatex(result,
+            show: (text) => widget.style.show(widget.style.format(text)))
+        : null;
+    // `x = 2` says it all; `= x = 2` only repeats a sign.
+    final equation = RegExp(r'^[A-Za-z]\w* [=≈<>≤≥≠∈] |^\S+ [<≤] [A-Za-z] [<≤] ')
+        .hasMatch(result);
     Widget value = flag != null
         ? BooleanChip(value: flag)
         : matrix != null
             ? _matrix(matrix, shown, scheme)
+        : latex != null
+            ? _formula(equation ? latex : '=$latex', '= $shown', scheme)
         : FittedResultText(
-            isValue ? '= $shown' : shown,
+            isValue && !equation ? '= $shown' : shown,
             sizes: isError
                 ? const [16]
                 : isBigInt

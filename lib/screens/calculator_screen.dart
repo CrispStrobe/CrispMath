@@ -1660,7 +1660,9 @@ class CalculatorScreenState extends State<CalculatorScreen>
       if (_kVerboseCalc) {
         debugPrint('CALC: pre-inline-deriv converted="$converted"');
       }
-      converted = await _expandInlineDerivatives(converted);
+      if (!_isDerivativeCall(converted)) {
+        converted = await _expandInlineDerivatives(converted);
+      }
       if (!mounted) return;
       if (_kVerboseCalc) {
         debugPrint('CALC: post-inline-deriv converted="$converted"');
@@ -1675,8 +1677,12 @@ class CalculatorScreenState extends State<CalculatorScreen>
       // `Or(...)`, `Xor(...)`, `Eq(...)`, `Lt(...)`, etc. Round 110's
       // `=(?!=)` tightening on the assignment regex above keeps
       // `name == value` out of the assignment route.
-      converted =
-          ExpressionPreprocessingUtils.preprocessLogicalOperators(converted);
+      // `x^2 - 4 > 0` asks for all x, unless x has a value.
+      final isInequality = _looksLikeOpenInequality(converted);
+      if (!isInequality) {
+        converted =
+            ExpressionPreprocessingUtils.preprocessLogicalOperators(converted);
+      }
 
       // Round 111b (P7): fold `if(cond, then, else)` when the
       // condition evaluates to a known boolean. Symbolic
@@ -1803,8 +1809,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
         final open = converted.indexOf('(');
         result = _engine
             .solveOde(converted.substring(open + 1, converted.length - 1));
-      } else if (InequalitySolver.looksLikeInequality(converted) &&
-          RegExp(r'[a-zA-Z]').hasMatch(converted)) {
+      } else if (isInequality) {
         // `x^2 - 4 > 0` typed directly — route like bare equations are
         // auto-wrapped in solve(). Must run BEFORE the bare-equation
         // branch: `>=` contains `=` and would mis-split there.
@@ -1855,6 +1860,15 @@ class CalculatorScreenState extends State<CalculatorScreen>
         }
       }
 
+      // One way of writing algebra, whichever solver it came from.
+      if (!result.startsWith('Error') &&
+          (RegExp(r'^(?:solve|d/dx|diff|factor|expand|simplify|integrate|limit|'
+                      r'taylor|series|linsolve|solvesys|dsolve)\(')
+                  .hasMatch(converted) ||
+              _looksLikeBareEquation(converted)) &&
+          !RegExp('[<>≤≥≠∈]').hasMatch(result)) {
+        result = ExpressionPreprocessingUtils.normalizeComplexResult(result);
+      }
       if (!mounted) return;
       _traceInput('calculate-result',
           expression: expression, resultIsFour: result == '4');
@@ -1900,6 +1914,32 @@ class CalculatorScreenState extends State<CalculatorScreen>
       'pending': _calculationPending != null,
       'mounted': mounted,
     });
+  }
+
+  bool _looksLikeOpenInequality(String text) =>
+      InequalitySolver.looksLikeInequality(text) &&
+      !RegExp(r'<<|>>|&|\||\b(?:and|or|not|xor|if|piecewise|solve|where|mod)\b',
+              caseSensitive: false)
+          .hasMatch(text) &&
+      RegExp(r'(?<![A-Za-z_\d])[A-Za-z](?![A-Za-z_\d(])').allMatches(text).any(
+          (m) =>
+              !_kReservedLetters.contains(m[0]) &&
+              !_appState.userVariables.containsKey(m[0]));
+
+  /// `diff(…)` alone, not `diff(…) + diff(…)`.
+  static bool _isDerivativeCall(String s) {
+    final open = s.startsWith('d/dx(')
+        ? 4
+        : s.startsWith('diff(')
+            ? 4
+            : -1;
+    if (open < 0) return false;
+    var depth = 0;
+    for (var i = open; i < s.length; i++) {
+      if (s[i] == '(') depth++;
+      if (s[i] == ')' && --depth == 0) return i == s.length - 1;
+    }
+    return false;
   }
 
   bool _isFunctionCall(String s, String name) {

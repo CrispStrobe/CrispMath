@@ -1,0 +1,225 @@
+// lib/utils/result_latex.dart
+//
+// Draws a symbolic result as a formula: `x = {-sqrt(2), sqrt(2)}` with two
+// indexed solutions, `x^3*ln(x)/3 - x^3/9 + C` with fractions. Numbers,
+// quantities, dates and everything it is not sure of stay text.
+
+import 'formula_latex.dart';
+import '../engine/numeric_fallback.dart';
+import 'result_style.dart';
+
+const _functions = {
+  'sin', 'cos', 'tan', 'cot', 'sec', 'csc', 'asin', 'acos', 'atan', 'sinh', //
+  'cosh', 'tanh', 'asinh', 'acosh', 'atanh', 'ln', 'log', 'exp', 'sqrt',
+  'cbrt', 'abs', 'sign', 'pi', 'oo', 'gamma', 'factorial', 'erf',
+};
+
+final RegExp _solution = RegExp(r'^([A-Za-z]) (=|≈) (.+)$');
+
+/// LaTeX for [result], or null if plain text says it better.
+String? resultLatex(String result, {String Function(String)? show}) {
+  final text = result
+      .trim()
+      .replaceAll('²', '^2')
+      .replaceAll('³', '^3')
+      .replaceAll('∞', 'oo');
+  // Prime factors
+  if (RegExp(r'^\d+(?:\^\d+)?(?:\*\d+(?:\^\d+)?)+$').hasMatch(text)) {
+    return formulaLatex(text);
+  }
+  if (text.length > 600 || !_isSymbolic(text)) return null;
+
+  String? draw(String part) {
+    final latex = formulaLatex(
+        part.replaceAllMapped(RegExp(r'\bC(\d)\b'), (m) => 'C_${m[1]}'),
+        textbook: true);
+    // Decimals look as they do in every other result.
+    return latex?.replaceAllMapped(
+        RegExp(r'\d+\.\d+'),
+        (m) => (show?.call(m[0]!) ?? m[0]!)
+            .replaceAll(',', '{,}')
+            .replaceAll(RegExp(r'\s'), r'\,'));
+  }
+
+  // `x < -2 ∨ x > 2`
+  if (RegExp('[∨∧∈]').hasMatch(text)) {
+    final parts = <String>[];
+    for (final part in text.split(RegExp(' ?[∨∧] ?'))) {
+      final set = RegExp(r'^(\w+) ∈ ([ℝ∅])$').firstMatch(part);
+      final latex = set == null
+          ? draw(part)
+          : '${set[1]}\\in ${set[2] == 'ℝ' ? r'\mathbb{R}' : r'\varnothing '}';
+      if (latex == null) return null;
+      parts.add(latex);
+    }
+    return parts.join(text.contains('∧') ? r'\;\land\;' : r'\;\lor\;');
+  }
+
+  final solution = _solution.firstMatch(text);
+  if (solution == null) return draw(text);
+  final (name, list) = (solution[1]!, solution[3]!);
+  final sign = solution[2] == '=' ? '=' : r'\approx ';
+  if (!list.startsWith('{') || !list.endsWith('}')) {
+    if (list.contains(',')) return draw(text);
+    final drawn = draw(list);
+    return drawn == null ? null : '$name$sign$drawn${_whole(list, name)}';
+  }
+  var values = splitList(list.substring(1, list.length - 1));
+  // Twelve digits each would fill the screen; the copied text has them.
+  if (sign != '=' && values.length > 2) {
+    values = [
+      for (final v in values)
+        v.replaceAllMapped(RegExp(r'\d+\.\d+(?![\de])'), (m) {
+          final short = double.parse(m[0]!).toStringAsPrecision(8);
+          return short.contains('e') ? m[0]! : '${num.parse(short)}';
+        })
+    ];
+  }
+  final drawn = [for (final v in values) v == '…' ? r'\ldots' : draw(v)];
+  if (drawn.contains(null)) return null;
+  final endless = values.contains('…') || _whole(list, name).isNotEmpty;
+  return [
+        for (final (i, v) in drawn.indexed)
+          v == r'\ldots' ? v : '$name${endless ? '' : '_{${i + 1}}'}$sign$v'
+      ].join(r',\quad ') +
+      _whole(list, name);
+}
+
+/// `n ∈ ℤ` for the solutions of a periodic equation.
+String _whole(String list, String unknown) {
+  final n = RegExp(r'\*([nkm])(?=$|[,}])').firstMatch(list)?[1];
+  return n == null || n == unknown ? '' : '\\quad ($n\\in\\mathbb{Z})';
+}
+
+/// [list] at its commas outside brackets.
+List<String> splitList(String list) {
+  final parts = <String>[];
+  var depth = 0, from = 0;
+  for (var i = 0; i < list.length; i++) {
+    if ('(['.contains(list[i])) depth++;
+    if (')]'.contains(list[i])) depth--;
+    if (list[i] == ',' && depth == 0) {
+      parts.add(list.substring(from, i).trim());
+      from = i + 1;
+    }
+  }
+  return [...parts, list.substring(from).trim()];
+}
+
+/// Not a quantity (`5 km`, `9.81 m/s^2`), a date, a name or a sentence.
+bool _isSymbolic(String text) {
+  if (!RegExp('[A-Za-z]').hasMatch(text)) return false;
+  if (double.tryParse(text) != null) return false;
+  if (RegExp('["\'°µ€\$%:;\\[\\]]|\\d\\s+[A-Za-zµ]|\\b0[xbo]').hasMatch(text)) {
+    return false;
+  }
+  if (!RegExp(r'[-+*/^=≈<>≤≥≠∈(]').hasMatch(text)) return false;
+  return RegExp(r'[A-Za-z_][A-Za-z_0-9]*').allMatches(text).every((m) =>
+      m[0]!.length == 1 ||
+      _functions.contains(m[0]) ||
+      RegExp(r'^[A-Za-z]_?\d$').hasMatch(m[0]!) ||
+      // `1.5e` of `1.5e-7`
+      m.start > 0 && RegExp(r'\d').hasMatch(text[m.start - 1]) &&
+          RegExp(r'^[eE]\d*$').hasMatch(m[0]!));
+}
+
+/// `≈ -1.4142136, 1.4142136` below exact solutions or an exact constant.
+/// Null if [result] has no roots, logarithms or π, or depends on a letter.
+String? approximateLine(String result, ResultStyle style) {
+  final match = RegExp(r'^[A-Za-z]\w* = (.+)$').firstMatch(result.trim());
+  final text = match?[1] ?? result.trim();
+  if (text.length > 600 ||
+      !RegExp(r'\b(?:sqrt|cbrt|ln|exp|asin|acos|atan|sinh?|cosh?|tanh?|a?sinh|a?cosh|atanh|pi)\b')
+          .hasMatch(text)) {
+    return null;
+  }
+  final list = text.startsWith('{') && text.endsWith('}');
+  final short = ResultStyle(
+      digits: style.digits < 8 ? style.digits : 8,
+      grouping: style.grouping,
+      decimalComma: style.decimalComma);
+  final values = <String>[];
+  var needed = false;
+  for (final part
+      in list ? splitList(text.substring(1, text.length - 1)) : [text]) {
+    // Complex solutions have no single number.
+    if (list && RegExp(r'\bi\b|\di\b').hasMatch(part)) continue;
+    if (RegExp(r'[a-z]{2}').hasMatch(part)) needed = true;
+    final value = NumericFallbackEvaluator.evalNumeric(
+        part.replaceAll('²', '^2').replaceAll('³', '^3'));
+    if (value == null || !value.isFinite) return null;
+    values.add(short.show(short.format('$value')));
+  }
+  return !needed
+      ? null
+      : '≈ ${values.join(style.decimalComma ? '; ' : ', ')}';
+}
+
+/// How many letters wide [latex] is, roughly.
+int latexWidth(String latex) => latex
+    .replaceAllMapped(RegExp(r'\\frac\{([^{}]*)\}\{([^{}]*)\}'),
+        (m) => m[1]!.length > m[2]!.length ? m[1]! : m[2]!)
+    .replaceAll(
+        RegExp(r'\\(?:left|right|frac|mathbb|sqrt|pi|lor|land|in|[,;])|[{}^_\\]'),
+        'i')
+    .replaceAll(RegExp('i{2,}'), 'i')
+    .length;
+
+/// [latex] in lines of at most [letters] letters where that is possible: a new
+/// one begins before a sign, or after the comma between two solutions.
+List<String> latexLines(String latex, int letters) {
+  // `x ≈ -0.5 + 0.7i` stays in one piece if a line can hold it.
+  final solutions = latex.split(r'\quad ');
+  if (solutions.length > 1) {
+    final lines = <String>[];
+    for (final one in solutions) {
+      if (lines.isNotEmpty &&
+          latexWidth('${lines.last} $one') + 2 <= letters) {
+        lines.last = '${lines.last}\\quad $one';
+        // A little too wide only means a little smaller.
+      } else if (latexWidth(one) <= letters * 1.15) {
+        lines.add(one);
+      } else {
+        lines.addAll(latexLines(one, letters));
+      }
+    }
+    return lines;
+  }
+  final pieces = <String>[];
+  var depth = 0, from = 0;
+  for (var i = 0; i < latex.length; i++) {
+    final rest = latex.substring(i);
+    if (rest.startsWith(r'\left')) {
+      depth++;
+      i += 5;
+    } else if (rest.startsWith(r'\right')) {
+      depth--;
+      i += 6;
+    } else if ('{(['.contains(latex[i])) {
+      depth++;
+    } else if ('})]'.contains(latex[i])) {
+      depth--;
+    } else if (depth == 0 && i > from) {
+      if ('+-'.contains(latex[i]) &&
+          !RegExp(r'(?:[=<>+\-,]|\\(?:approx|le|ge|ne|quad|in|;) ?)$')
+              .hasMatch(latex.substring(0, i))) {
+        pieces.add(latex.substring(from, i));
+        from = i;
+      }
+    }
+  }
+  pieces.add(latex.substring(from));
+
+  final lines = <String>[pieces.first];
+  for (final piece in pieces.skip(1)) {
+    final sum = piece.startsWith(RegExp('[+-]'));
+    final joined = '${lines.last}$piece';
+    if (latexWidth(joined) <= letters) {
+      lines.last = joined;
+    } else {
+      // The empty group keeps the space after a leading sign.
+      lines.add(sum ? '{}$piece' : piece);
+    }
+  }
+  return lines;
+}

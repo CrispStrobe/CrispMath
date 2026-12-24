@@ -724,6 +724,16 @@ class ExpressionPreprocessingUtils {
     if (match != null && !match.group(1)!.contains(',')) {
       return match.group(1)!.trim();
     }
+    // One exact or rounded solution: `x = ln(3)`, `x ≈ 0.739`. Not the many
+    // of `x = pi*n`.
+    final one = RegExp(r'^\s*[a-zA-Z]\w*\s*[=≈]\s*([^=≈{}…]+)$')
+        .firstMatch(solveResult)?[1]
+        ?.trim();
+    if (one != null &&
+        !one.startsWith('(no ') &&
+        !RegExp(r'\*[nkm]$').hasMatch(one)) {
+      return one;
+    }
     return solveResult;
   }
 

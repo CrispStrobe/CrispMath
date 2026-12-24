@@ -84,7 +84,7 @@ class OdeSolver {
         final f = forcingTerms.isEmpty
             ? '0'
             : forcingTerms.join(' + ').replaceAll('-(', '-1*(');
-        final anti = engine.integrate(_scaleExpr(f, a1), 'x');
+        final anti = engine.integrateForOde(_scaleExpr(f, a1), 'x');
         if (anti.startsWith('Error')) {
           return 'Error: dsolve could not integrate the right-hand side';
         }
@@ -872,7 +872,7 @@ class OdeSolver {
     final qN = q == '0' ? '0' : _unwrap(_scaleExpr(q, a));
 
     // P = ∫p dx.
-    final pInt = engine.integrate(pN, 'x');
+    final pInt = engine.integrateForOde(pN, 'x');
     if (pInt.startsWith('Error')) return null;
     final capP = pInt.replaceAll(' + C', '').trim();
 
@@ -887,7 +887,7 @@ class OdeSolver {
       return 'y = ${_divideByMonomial('C1', mu, constant: true)}';
     }
     final muq = _multiplyMonomial(mu, qN);
-    final iInt = engine.integrate(muq, 'x');
+    final iInt = engine.integrateForOde(muq, 'x');
     if (iInt.startsWith('Error')) return null;
     final capI = iInt.replaceAll(' + C', '').trim();
 
@@ -1163,7 +1163,7 @@ class OdeSolver {
     }
     final rational = RationalIntegrator.integrate(engine, scaled, 'x');
     if (rational != null) return rational;
-    final anti = engine.integrate(scaled, 'x');
+    final anti = engine.integrateForOde(scaled, 'x');
     if (anti.startsWith('Error')) return null;
     return anti.replaceAll(' + C', '');
   }

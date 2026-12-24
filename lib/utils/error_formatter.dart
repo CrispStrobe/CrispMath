@@ -26,9 +26,15 @@ class EngineErrorFormatter {
   static bool isStatus(String raw) =>
       raw.startsWith('Stored ') || raw.startsWith('Defined ');
 
+  /// `x = (no solutions)`
+  static bool isWithoutSolution(String raw) =>
+      raw.endsWith(' = (no solutions)') || raw.endsWith(' = (no real solutions)');
+
   static String format(String raw, AppLocalizations t) {
     if (raw.startsWith('Stored ')) return t.historyStored(raw.substring(7));
     if (raw.startsWith('Defined ')) return t.historyDefined(raw.substring(8));
+    if (raw.endsWith(' = (no solutions)')) return t.resultNoSolution;
+    if (raw.endsWith(' = (no real solutions)')) return t.resultNoRealSolution;
     if (!raw.startsWith('Error')) return raw;
     final lower = raw.toLowerCase();
 
@@ -92,6 +98,13 @@ class EngineErrorFormatter {
         RegExp(r'^a plain number is required, not (.+)$').firstMatch(message);
     if (needed != null) return t.errorNeedsPlainNumber(needed[1]!);
     if (message == 'argument is outside the domain') return t.errorOutsideDomain;
+    if (message == 'no real solution found') return t.errorNoRealSolution;
+    if (message.startsWith('could not integrate')) return t.errorNoAntiderivative;
+    if (message.startsWith('could not solve the inequality')) {
+      return t.errorCannotSolveInequality;
+    }
+    if (lower == 'error: solve failed') return t.errorCannotSolve;
+    if (lower == 'error: differentiate failed') return t.errorCannotDifferentiate;
     final target =
         RegExp(r'^unknown unit or format "(.+)"$').firstMatch(message);
     if (target != null) return t.errorUnknownTarget(target[1]!);

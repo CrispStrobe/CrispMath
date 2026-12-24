@@ -299,7 +299,9 @@ class AnalysisEngine {
     final match = RegExp(r'^x\s*=\s*(.+)$').firstMatch(text);
     if (match == null) return null;
     text = match[1]!;
-    if (text == '(no solutions)') return const [];
+    if (text == '(no solutions)' || text == '(no real solutions)') {
+      return const [];
+    }
     if ((text.startsWith('{') && text.endsWith('}')) ||
         (text.startsWith('[') && text.endsWith(']'))) {
       text = text.substring(1, text.length - 1);

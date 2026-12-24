@@ -175,12 +175,14 @@ class _NotepadResultColumn extends StatelessWidget {
     }
     final color = scheme.primary;
     final style = TextStyle(fontSize: 16, color: color);
-    final latex = MathDisplayUtils.toHistoryDisplayLatex(res);
     final shown = AppState().showResult(res);
+    // Algebra as in a book, the same as in the calculator.
+    final drawn = resultLatex(res, show: AppState().showResult);
+    final latex = drawn ?? MathDisplayUtils.toHistoryDisplayLatex(res);
     Widget body;
     try {
       // Digit groups and `× 10⁶` are typeset already.
-      body = shown != res
+      body = drawn == null && shown != res
           ? Text(shown, style: style, textAlign: textAlign)
           : Math.tex(
               latex,

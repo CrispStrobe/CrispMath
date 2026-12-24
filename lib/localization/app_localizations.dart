@@ -400,6 +400,13 @@ abstract class AppLocalizations {
   String errorUsage(String signature);
   String errorNeedsPlainNumber(String unit);
   String get errorOutsideDomain;
+  String get errorNoRealSolution;
+  String get errorNoAntiderivative;
+  String get errorCannotSolveInequality;
+  String get errorCannotSolve;
+  String get errorCannotDifferentiate;
+  String get resultNoSolution;
+  String get resultNoRealSolution;
   String errorUnknownTarget(String name);
 
   /// Stands for a unit in the messages above.

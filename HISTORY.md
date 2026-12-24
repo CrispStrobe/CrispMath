@@ -1,3 +1,27 @@
+## 24 December 2026 — Results that read like a textbook
+
+Algebraic results are drawn in the calculator and the notepad: fractions, roots, powers,
+`x₁ = …, x₂ = …`. They used to be a line of text such as `x = {5/4 + 1/4*sqrt(17), …}`.
+Exact irrational solutions have their decimals below them, a long sum takes several lines
+that begin with a sign, and solutions are in order and in lowest form.
+
+Much of this failed in the browser, whose algebra bridge cannot read quotients, roots or
+transcendental equations. Derivatives, antiderivatives by table, parts and substitution,
+and the isolation of an unknown run in the app itself now. Derivatives and antiderivatives
+are compared numerically with the function before they are shown. `solve(sin(x)=1/2, x)`
+gives both families of solutions, `cos(x) = x` a rounded one marked `≈`. The numeric search
+covers −1000 to 1000 and says "no real solution found" where it finds none. Equations of
+degree 3 and 4 list decimals where the exact formula would fill the screen.
+
+Inequalities respect the domain: `ln(x) < 0` is `0 < x < 1`, `1/x > 2` is `0 < x < 1/2`.
+They can be typed without `solve`. Comparisons such as `2 < 3`, `q == 5` or
+`1 < 2 and 3 < 2` had only worked with the native bridge. `false` is no longer red like an
+error.
+
+Messages say what is missing, "No real solution" or "No antiderivative found", in all four
+languages. Results write the natural logarithm as `ln`, because the calculator reads `log`
+as base 10. `factor(360)` is `2³·3²·5`.
+
 ## 24 December 2026 — Forms that work on a phone, steps that can be read
 
 The dialogs for integrals, limits, roots and substitutions only listened to a hardware
