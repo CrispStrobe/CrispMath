@@ -28,11 +28,15 @@ class Completion {
 }
 
 class CompletionList {
-  const CompletionList(this.start, this.items);
+  const CompletionList(this.start, this.items, {this.finished = false});
 
   /// Where the text that accepting replaces begins; it ends at the cursor.
   final int start;
   final List<Completion> items;
+
+  /// Whether what is typed is complete, as in `1 atm in bar`, and the items
+  /// only happen to begin the same, as `barye`.
+  final bool finished;
 }
 
 const int _limit = 8;
@@ -391,8 +395,10 @@ CompletionList? _completeTarget(
   final items = <Completion>[];
   final seen = <String>{};
   final lower = typed.toLowerCase();
+  var finished = false;
   void offer(String text, CompletionKind kind, String detail,
       {bool matched = false}) {
+    finished = finished || typed.isNotEmpty && text == typed;
     if (text != typed &&
         (matched ||
             text.startsWith(typed) ||
@@ -443,7 +449,8 @@ CompletionList? _completeTarget(
   // The most common units of a quantity may exceed the usual limit; the list
   // scrolls.
   return CompletionList(
-      start, items.take(typed.isEmpty ? 14 : _limit).toList());
+      start, items.take(typed.isEmpty ? 14 : _limit).toList(),
+      finished: finished);
 }
 
 CalcValue? _valueOf(

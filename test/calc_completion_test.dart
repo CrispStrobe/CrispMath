@@ -8,8 +8,8 @@ import 'package:crisp_math/localization/calc_library_texts.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 List<String> labels(String text, {Set<String> names = const {}}) => [
-      for (final c
-          in completeCalc(text, text.length, names: names)?.items ?? const <Completion>[])
+      for (final c in completeCalc(text, text.length, names: names)?.items ??
+          const <Completion>[])
         c.label
     ];
 
@@ -35,6 +35,17 @@ void main() {
   test('a unit comes first after a number, a function otherwise', () {
     expect(labels('5 me').first, 'meter');
     expect(labels('me').first, contains('('));
+  });
+
+  test('a conversion to a complete unit is finished', () {
+    bool? finished(String text) => completeCalc(text, text.length)?.finished;
+    for (final text in ['1 atm in bar', '5 km to m', '1 kg to g']) {
+      expect(finished(text), isTrue, reason: text);
+    }
+    expect(labels('5 km to m'), contains('mi'));
+    for (final text in ['1 atm in ba', '5 km to ', '5 km to y', 'sq']) {
+      expect(finished(text), isFalse, reason: text);
+    }
   });
 
   test('a finished unit after a number needs none', () {
@@ -78,7 +89,8 @@ void main() {
         }
         if (typed.isEmpty) {
           expect(list!.items.where((c) => c.kind == CompletionKind.unit),
-              isNotEmpty, reason: text);
+              isNotEmpty,
+              reason: text);
         }
       }
     }
@@ -129,7 +141,13 @@ void main() {
     expect(guide('normdist(1, [1, 2, 3], '),
         'normdist(x[, mean, <stdev>, cumulative])');
     expect(guide('2 * mean(1, 2, 3, 4'), 'mean(x, <…>)');
-    for (final text in ['sin(', 'normdist(1, 2)', 'foo(1, ', r'\sin(', '(1, ']) {
+    for (final text in [
+      'sin(',
+      'normdist(1, 2)',
+      'foo(1, ',
+      r'\sin(',
+      '(1, '
+    ]) {
       expect(guide(text), isNull, reason: text);
     }
   });
@@ -212,7 +230,13 @@ void main() {
         if (!libraryTexts.containsKey(text)) missing.add(text);
       }
     }
-    for (final text in ['255 to ', '0.75 to ', '2 + 3i to ', '5 km to ', '2026-01-31 to ']) {
+    for (final text in [
+      '255 to ',
+      '0.75 to ',
+      '2 + 3i to ',
+      '5 km to ',
+      '2026-01-31 to '
+    ]) {
       for (final c in completeCalc(text, text.length)!.items) {
         if (c.kind == CompletionKind.format &&
             c.detail.isNotEmpty &&
@@ -245,6 +269,7 @@ void main() {
     expect(searchCalcLibrary('Seemeile', null, german).map((e) => e.title),
         contains('nmi'));
     expect(searchCalcLibrary('nautical', null, german).map((e) => e.title),
-        contains('nmi'), reason: 'English keeps working');
+        contains('nmi'),
+        reason: 'English keeps working');
   });
 }

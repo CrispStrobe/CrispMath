@@ -146,4 +146,25 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(doc.lines.last.source, 'a+1');
   }, semanticsEnabled: false, variant: desktop);
+
+  testWidgets('a finished unit leaves the next line free to click',
+      (tester) async {
+    await open(tester, const Size(1280, 800),
+        [line('1 atm', '1 atm'), line('a*2', '6')]);
+    final list = find.byKey(const ValueKey('calc-suggestions'));
+    final first = find.byType(TextField).first;
+    final second = find.byWidgetPredicate(
+        (w) => w is TextField && w.controller?.text == 'a*2');
+    await tester.tap(first);
+    await tester.enterText(first, '1 atm in ba');
+    await tester.pump();
+    expect(list, findsOneWidget);
+    await tester.enterText(first, '1 atm in bar');
+    await tester.pump();
+    expect(list, findsNothing);
+    await tester.tap(second);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(second).focusNode!.hasFocus, isTrue);
+    expect(tester.widget<TextField>(first).controller!.text, '1 atm in bar');
+  }, variant: desktop);
 }
