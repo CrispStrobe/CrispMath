@@ -129,6 +129,14 @@ class EsLocalizations implements AppLocalizations {
   String get graphErrorUnbalanced =>
       'Paréntesis o corchetes desequilibrados — la función no se puede graficar';
   @override
+  String get graphErrorNoVariable =>
+      'No contiene ni x ni y, así que no hay nada que dibujar';
+  @override
+  String get graphErrorUnreadable =>
+      'No se puede dibujar. Prueba y = 2x + 1, x^2 + y^2 = 9 o (3, 4)';
+  @override
+  String get graphInputHint => '2x + 1, x^2 + y^2 = 9 o (3, 4)';
+  @override
   String get graphErrorTrailingOperator =>
       'La función termina con un operador — añade el lado derecho';
   @override
@@ -565,10 +573,11 @@ class EsLocalizations implements AppLocalizations {
   @override
   String settingsNumberFormatDecimalPlaces(int n) => 'Decimales: $n';
   @override
-  String get settingsAutoBindSolve => 'Asignar soluciones automáticamente';
+  String get settingsAutoBindSolve =>
+      'Guardar las soluciones como variables';
   @override
   String get settingsAutoBindSolveSubtitle =>
-      'Si está activo, solve(ec, x) también asigna la solución a x.';
+      'Después de solve(ec, x), x es la solución.';
   @override
   String get settingsNumberFormatInteger => 'Entero (129)';
   @override
@@ -920,12 +929,11 @@ class EsLocalizations implements AppLocalizations {
   String get settingsTextScale => 'Tamaño del texto';
 
   @override
-  String get settingsExactIntegerMode => 'Modo entero exacto';
+  String get settingsExactIntegerMode =>
+      'Todas las cifras de los enteros grandes';
   @override
   String get settingsExactIntegerModeSubtitle =>
-      'Mostrar la cadena completa de dígitos para resultados enteros de '
-      'precisión arbitraria (p. ej. 100! = 158 dígitos). Desactivado: '
-      'redondear a precisión double.';
+      '100! con sus 158 cifras. Desactivado: redondeado, 9,33e157.';
   @override
   String get settingsAngleMode => 'Unidad de ángulo';
   @override

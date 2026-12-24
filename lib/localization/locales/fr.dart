@@ -132,6 +132,14 @@ class FrLocalizations implements AppLocalizations {
   String get graphErrorUnbalanced =>
       'Parenthèses ou crochets non équilibrés — la fonction ne peut pas être tracée';
   @override
+  String get graphErrorNoVariable =>
+      'Il n’y a ni x ni y dedans, donc rien à tracer';
+  @override
+  String get graphErrorUnreadable =>
+      'Impossible à tracer. Essayez y = 2x + 1, x^2 + y^2 = 9 ou (3, 4)';
+  @override
+  String get graphInputHint => '2x + 1, x^2 + y^2 = 9 ou (3, 4)';
+  @override
   String get graphErrorTrailingOperator =>
       'La fonction se termine par un opérateur — ajoutez le membre de droite';
   @override
@@ -568,10 +576,11 @@ class FrLocalizations implements AppLocalizations {
   @override
   String settingsNumberFormatDecimalPlaces(int n) => 'Décimales : $n';
   @override
-  String get settingsAutoBindSolve => 'Liaison automatique des solutions';
+  String get settingsAutoBindSolve =>
+      'Garder les solutions comme variables';
   @override
   String get settingsAutoBindSolveSubtitle =>
-      'Si activé, solve(éq, x) assigne aussi la solution à x.';
+      'Après solve(éq, x), x désigne la solution.';
   @override
   String get settingsNumberFormatInteger => 'Entier (129)';
   @override
@@ -925,12 +934,11 @@ class FrLocalizations implements AppLocalizations {
   String get settingsTextScale => 'Taille du texte';
 
   @override
-  String get settingsExactIntegerMode => 'Mode entier exact';
+  String get settingsExactIntegerMode =>
+      'Tous les chiffres des grands entiers';
   @override
   String get settingsExactIntegerModeSubtitle =>
-      'Afficher la chaîne complète de chiffres pour les résultats entiers '
-      'en précision arbitraire (par ex. 100! = 158 chiffres). Désactivé : '
-      'arrondi à la précision double.';
+      '100! avec ses 158 chiffres. Désactivé : arrondi, 9,33e157.';
   @override
   String get settingsAngleMode => 'Unité d’angle';
   @override

@@ -7,23 +7,25 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_math_fork/flutter_math.dart';
+import '../engine/graph_expression.dart';
 import '../engine/graph_inspection.dart';
 import '../engine/graph_viewport.dart';
-import '../engine/numeric_fallback.dart';
 import '../widgets/graph_value_table_dialog.dart';
 import 'dart:math' as math;
 import 'dart:async';
 import 'dart:convert';
 import '../engine/graph_sampling.dart';
+import '../engine/graph_shapes.dart';
 import '../engine/plot_types.dart' show PlotPt;
 import '../services/graph_sampling_service.dart';
 import '../controllers/latex_controller.dart';
 import '../engine/app_state.dart';
 import '../localization/app_localizations.dart';
 import '../localization/workflow_localizations.dart';
-import '../utils/expression_preprocessing_utils.dart';
 import '../utils/keyboard_input_handler.dart';
 import '../utils/latex_conversion_utils.dart';
+import '../utils/math_display_utils.dart';
 import '../screens/curve_analysis_input_screen.dart';
 import '../widgets/calculator_keypad.dart';
 import '../widgets/calculator_input_bar.dart' show typesOnKeyboard;
@@ -39,11 +41,12 @@ Color graphFunctionColor(int index) => const [
       Colors.blue,
       Colors.red,
       Colors.green,
-      Colors.purple,
+      // Also on a dark ground
+      Color(0xFFAB47BC),
       Colors.orange,
       Colors.teal,
       Colors.pink,
-      Colors.brown,
+      Color(0xFFA1887F),
     ][index % 8];
 
 class GraphingScreen extends StatefulWidget {
@@ -97,6 +100,9 @@ class GraphingScreenState extends State<GraphingScreen>
   bool _showAnnotations = false;
   bool _interacting = false;
   bool _tracing = false;
+
+  /// Slots with nothing to see in the present view.
+  final _blank = ValueNotifier<Set<int>>(const {});
   int _traceSlot = 0;
 
   // Plot mode (roadmap C5.2) + its expressions. Sensible defaults so
@@ -214,10 +220,15 @@ class GraphingScreenState extends State<GraphingScreen>
   static final _usesX = RegExp(r'(?<![A-Za-z_])x(?![A-Za-z_0-9(])');
 
   /// Half a name, such as `si`, would pass for a parameter.
-  bool _canPreview(String text) =>
-      _validateGraphInput(text, AppLocalizations.of(context)) == null &&
-      (_usesX.hasMatch(text) ||
-          NumericFallbackEvaluator.evalNumeric(text) != null);
+  bool _canPreview(String text) {
+    if (_validateGraphInput(text, AppLocalizations.of(context)) != null) {
+      return false;
+    }
+    final read = GraphExpression.read(text);
+    return !read.isFunction ||
+        read.parameters.isEmpty ||
+        _usesX.hasMatch(read.parts.single);
+  }
 
   /// The slot that Enter would write to, or -1.
   int get _targetSlot =>
@@ -234,6 +245,23 @@ class GraphingScreenState extends State<GraphingScreen>
           slot: function,
     };
   }
+
+  /// The slots with a function of x: these can be traced and analysed.
+  List<int> get _functionSlots => [
+        for (final (slot, text) in _appState.graphFunctions.indexed)
+          if (GraphExpression.bodyOf(text) != null) slot
+      ];
+
+  /// The function in [slot] with the numbers of its sliders.
+  String _functionIn(int slot) =>
+      GraphExpression.read(_appState.graphFunctions[slot])
+          .withValues(_appState.functionParameters[slot] ?? const {})
+          .text;
+
+  /// `y =` stands in front of a function, not of an equation.
+  bool _hasOwnSides(String text) =>
+      text.contains(RegExp('[=<>≤≥]')) ||
+      text.isNotEmpty && !GraphExpression.read(text).isFunction;
 
   /// What kind of plot this is, in front of its input.
   Widget _plotModeMenu() {
@@ -264,9 +292,10 @@ class GraphingScreenState extends State<GraphingScreen>
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(_plotMode == PlotMode.cartesian ? 'y =' : names[_plotMode]!,
-                style: TextStyle(
-                    fontSize: _plotMode == PlotMode.cartesian ? 18 : 14)),
+            if (_plotMode != PlotMode.cartesian)
+              Text(names[_plotMode]!, style: const TextStyle(fontSize: 14))
+            else if (!_hasOwnSides(_typed))
+              const Text('y =', style: TextStyle(fontSize: 18)),
             Icon(Icons.arrow_drop_down,
                 size: 20, color: scheme.onSurfaceVariant),
           ],
@@ -361,8 +390,9 @@ class GraphingScreenState extends State<GraphingScreen>
                             backgroundColor: graphFunctionColor(editing),
                             radius: 6),
                         const SizedBox(width: 8),
-                        Text('Y${editing + 1} =',
-                            style: const TextStyle(fontSize: 18)),
+                        if (!_hasOwnSides(_typed))
+                          Text('Y${editing + 1} =',
+                              style: const TextStyle(fontSize: 18)),
                       ]),
                     ),
                   Expanded(
@@ -371,14 +401,31 @@ class GraphingScreenState extends State<GraphingScreen>
                             controller: _latexController,
                             focusNode: _editorFocus,
                             onSubmitted: _addFunction,
+                            hint: editing == null ? t.graphInputHint : '',
                           )
                         : Padding(
                             padding: const EdgeInsets.symmetric(vertical: 4),
-                            child: LatexInputField(
-                              controller: _latexController,
-                              alignment: Alignment.centerLeft,
-                              fontSize: 26,
-                            ),
+                            child: Stack(
+                                alignment: Alignment.centerLeft,
+                                children: [
+                                  if (_latexController.text.isEmpty &&
+                                      editing == null)
+                                    Padding(
+                                      padding: const EdgeInsets.only(left: 8),
+                                      child: Text(t.graphInputHint,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                              fontSize: 16,
+                                              color: scheme.onSurfaceVariant
+                                                  .withValues(alpha: 0.6))),
+                                    ),
+                                  LatexInputField(
+                                    controller: _latexController,
+                                    alignment: Alignment.centerLeft,
+                                    fontSize: 26,
+                                  ),
+                                ]),
                           ),
                   ),
                   if (editing != null)
@@ -421,6 +468,7 @@ class GraphingScreenState extends State<GraphingScreen>
     _latexController.dispose();
     _screenFocusNode.dispose();
     _traceFocus.dispose();
+    _blank.dispose();
     _editorFocus.dispose();
     _paramXCtrl.dispose();
     _paramYCtrl.dispose();
@@ -523,15 +571,7 @@ class GraphingScreenState extends State<GraphingScreen>
   }
 
   void _showAnalysisOptions() {
-    final activeFunctions = <String>[];
-    final activeFunctionIndices = <int>[];
-
-    for (int i = 0; i < _appState.graphFunctions.length; i++) {
-      if (_appState.graphFunctions[i].isNotEmpty) {
-        activeFunctions.add(_appState.graphFunctions[i]);
-        activeFunctionIndices.add(i);
-      }
-    }
+    final activeFunctionIndices = _functionSlots;
 
     showModalBottomSheet(
       context: context,
@@ -579,8 +619,8 @@ class GraphingScreenState extends State<GraphingScreen>
   }
 
   void _analyzeFunction(int index) {
-    final function = _appState.graphFunctions[index];
-    if (function.isNotEmpty) {
+    final function = GraphExpression.bodyOf(_appState.graphFunctions[index]);
+    if (function != null) {
       Navigator.of(context).push(
         MaterialPageRoute(
           builder: (context) =>
@@ -614,7 +654,7 @@ class GraphingScreenState extends State<GraphingScreen>
     final editing = _editingSlot;
     if (editing != null) {
       _recordGraph();
-      _appState.updateFunction(editing, textToAdd);
+      _appState.updateFunction(editing, GraphExpression.stored(textToAdd));
       _latexController.clear();
       setState(() {
         _editingSlot = null;
@@ -629,7 +669,8 @@ class GraphingScreenState extends State<GraphingScreen>
     );
     if (emptySlotIndex != -1) {
       _recordGraph();
-      _appState.updateFunction(emptySlotIndex, textToAdd);
+      _appState.updateFunction(
+          emptySlotIndex, GraphExpression.stored(textToAdd));
       // The curve and its name below the graph show it; a message would cover
       // the input.
       _latexController.clear();
@@ -644,15 +685,12 @@ class GraphingScreenState extends State<GraphingScreen>
   /// a localized error message when the input is obviously broken
   /// (unbalanced parens / brackets / braces, leftover binary
   /// operators), or `null` if the input looks well-formed enough
-  /// to attempt plotting. Cosmetic prefix `y=` is allowed.
+  /// to attempt plotting.
   String? _validateGraphInput(String input, AppLocalizations t) {
-    var src = input.trim();
-    if (src.toLowerCase().startsWith('y=')) {
-      src = src.substring(2).trim();
-    } else if (src.toLowerCase().startsWith('y =')) {
-      src = src.substring(3).trim();
+    final src = input.trim();
+    if (src.replaceFirst(RegExp(r'^[yY]\s*='), '').trim().isEmpty) {
+      return t.graphErrorEmpty;
     }
-    if (src.isEmpty) return t.graphErrorEmpty;
 
     // Paren / bracket / brace balance.
     var parens = 0, brackets = 0, braces = 0;
@@ -674,11 +712,18 @@ class GraphingScreenState extends State<GraphingScreen>
 
     // Trailing binary operator (`x +`, `x -`, `x *`, `x /`, `x ^`).
     final lastTok = src.replaceAll(RegExp(r'\s+$'), '');
-    if (lastTok.isNotEmpty && '+-*/^'.contains(lastTok[lastTok.length - 1])) {
+    if (lastTok.isNotEmpty &&
+        '+-*/^=<>≤≥'.contains(lastTok[lastTok.length - 1])) {
       return t.graphErrorTrailingOperator;
     }
 
-    return null;
+    final read = GraphExpression.read(src);
+    return switch (read.problem) {
+      null => null,
+      GraphProblem.unknownWords => t.errorUnknownWords(read.words.join(', ')),
+      GraphProblem.noVariable => t.graphErrorNoVariable,
+      GraphProblem.unreadable => t.graphErrorUnreadable,
+    };
   }
 
   /// Load a graphed function into the input; Enter writes it back.
@@ -853,11 +898,14 @@ class GraphingScreenState extends State<GraphingScreen>
       final xs = List.generate(
           201, (i) => current.xMin + (current.xMax - current.xMin) * i / 200);
       final values = <double?>[];
-      for (final slot
-          in _appState.graphFunctions.indexed.where((e) => e.$2.isNotEmpty)) {
-        final expression = ExpressionPreprocessingUtils.substituteParameters(
-            slot.$2, _appState.functionParameters[slot.$1] ?? {});
-        values.addAll((await GraphSamplingService.values(expression, xs))
+      final slots = _functionSlots;
+      if (slots.isEmpty) {
+        final bounds = await _shapeBounds(current);
+        if (mounted) _applyBounds(bounds);
+        return;
+      }
+      for (final slot in slots) {
+        values.addAll((await GraphSamplingService.values(_functionIn(slot), xs))
             .map((row) => row[1]));
       }
       final bounds = fittedGraphBounds(current.xMin, current.xMax, values);
@@ -872,6 +920,53 @@ class GraphingScreenState extends State<GraphingScreen>
     } finally {
       if (mounted) setState(() => _fitting = false);
     }
+  }
+
+  /// Around circles, points and the like, with a circle as a circle. What is
+  /// not in view is looked for further out.
+  Future<GraphBounds> _shapeBounds(GraphBounds view) async {
+    final slots = [
+      for (final (i, f) in _appState.graphFunctions.indexed)
+        if (f.isNotEmpty) i
+    ];
+    for (var wider = 1.0; wider < 1e5; wider *= 8) {
+      final halfX = (view.xMax - view.xMin) / 2 * wider,
+          halfY = (view.yMax - view.yMin) / 2 * wider,
+          midX = (view.xMax + view.xMin) / 2,
+          midY = (view.yMax + view.yMin) / 2;
+      final samples = await GraphSamplingService.graph({
+        'functions': [for (final i in slots) _appState.graphFunctions[i]],
+        'parameters': [
+          for (final i in slots) _appState.functionParameters[i] ?? const {}
+        ],
+        'width': _plotSize.width,
+        'scale': _scale,
+        'xMin': midX - halfX,
+        'xMax': midX + halfX,
+        'yMin': midY - halfY,
+        'yMax': midY + halfY,
+      });
+      final points = [
+        for (final s in samples.shapes)
+          for (final part in [...s.lines, s.points]) ...part
+      ].where((p) =>
+          (p.x - midX).abs() <= halfX * 1.001 &&
+          (p.y - midY).abs() <= halfY * 1.001);
+      if (points.isEmpty) continue;
+      final xs = points.map((p) => p.x), ys = points.map((p) => p.y);
+      final left = xs.reduce(math.min), right = xs.reduce(math.max);
+      final low = ys.reduce(math.min), high = ys.reduce(math.max);
+      final unit = math.max(
+          math.max((right - left) / _plotSize.width,
+                  (high - low) / _plotSize.height) *
+              1.25,
+          // One point has no size.
+          math.max(1, math.max(left.abs(), high.abs())) * 1e-3);
+      final x = (left + right) / 2, y = (low + high) / 2;
+      final w = unit * _plotSize.width / 2, h = unit * _plotSize.height / 2;
+      return GraphBounds(x - w, x + w, y - h, y + h);
+    }
+    throw StateError('No finite values in this x interval.');
   }
 
   void _resetView() {
@@ -954,8 +1049,9 @@ class GraphingScreenState extends State<GraphingScreen>
 
 
   /// Reading a curve stays in the bar; what sets up the plot is in the menu.
-  List<Widget> _actions(bool hasFunctions) {
+  List<Widget> _actions(bool hasPlots) {
     final t = AppLocalizations.of(context);
+    final hasFunctions = _functionSlots.isNotEmpty;
     final curves = _plotMode == PlotMode.cartesian && hasFunctions;
     return [
       if (_undo.canUndo)
@@ -994,7 +1090,7 @@ class GraphingScreenState extends State<GraphingScreen>
               _showKeypad ? t.hideKeypad : t.showKeypad,
               () => setState(() => _showKeypad = !_showKeypad)
             ),
-            if (hasFunctions)
+            if (hasPlots)
               (Icons.clear_all, t.clearAllFunctions, _clearAllFunctions),
           ])
             PopupMenuItem(
@@ -1018,11 +1114,7 @@ class GraphingScreenState extends State<GraphingScreen>
   void _showValueTable() => showDialog<void>(
         context: context,
         builder: (_) => GraphValueTableDialog(functions: {
-          for (var i = 0; i < _appState.graphFunctions.length; i++)
-            if (_appState.graphFunctions[i].isNotEmpty)
-              i: ExpressionPreprocessingUtils.substituteParameters(
-                  _appState.graphFunctions[i],
-                  _appState.functionParameters[i] ?? {}),
+          for (final slot in _functionSlots) slot: _functionIn(slot),
         }),
       );
 
@@ -1077,6 +1169,7 @@ class GraphingScreenState extends State<GraphingScreen>
           }
 
           final cartesian = _plotMode == PlotMode.cartesian;
+          final functionSlots = _functionSlots;
           final plotted = _plotted;
           return Scaffold(
             resizeToAvoidBottomInset: true,
@@ -1111,17 +1204,17 @@ class GraphingScreenState extends State<GraphingScreen>
                                         _showLinkedSource(entry.key)),
                             ])),
                   if (_tracing &&
-                      activeFunctionIndices.isNotEmpty &&
+                      functionSlots.isNotEmpty &&
                       _plotMode == PlotMode.cartesian)
                     Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 12),
                         child: Row(children: [
                           DropdownButton<int>(
-                              value: activeFunctionIndices.contains(_traceSlot)
+                              value: functionSlots.contains(_traceSlot)
                                   ? _traceSlot
-                                  : activeFunctionIndices.first,
+                                  : functionSlots.first,
                               items: [
-                                for (final i in activeFunctionIndices)
+                                for (final i in functionSlots)
                                   DropdownMenuItem(
                                       value: i,
                                       child: Text(AppLocalizations.of(context)
@@ -1192,11 +1285,16 @@ class GraphingScreenState extends State<GraphingScreen>
                             return _SampledGraph(
                               interacting: _interacting,
                               traceFocus: _traceFocus,
+                              blank: _blank,
                               traceIndex: _tracing &&
                                       _plotMode == PlotMode.cartesian &&
-                                      activeFunctionIndices.isNotEmpty
-                                  ? math.max(0,
-                                      plotted.keys.toList().indexOf(_traceSlot))
+                                      functionSlots.isNotEmpty
+                                  ? math.max(
+                                      0,
+                                      plotted.keys.toList().indexOf(
+                                          functionSlots.contains(_traceSlot)
+                                              ? _traceSlot
+                                              : functionSlots.first))
                                   : null,
                               painter: GraphPainter(
                                 functions: cartesian
@@ -1260,6 +1358,7 @@ class GraphingScreenState extends State<GraphingScreen>
                       // dominate vertically when the keypad is open.
                       flex: 2,
                       child: CalculatorKeypad(
+                        graphKeys: true,
                         tabController: _tabController,
                         onButtonPressed: _onButtonPressed,
                         localizations: AppLocalizations.of(context),
@@ -1287,7 +1386,13 @@ class GraphingScreenState extends State<GraphingScreen>
           : Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: StartExamples(
-                examples: const ['x^2 - 2', 'sin(x)', 'a*x + b', '1/x'],
+                examples: const [
+                  'x^2 - 2',
+                  'sin(x)',
+                  'a*x + b',
+                  'x^2 + y^2 = 9',
+                  'y > x',
+                ],
                 onExample: (example) {
                   _latexController.insert(example);
                   _addFunction();
@@ -1300,10 +1405,7 @@ class GraphingScreenState extends State<GraphingScreen>
     // that function — chip-only rendering keeps the layout compact.
     final paramsPerSlot = <int, List<String>>{};
     for (var i = 0; i < activeFunctionIndices.length; i++) {
-      final params = ExpressionPreprocessingUtils.detectParameters(
-        activeFunctions[i],
-        'x',
-      );
+      final params = GraphExpression.read(activeFunctions[i]).parameters;
       paramsPerSlot[activeFunctionIndices[i]] = params;
       // Drop stale slider state.
       final slot = activeFunctionIndices[i];
@@ -1356,12 +1458,27 @@ class GraphingScreenState extends State<GraphingScreen>
                       height: 40,
                       padding: const EdgeInsets.only(left: 12, right: 4),
                       child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        CircleAvatar(backgroundColor: color, radius: 6),
+                        ValueListenableBuilder(
+                          valueListenable: _blank,
+                          builder: (context, blank, _) =>
+                              // An empty ring: nothing of it is in view.
+                              blank.contains(originalIndex)
+                                  ? Tooltip(
+                                      message: AppLocalizations.of(context)
+                                          .graphNoRealValues,
+                                      child: Icon(Icons.circle_outlined,
+                                          size: 13, color: color))
+                                  : CircleAvatar(
+                                      backgroundColor: color, radius: 6),
+                        ),
                         const SizedBox(width: 8),
                         ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 220),
-                          child: Text('$yLabel = $funcText',
-                              overflow: TextOverflow.ellipsis),
+                          child: _PlotName(
+                              _hasOwnSides(funcText.split('{').first)
+                                  ? ''
+                                  : yLabel,
+                              funcText),
                         ),
                       ]),
                     ),
@@ -1390,7 +1507,9 @@ class GraphingScreenState extends State<GraphingScreen>
                       final t = AppLocalizations.of(context);
                       final labels = WorkflowLocalizations.of(context);
                       return [
-                        PopupMenuItem(
+                        if (GraphExpression.bodyOf(funcText) != null ||
+                            _appState.graphLinks.containsKey(originalIndex))
+                          PopupMenuItem(
                           value: _appState.graphLinks.containsKey(originalIndex)
                               ? 'source' : 'worksheet',
                           child: ListTile(
@@ -1453,7 +1572,48 @@ class GraphingScreenState extends State<GraphingScreen>
   }
 }
 
-// Pre-compiled RegExps for implicit multiplication (hoisted out of hot loop).
+/// `Y1 = x²` or `x² + y² = 9` as in a book.
+class _PlotName extends StatelessWidget {
+  const _PlotName(this.name, this.text);
+
+  /// Empty for what is no function.
+  final String name;
+  final String text;
+
+  static String _tex(String text) {
+    final range = RegExp(r'^([^{}\\]*)\{([^{}]*)\}$').firstMatch(text.trim());
+    String part(String s) =>
+        MathDisplayUtils.toHistoryDisplayLatex(LatexConversionUtils.fromLatex(s)
+            .replaceAll('<=', '≤')
+            .replaceAll('>=', '≥'));
+    return range == null
+        ? part(text)
+        : '${part(range[1]!)}\\;\\{${part(range[2]!)}\\}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final plain = name.isEmpty ? text : '$name = $text';
+    return Semantics(
+      label: plain,
+      excludeSemantics: true,
+      child: ClipRect(
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          physics: const NeverScrollableScrollPhysics(),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            if (name.isNotEmpty) Text('$name = '),
+            Math.tex(
+              _tex(text),
+              textStyle: const TextStyle(fontSize: 16),
+              onErrorFallback: (_) => Text(text),
+            ),
+          ]),
+        ),
+      ),
+    );
+  }
+}
 
 class GraphPainter extends CustomPainter {
   final GraphSamples samples;
@@ -1556,6 +1716,14 @@ class GraphPainter extends CustomPainter {
     _drawAxisLabels(canvas, size, centerX, centerY, unit);
     _drawSpecialPlots(canvas, size, centerX, centerY, unit);
 
+    // Areas are under every line.
+    for (final (i, shape) in samples.shapes.indexed) {
+      if (i < functionIndices.length) {
+        _drawAreas(canvas, shape, centerX, centerY, unit,
+            getColorForFunction(functionIndices[i]));
+      }
+    }
+
     // Draw functions
     for (int i = 0; i < functions.length; i++) {
       final func = functions[i];
@@ -1569,6 +1737,10 @@ class GraphPainter extends CustomPainter {
 
       try {
         _plotFunction(canvas, size, i, centerX, centerY, unit, paint);
+        if (i < samples.shapes.length) {
+          _drawShape(
+              canvas, size, samples.shapes[i], centerX, centerY, unit, paint);
+        }
         if (showAnnotations) {
           _drawAnnotations(canvas, size, i, centerX, centerY, unit, color);
         }
@@ -1589,15 +1761,6 @@ class GraphPainter extends CustomPainter {
             ..style = PaintingStyle.stroke
             ..strokeWidth = 2);
     }
-  }
-
-  /// Substitute every parameter in [func] for slot [slot] with its
-  /// current numeric value. Returns the original string when this slot
-  /// has no parameters.
-  String _withParameters(String func, int slot) {
-    final params = parameters[slot];
-    if (params == null || params.isEmpty) return func;
-    return ExpressionPreprocessingUtils.substituteParameters(func, params);
   }
 
   void _drawGrid(
@@ -1745,6 +1908,84 @@ class GraphPainter extends CustomPainter {
     canvas.drawPath(path, paint);
   }
 
+  void _drawAreas(Canvas canvas, GraphShape shape, double centerX,
+      double centerY, double unit, Color color) {
+    if (shape.areas.isEmpty) return;
+    final path = Path();
+    for (final area in shape.areas) {
+      path.addPolygon([
+        for (final p in area)
+          Offset(centerX + p.x * unit, centerY - p.y * unit * yRatio)
+      ], true);
+    }
+    canvas.drawPath(
+        path,
+        Paint()
+          ..color = color.withValues(alpha: 0.22)
+          // Between smooth edges of neighbours the paper would shine through.
+          ..isAntiAlias = false);
+  }
+
+  void _drawShape(Canvas canvas, Size size, GraphShape shape, double centerX,
+      double centerY, double unit, Paint paint) {
+    Offset at(GraphPoint p) =>
+        Offset(centerX + p.x * unit, centerY - p.y * unit * yRatio);
+    final path = Path();
+    for (final line in shape.lines) {
+      final points = [for (final p in line) at(p)];
+      if (!shape.dashed) {
+        path.addPolygon(points, false);
+        continue;
+      }
+      // Seven pixels of line and five of nothing.
+      var along = 0.0;
+      path.moveTo(points.first.dx, points.first.dy);
+      for (var i = 1; i < points.length; i++) {
+        final from = points[i - 1], way = points[i] - from;
+        final length = way.distance;
+        if (length == 0 || length > 1e5) continue;
+        for (var done = 0.0; done < length;) {
+          final rest = along % 12;
+          final step =
+              math.min((rest < 7 ? 7 : 12) - rest + 1e-6, length - done);
+          done += step;
+          along += step;
+          final to = from + way * (done / length);
+          rest < 7 ? path.lineTo(to.dx, to.dy) : path.moveTo(to.dx, to.dy);
+        }
+      }
+    }
+    canvas.drawPath(path, paint);
+
+    final text = TextPainter(textDirection: TextDirection.ltr);
+    for (final p in shape.points) {
+      final o = at(p);
+      if (!(Offset.zero & size).contains(o)) continue;
+      canvas.drawCircle(o, 5, Paint()..color = paint.color);
+      text.text = TextSpan(
+          text: '(${_plain(p.x)}, ${_plain(p.y)})',
+          style: TextStyle(
+              color: ink,
+              fontSize: 12,
+              backgroundColor: paper.withValues(alpha: 0.7)));
+      text.layout();
+      text.paint(
+          canvas,
+          Offset(o.dx + 8 + text.width > size.width ? o.dx - text.width - 8 : o.dx + 8,
+              o.dy < text.height + 8 ? o.dy + 6 : o.dy - text.height - 4));
+    }
+  }
+
+  /// A coordinate as it was given: 3, not 3.00.
+  String _plain(double v) {
+    final digits = v.toStringAsPrecision(4);
+    return digits.contains('e')
+        ? digits
+        : digits.contains('.')
+            ? digits.replaceFirst(RegExp(r'\.?0+$'), '')
+            : digits;
+  }
+
   void _drawAnnotations(
     Canvas canvas,
     Size size,
@@ -1859,10 +2100,8 @@ class GraphPainter extends CustomPainter {
     final cx = size.width / 2 + offset.dx;
     final cy = size.height / 2 + offset.dy;
     return {
-      'functions': [
-        for (var i = 0; i < functions.length; i++)
-          _withParameters(functions[i], functionIndices[i]),
-      ],
+      'functions': functions,
+      'parameters': [for (final i in functionIndices) parameters[i] ?? const {}],
       'mode': plotMode.name,
       'width': size.width,
       'scale': scale,
@@ -1994,10 +2233,12 @@ class _SampledGraph extends StatefulWidget {
   final bool interacting;
   final int? traceIndex;
   final FocusNode traceFocus;
+  final ValueNotifier<Set<int>> blank;
   const _SampledGraph(
       {required this.painter,
       required this.interacting,
       required this.traceFocus,
+      required this.blank,
       this.traceIndex});
   @override
   State<_SampledGraph> createState() => _SampledGraphState();
@@ -2046,6 +2287,21 @@ class _SampledGraphState extends State<_SampledGraph> {
     super.dispose();
   }
 
+  /// Tells which slots are blank, and whether all of them are.
+  bool _nothingIn(GraphSamples samples) {
+    final blank = {
+      for (var i = 0; i < samples.curves.length && i < _slots.length; i++)
+        if (samples.isBlank(i)) _slots[i]
+    };
+    if (!setEquals(blank, widget.blank.value)) {
+      // The names of the plots are being built, or are built already.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.blank.value = blank;
+      });
+    }
+    return blank.isNotEmpty && blank.length == samples.curves.length;
+  }
+
   void _schedule(Size size) {
     if (!TickerMode.valuesOf(context).enabled) {
       _timer?.cancel();
@@ -2061,6 +2317,7 @@ class _SampledGraphState extends State<_SampledGraph> {
     _key = key;
     final contentKey = jsonEncode([
       request['functions'],
+      request['parameters'],
       request['mode'],
       request['parametricX'],
       request['parametricY'],
@@ -2071,7 +2328,10 @@ class _SampledGraphState extends State<_SampledGraph> {
     ]);
     if (_contentKey != contentKey) {
       final slots = widget.painter.functionIndices;
-      final expressions = (request['functions'] as List).cast<String>();
+      final expressions = [
+        for (final (i, f) in (request['functions'] as List).indexed)
+          '$f ${(request['parameters'] as List)[i]}'
+      ];
       // While a function is typed or a parameter moves, its curve stays until
       // the new one is there. A trace never reads from the old one.
       List<PlotPt> kept(int i) {
@@ -2085,7 +2345,15 @@ class _SampledGraphState extends State<_SampledGraph> {
       }
 
       _samples = GraphSamples(
-          curves: [for (var i = 0; i < slots.length; i++) kept(i)]);
+          curves: [for (var i = 0; i < slots.length; i++) kept(i)],
+          shapes: [
+            for (final slot in slots)
+              switch (_slots.indexOf(slot)) {
+                final old when old >= 0 && old < _samples.shapes.length =>
+                  _samples.shapes[old],
+                _ => const GraphShape(),
+              }
+          ]);
       _slots = slots;
       _expressions = expressions;
     }
@@ -2098,8 +2366,7 @@ class _SampledGraphState extends State<_SampledGraph> {
     if (hit != null) {
       _cache[key] = hit;
       _samples = hit;
-      _noRealValues = hit.curves.isNotEmpty &&
-          hit.curves.every((c) => c.every((p) => !p.ok));
+      _noRealValues = _nothingIn(hit);
       _busy = false;
       _timer?.cancel();
       _timer = null;
@@ -2130,8 +2397,7 @@ class _SampledGraphState extends State<_SampledGraph> {
         setState(() {
           _samples = samples;
           _busy = false;
-          _noRealValues = samples.curves.isNotEmpty &&
-              samples.curves.every((c) => c.every((p) => !p.ok));
+          _noRealValues = _nothingIn(samples);
         });
       }
     } catch (_) {

@@ -116,6 +116,10 @@ abstract class AppLocalizations {
   // -- Graphing screen --
   String get graphErrorEmpty;
   String get graphErrorUnbalanced;
+  String get graphErrorNoVariable;
+  String get graphErrorUnreadable;
+  /// Examples for the empty input of the graph.
+  String get graphInputHint;
   String get graphErrorTrailingOperator;
   String get graphSampling;
   String get graphSamplingFailed;

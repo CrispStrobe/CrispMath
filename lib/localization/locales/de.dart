@@ -131,6 +131,14 @@ class DeLocalizations implements AppLocalizations {
   String get graphErrorUnbalanced =>
       'Klammern unausgewogen — die Funktion kann nicht gezeichnet werden';
   @override
+  String get graphErrorNoVariable =>
+      'Darin kommt weder x noch y vor, es gibt also nichts zu zeichnen';
+  @override
+  String get graphErrorUnreadable =>
+      'Das lässt sich nicht zeichnen. Versuche y = 2x + 1, x^2 + y^2 = 9 oder (3, 4)';
+  @override
+  String get graphInputHint => '2x + 1, x^2 + y^2 = 9 oder (3, 4)';
+  @override
   String get graphErrorTrailingOperator =>
       'Funktion endet mit einem Operator — bitte rechte Seite ergänzen';
   @override
@@ -567,10 +575,11 @@ class DeLocalizations implements AppLocalizations {
   @override
   String settingsNumberFormatDecimalPlaces(int n) => 'Nachkommastellen: $n';
   @override
-  String get settingsAutoBindSolve => 'Lösungen automatisch zuweisen';
+  String get settingsAutoBindSolve =>
+      'Lösungen als Variablen behalten';
   @override
   String get settingsAutoBindSolveSubtitle =>
-      'Wenn aktiv, weist solve(gleichung, x) die Lösung auch x zu.';
+      'Nach solve(gleichung, x) steht x für die Lösung.';
   @override
   String get settingsNumberFormatInteger => 'Ganzzahl (129)';
   @override
@@ -924,11 +933,11 @@ class DeLocalizations implements AppLocalizations {
   String get settingsTextScale => 'Textgröße';
 
   @override
-  String get settingsExactIntegerMode => 'Exakter Ganzzahl-Modus';
+  String get settingsExactIntegerMode =>
+      'Große ganze Zahlen mit allen Ziffern';
   @override
   String get settingsExactIntegerModeSubtitle =>
-      'Vollständige Ziffernfolge für beliebig genaue Ganzzahlergebnisse '
-      'anzeigen (z. B. 100! = 158 Ziffern). Aus: auf double-Genauigkeit runden.';
+      '100! mit allen 158 Ziffern. Aus: gerundet, 9,33e157.';
   @override
   String get settingsAngleMode => 'Winkeleinheit';
   @override

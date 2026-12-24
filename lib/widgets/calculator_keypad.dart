@@ -161,6 +161,7 @@ class CalculatorKeypad extends StatefulWidget {
     this.onStoreResult,
     this.forceCompact = false,
     this.extendedKeys = false,
+    this.graphKeys = false,
     this.onGoToGraphing,
     this.onGoToAnalysis,
   });
@@ -188,6 +189,10 @@ class CalculatorKeypad extends StatefulWidget {
 
   /// The number pad of the calculator: with units, and `=` for the result.
   final bool extendedKeys;
+
+  /// The number pad of a graph: with what an equation, an area, a point or
+  /// `r = 2cos(t)` needs.
+  final bool graphKeys;
 
   @override
   State<CalculatorKeypad> createState() => _CalculatorKeypadState();
@@ -217,9 +222,22 @@ class _CalculatorKeypadState extends State<CalculatorKeypad> {
     [',', '±', '0', '.', 'Ans', CalculatorButton.evaluate],
   ];
 
-  List<String> get _numKeys =>
-      (widget.extendedKeys ? _calculatorRows : _numRows).expand((r) => r).toList();
-  int get _numColumns => widget.extendedKeys ? 6 : 5;
+  static const List<List<String>> _graphRows = [
+    ['x', 'y', 'C', '(', ')', '/'],
+    ['=', '^', '7', '8', '9', '*'],
+    ['<', 'sqrt', '4', '5', '6', '-'],
+    ['>', 'frac', '1', '2', '3', '+'],
+    ['r', 't', '0', '.', ',', 'π'],
+  ];
+
+  List<String> get _numKeys => (widget.extendedKeys
+          ? _calculatorRows
+          : widget.graphKeys
+              ? _graphRows
+              : _numRows)
+      .expand((r) => r)
+      .toList();
+  int get _numColumns => widget.extendedKeys || widget.graphKeys ? 6 : 5;
 
   static const List<String> _trigKeys = [
     'sin',

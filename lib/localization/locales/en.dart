@@ -128,6 +128,14 @@ class EnLocalizations implements AppLocalizations {
   String get graphErrorUnbalanced =>
       'Unbalanced parentheses or brackets — the function can\'t be plotted';
   @override
+  String get graphErrorNoVariable =>
+      'There is neither an x nor a y in it, so there is nothing to draw';
+  @override
+  String get graphErrorUnreadable =>
+      'This cannot be drawn. Try y = 2x + 1, x^2 + y^2 = 9 or (3, 4)';
+  @override
+  String get graphInputHint => '2x + 1, x^2 + y^2 = 9 or (3, 4)';
+  @override
   String get graphErrorTrailingOperator =>
       'Function ends with an operator — add the right-hand side';
   @override
@@ -562,10 +570,11 @@ class EnLocalizations implements AppLocalizations {
   @override
   String settingsNumberFormatDecimalPlaces(int n) => 'Decimal places: $n';
   @override
-  String get settingsAutoBindSolve => 'Auto-bind solve results';
+  String get settingsAutoBindSolve =>
+      'Keep solutions as variables';
   @override
   String get settingsAutoBindSolveSubtitle =>
-      'When on, solve(eq, x) also assigns the solution to x.';
+      'After solve(eq, x), x stands for the solution.';
   @override
   String get settingsNumberFormatInteger => 'Integer (129)';
   @override
@@ -916,11 +925,11 @@ class EnLocalizations implements AppLocalizations {
   String get settingsTextScale => 'Text size';
 
   @override
-  String get settingsExactIntegerMode => 'Exact integer mode';
+  String get settingsExactIntegerMode =>
+      'Show all digits of large whole numbers';
   @override
   String get settingsExactIntegerModeSubtitle =>
-      'Show full digit string for arbitrary-precision integer results '
-      '(e.g. 100! = 158 digits). Off: round to double precision.';
+      '100! with all its 158 digits. Off: rounded, 9.33e157.';
   @override
   String get settingsAngleMode => 'Angle unit';
   @override

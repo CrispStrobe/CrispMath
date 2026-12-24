@@ -9,6 +9,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:crisp_math/engine/app_state.dart';
 import 'package:crisp_math/localization/app_localizations.dart';
 import 'package:crisp_math/screens/graphing_screen.dart';
+import 'package:crisp_math/widgets/keypad_grid.dart';
+import 'package:crisp_math/widgets/latex_input_field.dart';
 
 void main() {
   setUp(() async {
@@ -77,12 +79,69 @@ void main() {
     expect(AppState().graphFunctions.first, 'sin(x)');
   }, variant: computer);
 
+  testWidgets('equations, areas and points go into the same input',
+      (tester) async {
+    await pump(tester);
+    for (final text in ['y = 2x + 1', 'x^2 + y^2 = 25', 'y > x', '(3, 4)']) {
+      await type(tester, text);
+      expect(find.text('y ='), findsNothing, reason: text);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('y ='), findsOneWidget);
+    expect(AppState().graphFunctions.take(4),
+        ['2x+1', 'x^2+y^2 = 25', 'y > x', '(3, 4)']);
+    expect(AppState().functionParameters, isEmpty);
+    expect(find.byType(Slider), findsNothing);
+    // Only a function has a name.
+    expect(find.bySemanticsLabel('Y1 = 2x+1'), findsOneWidget);
+    expect(find.bySemanticsLabel('x^2+y^2 = 25'), findsOneWidget);
+  }, variant: computer);
+
+  testWidgets('words and equations without x are explained', (tester) async {
+    await pump(tester);
+    for (final (text, error) in [
+      ('hello world', 'mean nothing here: hello, world'),
+      ('a = 3', 'neither an x nor a y'),
+      ('x = 1 = y', 'cannot be drawn'),
+      ('x =', 'ends with an operator'),
+    ]) {
+      await type(tester, text);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(find.textContaining(error), findsOneWidget, reason: text);
+    }
+    expect(AppState().graphFunctions.every((f) => f.isEmpty), isTrue);
+  }, variant: computer);
+
+  testWidgets('a phone has the keys for a circle', (tester) async {
+    await pump(tester);
+    await tester.tap(find.byType(LatexInputField));
+    await tester.pumpAndSettle();
+    Future<void> press(String key) async {
+      await tester.tap(find
+          .descendant(
+              of: find.byType(KeypadGrid), matching: find.text(key))
+          .first);
+      await tester.pump();
+    }
+
+    for (final key in ['x', '+', 'y', '=', '2']) {
+      await press(key);
+    }
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(painter(tester).functions, ['x+y= 2']);
+    await tester.tap(find.byTooltip('Plot'));
+    await tester.pumpAndSettle();
+    expect(AppState().graphFunctions.first, 'x+y = 2');
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
   testWidgets('a function is edited in place, and Escape leaves it alone',
       (tester) async {
     AppState().updateFunction(0, 'x^2');
     AppState().updateFunction(1, 'sin(x)');
     await pump(tester);
-    await tester.tap(find.text('Y1 = x^2'));
+    await tester.tap(find.bySemanticsLabel('Y1 = x^2'));
     await tester.pumpAndSettle();
     expect(tester.widget<TextField>(field).controller!.text, 'x^2');
     await type(tester, 'x^3');

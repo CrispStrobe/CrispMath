@@ -1,3 +1,29 @@
+## 24 December 2026 — The graph reads what a textbook writes
+
+`y = 2x + 1`, `f(x) = x^3 - 3x`, `x²` and `sin x` used to draw nothing and add sliders named
+`y`, `r` or `t`; `(3, 4)` was the line y = 3.4, `square root of x` the line y = x.
+`lib/engine/graph_expression.dart` now decides what an input is: a function of x, an equation
+such as `x^2 + y^2 = 25` or `x = 3`, an area such as `y > x`, one or more points, `r = 2cos(t)`
+or `(cos(t), sin(t))`. They share the slots, the colours and the plot; a range in braces,
+`x^2 {0 < x < 3}`, limits any of them. Letters without a value still get a slider,
+`x^2 + y^2 = r^2` included. What it cannot read is explained at the input.
+
+`lib/engine/graph_shapes.dart` computes the lines and areas in the math worker. Cells in which
+an equation changes its sign are looked at again four times finer; a pole is not mistaken for
+a line. The tests compare lengths and areas with their exact values. An edge that solves an
+equation without changing sign, `(x - y)^2 = 0`, is not found.
+
+Trace, value table, curve analysis, worksheets and `Y1(x)` use the function in a slot and
+leave the other kinds out. Fit looks further out for a circle or a point that is not in view
+and keeps circles round. A plot with nothing in view has an empty ring instead of a dot.
+`max`, `min`, `mod`, `atan2`, `cot`, `sec` and `csc` are drawn; for a single value they
+stay with the exact engines.
+
+The names below the graph are typeset, the empty input shows examples, and the keypad of the
+graph has `y`, `=`, `<`, `>`, `,`, `r` and `t` where `Ans` and `%` were. The unit converter
+starts with pairs people ask for, such as km to mi and °C to °F. Two settings are described
+without jargon.
+
 ## 24 December 2026 — Everyday input
 
 The app was used the way somebody new to it would, and what tripped them up is fixed.

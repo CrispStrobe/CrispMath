@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 
 import '../engine/app_state.dart';
+import '../engine/graph_expression.dart';
 import '../localization/app_localizations.dart';
 import 'formula_form_dialog.dart';
 import 'user_functions_dialog.dart';
@@ -136,7 +137,7 @@ class FunctionPickerDialogs {
                             Navigator.of(context).pop('${f.name}(|)'),
                       ),
                     for (final (i, body) in appState.graphFunctions.indexed)
-                      if (body.isNotEmpty)
+                      if (GraphExpression.bodyOf(body) != null)
                         ListTile(
                           title: Text('Y${i + 1}(x) = $body'),
                           onTap: () =>

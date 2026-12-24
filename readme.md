@@ -104,8 +104,10 @@ included.
 
 ### Graphing
 
-- **2D plots** — `Y1…Y10` function slots, parametric `(x(t), y(t))`, polar
-  `r(θ)`, implicit `F(x, y) = 0` via marching squares, and vector fields.
+- **2D plots** — one input for functions, equations (`x^2 + y^2 = 25`, `x = 3`), areas
+  (`y > x`), points (`(3, 4)`), polar (`r = 2cos(t)`) and parametric curves
+  (`(cos(t), sin(t))`), each with an optional range (`x^2 {0 < x < 3}`), together in ten
+  slots; vector fields from the menu.
 - **Interaction** — pan, pinch/scroll zoom, drag or arrow-key tracing,
   root/extrema annotations, parameter sliders, and a 20-change undo history.
 - **Analysis** — editable axis bounds, reading values off a curve, exporting a
@@ -349,7 +351,7 @@ docs/                # audits, findings and per-release evidence
 
 The repository treats behaviour, not compilation, as the deliverable:
 
-- **<!-- AUTO:test_file_count -->328<!-- /AUTO:test_file_count --> test files** across unit, widget, integration and native suites.
+- **<!-- AUTO:test_file_count -->330<!-- /AUTO:test_file_count --> test files** across unit, widget, integration and native suites.
 - **789 accumulated math cases** audited independently across native Linux,
   WebAssembly and packaged macOS, plus 52 round-eleven references exercised
   through real desktop and phone UI checks — see `docs/round11-math-audit-52.md`.

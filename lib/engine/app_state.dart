@@ -28,6 +28,7 @@ import 'calc/calc_hint.dart';
 import 'notepad.dart';
 import 'linked_graph.dart';
 import 'notepad_plot.dart';
+import 'graph_expression.dart';
 import 'graph_viewport.dart';
 import 'result_evidence.dart';
 import 'scene_3d/scene_object.dart';
@@ -1730,13 +1731,13 @@ class AppState extends ChangeNotifier {
     }
     // Match the finite interval limits accepted by the graph view.
     GraphBounds(xMin, xMax, -1, 1);
-    final expression = LatexConversionUtils.fromLatex(graphFunctions[slot])
-        .trim()
-        .replaceFirst(RegExp(r'^y\s*=\s*'), '');
+    final expression = GraphExpression.bodyOf(
+            LatexConversionUtils.fromLatex(graphFunctions[slot])) ??
+        '';
     if (expression.isEmpty) throw StateError('Choose a nonempty graph.');
     final document = NotepadDocument.fresh(name: name)..lines.clear();
     for (final parameter
-        in ExpressionPreprocessingUtils.detectParameters(expression, 'x')) {
+        in GraphExpression.read(expression).parameters) {
       final value = functionParameters[slot]?[parameter] ?? 1.0;
       if (!value.isFinite) {
         throw StateError('Use a finite value for $parameter.');

@@ -144,6 +144,19 @@ final _functions = <String, double Function(double)>{
   'gamma': _gamma,
 };
 
+/// Only along a curve, where there are variables. A single value such as
+/// `mod(10^20 + 1, 7)` is exact elsewhere and is not to be rounded here.
+final _alongCurves = <String, double Function(List<double>)>{
+  'min': (a) => a.reduce(math.min),
+  'max': (a) => a.reduce(math.max),
+  // With the sign of the divisor
+  'mod': (a) => a.length == 2 ? a[0] - a[1] * (a[0] / a[1]).floor() : double.nan,
+  'atan2': (a) => a.length == 2 ? math.atan2(a[0], a[1]) : double.nan,
+  'cot': (a) => a.length == 1 ? 1 / math.tan(a[0]) : double.nan,
+  'sec': (a) => a.length == 1 ? 1 / math.cos(a[0]) : double.nan,
+  'csc': (a) => a.length == 1 ? 1 / math.sin(a[0]) : double.nan,
+};
+
 /// Lanczos approximation of the Gamma function (g=7, n=9), reflection
 /// for x < 0.5. Good to ~14 digits — enough for the numeric fallback.
 double _gamma(double x) {
@@ -349,6 +362,20 @@ class _Parser {
     _skipWs();
     // Function call?
     if (_peek() == '(') {
+      final along = _alongCurves[name];
+      if (along != null) {
+        _pos++;
+        final args = [_parseExpr()];
+        for (_skipWs(); _peek() == ','; _skipWs()) {
+          _pos++;
+          args.add(_parseExpr());
+        }
+        if (_peek() != ')') throw _EvalException('expected ) after $name(');
+        _pos++;
+        return (vars) => vars.isEmpty
+            ? throw _EvalException('unknown function "$name"')
+            : along([for (final a in args) a(vars)]);
+      }
       final fn = _functions[name];
       if (fn == null) throw _EvalException('unknown function "$name"');
       _pos++; // consume '('

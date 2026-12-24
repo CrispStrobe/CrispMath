@@ -1,6 +1,8 @@
 import '../utils/logarithms.dart';
 import 'dart:math' as math;
 
+import 'graph_expression.dart';
+import 'graph_shapes.dart';
 import 'numeric_fallback.dart';
 import 'plot_types.dart';
 
@@ -13,11 +15,15 @@ class GraphSamples {
   final List<List<GraphMarker>> markers;
   final List<PlotPt> special;
   final List<PlotSeg> segments;
+
+  /// By slot as well: what a function of x cannot show.
+  final List<GraphShape> shapes;
   const GraphSamples({
     this.curves = const [],
     this.markers = const [],
     this.special = const [],
     this.segments = const [],
+    this.shapes = const [],
   });
 
   Map<String, dynamic> toJson() => {
@@ -28,6 +34,7 @@ class GraphSamples {
             .toList(),
         'special': special.map((p) => [p.x, p.y, p.ok]).toList(),
         'segments': segments.map((s) => [s.x1, s.y1, s.x2, s.y2]).toList(),
+        'shapes': [for (final s in shapes) s.toJson()],
       };
 
   factory GraphSamples.fromJson(Map<String, dynamic> json) {
@@ -66,8 +73,37 @@ class GraphSamples {
             ),
           )
           .toList(),
+      shapes: [
+        for (final s in json['shapes'] as List? ?? const [])
+          GraphShape.fromJson((s as Map).cast<String, dynamic>())
+      ],
     );
   }
+
+  /// Whether the slot at [index] has nothing to show.
+  bool isBlank(int index) =>
+      !(index < curves.length && curves[index].any((p) => p.ok)) &&
+      (index >= shapes.length || shapes[index].isEmpty);
+}
+
+/// The value of a function, null outside of its limits.
+double? Function(double x) graphFunction(GraphExpression function,
+    {GraphFallback? fallback}) {
+  GraphFunctionOf compile(String formula) {
+    final expression = readLogarithms(formula);
+    final compiled = NumericFallbackEvaluator.compile(expression);
+    if (compiled != null) return compiled.evaluate;
+    return (vars) => fallback?.call(expression, vars);
+  }
+
+  final f = compile(function.parts.single);
+  final limits = [for (final c in function.conditions) compile(c.formula)];
+  return (x) {
+    final y = f({'x': x});
+    if (limits.isEmpty || y == null) return y;
+    final at = {'x': x, 'y': y};
+    return limits.every((l) => (l(at) ?? -1) >= 0) ? y : null;
+  };
 }
 
 GraphSamples sampleGraph(
@@ -85,12 +121,32 @@ GraphSamples sampleGraph(
       );
   final curves = <List<PlotPt>>[];
   final markers = <List<GraphMarker>>[];
-  for (final typed in (request['functions'] as List).cast<String>()) {
-    final expression = readLogarithms(typed);
-    final compiled = NumericFallbackEvaluator.compile(expression);
-    double? eval(double x) => compiled != null
-        ? compiled.evaluate({'x': x})
-        : fallback?.call(expression, {'x': x});
+  final shapes = <GraphShape>[];
+  final values = request['parameters'] as List?;
+  for (final (i, typed)
+      in (request['functions'] as List).cast<String>().indexed) {
+    final read = GraphExpression.read(typed).withValues({
+      for (final e in ((values?[i] ?? const {}) as Map).entries)
+        e.key as String: (e.value as num).toDouble()
+    });
+    if (read.problem != null || !read.isFunction) {
+      curves.add(const []);
+      markers.add(const []);
+      shapes.add(read.problem != null
+          ? const GraphShape()
+          : graphShape(read,
+              xMin: xMin,
+              xMax: xMax,
+              yMin: yMin,
+              yMax: yMax,
+              coarse: coarse,
+              compile: fallback == null
+                  ? null
+                  : (formula) => (vars) => fallback(formula, vars)));
+      continue;
+    }
+    shapes.add(const GraphShape());
+    final eval = graphFunction(read, fallback: fallback);
     final points = <PlotPt>[];
     for (var i = 0; i <= steps; i++) {
       final x = xMin + (xMax - xMin) * i / steps;
@@ -150,6 +206,7 @@ GraphSamples sampleGraph(
     markers: markers,
     special: special,
     segments: segments,
+    shapes: shapes,
   );
 }
 
