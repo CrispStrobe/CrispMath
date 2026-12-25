@@ -4401,6 +4401,10 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get notepadExportPdf => 'Exportar PDF';
   @override
+  String get notepadExportMenu => 'Exportar';
+  @override
+  String get notepadExamplesMenu => 'Plantillas y ejemplos';
+  @override
   String get notepadExportAsPdf => 'Exportar como PDF';
   @override
   String get notepadLatexInput => 'Entrada LaTeX';

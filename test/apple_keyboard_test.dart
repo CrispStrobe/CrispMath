@@ -88,9 +88,11 @@ void main() {
     await tester.tap(find.byTooltip('Document menu'));
     await tester.pumpAndSettle();
     expect(find.text('Open worksheet file'), findsOneWidget);
-    expect(find.text('Save worksheet file'), findsOneWidget);
     expect(find.text('Scan math'), findsOneWidget);
     expect(find.text('Write math'), findsOneWidget);
+    await tester.tap(find.text('Export…'));
+    await tester.pumpAndSettle();
+    expect(find.text('Save worksheet file'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

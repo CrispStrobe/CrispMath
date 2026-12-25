@@ -715,9 +715,11 @@ void main() {
     // independent graph sampling isolate in the widget test's fake clock.
     await tester.tap(find.byTooltip('Document menu'));
     await tester.pump(const Duration(milliseconds: 350));
-    await tester.scrollUntilVisible(find.text('Copy as Markdown'), 160,
-        scrollable: find.byType(Scrollable).last);
     await tester.pump(const Duration(milliseconds: 350));
+    await tester.tap(find.text('Export…'));
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 350));
+    }
     await tester.tap(find.text('Copy as Markdown'));
     await tester.pump(const Duration(milliseconds: 350));
     expect(copiedText, contains('`$source`'));
@@ -814,7 +816,7 @@ void main() {
     for (var i = 0; i < 2; i++) {
       await tester.tap(find.byTooltip('Document menu'));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Explore a linked worksheet'));
+      await tester.tap(find.text('Templates and examples…'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Explore a linked worksheet'));
       final id = state.currentNotepadDocId!;
@@ -864,10 +866,11 @@ void main() {
       expect(tester.takeException(), isNull,
           reason: 'App bar must not overflow at phone text scale 2');
       final context = tester.element(find.byType(AppBar).first);
+      final words = AppLocalizations.of(context);
       await tester.tap(find.byTooltip(AppLocalizations.of(context).notepadDocumentMenu));
       await tester.pumpAndSettle();
       expect(find.text(labels.text(WorkflowLabel.worksheetHistory)), findsOneWidget);
-      expect(find.text(labels.text(WorkflowLabel.worksheetExport)), findsOneWidget);
+      expect(find.text('${words.notepadExportMenu}…'), findsOneWidget);
       await tester.scrollUntilVisible(
           find.text(labels.text(WorkflowLabel.worksheetHistory)), 120,
           scrollable: find.byType(Scrollable).last);
@@ -881,8 +884,10 @@ void main() {
       await tester.tap(find.byTooltip(AppLocalizations.of(context).notepadDocumentMenu));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
-          find.text(labels.text(WorkflowLabel.worksheetExport)), 120,
+          find.text('${words.notepadExportMenu}…'), 120,
           scrollable: find.byType(Scrollable).last);
+      await tester.tap(find.text('${words.notepadExportMenu}…'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(labels.text(WorkflowLabel.worksheetExport)));
       await tester.pumpAndSettle();
       expect(find.text(labels.text(WorkflowLabel.exportSave, 'MD')), findsOneWidget);
@@ -890,6 +895,11 @@ void main() {
       await tester.tap(find.text(labels.text(WorkflowLabel.close)));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip(AppLocalizations.of(context).notepadDocumentMenu));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+          find.text('${words.notepadExamplesMenu}…'), 120,
+          scrollable: find.byType(Scrollable).last);
+      await tester.tap(find.text('${words.notepadExamplesMenu}…'));
       await tester.pumpAndSettle();
       expect(find.text(labels.text(WorkflowLabel.exploreWorksheet)), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -916,8 +926,9 @@ void main() {
       await tester.tap(find.byTooltip('Document menu'));
       await tester.pumpAndSettle();
       expect(find.text('Document history'), findsOneWidget);
-      expect(find.text('Worksheet export preview'), findsOneWidget);
       expect(find.text('View linked graph'), findsNothing);
+      await tester.tap(find.text('Export…'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Worksheet export preview'));
       await tester.pumpAndSettle();
       expect(find.text('Save MD'), findsOneWidget);
@@ -957,6 +968,12 @@ void main() {
       final context = tester.element(find.byType(AppBar).first);
       await tester.tap(
           find.byTooltip(AppLocalizations.of(context).notepadDocumentMenu));
+      await tester.pumpAndSettle();
+      final examples =
+          find.text('${AppLocalizations.of(context).notepadExamplesMenu}…');
+      await tester.ensureVisible(examples);
+      await tester.pumpAndSettle();
+      await tester.tap(examples);
       await tester.pumpAndSettle();
       final menuItem =
           find.widgetWithText(PopupMenuItem<String>, '${locale.value}…');
@@ -1291,7 +1308,7 @@ void main() {
       final inMenu = find.descendant(
           of: find.byType(PopupMenuItem<String>),
           matching: find.text('Open Welcome sample'));
-      await tester.ensureVisible(inMenu);
+      await tester.tap(find.text('Templates and examples…'));
       await tester.pumpAndSettle();
       await tester.tap(inMenu);
       await tester.pumpAndSettle();

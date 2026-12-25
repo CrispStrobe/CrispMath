@@ -100,6 +100,8 @@ void main() {
 
       await tester.tap(find.byTooltip('Document menu'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Templates and examples…'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.menu_book_outlined));
       await tester.pumpAndSettle();
       expect(find.text('Worked examples'), findsWidgets);

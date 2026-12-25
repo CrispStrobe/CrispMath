@@ -4494,6 +4494,10 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get notepadExportPdf => 'PDF exportieren';
   @override
+  String get notepadExportMenu => 'Exportieren';
+  @override
+  String get notepadExamplesMenu => 'Vorlagen und Beispiele';
+  @override
   String get notepadExportAsPdf => 'Als PDF exportieren';
   @override
   String get notepadLatexInput => 'LaTeX-Eingabe';

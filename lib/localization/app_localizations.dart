@@ -1319,6 +1319,8 @@ abstract class AppLocalizations {
   String get notepadScanMath;
   String get notepadWriteMath;
   String get notepadExportPdf;
+  String get notepadExportMenu;
+  String get notepadExamplesMenu;
   String get notepadExportAsPdf;
   String get notepadLatexInput;
   String get notepadChecked;

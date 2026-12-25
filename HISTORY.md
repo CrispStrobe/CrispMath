@@ -26,6 +26,9 @@
   jump to the left. The buttons of the line are below it, and the text has the whole width.
 - The library, the function reference, the constants and the worked examples take the whole
   screen of a phone.
+- While a line of the notepad is edited on a phone, `+ − × ÷ = ( ) ^ √ % π : to` and the library are
+  above its keyboard. Phones have these signs on the second and third page of theirs.
+- The menu of the notepad is shorter: exports, and templates and examples, have menus of their own.
 
 ## 25 December 2026 — Notes with labels and totals, and input that survives a mistake
 

@@ -45,10 +45,11 @@ async def check(args):
 
                 async def menu(label):
                     await page.get_by_role('button', name='Document menu', exact=True).click()
-                    await page.locator('[aria-label=' + json.dumps(label) + ']').click()
+                    await page.locator('[aria-label=' + json.dumps(label, ensure_ascii=False) + ']').click()
 
+                await menu('Export…')
                 async with page.expect_download() as download_info:
-                    await menu('Save worksheet file')
+                    await page.locator('[aria-label="Save worksheet file"]').click()
                 download = await download_info.value
                 saved = output / f'worksheet-{width}.crispmath'
                 await download.save_as(saved)

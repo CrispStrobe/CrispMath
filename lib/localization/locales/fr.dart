@@ -4427,6 +4427,10 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get notepadExportPdf => 'Exporter en PDF';
   @override
+  String get notepadExportMenu => 'Exporter';
+  @override
+  String get notepadExamplesMenu => 'Modèles et exemples';
+  @override
   String get notepadExportAsPdf => 'Exporter au format PDF';
   @override
   String get notepadLatexInput => 'Saisie LaTeX';

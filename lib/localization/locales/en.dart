@@ -2876,6 +2876,10 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get notepadExportPdf => 'Export PDF';
   @override
+  String get notepadExportMenu => 'Export';
+  @override
+  String get notepadExamplesMenu => 'Templates and examples';
+  @override
   String get notepadExportAsPdf => 'Export as PDF';
   @override
   String get notepadLatexInput => 'LaTeX input';

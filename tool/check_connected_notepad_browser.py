@@ -274,6 +274,7 @@ async def check(args):
 
                 item['stage'] = 'copy plot through the actual document Markdown menu'
                 await button(page, 'Document menu')
+                await popup_item(page, 'Export…', reveal=True)
                 await popup_item(page, 'Copy as Markdown', reveal=True)
                 await page.wait_for_function("""async()=>
                   (await navigator.clipboard.readText()).includes('plot(f(x),x,-2,2)')""")
