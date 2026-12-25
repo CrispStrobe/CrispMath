@@ -3,6 +3,7 @@
 // What a key of the calculator keypad does to a function being edited.
 
 import '../controllers/latex_controller.dart';
+import '../engine/calc/calc_functions.dart' show calcFunctions;
 
 /// Inserted with the cursor between the brackets.
 const _templates = {
@@ -48,7 +49,16 @@ void insertKeypadKey(LatexController controller, String value) {
       if (template != null) {
         controller.insert(template, cursorOffsetFromEnd: -1);
       } else {
-        controller.insert(_symbols[value] ?? value);
+        final name = _symbols[value] ?? value;
+        // Other functions by their name: `erf()`. `and` stands between.
+        calcFunctions.containsKey(name) &&
+                name.length > 1 &&
+                !const {'and', 'or', 'xor', 'not', 'mod'}.contains(name)
+            ? controller.insert('$name()', cursorOffsetFromEnd: -1)
+            : controller.insert(
+                const {'and', 'or', 'xor', 'mod'}.contains(name)
+                    ? ' $name '
+                    : name);
       }
   }
 }

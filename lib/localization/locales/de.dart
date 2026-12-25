@@ -3304,7 +3304,7 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get functionRefSeeWorkedExample => 'Beispielaufgabe ansehen';
   @override
-  String get functionRefCatCas => 'CAS';
+  String get functionRefCatCas => 'Algebra und Analysis';
   @override
   String get functionRefCatNumberTheory => 'Zahlentheorie';
   @override
@@ -3378,7 +3378,7 @@ class DeLocalizations implements AppLocalizations {
   String get onboardingKeypadTitle => 'Tastenfeld mit Reitern';
   @override
   String get onboardingKeypadBody =>
-      'Wechsle zwischen den Reitern Num, Trig, CAS und Erweitert, um die '
+      'Wechsle zwischen den Reitern Num, Trig, Algebra und Erweitert, um die '
       'gewünschte Operation zu finden. Bei breiteren Fenstern passt das '
       'ganze Tastenfeld auf einen Bildschirm — ohne Reiter.';
   @override
@@ -3456,7 +3456,7 @@ class DeLocalizations implements AppLocalizations {
       'Matrizen mit `;` als Zeilen- und `,` als Spaltentrenner eingeben:\n\n    [1, 2; 3, 4]\n\nIntern wird das in `Matrix([[1, 2], [3, 4]])` umgewandelt. Operationen: det, inv, transpose, rref, +, -, *.';
   @override
   String get helpStepsBody =>
-      'Drei Tasten im CAS-Reiter öffnen Schritt-für-Schritt-Spuren:\n\n  • d/dx⌄ für Ableitungsschritte\n  • solve⌄ für Gleichungen lösen\n  • ∫⌄ für unbestimmte Integration\n\nJede zeigt die angewandte Regel pro Schritt plus das Endergebnis.';
+      'Drei Tasten im Reiter Algebra öffnen Schritt-für-Schritt-Spuren:\n\n  • d/dx … für Ableitungsschritte\n  • solve … für Gleichungen lösen\n  • ∫ … für unbestimmte Integration\n\nJede zeigt die angewandte Regel pro Schritt plus das Endergebnis.';
 
   @override
   String get constantsTitle => 'Konstantenreferenz';
@@ -3490,9 +3490,25 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get tabTrig => 'Trig';
   @override
-  String get tabCas => 'CAS';
+  String get tabCas => 'Algebra';
   @override
   String get tabAdvanced => 'Erweitert';
+  @override
+  String get keypadGroupNumbers => 'Zahlen';
+  @override
+  String get keypadGroupStatistics => 'Statistik und Wahrscheinlichkeit';
+  @override
+  String get keypadGroupMatrices => 'Matrizen und Vektoren';
+  @override
+  String get keypadGroupLogic => 'Vergleiche und Logik';
+  @override
+  String get keypadGroupPrimes => 'Primzahlen und Teiler';
+  @override
+  String get keypadGroupPolynomials => 'Polynome';
+  @override
+  String get keypadGroupSpecial => 'Spezielle Funktionen';
+  @override
+  String get keypadGroupDigits => 'Viele Stellen';
   @override
   String get tabVars => 'Variablen';
   @override
@@ -3999,9 +4015,9 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get keypadTabTrigHint => 'Trigonometrische, hyperbolische, Logarithmus- und Exponentialfunktionen';
   @override
-  String get keypadTabCasHint => 'Computeralgebra: lösen, faktorisieren, ausmultiplizieren, vereinfachen, Ableitungen, Integrale und Grenzwerte';
+  String get keypadTabCasHint => 'Lösen, faktorisieren, ausmultiplizieren, vereinfachen, Ableitungen, Integrale und Grenzwerte';
   @override
-  String get keypadTabAdvancedHint => 'Zahlentheorie, Matrizen und Vektoren, hohe Genauigkeit, spezielle Funktionen und Logik';
+  String get keypadTabAdvancedHint => 'Statistik, Matrizen, Vergleiche, Zahlentheorie, Polynome und spezielle Funktionen';
   @override
   String get keypadTabVarsHint => 'Gespeicherte Variablen und Funktionen';
   @override

@@ -31,6 +31,12 @@
   The same row is in the matrix editor, whose number pad has neither `/` nor `√`, in the conics and
   planes, in the 3D graph and in the 3D scene.
 - The menu of the notepad is shorter: exports, and templates and examples, have menus of their own.
+- The tab "CAS" of the keypad is called "Algebra". The 53 keys of "Advanced" stand under headings, the
+  common ones first, with new ones for rounding, random numbers, `nCr`, `mean` and probabilities.
+  In the graph a function key brings its brackets.
+- `normalcdf`, `invNorm`, `binompdf`, `binomcdf`, `tcdf`, `poissonpdf` and `geometpdf` take their
+  arguments in the order of graphing calculators. `P(Z > 1.96)`, `P(85 < X < 115), mean 100, sd 15`
+  and `P(X >= 3), n = 10, p = 0.5` are read. `stddev` and `variance` have a meaning.
 
 ## 25 December 2026 — Notes with labels and totals, and input that survives a mistake
 

@@ -914,6 +914,14 @@ abstract class AppLocalizations {
   String get tabTrig;
   String get tabCas;
   String get tabAdvanced;
+  String get keypadGroupNumbers;
+  String get keypadGroupStatistics;
+  String get keypadGroupMatrices;
+  String get keypadGroupLogic;
+  String get keypadGroupPrimes;
+  String get keypadGroupPolynomials;
+  String get keypadGroupSpecial;
+  String get keypadGroupDigits;
   String get tabVars;
   String get tabBasic;
   String get tabSymbolic;

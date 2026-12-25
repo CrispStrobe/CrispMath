@@ -3,7 +3,7 @@
 // Adaptive keypad with the full key inventory.
 //
 // Narrow (mobile, < 900 px): a single tab bar with five tabs — Num /
-// Trig / CAS / Advanced / Vars. One section visible at a time.
+// Trig / Algebra / Advanced / Vars. One section visible at a time.
 //
 // Wide (>= 900 px): the number pad stays at the right, and the tabs beside it
 // choose among the functions.
@@ -276,82 +276,75 @@ class _CalculatorKeypadState extends State<CalculatorKeypad> {
     ',',
     'f(x)',
   ];
-  static const List<String> _advKeys = [
-    'gamma',
-    '!',
-    'fib',
-    'prime',
-    'mod',
-    'ⁿ√x',
-    'γ',
-    '∞',
-    'matrix',
-    'det',
-    'inv',
-    'transpose',
-    'rref',
-    'dot',
-    'cross',
-    'norm',
-    'unit',
-    'i',
-    // Round 92 (P6): precision-arc + number-theory functions. Templates
-    // are inserted with the cursor positioned between the parens so
-    // typing the precision / target number lands in the right slot.
-    'π(N)',
-    'e(N)',
-    'γ(N)',
-    '√(2,N)',
-    'nextprime',
-    'prevprime',
-    'factorint',
-    // Round 4 (precision arc): modular arithmetic + multiplicative
-    // number theory.
-    'divisors',
-    'totient',
-    'modpow',
-    'modinv',
-    'jacobi',
-    // Group B (precision arc): continued fractions.
-    'cfrac',
-    'convergent',
-    // Group B (precision arc): polynomial arithmetic over ℚ.
-    'polygcd',
-    'polydiv',
-    'polyresultant',
-    'polydiscriminant',
-    'polyfactor',
-    // Special functions (SymEngine + MPFR). gamma already has a button
-    // above; these add the other showpieces.
-    'zeta',
-    'erf',
-    'lambertw',
-    'beta',
-    // Generic arbitrary-precision numeric evaluation.
-    'evalf',
-    'cevalf',
-    // Bessel functions (MPFR).
-    'besselj',
-    'bessely',
-    // Round 112 (P7): relational + logical operators. Inserts the
-    // ASCII form with surrounding spaces so the round-110 / 111
-    // preprocessor can lower them into SymEngine's Eq/Lt/.../
-    // And/Or/Xor/Not function form before dispatch.
-    '==',
-    '≠',
-    '<',
-    '≤',
-    '>',
-    '≥',
-    'and',
-    'or',
-    'not',
-    'xor',
-    // Round 111b (P7): conditional. Inserts an `if(, , )`
-    // template with the cursor positioned right after the `(`
-    // so the user types the condition first.
-    'if',
-  ];
+  /// The keys of the last function tab by subject, the common ones first.
+  List<({String title, List<String> keys})> get _advancedGroups {
+    final t = widget.localizations;
+    return [
+      (
+        title: t.keypadGroupNumbers,
+        keys: ['!', 'ⁿ√x', 'mod', 'round', 'floor', 'ceil', 'i', '∞']
+      ),
+      (
+        title: t.keypadGroupStatistics,
+        keys: [
+          ...['nCr', 'nPr', 'rand', 'randint'],
+          ...['mean', 'median', 'stdev', 'var'],
+          ...['normalcdf', 'invNorm', 'binompdf', 'binomcdf'],
+        ]
+      ),
+      (
+        title: t.keypadGroupMatrices,
+        keys: [
+          ...['matrix', 'det', 'inv', 'transpose'],
+          ...['rref', 'dot', 'cross', 'norm', 'unit'],
+        ]
+      ),
+      (
+        title: t.keypadGroupLogic,
+        keys: [
+          ...['==', '≠', '<', '≤', '>', '≥'],
+          ...['and', 'or', 'not', 'xor', 'if'],
+        ]
+      ),
+      (
+        title: t.keypadGroupPrimes,
+        keys: [
+          ...['prime', 'nextprime', 'prevprime', 'factorint'],
+          ...['divisors', 'totient', 'fib', 'jacobi'],
+          ...['modpow', 'modinv', 'cfrac', 'convergent'],
+        ]
+      ),
+      (
+        title: t.keypadGroupPolynomials,
+        keys: [
+          ...['polyfactor', 'polygcd', 'polydiv'],
+          ...['polyresultant', 'polydiscriminant'],
+        ]
+      ),
+      (
+        title: t.keypadGroupSpecial,
+        keys: [
+          ...['gamma', 'beta', 'zeta', 'erf'],
+          ...['lambertw', 'besselj', 'bessely', 'γ'],
+        ]
+      ),
+      (
+        title: t.keypadGroupDigits,
+        keys: ['evalf', 'cevalf', 'π(N)', 'e(N)', 'γ(N)', '√(2,N)']
+      ),
+    ];
+  }
+
+  Widget _advancedPane() {
+    final groups = _advancedGroups;
+    return KeypadGrid(
+      buttons: [for (final g in groups) ...g.keys],
+      groups: [for (final g in groups) (title: g.title, keys: g.keys.length)],
+      onButtonPressed: widget.onButtonPressed,
+      helpRefIdFor: (text) => kAdvKeyHelpRefId[text],
+      onHelpTap: (refId) => showKeypadHelpPopover(context, refId),
+    );
+  }
 
   List<String> _keysFor(_PaneKind kind) {
     switch (kind) {
@@ -362,7 +355,6 @@ class _CalculatorKeypadState extends State<CalculatorKeypad> {
       case _PaneKind.cas:
         return _casKeys;
       case _PaneKind.advanced:
-        return _advKeys;
       case _PaneKind.vars:
         return const []; // handled specially
     }
@@ -462,12 +454,7 @@ class _CalculatorKeypadState extends State<CalculatorKeypad> {
                 helpRefIdFor: (text) => kCasKeyHelpRefId[text],
                 onHelpTap: (refId) => showKeypadHelpPopover(context, refId),
               ),
-              KeypadGrid(
-                buttons: _advKeys,
-                onButtonPressed: widget.onButtonPressed,
-                helpRefIdFor: (text) => kAdvKeyHelpRefId[text],
-                onHelpTap: (refId) => showKeypadHelpPopover(context, refId),
-              ),
+              _advancedPane(),
               VariableViewer(
                 appState: widget.appState,
                 onVariableTap: widget.onVariableTap,
@@ -554,14 +541,14 @@ class _CalculatorKeypadState extends State<CalculatorKeypad> {
         onGoToAnalysis: widget.onGoToAnalysis,
       );
     }
+    if (kind == _PaneKind.advanced) return _advancedPane();
     // Round 102 / 102b / 108c (P6): every function pane wires the
     // help-mode popover machinery through its per-glyph → FunctionRef map.
     final helpMap = switch (kind) {
       _PaneKind.num => kNumKeyHelpRefId,
       _PaneKind.trig => kTrigKeyHelpRefId,
       _PaneKind.cas => kCasKeyHelpRefId,
-      _PaneKind.advanced => kAdvKeyHelpRefId,
-      _PaneKind.vars => const <String, String>{},
+      _PaneKind.advanced || _PaneKind.vars => const <String, String>{},
     };
     return KeypadGrid(
       buttons: _keysFor(kind),

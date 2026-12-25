@@ -177,7 +177,7 @@ void main() {
     await open(tester, phone);
     expect(toggle, findsNothing);
     expect(evaluateKey, findsOneWidget);
-    await tester.tap(find.text('CAS'));
+    await tester.tap(find.text('Algebra'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('evaluate')), findsOneWidget);
   });
@@ -265,6 +265,24 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the advanced keys stand under headings', (tester) async {
+    await open(tester, phone);
+    await tester.ensureVisible(find.text('Advanced'));
+    await tester.tap(find.text('Advanced'));
+    await tester.pumpAndSettle();
+    expect(find.text('Numbers'), findsOneWidget);
+    expect(find.text('Statistics and probability'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('nCr')).dy,
+        greaterThan(tester.getTopLeft(find.text('floor')).dy));
+    await tester.tap(find.text('nCr'));
+    await tester.pumpAndSettle();
+    final input = bar(tester).controller;
+    expect(input.text, 'nCr(, )');
+    // Between the bracket and the comma.
+    expect(input.selection.baseOffset, 4);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the last advanced key can be scrolled to', (tester) async {
     await open(tester, phone);
     await tester.ensureVisible(find.text('Advanced'));
@@ -272,15 +290,16 @@ void main() {
     await tester.tap(find.text('Advanced'));
     await tester.pumpAndSettle();
     final last = find.byWidgetPredicate(
-        (w) => w is CalculatorButton && w.text == 'if');
+        (w) => w is CalculatorButton && w.text == '√(2,N)');
     expect(last, findsNothing);
     await tester.scrollUntilVisible(last, 120,
         scrollable: find.descendant(
-            of: find.byType(GridView).last, matching: find.byType(Scrollable)));
+            of: find.byType(CustomScrollView).last,
+            matching: find.byType(Scrollable)));
     await tester.pumpAndSettle();
     await tester.tap(last);
     await tester.pumpAndSettle();
-    expect(bar(tester).controller.text, startsWith('if('));
+    expect(bar(tester).controller.text, startsWith('sqrt(2,'));
   });
 
   testWidgets('to, ± and units build an input', (tester) async {

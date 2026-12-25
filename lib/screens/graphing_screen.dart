@@ -27,6 +27,7 @@ import '../controllers/latex_controller.dart';
 import '../engine/app_state.dart';
 import '../localization/app_localizations.dart';
 import '../localization/workflow_localizations.dart';
+import '../utils/keypad_insertion.dart';
 import '../utils/keyboard_input_handler.dart';
 import '../utils/latex_conversion_utils.dart';
 import '../utils/math_display_utils.dart';
@@ -516,39 +517,7 @@ class GraphingScreenState extends State<GraphingScreen>
       _focusInput();
     }
 
-    switch (value) {
-      case 'C':
-        _latexController.clear();
-        break;
-      case '⌫':
-        _latexController.backspace();
-        break;
-      case 'EXE':
-        _addFunction();
-        break;
-      case '◀':
-        _latexController.moveCursor(-1);
-        break;
-      case '▶':
-        _latexController.moveCursor(1);
-        break;
-      case '/':
-      case 'frac':
-        _latexController.insert(r'\frac{}{}', cursorOffsetFromEnd: -3);
-        break;
-      case 'sqrt':
-        _latexController.insert(r'\sqrt{}', cursorOffsetFromEnd: -1);
-        break;
-      case '^':
-        _latexController.insert(r'^{}', cursorOffsetFromEnd: -1);
-        break;
-      case 'π':
-        _latexController.insert(r'\pi');
-        break;
-      default:
-        _latexController.insert(value);
-        break;
-    }
+    value == 'EXE' ? _addFunction() : insertKeypadKey(_latexController, value);
   }
 
   KeyEventResult _onKey(FocusNode _, KeyEvent event) {

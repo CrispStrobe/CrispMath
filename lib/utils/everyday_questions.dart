@@ -54,6 +54,7 @@ String? readQuestion(String source,
       _shapes(s) ??
       _digits(s) ??
       _numbers(s) ??
+      _chance(s) ??
       _random(s) ??
       _units(s) ??
       _call(s);
@@ -63,7 +64,7 @@ String? readQuestion(String source,
 }
 
 /// No word, and still something to read: `1+2+...+9`, `1h 30m`.
-final _worthARead = RegExp(r'\d[CP]\d|°[CF]|\d:\d|\+\s*(?:\.{2,3}|…)|\d\s*[hm]\s*\d|:\s*\d{3}');
+final _worthARead = RegExp(r'^P\s*\(|\d[CP]\d|°[CF]|\d:\d|\+\s*(?:\.{2,3}|…)|\d\s*[hm]\s*\d|:\s*\d{3}');
 final _word = RegExp("[$_l]{2,}|\\d['′]\\s*\\d");
 
 final _whatTime = _re("^(?:(?:the\\s+)?(?:current\\s+)?time(?:\\s+now)?|now|jetzt|uhrzeit|"
@@ -724,6 +725,70 @@ String? _numbers(String s) {
     return '${pair[1] != null ? 'gcd' : 'lcm'}(${pair[2]}, ${pair[3]})';
   }
   return null;
+}
+
+/// `P(Z > 1.96)`, `P(85 < X < 115), mean 100, sd 15` are normally distributed,
+/// and as in the tables if nothing else is said. `P(X >= 3), n = 10, p = 0.5`
+/// counts successes.
+String? _chance(String s) {
+  const number = r'(-?\d+(?:[.,]\d+)?)', sign = '(<=|<|≤|>=|>|≥)';
+  final asked = RegExp('^P\\s*\\(\\s*(?:$number\\s*$sign\\s*)?[XZ]'
+          '\\s*(?:(<=|<|≤|>=|>|≥|=)\\s*$number\\s*)?\\)(.*)\$')
+      .firstMatch(s.replaceAll('−', '-'));
+  if (asked == null || asked[1] == null && asked[4] == null) return null;
+  String plain(String? text) => text!.replaceFirst(',', '.');
+
+  // `1 < X` is a lower limit, and so is `X > 1`.
+  ({String value, bool open})? low, high;
+  final exactly = asked[3] == '=';
+  if (exactly && asked[1] != null) return null;
+  for (final (value, relation, before) in [
+    (asked[1], asked[2], true),
+    (asked[4], asked[3], false),
+  ]) {
+    if (value == null || exactly) continue;
+    final limit = (value: plain(value), open: '<>'.contains(relation!));
+    if (relation.startsWith(RegExp('[<≤]')) == before) {
+      if (low != null) return null;
+      low = limit;
+    } else {
+      if (high != null) return null;
+      high = limit;
+    }
+  }
+
+  final said = asked[5]!.trim();
+  const about = r'^,?\s*(?:(?:for|with|where|mit|für|bei|avec|pour|con|para)\s+)?';
+  const and = r'\s*(?:,|and|und|et|y)?\s*';
+  final tries = RegExp('${about}n\\s*=?\\s*(\\d+)${and}p\\s*=?\\s*(\\d*[.,]?\\d+)\\s*(%?)\$')
+      .firstMatch(said);
+  if (tries != null) {
+    final n = tries[1]!, p = '${plain(tries[2])}${tries[3]}';
+    if (exactly) return 'binompmf(${plain(asked[4])}, $n, $p)';
+    int? whole(({String value, bool open})? limit) =>
+        int.tryParse(limit?.value ?? '0');
+    final from = whole(low), to = whole(high);
+    if (from == null || to == null) return null;
+    final most = high == null ? null : to - (high.open ? 1 : 0);
+    final below = low == null ? null : from - (low.open ? 0 : 1);
+    if (most != null && below != null && most < below) return null;
+    final upTo = most == null ? '1' : 'binomcdf($most, $n, $p)';
+    return below == null ? upTo : '$upTo - binomcdf($below, $n, $p)';
+  }
+  if (exactly) return null;
+  var parameters = '';
+  if (said.isNotEmpty) {
+    final given = _re('$about(?:mean|average|μ|mu|mittelwert|erwartungswert|moyenne|media)'
+            '\\s*(?:=|of)?\\s*$number$and'
+            '(?:sd|stdev|std|stddev|standard deviation|σ|sigma|standardabweichung|'
+            'écart[- ]type|desviación(?: estándar| típica)?)'
+            '\\s*(?:=|of)?\\s*$number\\s*\$')
+        .firstMatch(said);
+    if (given == null) return null;
+    parameters = ', ${plain(given[1])}, ${plain(given[2])}';
+  }
+  return 'normalcdf(${low?.value ?? '-infinity'}, '
+      '${high?.value ?? 'infinity'}$parameters)';
 }
 
 String? _random(String s) {

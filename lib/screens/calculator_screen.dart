@@ -1400,6 +1400,21 @@ class CalculatorScreenState extends State<CalculatorScreen>
         _latexController.insert(r'\infty');
         break;
 
+      // Functions that take one value or a list.
+      case 'round' || 'floor' || 'ceil' || 'mean' || 'median' || 'stdev' ||
+            'var' || 'invNorm':
+        _latexController.insert('$value()', cursorOffsetFromEnd: -1);
+        break;
+      case 'nCr' || 'nPr' || 'randint' || 'normalcdf':
+        _latexController.insert('$value(, )', cursorOffsetFromEnd: -3);
+        break;
+      case 'binompdf' || 'binomcdf':
+        _latexController.insert('$value(, , )', cursorOffsetFromEnd: -5);
+        break;
+      case 'rand':
+        _latexController.insert('rand()');
+        break;
+
       case 'fib':
         _latexController.insert('fib()', cursorOffsetFromEnd: -1);
         break;

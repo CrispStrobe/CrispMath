@@ -60,6 +60,34 @@ void main() {
     expect(wrong.join('\n'), '');
   });
 
+  test('distributions by their names on graphing calculators', () {
+    double value(String s) => double.parse(ExtendedCalculator.evaluate(s).text);
+    // From mpmath.
+    for (final (input, expected) in [
+      ('normalcdf(-1.96, 1.96)', 0.950004209703559),
+      ('normalcdf(-1E99, -2)', 0.0227501319481792),
+      ('normalcdf(10, 1E99)', 7.61985302416053e-24),
+      ('normalcdf(85, 115, 100, 15)', 0.682689492137086),
+      ('normalcdf(1)', 0.841344746068543),
+      ('normalpdf(0)', 0.398942280401433),
+      ('tcdf(-2, 2, 10)', 0.92661196522926),
+      ('poissonpdf(2, 3)', 0.180447044315484),
+      ('poissoncdf(2, 3)', 0.857123460498547),
+      ('binompdf(10, 0.5, 3)', 0.1171875),
+      // Either order of arguments.
+      ('binomcdf(10, 0.5, 3)', 0.171875),
+      ('binomcdf(3, 10, 0.5)', 0.171875),
+      ('geometcdf(0.5, 3)', 0.875),
+      ('invNorm(0.841344746068543, 100, 15)', 115.0),
+      ('stddev(2, 4, 4, 4, 5, 5, 7, 9)', 2.13808993529939),
+      ('variance(1, 2, 3)', 1.0),
+    ]) {
+      expect(value(input), closeTo(expected, expected.abs() * 1e-10),
+          reason: input);
+    }
+    expect(() => value('normalcdf(2, 1)'), throwsFormatException);
+  });
+
   test('the comparison can fail', () {
     expect(ExtendedCalculator.evaluate('normdistinv(0.975)').text,
         isNot(startsWith('1.96')));

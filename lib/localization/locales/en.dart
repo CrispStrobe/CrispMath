@@ -1695,7 +1695,7 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get functionRefSeeWorkedExample => 'See worked example';
   @override
-  String get functionRefCatCas => 'CAS';
+  String get functionRefCatCas => 'Algebra and calculus';
   @override
   String get functionRefCatNumberTheory => 'Number theory';
   @override
@@ -1769,7 +1769,7 @@ class EnLocalizations implements AppLocalizations {
   String get onboardingKeypadTitle => 'Tabbed keypad';
   @override
   String get onboardingKeypadBody =>
-      'Switch between Num, Trig, CAS, and Advanced tabs to find the '
+      'Switch between Num, Trig, Algebra, and Advanced tabs to find the '
       'operation you need. On larger windows every key fits on one '
       'screen — no tabs needed.';
   @override
@@ -1845,7 +1845,7 @@ class EnLocalizations implements AppLocalizations {
       'Type matrices with rows separated by `;` and cells by `,`:\n\n    [1, 2; 3, 4]\n\nThe calculator converts this to `Matrix([[1, 2], [3, 4]])` internally. Operations: det, inv, transpose, rref, +, -, *.';
   @override
   String get helpStepsBody =>
-      'Three keypad buttons in the CAS tab open step-by-step traces:\n\n  • d/dx⌄ for differentiation steps\n  • solve⌄ for equation solving\n  • ∫⌄ for indefinite integration\n\nEach shows the rule applied at every step plus a final answer.';
+      'Three keypad buttons in the Algebra tab open step-by-step traces:\n\n  • d/dx … for differentiation steps\n  • solve … for equation solving\n  • ∫ … for indefinite integration\n\nEach shows the rule applied at every step plus a final answer.';
 
   @override
   String get constantsTitle => 'Constants reference';
@@ -1878,9 +1878,25 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get tabTrig => 'Trig';
   @override
-  String get tabCas => 'CAS';
+  String get tabCas => 'Algebra';
   @override
   String get tabAdvanced => 'Advanced';
+  @override
+  String get keypadGroupNumbers => 'Numbers';
+  @override
+  String get keypadGroupStatistics => 'Statistics and probability';
+  @override
+  String get keypadGroupMatrices => 'Matrices and vectors';
+  @override
+  String get keypadGroupLogic => 'Comparisons and logic';
+  @override
+  String get keypadGroupPrimes => 'Primes and divisors';
+  @override
+  String get keypadGroupPolynomials => 'Polynomials';
+  @override
+  String get keypadGroupSpecial => 'Special functions';
+  @override
+  String get keypadGroupDigits => 'Many digits';
   @override
   String get tabVars => 'Variables';
   @override
@@ -2381,9 +2397,9 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get keypadTabTrigHint => 'Trigonometric, hyperbolic, logarithmic and exponential functions';
   @override
-  String get keypadTabCasHint => 'Computer algebra: solve, factor, expand, simplify, derivatives, integrals and limits';
+  String get keypadTabCasHint => 'Solve, factor, expand, simplify, derivatives, integrals and limits';
   @override
-  String get keypadTabAdvancedHint => 'Number theory, matrices and vectors, high precision, special functions and logic';
+  String get keypadTabAdvancedHint => 'Statistics, matrices, comparisons, number theory, polynomials and special functions';
   @override
   String get keypadTabVarsHint => 'Stored variables and functions';
   @override
