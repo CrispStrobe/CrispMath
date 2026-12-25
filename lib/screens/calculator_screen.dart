@@ -2001,12 +2001,15 @@ class CalculatorScreenState extends State<CalculatorScreen>
 
       // Lists, matrices and whole numbers that the algebra library is missing
       // for or does not know
-      if (result.startsWith('Error')) {
+      // `(-8)^(1/3)` as a number instead of `(i*sin(pi/3) + …)*8^(1/3)`
+      final polar = isPolarForm(result);
+      if (polar || result.startsWith('Error')) {
         final own = ExtendedCalculator.evaluate(
             trimmed.replaceAllMapped(
                 RegExp(r'Matrix\((\[\[.*?\]\])\)'), (m) => m[1]!),
             scope: _appState.calcScope);
-        if (!own.isError) {
+        if (!own.isError &&
+            (!polar || isPlainComplex(own.text))) {
           result = own.text;
           _resultEvidence = own.evidence;
         }

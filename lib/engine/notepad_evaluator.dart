@@ -922,7 +922,7 @@ class NotepadEvaluator {
     if (result.startsWith('Error') || _labelledDebit.hasMatch(line.source)) {
       // `Lunch 12.50 €`: the words are what the amount is for.
       final amount = _withoutLabel(
-          preprocessed, (w) => scopeKeys.contains(w) || kReservedNotepadNames.contains(w));
+          preprocessed, line.source, (w) => scopeKeys.contains(w) || kReservedNotepadNames.contains(w));
       if (amount != null && line.source == dispatchedSource) {
         cancellation?.check();
         final read = readNotation(amount);

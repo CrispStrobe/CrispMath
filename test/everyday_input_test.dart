@@ -6,6 +6,7 @@ import 'package:crisp_math/main.dart';
 import 'package:crisp_math/services/engine_service.dart';
 import 'package:crisp_math/services/notepad_dispatcher.dart';
 import 'package:flutter/material.dart';
+import 'package:crisp_math/utils/input_notation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -130,5 +131,32 @@ void main() {
     expect([for (final l in doc.lines) l.cachedFreeVars.join()],
         ['', '', '', '', '', '', anything, 'x', '']);
     expect(doc.lines[5].cachedError, isNull);
+  });
+
+  test('lists, trips and roots as other calculators take them', () async {
+    const formulas = {
+      '{1,2,3} * 2': '[1,2,3] * 2',
+      '[1,2,3] . [4,5,6]': 'dot([1,2,3], [4,5,6])',
+      '[1,0,0] x [0,1,0]': 'cross([1,0,0], [0,1,0])',
+      '100 km at 80 km/h': '100 km / (80 km/h) to h',
+      '6 ft 2 in cm': '6 ft 2 in to cm',
+      // Not one of these
+      '{1,2,3}': '{1,2,3}',
+      '3.5 * 4': '3.5 * 4',
+      'x^{2} * 3': 'x^{2} * 3',
+      '{5} * 2': '{5} * 2',
+    };
+    formulas.forEach((typed, formula) =>
+        expect(readNotation(typed), formula, reason: typed));
+
+    final engine = CalculatorEngine();
+    final dispatcher = NotepadDispatcher(
+        yieldLocalWork: false,
+        formatNumber: (v) => v,
+        evaluateExpression: (e) async =>
+            // What the algebra library answers where it is there
+            e.contains('8') ? '(I*sin(pi/3) + cos(pi/3))*8^(1/3)' : engine.evaluate(e));
+    final root = await dispatcher.evaluate('(-8)^(1/3)');
+    expect(root, startsWith('1 + 1.7320508075688'));
   });
 }

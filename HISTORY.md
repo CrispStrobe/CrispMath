@@ -20,6 +20,8 @@
 - `time in tokyo`, `3pm london in berlin`, `15:00 new york to tokyo` and `time difference
   between new york and delhi` are answered from a table of cities and the rules for summer time
   of 2026 (`lib/utils/world_time.dart`). Places with unsettled rules are left out.
+- `{1,2,3} * 2`, `[1,2,3] . [4,5,6]`, `6 ft 2 in cm`, `5:30 h in min`, `100 km at 80 km/h` and
+  `how long to drive 300 km at 120 km/h` are read; `(-8)^(1/3)` is shown as a number.
 - 20,000 random formulas pass through the reading of everyday input unchanged.
 
 ## 25 December 2026 — Functions without brackets, shapes, bills and three more languages

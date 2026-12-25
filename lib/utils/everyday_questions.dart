@@ -712,6 +712,21 @@ String? _units(String s) {
   final feet = RegExp(r'''^(\d+)\s*['′]\s*(\d+(?:\.\d+)?)\s*(?:["″]|'')?(\s.*)?$''')
       .firstMatch(s);
   if (feet != null) return '${feet[1]} ft ${feet[2]} in${feet[3] ?? ''}';
+  // `6 ft 2 in cm` lacks a second `in`.
+  final tall = _re(r'^(\d+)\s*(?:ft|feet|foot)\s+(\d+(?:\.\d+)?)\s*in\s+(cm|mm|m)$')
+      .firstMatch(s);
+  if (tall != null) return '${tall[1]} ft ${tall[2]} in to ${tall[3]}';
+  // `100 km at 80 km/h`, `how long does it take for 300 km at 120 km/h`
+  final trip = _re(r'^(?:how\s+long\s+(?:(?:does|will|would)\s+it\s+take\s+|is\s+)?|wie\s+lange\s+(?:dauern\s+|brauche\s+ich\s+)?)?'
+          r'(?:for\s+|to\s+(?:go|drive|travel|run|walk|cycle)\s+|für\s+)?'
+          r'(\d[\d.]*\s*(?:km|kilomet(?:er|re)s?|kilometer|mi|miles?|meilen?|m|met(?:er|re)s?))\s+'
+          r'(?:at|bei|mit|à|a)\s+(\d[\d.]*)\s*(km/h|kmh|kph|mph|m/s|knots|kn)$')
+      .firstMatch(s);
+  if (trip != null) {
+    final unit = switch (trip[3]!.toLowerCase()) { 'kmh' || 'kph' => 'km/h', final u => u };
+    final time = '${trip[1]} / (${trip[2]} $unit)';
+    return unit == 'm/s' ? time : '$time to h';
+  }
   final many = _re('^(?:how\\s+many|wie\\s?viele|combien\\s+de|cu[áa]nt[oa]s)\\s+(\\S+)\\s+'
               "(?:are\\s+(?:there\\s+)?in|are|is|in|sind|sind\\s+in|dans|en|hay\\s+en)\\s+"
               '(an?\\s+|one\\s+|einer?\\s+|einem\\s+|une?\\s+|una?\\s+|\\d[\\d.,]*\\s*)([$_l°/²³]+)\$')

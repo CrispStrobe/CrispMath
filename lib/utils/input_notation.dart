@@ -44,6 +44,11 @@ String readNotation(String source,
       return '${parts[0]}/${parts[1]} = ${parts[2]}/${parts[3]}';
     }
   }
+  // `{1,2,3} * 2`, a list as other calculators write it
+  if (source.contains('{') &&
+      RegExp(r'\}\s*[-+*/^·.×]|[-+*/·×]\s*\{').hasMatch(source)) {
+    source = source.replaceAllMapped(_numbersInBraces, (m) => '[${m[1]}]');
+  }
   if (source.contains('[')) source = _matrices(source, functions);
   source = _bareCalls(source, {...known, ...functions});
   final text = source.trim();
@@ -78,7 +83,28 @@ final _baseOf = RegExp(
     caseSensitive: false);
 
 /// `[1 2; 3 4]` with commas, and `det [[1, 2], [3, 4]]` as a call.
+/// `(i*sin(pi/3) + cos(pi/3))*8^(1/3)`, which is easier to read as a number.
+bool isPolarForm(String result) =>
+    RegExp(r'\b[iI]\b').hasMatch(result) &&
+    RegExp(r'\b(?:sin|cos)\(').hasMatch(result);
+
+/// `1 + 1.732i`
+bool isPlainComplex(String result) =>
+    RegExp(r'^[-+\d.\si]+$').hasMatch(result);
+
+const _entries = r'\s*-?\d+(?:\.\d+)?(?:\s*,\s*-?\d+(?:\.\d+)?)*\s*';
+// Not the limits of `∫_{1}^{2}` or the parts of `\frac{1}{2}`
+final _numbersInBraces = RegExp('(?<![\\w^}\\]])\\{(?=[^{}]*,)($_entries)\\}');
+final _vectorProduct = RegExp(
+    '^\\s*(\\[$_entries\\])\\s*(\\.|·|•|dot|x|×|cross)\\s*(\\[$_entries\\])\\s*\$');
+
 String _matrices(String s, Set<String> functions) {
+  // `[1,2,3] . [4,5,6]`, `[1,0,0] x [0,1,0]`
+  final product = _vectorProduct.firstMatch(s);
+  if (product != null) {
+    final name = const {'x', '×', 'cross'}.contains(product[2]) ? 'cross' : 'dot';
+    return '$name(${product[1]}, ${product[3]})';
+  }
   s = s.replaceAllMapped(RegExp(r'\[([^\[\],]*;[^\[\],]*)\]'), (m) {
     final rows = [for (final r in m[1]!.split(';')) r.trim().split(RegExp(r'\s+'))];
     return rows.every((r) => r.length == rows.first.length && r.first.isNotEmpty)
