@@ -84,6 +84,42 @@ void main() {
     });
   });
 
+  test('a sum with a quotient in it is no quotient', () {
+    check({
+      ('x + sin(x)/x', '0'): 1,
+      ('sin(x)/x + x', '0'): 1,
+      ('x - (1-cos(x))/x', '0'): 0,
+      ('2 + (x^2-4)/(x-2)', '2'): 6,
+      ('(x^2-4)/(x-2)*x', '2'): 8,
+      ('1 + x/3^x', 'oo'): 1,
+      ('-x/(x+1)', 'oo'): -1,
+      ('1e-3/x', 'oo'): 0,
+    });
+  });
+
+  test('numerator and denominator too large for a number', () {
+    check({
+      ('2^x/3^x', 'oo'): 0,
+      ('(3^x+1)/(3^x-1)', 'oo'): 1,
+      ('(2*3^x+1)/(3^x-x)', 'oo'): 2,
+      ('exp(x)/2^x', 'oo'): RegExp(r'^∞$'),
+      ('exp(x)/exp(x^2)', 'oo'): 0,
+      ('2^x*sin(x)/2^x', 'oo'): 'Error',
+      ('sqrt(100-x)/x', 'oo'): 'Error',
+    });
+  });
+
+  test('derivatives that grow without end are given up', () {
+    // With the native library each of these took minutes.
+    final time = Stopwatch()..start();
+    check({
+      ('((x+1)/(x-1))^x', 'oo'): math.exp(2),
+      ('(1+1/x)^x', '-oo'): math.e,
+      ('(x+1)^x/x^x', 'oo'): 'Error',
+    });
+    expect(time.elapsed, lessThan(const Duration(seconds: 20)));
+  });
+
   test('a function that changes only far out is not judged too early', () {
     // 0 as far as the samples in the middle can tell, 1 in the end.
     for (final far in [1e6, 1e8, 1e9, 1e11, 1e12]) {

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../utils/logarithms.dart';
 import '../utils/number_separators.dart';
 import 'result_evidence.dart';
@@ -38,6 +40,7 @@ import 'comparison_evaluator.dart';
 import 'equation_isolation.dart';
 import 'equation_system_solver.dart';
 import 'polynomial_roots.dart';
+import 'scene_3d/equation_object.dart' show explicitProducts;
 import 'symbolic_calculus.dart';
 import 'symbolic_expr.dart';
 import 'symbolic_integral.dart';
@@ -196,6 +199,8 @@ class CalculatorEngine {
     }
   }
 
+  static final _reCall = RegExp(r'[A-Za-z_]\w*\(');
+
   String evaluate(String expression) {
     expression = _plainSigns(expression);
     final truth = ComparisonEvaluator.evaluate(expression);
@@ -303,6 +308,25 @@ class CalculatorEngine {
         .replaceFirstMapped(_reRealWithZeroI, (m) => m[1]!)
         .replaceFirstMapped(
             RegExp(r'^(-?)(?:oo|inf|Infinity)$'), (m) => '${m[1]}∞');
+    if (result == 'zoo' || result == 'nan') {
+      lastResultEvidence = null;
+      const outside = 'Error: argument is outside the domain';
+      if (!expression.contains('/')) return outside;
+      final problem = SymbolicExpressionEvaluator.diagnose(expression);
+      return problem.problem == ExpressionProblem.divisionByZero
+          ? engineErrorForDiagnosis(problem)!
+          : outside;
+    }
+    // The bridge returns a function that it does not know, `log10(100)` or
+    // `cbrt(27)`, as it was written.
+    if (_reCall.hasMatch(result)) {
+      final numeric = NumericFallbackEvaluator.tryEvaluate(expression);
+      if (numeric != null) {
+        lastResultEvidence = const ResultEvidence(
+            ResultAccuracy.approximate, ComputationMethod.numericFallback);
+        return numeric;
+      }
+    }
     // If the WASM bridge crashed (RuntimeError / Aborted), try the
     // pure-Dart fallback before surfacing the error. Common on web
     // when the WASM module hits an assertion on certain inputs.
@@ -613,6 +637,8 @@ class CalculatorEngine {
         value.trim().isEmpty) {
       return 'Error: invalid substitution variable or value';
     }
+    // `2x` would become `2((3))`, which the bridge cannot read.
+    expression = explicitProducts(expression);
     final tokens = RegExp(
         r'[A-Za-z_][A-Za-z_0-9]*|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?');
     return expression.replaceAllMapped(tokens, (match) {
@@ -1641,7 +1667,8 @@ class CalculatorEngine {
         r'\b(?:Derivative|Subs|undefined|nan|zoo|Error)\b', caseSensitive: false)
         .hasMatch(symbolic.value) &&
         (!RegExp(r'\b(?:oo|inf|infinity)\b', caseSensitive: false).hasMatch(symbolic.value) ||
-            RegExp(r'^[+-]?(?:oo|inf|infinity)$', caseSensitive: false).hasMatch(symbolic.value.trim()))) {
+            RegExp(r'^[+-]?(?:oo|inf|infinity)$', caseSensitive: false).hasMatch(symbolic.value.trim())) &&
+        _agreesFarOut(expression, variable, point, symbolic.value)) {
       // Nested evaluations describe intermediate numerator/denominator
       // arithmetic. They are not the provenance of the completed limit.
       lastResultEvidence = const ResultEvidence(
@@ -1678,9 +1705,9 @@ class CalculatorEngine {
     }
 
     final pt = point.trim();
-    final up = const {'oo', 'inf', 'infinity', r'\infty', '∞'}.contains(pt);
-    if (up || const {'-oo', '-inf', '-infinity', r'-\infty', '-∞'}.contains(pt)) {
-      final v = limitFromAbove((t) => evalAt(up ? 1 / t : -1 / t));
+    final sign = _infinitySign(pt);
+    if (sign != null) {
+      final v = _limitFarOut(expression, variable, sign, evalAt);
       return v == null || v.isNaN
           ? 'Error: no limit found: the values do not settle'
           : found(v);
@@ -1707,6 +1734,70 @@ class CalculatorEngine {
           '(left=${_formatLimit(left)}, right=${_formatLimit(right)})';
     }
     return found(left.isInfinite ? left : (left + right) / 2);
+  }
+
+  static const _infinite = {'oo', 'inf', 'infinity', r'\infty', '∞'};
+
+  /// The sign of an infinite [point], or null.
+  static int? _infinitySign(String point) {
+    final text = point.trim();
+    if (_infinite.contains(text)) return 1;
+    return text.startsWith('-') && _infinite.contains(text.substring(1).trim())
+        ? -1
+        : null;
+  }
+
+  /// The limit of [f], the values of [expression], at infinity times [sign].
+  static double? _limitFarOut(String expression, String variable, int sign,
+      double Function(double x) f) {
+    final value = limitFromAbove((t) => f(sign / t));
+    if (value != null && !value.isNaN) return value;
+    // `2^x/3^x`: both are too large for a number long before the quotient
+    // has a problem. What comes before that decides.
+    final ratio = SymbolicLimit.ratioOf(expression);
+    if (ratio == null) return value;
+    final over = NumericFallbackEvaluator.compile(ratio.numerator);
+    final under = NumericFallbackEvaluator.compile(ratio.denominator);
+    bool infinite(CompiledNumericExpression? e, double x) =>
+        e?.evaluate({variable: sign * x})?.isInfinite == true;
+    bool tooLarge(double x) => infinite(over, x) || infinite(under, x);
+    var low = 1.0, high = 1e9;
+    if (!infinite(over, high) || !infinite(under, high) || tooLarge(low)) {
+      return value;
+    }
+    while (high - low > 1e-3 * low) {
+      final middle = math.sqrt(low * high);
+      tooLarge(middle) ? high = middle : low = middle;
+    }
+    // Even steps out to there.
+    return limitFromAbove((t) {
+      final part = math.log(0.0617 / t) / math.ln2 / 35;
+      return f(sign * low * (0.03 + 0.96 * part));
+    });
+  }
+
+  /// Whether the values of [expression] go to [limit] at an infinite [point].
+  /// Infinity put into `(1 + 1/x)^x` gives 1, and into `sin(x)` anything.
+  static bool _agreesFarOut(
+      String expression, String variable, String point, String limit) {
+    final sign = _infinitySign(point);
+    final compiled =
+        sign == null ? null : NumericFallbackEvaluator.compile(expression);
+    if (compiled == null || compiled.evaluate({variable: sign! * 9.7}) == null) {
+      return true;
+    }
+    final expected = switch (limit.replaceFirst('+', '').trim()) {
+      '∞' || 'oo' || 'inf' => double.infinity,
+      '-∞' || '-oo' || '-inf' => double.negativeInfinity,
+      final text => NumericFallbackEvaluator.evalNumeric(text),
+    };
+    if (expected == null) return true;
+    final value = _limitFarOut(expression, variable, sign,
+        (x) => compiled.evaluate({variable: x}) ?? double.nan);
+    if (value == null || value.isNaN) return false;
+    return expected.isInfinite || value.isInfinite
+        ? expected == value
+        : (expected - value).abs() <= 1e-6 * (1 + value.abs());
   }
 
   /// The bridge reads neither `·`, which the steps of a solution are written

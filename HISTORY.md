@@ -1,3 +1,24 @@
+## 25 December 2026 — The packaged apps calculate what the browser does
+
+The suites run without the native library, so nothing had shown what the last rounds did in
+the apps that have it. The step self-test of the macOS build did. Every probe was then run
+with and without the library, and against `main`:
+
+- Derivatives read `2x`. A number put into them became `2(3)`, which the library cannot read,
+  and the steps of a quadratic equation showed "parse failed". `substitute` writes `2*(3)`.
+- `log10`, `lg`, `log2` and `cbrt` of a number came back as they were typed; `1/0` and `ln(0)`
+  were `zoo`.
+- `(1+1/x)^x` at infinity did not come back, or was 1 once infinity had been put into it. A
+  limit at infinity must now agree with the values far out, and a degree is no longer looked
+  for in derivatives that grow.
+- `x + sin(x)/x` was read as `(x + sin(x))/x`, with 2 as its limit at 0 instead of 1.
+- The steps of an integral with partial fractions left out what has no small integer root, so
+  `1/(x*(x^2+1))` ended in `ln|x|`. Such a decomposition is compared with the integrand first.
+
+`test/flutter_free_programs_test.dart` follows the imports of the workers and the command
+line, which had begun to need Flutter. The step self-test now fails for an error in any step,
+and it accepts the three integrals that the library writes in its own order.
+
 ## 24 December 2026 — The graph reads what a textbook writes
 
 `y = 2x + 1`, `f(x) = x^3 - 3x`, `x²` and `sin x` used to draw nothing and add sliders named

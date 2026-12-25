@@ -16,20 +16,20 @@ void main() {
 
   group('SymbolicLimit ratio parser — bracket handling', () {
     test('slash inside square brackets is not top-level', () {
-      final r = SymbolicLimit.parseRatioForTest('f[x/2]');
+      final r = SymbolicLimit.ratioOf('f[x/2]');
       expect(r, isNull);
     });
 
     test('mixed bracket nesting respects depth', () {
       // The slash inside [...] should not be treated as top-level.
-      final r = SymbolicLimit.parseRatioForTest('a[(b/c)] / d');
+      final r = SymbolicLimit.ratioOf('a[(b/c)] / d');
       expect(r, isNotNull);
       expect(r!.numerator, 'a[(b/c)]');
       expect(r.denominator, 'd');
     });
 
     test('deeply nested parens: ((a+b)) / ((c+d))', () {
-      final r = SymbolicLimit.parseRatioForTest('((a+b)) / ((c+d))');
+      final r = SymbolicLimit.ratioOf('((a+b)) / ((c+d))');
       expect(r, isNotNull);
       // _stripParens only strips one level of outer parens.
       expect(r!.numerator, '(a+b)');
@@ -43,24 +43,30 @@ void main() {
 
   group('SymbolicLimit ratio parser — strip-parens', () {
     test('single outer parens are stripped', () {
-      final r = SymbolicLimit.parseRatioForTest('(a) / (b)');
+      final r = SymbolicLimit.ratioOf('(a) / (b)');
       expect(r, isNotNull);
       expect(r!.numerator, 'a');
       expect(r.denominator, 'b');
     });
 
     test('non-wrapping parens are preserved', () {
-      // (a)+(b) has parens that close before the end, so they should NOT
+      // (a)*(b) has parens that close before the end, so they should NOT
       // be stripped.
-      final r = SymbolicLimit.parseRatioForTest('(a)+(b) / c');
+      final r = SymbolicLimit.ratioOf('(a)*(b) / c');
       expect(r, isNotNull);
-      expect(r!.numerator, '(a)+(b)');
+      expect(r!.numerator, '(a)*(b)');
       expect(r.denominator, 'c');
+      // A sum, although it has a quotient in it.
+      expect(SymbolicLimit.ratioOf('(a)+(b) / c'), isNull);
+      expect(SymbolicLimit.ratioOf('a / b - c'), isNull);
+      expect(SymbolicLimit.ratioOf('a / b * c'), isNull);
+      expect(SymbolicLimit.ratioOf('-a / b^-2')?.denominator, 'b^-2');
+      expect(SymbolicLimit.ratioOf('1e-3 / b**2')?.numerator, '1e-3');
     });
 
     test('unbalanced inner parens preserved', () {
       // The outer parens wrap the entire expression.
-      final r = SymbolicLimit.parseRatioForTest('(x+1)(x-1) / (x)');
+      final r = SymbolicLimit.ratioOf('(x+1)(x-1) / (x)');
       expect(r, isNotNull);
       // Numerator has parens that close mid-expression, so no stripping.
       expect(r!.numerator, '(x+1)(x-1)');
@@ -74,11 +80,11 @@ void main() {
 
   group('SymbolicLimit ratio parser — additional edge cases', () {
     test('only a slash yields null (empty parts)', () {
-      expect(SymbolicLimit.parseRatioForTest('/'), isNull);
+      expect(SymbolicLimit.ratioOf('/'), isNull);
     });
 
     test('expression with only parens and slash', () {
-      final r = SymbolicLimit.parseRatioForTest('(1) / (2)');
+      final r = SymbolicLimit.ratioOf('(1) / (2)');
       expect(r, isNotNull);
       expect(r!.numerator, '1');
       expect(r.denominator, '2');
@@ -86,13 +92,13 @@ void main() {
 
     test('function call with slash in name is not parsed as ratio', () {
       // sin(x) has no top-level slash.
-      final r = SymbolicLimit.parseRatioForTest('sin(x)');
+      final r = SymbolicLimit.ratioOf('sin(x)');
       expect(r, isNull);
     });
 
     test('complex nested expression', () {
       final r =
-          SymbolicLimit.parseRatioForTest('sin(x^2 + 1) / (log(x) + cos(x/2))');
+          SymbolicLimit.ratioOf('sin(x^2 + 1) / (log(x) + cos(x/2))');
       expect(r, isNotNull);
       expect(r!.numerator, 'sin(x^2 + 1)');
       // The denominator's outer parens should be stripped.
@@ -103,14 +109,14 @@ void main() {
       // The code skips the first '/' when followed by another '/', but
       // the second '/' is still seen as a top-level slash on the next
       // iteration. So 'a // b' parses as numerator='a /', denominator='b'.
-      final r = SymbolicLimit.parseRatioForTest('a // b');
+      final r = SymbolicLimit.ratioOf('a // b');
       expect(r, isNotNull);
       expect(r!.numerator, 'a /');
       expect(r.denominator, 'b');
     });
 
     test('trailing whitespace is trimmed', () {
-      final r = SymbolicLimit.parseRatioForTest('  x^2  /  y  ');
+      final r = SymbolicLimit.ratioOf('  x^2  /  y  ');
       expect(r, isNotNull);
       expect(r!.numerator, 'x^2');
       expect(r.denominator, 'y');

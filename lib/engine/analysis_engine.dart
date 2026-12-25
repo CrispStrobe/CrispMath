@@ -10,6 +10,7 @@ import '../utils/logarithms.dart';
 import 'dart:math' as math;
 
 import 'calculator_engine.dart';
+import 'scene_3d/equation_object.dart' show explicitProducts;
 import 'numeric_fallback.dart';
 
 enum CurvePointKind { root, minimum, maximum, saddle, critical, inflection }
@@ -211,7 +212,7 @@ class AnalysisEngine {
   }
 
   static String _substitute(String expression, String value) =>
-      expression.replaceAll(_hasX, '($value)');
+      explicitProducts(expression).replaceAll(_hasX, '($value)');
 
   /// f at [zero], exactly if the engine knows it and agrees with the number.
   String? _valueAt(String function, _Function? f, _Zero zero) {

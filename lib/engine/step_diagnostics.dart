@@ -14,6 +14,8 @@
 // SymEngine formatting changes — whitespace, multiplication-as-* vs
 // `·`, and exponent style are all normalized away before comparison.
 
+import 'package:meta/meta.dart';
+
 import 'calculator_engine.dart';
 import 'step_engine.dart';
 import '../utils/expression_preprocessing_utils.dart';
@@ -46,25 +48,27 @@ class StepDiagnostics {
 
     for (final spec in _diffSpecs) {
       out.add(_runOne(spec, 'diff', engine, (e, v) {
-        final steps = StepEngine.differentiate(_pp(e), v, engine);
-        return steps.last.after;
+        return _resultOf(StepEngine.differentiate(_pp(e), v, engine));
       }));
     }
     for (final spec in _integrateSpecs) {
       out.add(_runOne(spec, 'integrate', engine, (e, v) {
-        final steps = StepEngine.integrate(_pp(e), v, engine);
-        return steps.last.after;
+        return _resultOf(StepEngine.integrate(_pp(e), v, engine));
       }));
     }
     for (final spec in _solveSpecs) {
       out.add(_runOne(spec, 'solve', engine, (e, v) {
-        final steps = StepEngine.solve(_pp(e), v, engine);
-        return steps.last.after;
+        return _resultOf(StepEngine.solve(_pp(e), v, engine));
       }));
     }
 
     return out;
   }
+
+  /// The last line, or an error that any of the steps shows.
+  static String _resultOf(List<MathStep> steps) => steps
+      .firstWhere((s) => s.after.contains('Error'), orElse: () => steps.last)
+      .after;
 
   static StepDiagnosticResult _runOne(_Spec spec, String op,
       CalculatorEngine engine, String Function(String e, String v) runner) {
@@ -105,6 +109,14 @@ class StepDiagnostics {
         .toLowerCase();
     return out;
   }
+
+  /// Whether the spec called [name] accepts [actual].
+  @visibleForTesting
+  static bool accepts(String name, String actual) => _matches(
+      actual,
+      [..._diffSpecs, ..._integrateSpecs, ..._solveSpecs]
+          .singleWhere((s) => s.name == name)
+          .expected);
 
   static bool _matches(String actual, String expected) {
     // Match any of the | -separated alternates as a substring on the
@@ -150,9 +162,11 @@ class StepDiagnostics {
     _Spec('∫ sin(x) dx', 'sin(x)', 'x', '-cos(x)'),
     _Spec('∫ cos(x) dx', 'cos(x)', 'x', 'sin(x)'),
     _Spec('∫ exp(x) dx', 'exp(x)', 'x', 'exp(x)|e^x'),
-    _Spec('∫ (x + 1) dx', 'x + 1', 'x', 'x^2/2|x/2'),
+    // The bridge writes a sum in its own order, so its form is given whole.
+    _Spec('∫ (x + 1) dx', 'x + 1', 'x', 'x^2/2|x/2|x + (1/2)*x^2'),
     _Spec('∫ 3*x^2 dx', '3*x^2', 'x', 'x^3'),
-    _Spec('∫ x^2 + x dx', 'x^2 + x', 'x', 'x^3/3'),
+    _Spec('∫ x^2 + x dx', 'x^2 + x', 'x',
+        'x^3/3|(1/2)*x^2 + (1/3)*x^3'),
     // V2 — linear u-substitution
     _Spec(
         '∫ sin(2*x) dx',
@@ -167,7 +181,8 @@ class StepDiagnostics {
         'x',
         'exp(3*x)/3|(1/3)*exp(3*x)|'
             '(1/3)*e^(3*x)|e^(3*x)/3'),
-    _Spec('∫ (2*x + 1)^3 dx', '(2*x + 1)^3', 'x', '(2*x + 1)^4|(2x+1)^4'),
+    _Spec('∫ (2*x + 1)^3 dx', '(2*x + 1)^3', 'x',
+        '(2*x + 1)^4|(2x+1)^4|(1/8)*(1 + 2*x)^4'),
     _Spec(
         '∫ 1/(x + 1) dx',
         '1/(x + 1)',

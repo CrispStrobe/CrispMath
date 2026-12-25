@@ -19,6 +19,7 @@
 // solving get their own engines (PLAN P5 "Recommended next").
 
 import 'calculator_engine.dart';
+import 'numeric_fallback.dart';
 import 'polynomial.dart';
 import 'scene_3d/equation_object.dart' show explicitProducts;
 
@@ -304,7 +305,8 @@ class StepEngine {
     // engine generates internally.
     final pattern =
         RegExp('(?<![a-zA-Z_])${RegExp.escape(variable)}(?![a-zA-Z_0-9])');
-    return expr.replaceAll(pattern, '($value)');
+    // A derivative may read `2x`, and the bridge knows no `2(3)`.
+    return explicitProducts(expr).replaceAll(pattern, '($value)');
   }
 
   static bool _looksLikeZero(String s) {
@@ -1054,6 +1056,8 @@ class StepEngine {
         }
         final a = engine.simplify('($numAtR) / ($dDenAtR)');
         if (a.startsWith('Error')) return null;
+        // The factor is in the numerator too.
+        if (_looksLikeZero(a)) continue;
 
         decompositionParts.add('($a)/($factorStr)');
         if (a == '1') {
@@ -1118,6 +1122,11 @@ class StepEngine {
     if (decompositionParts.isEmpty) return null;
 
     final decomposition = decompositionParts.join(' + ');
+    // Roots that are no small integers, a factor without real roots or a
+    // numerator of high degree are not in it.
+    if (!_agree(decomposition, '($numStripped)/($denStripped)', variable)) {
+      return null;
+    }
     final result = resultParts.join(' + ');
     final rootList = rootMultiplicity.entries
         .map((e) => e.value > 1 ? '${e.key} (×${e.value})' : '${e.key}')
@@ -1152,6 +1161,18 @@ class StepEngine {
       noteI18n: const StepNote('partialFractionsIntegrate'),
     ));
     return result;
+  }
+
+  /// Whether [a] and [b] have the same values wherever both can be computed.
+  static bool _agree(String a, String b, String variable) {
+    final left = NumericFallbackEvaluator.compile(a);
+    final right = NumericFallbackEvaluator.compile(b);
+    for (final x in const [0.371, -1.617, 2.713, -3.293, 7.519]) {
+      final p = left?.evaluate({variable: x}), q = right?.evaluate({variable: x});
+      if (p == null || q == null || !p.isFinite || !q.isFinite) continue;
+      if ((p - q).abs() > 1e-7 * (1 + q.abs())) return false;
+    }
+    return true;
   }
 
   /// V5: trig substitution for integrands that are `sqrt(a² − x²)`,
