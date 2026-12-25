@@ -2,6 +2,7 @@
 // rebuilding a row never evaluates an expression on the UI thread.
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
@@ -134,7 +135,7 @@ class _MiniPlotWidgetState extends State<MiniPlotWidget> {
       final displayable = finite.where((value) => value.abs() <= 1e12).toList();
       final bounds = displayable.isEmpty
           ? null
-          : fittedGraphBounds(spec.lo, spec.hi, displayable);
+          : _aroundMarks(fittedGraphBounds(spec.lo, spec.hi, displayable));
       setState(() {
         _points = points;
         _bounds = bounds;
@@ -148,6 +149,18 @@ class _MiniPlotWidgetState extends State<MiniPlotWidget> {
         _failed = true;
       });
     }
+  }
+
+  /// Next to where `x³ - 3x` ends at ±110 its extrema at ±2 would lie on the
+  /// axis. The marked points get most of the height; the curve may leave it.
+  GraphBounds _aroundMarks(GraphBounds all) {
+    final heights = [for (final m in widget.marks) m.dy];
+    if (heights.isEmpty) return all;
+    final low = heights.reduce(math.min), high = heights.reduce(math.max);
+    final room = 0.6 * (high - low);
+    if (!(room > 0)) return all;
+    return GraphBounds(all.xMin, all.xMax, math.max(all.yMin, low - room),
+        math.min(all.yMax, high + room));
   }
 
   void _retry() => setState(() => unawaited(_sample()));

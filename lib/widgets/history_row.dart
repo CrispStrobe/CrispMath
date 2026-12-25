@@ -11,10 +11,13 @@ import 'package:flutter_math_fork/flutter_math.dart';
 
 import '../engine/app_state.dart';
 import '../engine/calc/calc_evaluator.dart';
+import '../engine/closed_form.dart';
+import '../engine/numeric_fallback.dart';
 import '../localization/app_localizations.dart';
 import '../services/exchange_rates.dart';
 import '../utils/error_formatter.dart';
 import '../utils/exact_integer.dart';
+import '../utils/line_note.dart';
 import '../utils/math_display_utils.dart';
 import '../utils/result_latex.dart';
 import '../utils/result_style.dart';
@@ -36,6 +39,7 @@ class HistoryRow extends StatefulWidget {
     required this.onHelp,
     required this.onUseExpression,
     this.onUseResult,
+    this.onUseExact,
     required this.onCopy,
     required this.onEdit,
     required this.onDelete,
@@ -58,13 +62,16 @@ class HistoryRow extends StatefulWidget {
   /// Null if there is no value to insert.
   final VoidCallback? onUseResult;
 
+  /// Takes `5*sqrt(2)` where 5√2 stands below a decimal.
+  final ValueChanged<String>? onUseExact;
+
   @override
   State<HistoryRow> createState() => _HistoryRowState();
 }
 
 class _HistoryRowState extends State<HistoryRow> {
   bool _hover = false;
-  final _row = GlobalKey(), _expression = GlobalKey(), _result = GlobalKey();
+  final _row = GlobalKey(), _expression = GlobalKey(), _result = GlobalKey(), _secondKey = GlobalKey();
 
   static const double _buttonsWidth = 120;
 
@@ -100,6 +107,7 @@ class _HistoryRowState extends State<HistoryRow> {
 
   Object? _secondFor;
   String? _second;
+  ClosedForm? _exact;
 
   CalculationEntry get _entry => widget.entry;
 
@@ -110,10 +118,20 @@ class _HistoryRowState extends State<HistoryRow> {
     if (wanted != _secondFor) {
       _secondFor = wanted;
       _second = secondResult(_entry.ansValue, widget.secondForm,
-              style: widget.style, shown: _entry.result) ??
-          approximateLine(_entry.result, widget.style);
+          style: widget.style, shown: _entry.result);
+      _exact = _second == null ? _closedForm() : null;
+      if (_exact case final exact?) _second = '= ${exact.text}';
+      _second ??= approximateLine(_entry.result, widget.style);
     }
     return _second;
+  }
+
+  ClosedForm? _closedForm() {
+    final value = NumericFallbackEvaluator.evalNumeric(_entry.ansValue);
+    return value == null
+        ? null
+        : closedForm(splitNote(_entry.expression).$1, value,
+            mode: _entry.angleMode ?? CalcAngleMode.radians);
   }
 
   static String _angleName(CalcAngleMode mode, AppLocalizations t) =>
@@ -326,11 +344,20 @@ class _HistoryRowState extends State<HistoryRow> {
               'history-result',
               _result),
           if (second != null)
-            Text(second,
-                key: const ValueKey('history-second'),
-                textAlign:
-                    widget.atStart ? TextAlign.left : TextAlign.right,
-                style: TextStyle(fontSize: 15, color: scheme.onSurfaceVariant)),
+            _clickable(
+                Text(second,
+                    key: const ValueKey('history-second'),
+                    textAlign:
+                        widget.atStart ? TextAlign.left : TextAlign.right,
+                    style: TextStyle(
+                        fontSize: _exact == null ? 15 : 17,
+                        color: scheme.onSurfaceVariant)),
+                switch ((_exact, widget.onUseExact)) {
+                  (final exact?, final use?) => () => use(exact.input),
+                  _ => null,
+                },
+                'history-exact',
+                _secondKey),
           if (renew)
             TextButton(
                 style: TextButton.styleFrom(

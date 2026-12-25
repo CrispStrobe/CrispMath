@@ -1313,12 +1313,16 @@ void main() {
       doc.lines.addAll([
         NotepadLine(id: 'r1', source: '2 + 2', cachedResult: '4'),
         NotepadLine(id: 'r2', source: '3 €', cachedResult: '3 EUR'),
+        NotepadLine(id: 'r4', source: '9:00 + 1 h', cachedResult: '10:00'),
+        NotepadLine(id: 'r5', source: 'today', cachedResult: '2026-12-25'),
       ]);
       AppState().setNotepadDocument(doc);
       await tester.pumpAndSettle();
       expect(find.byType(Math), findsNothing);
       expect(find.text('4'), findsOneWidget);
       expect(find.text('3 EUR'), findsOneWidget);
+      expect(find.text('10:00'), findsOneWidget);
+      expect(find.text('2026-12-25'), findsOneWidget);
 
       doc.lines.add(NotepadLine(
           id: 'r3', source: 'x*x/2', cachedResult: 'x^2/2'));

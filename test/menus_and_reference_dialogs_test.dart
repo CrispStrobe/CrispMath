@@ -1,6 +1,12 @@
 // The arrow keys in menus on the web, and the unit converter and the constants
 // opened from the Analysis tab.
 
+import 'dart:math' as math;
+
+import 'package:crisp_math/engine/calc/calc_evaluator.dart';
+import 'package:crisp_math/engine/converter_units.dart';
+import 'package:crisp_math/engine/currency_evaluator.dart';
+import 'package:crisp_math/localization/calc_library_texts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -108,6 +114,78 @@ void main() {
       await tester.pumpAndSettle();
       expect(double.parse(result()), closeTo(double.parse(expected), 1e-6),
           reason: kind);
+    }
+  });
+
+  testWidgets('the unit converter has money, data, energy and fuel',
+      (tester) async {
+    CurrencyEvaluator.current = null;
+    addTearDown(() => CurrencyEvaluator.current = null);
+    await pump(tester, const UnitConverterDialog());
+    String result() => tester
+        .widget<SelectableText>(find.byKey(const ValueKey('unit-result')))
+        .data!;
+    Future<void> kind(String name) async {
+      await tester.ensureVisible(find.text(name));
+      await tester.tap(find.text(name));
+      await tester.pumpAndSettle();
+    }
+
+    await tester.enterText(find.byType(TextField), '10');
+    await kind('Currency');
+    expect(result(), '9.20');
+    expect(find.byIcon(Icons.refresh), findsOneWidget);
+    for (final (name, expected) in [
+      ('Data', 10e9 / math.pow(2, 30)),
+      ('Energy', 36.0),
+      ('Power', 10000 / 735.49875),
+      ('Pressure', 145.0377377),
+      // Ten litres are 23.5 miles to the gallon, and the other way round.
+      ('Fuel', 23.5214583),
+    ]) {
+      await kind(name);
+      expect(double.parse(result()), closeTo(expected, 1e-6), reason: name);
+      expect(find.byIcon(Icons.refresh), findsNothing);
+    }
+    await tester.tap(find.byIcon(Icons.swap_vert));
+    await tester.pump();
+    expect(double.parse(result()), closeTo(23.5214583, 1e-6));
+    await tester.enterText(find.byType(TextField), '0');
+    await tester.pump();
+    expect(result(), '–');
+  });
+
+  test('the converter agrees with the calculator, in every unit', () {
+    for (final kind in ConverterKind.values) {
+      final (units, from, to) = converterUnits(kind);
+      expect(units, containsAll([from, to]), reason: '$kind');
+      for (final unit in units) {
+        expect(unit.fromBase(unit.toBase(7)), closeTo(7, 1e-9),
+            reason: unit.symbol);
+        final name = unit.name
+            .replaceAll('metre', 'meter')
+            .replaceAll('litre', 'liter');
+        // Translated, though it may be the same word.
+        expect(
+            libraryTexts.containsKey(name) || libraryTextFor('de', name) != name,
+            isTrue,
+            reason: name);
+      }
+      if (const {
+        ConverterKind.currency, ConverterKind.data, ConverterKind.energy, //
+        ConverterKind.power, ConverterKind.pressure,
+      }.contains(kind)) {
+        for (final unit in units) {
+          final own = double.parse(ExtendedCalculator.evaluate(
+                  '3 ${from.symbol} to ${unit.symbol}')
+              .text
+              .split(' ')
+              .first);
+          expect(unit.fromBase(from.toBase(3)),
+              closeTo(own, own.abs() * 1e-6),
+              reason: unit.symbol);
+        }
+      }
     }
   });
 

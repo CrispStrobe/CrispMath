@@ -266,7 +266,7 @@ String _countedWords(String s, Set<String> known) {
   final fraction = RegExp(
       r'^\s+(?:third|quarter|half|drittel|viertel|tiers|quart|tercio|cuarto)',
       caseSensitive: false);
-  return s
+  final counted = s
       .replaceAllMapped(
           _numberWord,
           (m) => fraction.hasMatch(s.substring(m.end))
@@ -278,6 +278,15 @@ String _countedWords(String s, Set<String> known) {
           (m) => RegExp('\\b${m[1]}[ -]${m[2]}\\b').hasMatch(s)
               ? m[0]!
               : '${int.parse(m[1]!) + int.parse(m[2]!)}');
+  if (counted == s) return s;
+  // `two hundred and five`, `three thousand two hundred`
+  String and(String text, int unit, String word, int digits) =>
+      text.replaceAllMapped(
+          RegExp('(?<![\\d.])(\\d{1,4})\\s+(?:$word)(?:\\s+(?:and\\s+|und\\s+)?(\\d{1,$digits})(?![\\d.]))?(?![\\w])',
+              caseSensitive: false),
+          (m) => '${int.parse(m[1]!) * unit + int.parse(m[2] ?? '0')}');
+  return and(and(and(counted, 100, 'hundred|hundert', 2), 1000,
+      'thousand|tausend', 3), 1000000, 'million', 6);
 }
 
 /// Words that mean nothing here, `what is love`, `population of france`. A

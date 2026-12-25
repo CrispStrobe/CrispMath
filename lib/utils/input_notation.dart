@@ -17,6 +17,17 @@ String readNotation(String source,
   if (source.trim().isEmpty || source.length > 2000) return source;
   if (_differential(source.trim()) case final equation?) return equation;
   if (readPostfix(source, names: known) case final infix?) return infix;
+  // `5:30 h`
+  source = source.replaceAll(
+      RegExp(r'(?<=(?<![\d:])\d{1,2}:\d\d)\s*(?:hrs?|hours?|h|Uhr|Stunden)(?![\w²³^/*])'), '');
+  // `$2.5M`, `10k €`: beside money a letter is a number.
+  source = source
+      .replaceAllMapped(
+          RegExp(r'([$€£])\s?(\d[\d.,]*)\s?(k|K|M|bn|B|[Mm]io|[Mm]rd)\b(?!\s?\d)'),
+          (m) => '${m[1]}${m[2]} ${_shortNumbers[m[3]!.toLowerCase()]}')
+      .replaceAllMapped(
+          RegExp(r'(?<![\w.,$€£])(\d[\d.,]*)\s?(k|K|M|bn|B|[Mm]io|[Mm]rd)\.?\s?([$€£]|(?:EUR|USD|GBP|CHF)\b)'),
+          (m) => '(${m[1]} ${_shortNumbers[m[2]!.toLowerCase()]}) ${m[3]}');
   // `€ 45`
   source = source.replaceAll(RegExp(r'(?<=[€£¥$])[ \u00a0]+(?=\d)(?<!\d\s?[€£¥$][ \u00a0]+)'), '');
   if (!known.contains('avg') && !functions.contains('avg')) {
@@ -40,6 +51,11 @@ String readNotation(String source,
     if (numbers == 3 && parts.any((p) => RegExp(r'^[A-Za-z]$').hasMatch(p))) {
       return '${parts[0]}/${parts[1]} = ${parts[2]}/${parts[3]}';
     }
+  }
+  // `{1,2,3} * 2`, a list as other calculators write it
+  if (source.contains('{') &&
+      RegExp(r'\}\s*[-+*/^·.×]|[-+*/·×]\s*\{').hasMatch(source)) {
+    source = source.replaceAllMapped(_numbersInBraces, (m) => '[${m[1]}]');
   }
   if (source.contains('[')) source = _matrices(source, functions);
   source = _bareCalls(source, {...known, ...functions});
@@ -75,7 +91,33 @@ final _baseOf = RegExp(
     caseSensitive: false);
 
 /// `[1 2; 3 4]` with commas, and `det [[1, 2], [3, 4]]` as a call.
+/// `(i*sin(pi/3) + cos(pi/3))*8^(1/3)`, which is easier to read as a number.
+bool isPolarForm(String result) =>
+    RegExp(r'\b[iI]\b').hasMatch(result) &&
+    RegExp(r'\b(?:sin|cos)\(').hasMatch(result);
+
+/// `1 + 1.732i`
+bool isPlainComplex(String result) =>
+    RegExp(r'^[-+\d.\si]+$').hasMatch(result);
+
+const _shortNumbers = {
+  'k': 'thousand', 'm': 'million', 'mio': 'million', //
+  'b': 'billion', 'bn': 'billion', 'mrd': 'billion',
+};
+
+const _entries = r'\s*-?\d+(?:\.\d+)?(?:\s*,\s*-?\d+(?:\.\d+)?)*\s*';
+// Not the limits of `∫_{1}^{2}` or the parts of `\frac{1}{2}`
+final _numbersInBraces = RegExp('(?<![\\w^}\\]])\\{(?=[^{}]*,)($_entries)\\}');
+final _vectorProduct = RegExp(
+    '^\\s*(\\[$_entries\\])\\s*(\\.|·|•|dot|x|×|cross)\\s*(\\[$_entries\\])\\s*\$');
+
 String _matrices(String s, Set<String> functions) {
+  // `[1,2,3] . [4,5,6]`, `[1,0,0] x [0,1,0]`
+  final product = _vectorProduct.firstMatch(s);
+  if (product != null) {
+    final name = const {'x', '×', 'cross'}.contains(product[2]) ? 'cross' : 'dot';
+    return '$name(${product[1]}, ${product[3]})';
+  }
   s = s.replaceAllMapped(RegExp(r'\[([^\[\],]*;[^\[\],]*)\]'), (m) {
     final rows = [for (final r in m[1]!.split(';')) r.trim().split(RegExp(r'\s+'))];
     return rows.every((r) => r.length == rows.first.length && r.first.isNotEmpty)

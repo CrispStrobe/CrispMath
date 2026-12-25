@@ -70,6 +70,10 @@ class GraphingScreenState extends State<GraphingScreen>
   final FocusNode _screenFocusNode = FocusNode(); // For keyboard listener
   final _traceFocus = FocusNode();
   final _editorFocus = FocusNode();
+
+  /// The rows around the input change; a new field would have the focus but
+  /// not the keyboard.
+  final _editorKey = GlobalKey();
   late final TabController _tabController;
 
   // FIX: Start with input unfocused. Focus will be given by MainScreen on tab switch.
@@ -254,7 +258,7 @@ class GraphingScreenState extends State<GraphingScreen>
       for (final (slot, function) in _appState.graphFunctions.indexed)
         if (slot == target && preview != null)
           slot: preview
-        else if (function.isNotEmpty)
+        else if (function.isNotEmpty && !_appState.hiddenGraphs.contains(slot))
           slot: function,
     };
   }
@@ -262,7 +266,9 @@ class GraphingScreenState extends State<GraphingScreen>
   /// The slots with a function of x: these can be traced and analysed.
   List<int> get _functionSlots => [
         for (final (slot, text) in _appState.graphFunctions.indexed)
-          if (GraphExpression.bodyOf(text) != null) slot
+          if (GraphExpression.bodyOf(text) != null &&
+              !_appState.hiddenGraphs.contains(slot))
+            slot
       ];
 
   /// The function in [slot] with the numbers of its sliders.
@@ -413,6 +419,7 @@ class GraphingScreenState extends State<GraphingScreen>
                       ]),
                     ),
                   Expanded(
+                    key: _editorKey,
                     child: typesOnKeyboard
                         ? FunctionTextField(
                             controller: _latexController,
@@ -638,7 +645,7 @@ class GraphingScreenState extends State<GraphingScreen>
   }
 
   void _analyzeFunction(int index) {
-    final function = GraphExpression.bodyOf(_appState.graphFunctions[index]);
+    final function = GraphExpression.bodyOf(_functionIn(index));
     if (function != null) {
       Navigator.of(context).push(
         MaterialPageRoute(
@@ -688,8 +695,12 @@ class GraphingScreenState extends State<GraphingScreen>
 
     final editing = _editingSlot;
     if (editing != null) {
-      _recordGraph();
-      _appState.updateFunction(editing, GraphExpression.stored(textToAdd));
+      final stored = GraphExpression.stored(textToAdd);
+      // Unchanged, it stays linked to its notepad line.
+      if (stored != _appState.graphFunctions[editing]) {
+        _recordGraph();
+        _appState.updateFunction(editing, stored);
+      }
       _showChip(editing);
       _latexController.clear();
       setState(() {
@@ -1396,7 +1407,22 @@ class GraphingScreenState extends State<GraphingScreen>
               actions: _actions(activeFunctions.isNotEmpty),
             ),
             body: SafeArea(
-              child: Column(
+              child: LayoutBuilder(builder: (context, page) {
+              // Room for the functions beside the plot, as on paper.
+              final beside = cartesian && page.maxWidth >= 840;
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (beside) ...[
+                    SizedBox(
+                      key: const ValueKey('graph-side'),
+                      width: 320,
+                      child: _functionPanel(
+                          activeFunctionIndices, activeFunctions),
+                    ),
+                    const VerticalDivider(width: 1),
+                  ],
+                  Expanded(child: Column(
                 children: [
                   if (_appState.graphLinks.isNotEmpty)
                     SizedBox(
@@ -1550,8 +1576,10 @@ class GraphingScreenState extends State<GraphingScreen>
                   ),
 
                   // --- CONTROLS AREA ---
-                  const Divider(height: 1),
-                  if (cartesian) ...[
+                  if (!beside) const Divider(height: 1),
+                  if (beside)
+                    const SizedBox.shrink()
+                  else if (cartesian) ...[
                     _buildActiveFunctionsList(
                         activeFunctionIndices, activeFunctions),
                     _functionInput(),
@@ -1574,7 +1602,10 @@ class GraphingScreenState extends State<GraphingScreen>
                     ),
                   ),
                 ],
-              ),
+              )),
+                ],
+              );
+              }),
             ),
           );
         },
@@ -1582,74 +1613,104 @@ class GraphingScreenState extends State<GraphingScreen>
     );
   }
 
-  Widget _buildActiveFunctionsList(
-    List<int> activeFunctionIndices,
-    List<String> activeFunctions,
-  ) {
-    if (activeFunctions.isEmpty) {
-      return _typed.isNotEmpty
-          ? const SizedBox.shrink()
-          : Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-              child: StartExamples(
-                examples: const [
-                  'x^2 - 2',
-                  'sin(x)',
-                  'a*x + b',
-                  'x^2 + y^2 = 9',
-                  'y > x',
-                ],
-                onExample: (example) {
-                  _latexController.insert(example);
-                  _addFunction();
-                },
-              ),
-            );
-    }
-
-    // Detect parameters per function. Empty list means no sliders for
-    // that function — chip-only rendering keeps the layout compact.
+  /// The parameters of each function in use; the sliders of the others go.
+  Map<int, List<String>> _parametersOf(
+      List<int> activeFunctionIndices, List<String> activeFunctions) {
     final paramsPerSlot = <int, List<String>>{};
     for (var i = 0; i < activeFunctionIndices.length; i++) {
-      final params = GraphExpression.read(activeFunctions[i]).parameters;
-      paramsPerSlot[activeFunctionIndices[i]] = params;
-      // Drop stale slider state.
       final slot = activeFunctionIndices[i];
       final expression = activeFunctions[i];
+      final params = GraphExpression.read(expression).parameters;
+      paramsPerSlot[slot] = params;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _appState.graphFunctions[slot] == expression) {
           _appState.pruneParameters(slot, params.toSet());
         }
       });
     }
+    return paramsPerSlot;
+  }
 
-    // Two parameters are in sight; more of them scroll.
-    final shown = paramsPerSlot.values
-        .fold<int>(0, (most, params) => math.max(most, params.length))
-        .clamp(0, 2);
-    final maxHeight = 48.0 + shown * 36;
+  Widget _examples() => _typed.isNotEmpty
+      ? const SizedBox.shrink()
+      : Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: StartExamples(
+            examples: const [
+              'x^2 - 2',
+              'sin(x)',
+              'a*x + b',
+              'x^2 + y^2 = 9',
+              'y > x',
+            ],
+            onExample: (example) {
+              _latexController.insert(example);
+              _addFunction();
+            },
+          ),
+        );
 
-    return SizedBox(
-      height: maxHeight,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: List.generate(activeFunctionIndices.length, (index) {
-          final funcText = activeFunctions[index];
-          final originalIndex = activeFunctionIndices[index];
-          final yLabel = 'Y${originalIndex + 1}';
-          final color = graphFunctionColor(originalIndex);
-          final params = paramsPerSlot[originalIndex] ?? const <String>[];
-          return Container(
-            key: _chipKeys.putIfAbsent(originalIndex, GlobalKey.new),
-            margin: const EdgeInsets.only(right: 8),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Material(
+  Widget _slidersOf(int slot, List<String> params) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final p in params)
+            _ParameterSlider(
+              name: p,
+              value: _appState.getParameter(slot, p),
+              color: graphFunctionColor(slot),
+              playing: _playing.containsKey((slot, p)),
+              onPlay: () => _togglePlay(slot, p),
+              onType: () => _typeParameter(slot, p),
+              onChanged: (v) {
+                _recordGraph();
+                setState(() => _stopPlaying((slot, p)));
+                _appState.setParameter(slot, p, v);
+              },
+            ),
+        ],
+      );
+
+  /// The functions one below the other, and the input after the last one.
+  Widget _functionPanel(List<int> slots, List<String> functions) {
+    final params = _parametersOf(slots, functions);
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, slot) in slots.indexed)
+            Padding(
+              key: _chipKeys.putIfAbsent(slot, GlobalKey.new),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _functionCard(slot, functions[i], wide: true),
+                  if (params[slot]!.isNotEmpty) _slidersOf(slot, params[slot]!),
+                ],
+              ),
+            ),
+          if (functions.isEmpty) _examples(),
+          _functionInput(),
+        ],
+      ),
+    );
+  }
+
+  static Widget _stretched(bool wide, Widget child) =>
+      wide ? Expanded(child: child) : child;
+
+  /// The colour, the formula and the menu of a function.
+  Widget _functionCard(int originalIndex, String funcText,
+      {required bool wide}) {
+    final t = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final yLabel = 'Y${originalIndex + 1}';
+    final color = graphFunctionColor(originalIndex);
+    final hidden = _appState.hiddenGraphs.contains(originalIndex);
+    final name = _PlotName(
+        _hasOwnSides(funcText.split('{').first) ? '' : yLabel, funcText);
+    return Material(
                   color: Theme.of(context).colorScheme.surfaceContainer,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
@@ -1659,36 +1720,56 @@ class GraphingScreenState extends State<GraphingScreen>
                             : Colors.transparent),
                   ),
                   clipBehavior: Clip.antiAlias,
-                  child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  InkWell(
-                    onTap: () => _editFunction(originalIndex),
-                    child: Container(
-                      height: 40,
-                      padding: const EdgeInsets.only(left: 12, right: 4),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        ValueListenableBuilder(
-                          valueListenable: _blank,
-                          builder: (context, blank, _) =>
-                              // An empty ring: nothing of it is in view.
-                              blank.contains(originalIndex)
-                                  ? Tooltip(
-                                      message: AppLocalizations.of(context)
-                                          .graphNoRealValues,
-                                      child: Icon(Icons.circle_outlined,
-                                          size: 13, color: color))
-                                  : CircleAvatar(
-                                      backgroundColor: color, radius: 6),
+                  child: Row(
+                      mainAxisSize: wide ? MainAxisSize.max : MainAxisSize.min,
+                      children: [
+                  // The dot shows and hides the curve.
+                  Tooltip(
+                    message: hidden ? t.graphShow(yLabel) : t.graphHide(yLabel),
+                    child: InkWell(
+                      key: ValueKey('graph-visible-$originalIndex'),
+                      onTap: () =>
+                          _appState.setGraphHidden(originalIndex, !hidden),
+                      child: SizedBox(
+                        width: 36,
+                        height: 40,
+                        child: Center(
+                          child: ValueListenableBuilder(
+                            valueListenable: _blank,
+                            builder: (context, blank, _) => hidden
+                                ? Icon(Icons.visibility_off_outlined,
+                                    size: 16, color: scheme.onSurfaceVariant)
+                                // An empty ring: nothing of it is in view.
+                                : blank.contains(originalIndex)
+                                    ? Tooltip(
+                                        message: t.graphNoRealValues,
+                                        child: Icon(Icons.circle_outlined,
+                                            size: 13, color: color))
+                                    : CircleAvatar(
+                                        backgroundColor: color, radius: 6),
+                          ),
                         ),
-                        const SizedBox(width: 8),
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 220),
-                          child: _PlotName(
-                              _hasOwnSides(funcText.split('{').first)
-                                  ? ''
-                                  : yLabel,
-                              funcText),
+                      ),
+                    ),
+                  ),
+                  _stretched(
+                    wide,
+                    InkWell(
+                      onTap: () => _editFunction(originalIndex),
+                      child: Container(
+                        height: 40,
+                        alignment: wide ? Alignment.centerLeft : null,
+                        padding: const EdgeInsets.only(right: 4),
+                        child: Opacity(
+                          opacity: hidden ? 0.5 : 1,
+                          child: wide
+                              ? name
+                              : ConstrainedBox(
+                                  constraints:
+                                      const BoxConstraints(maxWidth: 220),
+                                  child: Align(widthFactor: 1, child: name)),
                         ),
-                      ]),
+                      ),
                     ),
                   ),
                   SizedBox(
@@ -1703,6 +1784,8 @@ class GraphingScreenState extends State<GraphingScreen>
                       switch (action) {
                         case 'edit':
                           _editFunction(originalIndex);
+                        case 'analyze':
+                          _analyzeFunction(originalIndex);
                         case 'worksheet':
                           _createWorksheet(originalIndex);
                         case 'source':
@@ -1723,6 +1806,14 @@ class GraphingScreenState extends State<GraphingScreen>
                             child: ListTile(
                               leading: const Icon(Icons.show_chart),
                               title: Text(t.graphFitCurve),
+                            ),
+                          ),
+                        if (GraphExpression.bodyOf(funcText) != null)
+                          PopupMenuItem(
+                            value: 'analyze',
+                            child: ListTile(
+                              leading: const Icon(Icons.analytics_outlined),
+                              title: Text(t.funcEditorAnalyzeTooltip),
                             ),
                           ),
                         if (GraphExpression.bodyOf(funcText) != null ||
@@ -1757,38 +1848,50 @@ class GraphingScreenState extends State<GraphingScreen>
                     ),
                   ),
                   ]),
+                );
+  }
+
+  Widget _buildActiveFunctionsList(
+    List<int> activeFunctionIndices,
+    List<String> activeFunctions,
+  ) {
+    if (activeFunctions.isEmpty) return _examples();
+    final paramsPerSlot = _parametersOf(activeFunctionIndices, activeFunctions);
+
+    // Two parameters are in sight; more of them scroll.
+    final shown = paramsPerSlot.values
+        .fold<int>(0, (most, params) => math.max(most, params.length))
+        .clamp(0, 2);
+
+    return SizedBox(
+      height: 48.0 + shown * 36,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final (i, slot) in activeFunctionIndices.indexed)
+              Container(
+                key: _chipKeys.putIfAbsent(slot, GlobalKey.new),
+                margin: const EdgeInsets.only(right: 8),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _functionCard(slot, activeFunctions[i], wide: false),
+                    if (paramsPerSlot[slot]!.isNotEmpty)
+                      Expanded(
+                        child: SizedBox(
+                          width: 264,
+                          child: SingleChildScrollView(
+                              child: _slidersOf(slot, paramsPerSlot[slot]!)),
+                        ),
+                      ),
+                  ],
                 ),
-                if (params.isNotEmpty)
-                  Expanded(
-                    child: SizedBox(
-                    width: 264,
-                    child: SingleChildScrollView(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        for (final p in params)
-                          _ParameterSlider(
-                            name: p,
-                            value: _appState.getParameter(originalIndex, p),
-                            color: color,
-                            playing: _playing.containsKey((originalIndex, p)),
-                            onPlay: () => _togglePlay(originalIndex, p),
-                            onType: () => _typeParameter(originalIndex, p),
-                            onChanged: (v) {
-                              _recordGraph();
-                              setState(() => _stopPlaying((originalIndex, p)));
-                              _appState.setParameter(originalIndex, p, v);
-                            },
-                          ),
-                      ],
-                    ),
-                    ),
-                    ),
-                  ),
-              ],
-            ),
-          );
-          }),
+              ),
+          ],
         ),
       ),
     );

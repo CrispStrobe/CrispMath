@@ -145,8 +145,6 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get navGraphing => 'Graphes';
   @override
-  String get navFunctions => 'Fonctions';
-  @override
   String get navAnalysis => 'Analyse';
   @override
   String get navSettings => 'Paramètres';
@@ -194,6 +192,10 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get graphNoRealValues =>
       'Aucune valeur réelle dans cet intervalle. Vérifiez l’expression ou essayez un autre intervalle.';
+  @override
+  String graphShow(String name) => 'Afficher $name';
+  @override
+  String graphHide(String name) => 'Masquer $name';
   @override
   String get graphRetry => 'Réessayer';
   @override
@@ -449,7 +451,7 @@ class FrLocalizations implements AppLocalizations {
   String get moduleUnitConverterTitle => 'Convertisseur d\'unités';
   @override
   String get moduleUnitConverterSubtitle =>
-      'Longueur, masse, température, etc.';
+      'Devises, longueur, énergie et plus';
   @override
   String get sectionVariables => 'Variables';
   @override
@@ -475,15 +477,9 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get settingsGroupRecognition => 'Numérisation et assistant';
 
-  @override
-  String get funcEditorAdd => 'Ajouter une fonction';
 
   @override
-  String get funcEditorDone => 'Terminé';
-  @override
   String get funcEditorAnalyzeTooltip => 'Analyser cette fonction';
-  @override
-  String get funcEditorGraphTooltip => 'Tracer cette fonction';
   @override
   String get unitDimLength => 'Longueur';
   @override
@@ -809,6 +805,8 @@ class FrLocalizations implements AppLocalizations {
   String errorSignsSideBySide(String a, String b) => 'Il manque un nombre entre $a et $b.';
   @override
   String errorNothingAfter(String sign) => 'Il manque quelque chose après $sign.';
+  @override
+  String didYouMean(String input) => 'Vouliez-vous dire $input ?';
   @override
   String currencyRateNote(String month) => 'Taux approximatif de $month';
   @override
@@ -1544,8 +1542,6 @@ class FrLocalizations implements AppLocalizations {
 
   @override
   String get clearSearchTooltip => 'Effacer la recherche';
-  @override
-  String get clearFunctionSlotTooltip => 'Effacer l\'emplacement de fonction';
 
   @override
   String get helpModeEnableTooltip =>
@@ -3763,6 +3759,18 @@ class FrLocalizations implements AppLocalizations {
   String get unitConvDimArea => 'Aire';
   @override
   String get unitConvDimVolume => 'Volume';
+  @override
+  String get converterCurrency => 'Devise';
+  @override
+  String get converterData => 'Données';
+  @override
+  String get converterEnergy => 'Énergie';
+  @override
+  String get converterPower => 'Puissance';
+  @override
+  String get converterPressure => 'Pression';
+  @override
+  String get converterFuel => 'Carburant';
   @override
   String get userFunctionsAddFunction => 'Ajouter une fonction';
   @override

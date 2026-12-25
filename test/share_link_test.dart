@@ -33,6 +33,22 @@ void main() {
   });
 
   group('ShareParams', () {
+    test('old links still open their tab', () {
+      int? tab(String query) =>
+          ShareParams.fromUri(Uri.parse('https://example.com/?$query'))?.tab;
+      expect(tab('expr=x'), isNull);
+      expect(tab('tab=1'), 1);
+      expect(tab('tab=2'), 2);
+      // Functions, Analysis and Settings, of six tabs.
+      expect(tab('tab=3'), 2);
+      expect(tab('tab=4'), 3);
+      expect(tab('tab=5'), 4);
+      for (var i = 0; i < 5; i++) {
+        final uri = Uri.parse(buildShareUrl('x', tab: i));
+        expect(ShareParams.fromUri(uri)?.tab ?? 0, i);
+      }
+    });
+
     test('fromCurrentUrl returns null on non-web', () {
       // In test environment (non-web), should return null
       final params = ShareParams.fromCurrentUrl();

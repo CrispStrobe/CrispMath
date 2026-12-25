@@ -5,6 +5,7 @@
 // parameter that can be shared and auto-loaded on visit.
 //
 // URL format: https://crisp-math.vercel.app/?expr=<encoded>&tab=<0-5>
+// Links count a tab that is gone: 3 was the function editor, now in the graph.
 //
 // On native platforms, share uses the system share sheet (if available)
 // or clipboard. On web, it generates a shareable URL.
@@ -14,12 +15,13 @@ import 'package:flutter/services.dart';
 
 /// Build a shareable URL for the given expression.
 String buildShareUrl(String expression, {int tab = 0, Uri? baseUri}) {
+  final shared = tab < 3 ? tab : tab + 1;
   final base = baseUri ??
       (kIsWeb ? Uri.base : Uri.parse('https://crisp-math.vercel.app/'));
   return base
       .replace(
         query:
-            'expr=${Uri.encodeComponent(expression)}${tab != 0 ? '&tab=$tab' : ''}',
+            'expr=${Uri.encodeComponent(expression)}${tab != 0 ? '&tab=$shared' : ''}',
         fragment: '',
       )
       .removeFragment()
@@ -57,9 +59,10 @@ class ShareParams {
       final expr = uri.queryParameters['expr'];
       final tabStr = uri.queryParameters['tab'];
       if (expr == null && tabStr == null) return null;
+      final tab = tabStr != null ? int.tryParse(tabStr) : null;
       return ShareParams(
         expression: expr,
-        tab: tabStr != null ? int.tryParse(tabStr) : null,
+        tab: tab == null || tab < 3 ? tab : tab - 1,
       );
     } catch (_) {
       return null;

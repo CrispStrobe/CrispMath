@@ -9,8 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  final add = find.byKey(const ValueKey('add-function'));
-  final done = find.byKey(const ValueKey('finish-function'));
   const computer =
       TargetPlatformVariant(<TargetPlatform>{TargetPlatform.linux});
 
@@ -26,14 +24,14 @@ void main() {
     }
     await tester.pumpWidget(const CrispMathApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Functions').first);
+    await tester.tap(find.text('Graphing').first);
     await tester.pumpAndSettle();
   }
 
-  Future<void> press(WidgetTester tester, LogicalKeyboardKey key,
-      [String? character]) async {
-    await tester.sendKeyEvent(key, character: character);
-    await tester.pump();
+  Future<void> edit(WidgetTester tester, int slot) async {
+    final dot = find.byKey(ValueKey('graph-visible-$slot'));
+    await tester.tapAt(tester.getTopRight(dot) + const Offset(12, 20));
+    await tester.pumpAndSettle();
   }
 
   final field = find.descendant(
@@ -41,79 +39,84 @@ void main() {
   String typed(WidgetTester tester) =>
       tester.widget<TextField>(field).controller!.text;
 
-  testWidgets('only functions in use are listed, and keys only while editing',
+  testWidgets('a phone has keys to type and to change a function',
       (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await open(tester);
-    expect(find.text('Y1'), findsOneWidget);
-    expect(find.text('Y2'), findsNothing);
-    expect(find.text('Y3'), findsOneWidget);
-    expect(find.byType(CalculatorKeypad), findsNothing);
-
-    await tester.tap(add);
-    await tester.pumpAndSettle();
-    expect(find.text('Y2'), findsOneWidget);
+    expect(find.byKey(const ValueKey('graph-visible-0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('graph-visible-1')), findsNothing);
+    await edit(tester, 0);
     expect(find.byType(CalculatorKeypad), findsOneWidget);
-    await press(tester, LogicalKeyboardKey.digit4, '4');
-    await press(tester, LogicalKeyboardKey.digit2, '2');
-    await tester.tap(find.byIcon(Icons.backspace_outlined));
-    await tester.tap(done);
+    await tester.sendKeyEvent(LogicalKeyboardKey.digit4, character: '4');
+    await tester.pump();
+    await tester.tap(find.byTooltip('Plot'));
     await tester.pumpAndSettle();
-    expect(AppState().graphFunctions[1], '4');
-    expect(find.byType(CalculatorKeypad), findsNothing);
+    expect(AppState().graphFunctions[0], 'sin(x)4');
     expect(tester.takeException(), isNull);
   });
-
-  testWidgets('typing starts a function and leaving the tab keeps it',
-      (tester) async {
-    await open(tester);
-    expect(done, findsNothing);
-    await press(tester, LogicalKeyboardKey.keyX, 'x');
-    expect(done, findsOneWidget);
-    expect(find.byType(CalculatorKeypad), findsNothing);
-    expect(typed(tester), 'x');
-    expect(tester.widget<TextField>(field).focusNode!.hasFocus, isTrue);
-    await tester.enterText(field, 'x^3/4');
-    await tester.tap(find.text('Graphing').first);
-    await tester.pumpAndSettle();
-    expect(AppState().graphFunctions[1], 'x^3/4');
-  }, variant: computer);
-
-  testWidgets('an empty new function leaves no trace', (tester) async {
-    await open(tester);
-    await tester.tap(add);
-    await tester.pumpAndSettle();
-    await tester.testTextInput.receiveAction(TextInputAction.done);
-    await tester.pumpAndSettle();
-    expect(find.text('Y2'), findsNothing);
-    expect(add, findsOneWidget);
-  }, variant: computer);
 
   testWidgets(
       'looking at a linked function keeps the link, changing it does not',
       (tester) async {
     await open(tester, linked: true);
-    final row = find.byKey(const ValueKey('function:2'));
-    await tester.tap(find.text('Y3'));
+    await edit(tester, 2);
+    expect(typed(tester), 'x^2-2');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
-    expect(row, findsNothing);
-    await tester.tap(done);
-    await tester.pumpAndSettle();
+    expect(typed(tester), isEmpty);
     expect(AppState().graphLinks, contains(2));
-    expect(AppState().graphFunctions[2], 'x^2-2');
 
-    await tester.tap(find.text('Y3'));
-    await tester.pumpAndSettle();
+    await edit(tester, 2);
     await tester.enterText(field, 'x^2-21');
-    await tester.tap(done);
+    await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pumpAndSettle();
     expect(AppState().graphLinks, isNot(contains(2)));
     expect(AppState().graphFunctions[2], 'x^2-21');
   }, variant: computer);
 
-  testWidgets('a function is typed as text below the graph', (tester) async {
+  testWidgets('the keyboard stays with the input', (tester) async {
     await open(tester);
+    Future<void> type(String text) async {
+      // Without `enterText`, which would connect the field itself.
+      expect(tester.testTextInput.hasAnyClients, isTrue);
+      tester.testTextInput.enterText(text);
+      await tester.pump();
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+    }
+
+    await edit(tester, 0);
+    await type('cos(x)');
+    expect(AppState().graphFunctions[0], 'cos(x)');
+    AppState().clearAllFunctions();
+    await tester.pumpAndSettle();
+    // The examples of the empty list go away with the first function.
+    await type('x+1');
+    await type('x+2');
+    expect(AppState().graphFunctions.take(3), ['x+1', 'x+2', '']);
+    // From beside the graph to below it.
+    tester.view.physicalSize = const Size(600, 900) * tester.view.devicePixelRatio;
+    addTearDown(tester.view.reset);
+    await tester.pumpAndSettle();
+    await type('x+3');
+    expect(AppState().graphFunctions[2], 'x+3');
+  }, variant: computer);
+
+  testWidgets('a function typed halfway is there after another tab',
+      (tester) async {
+    await open(tester);
+    await tester.enterText(field, 'x^3/');
+    await tester.tap(find.text('Settings').first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Graphing').first);
     await tester.pumpAndSettle();
+    expect(typed(tester), 'x^3/');
+  }, variant: computer);
+
+  testWidgets('a function is typed as text below the graph', (tester) async {
+    await open(tester);
     expect(tester.widget<TextField>(field).focusNode!.hasFocus, isTrue);
     await tester.enterText(field, 'sqrt(x)+x^3/4');
     await tester.testTextInput.receiveAction(TextInputAction.done);

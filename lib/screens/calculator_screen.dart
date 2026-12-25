@@ -69,6 +69,7 @@ import '../utils/latex_conversion_utils.dart';
 import '../utils/user_function_definition.dart';
 import '../utils/number_separators.dart';
 import '../utils/error_formatter.dart';
+import '../utils/spelling.dart';
 import '../utils/everyday_questions.dart' show readNumberList;
 import '../utils/expression_preprocessing_utils.dart';
 import '../utils/math_display_utils.dart';
@@ -281,6 +282,49 @@ class CalculatorScreenState extends State<CalculatorScreen>
     _appState.addHistoryEntry(
         '${entry.ansValue} to ${format.target}', format.outcome.text,
         ansValue: format.outcome.raw, resultEvidence: format.outcome.evidence);
+  }
+
+  String? _meantBy(CalculationEntry entry) =>
+      correctedInput(entry.expression, entry.result,
+          own: _appState.userFunctions.keys,
+          decimalComma: _appState.resultStyle.decimalComma) ??
+      (entry.angleMode == CalcAngleMode.radians
+          ? degreesMeant(MathDisplayUtils.asText(entry.expression))
+          : null);
+
+  /// `Did you mean sqrt(9)?` under input with a misspelled name, or a sine of
+  /// 30 radians.
+  Widget _correction(
+      BuildContext context, CalculationEntry entry, String meant) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Align(
+          alignment: _atStart ? Alignment.centerLeft : Alignment.centerRight,
+          child: Material(
+            type: MaterialType.transparency,
+            child: ActionChip(
+              key: const ValueKey('did-you-mean'),
+              label: Text(AppLocalizations.of(context).didYouMean(meant)),
+              labelStyle: TextStyle(fontSize: 14, color: scheme.primary),
+              side: BorderSide.none,
+              backgroundColor: scheme.surfaceContainer,
+              visualDensity: VisualDensity.compact,
+              onPressed: () {
+                _appState.removeHistoryEntry(entry);
+                _latexController.setEditingValue(TextEditingValue(
+                    text: meant,
+                    selection: TextSelection.collapsed(offset: meant.length)));
+                _calculate(meant);
+              },
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   final _suggestionKeys = SuggestionKeys();
@@ -648,8 +692,12 @@ class CalculatorScreenState extends State<CalculatorScreen>
     if (_showLatexHistory && expression.isNotEmpty) {
       return _renderCachedLatex(expression);
     }
+    // Where the input is drawn, what was entered keeps its look.
+    if (!typesOnKeyboard && MathDisplayUtils.isDrawnInput(expression)) {
+      return _renderCachedLatex(MathDisplayUtils.asText(expression));
+    }
     return Text(
-      expression,
+      MathDisplayUtils.asText(expression),
       style: _expressionStyle,
       textAlign: _atStart ? TextAlign.left : TextAlign.right,
     );
@@ -670,6 +718,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
         onUseResult: _valueOf(entry) == null
             ? null
             : () => _useOperand(_valueOf(entry)!),
+        onUseExact: _useOperand,
         onCopy: () => _copyResult(context, entry),
         onEdit: () => _editEntry(entry),
         onDelete: () => _deleteEntry(context, entry),
@@ -1669,6 +1718,10 @@ class CalculatorScreenState extends State<CalculatorScreen>
     _submittedInputRevision = inputRevision;
     _traceInput('calculate-started', expression: expression);
     _resultEvidence = null;
+    // `-5 °C in °F` after a result: `Ans - 5 °C` means nothing.
+    expression = expression.replaceFirst(
+        RegExp(r'^\s*Ans\s*(?=[-−]\s*\d+(?:\.\d+)?\s*°?\s*[CF]\s+(?:to|in|as)\s+°?\s*[CFK]\s*$)'),
+        '');
     if (kDebugMode) debugPrint('CALC: "$expression"');
     try {
       final (code, note) = splitNote(expression);
@@ -1964,12 +2017,15 @@ class CalculatorScreenState extends State<CalculatorScreen>
 
       // Lists, matrices and whole numbers that the algebra library is missing
       // for or does not know
-      if (result.startsWith('Error')) {
+      // `(-8)^(1/3)` as a number instead of `(i*sin(pi/3) + …)*8^(1/3)`
+      final polar = isPolarForm(result);
+      if (polar || result.startsWith('Error')) {
         final own = ExtendedCalculator.evaluate(
             trimmed.replaceAllMapped(
                 RegExp(r'Matrix\((\[\[.*?\]\])\)'), (m) => m[1]!),
             scope: _appState.calcScope);
-        if (!own.isError) {
+        if (!own.isError &&
+            (!polar || isPlainComplex(own.text))) {
           result = own.text;
           _resultEvidence = own.evidence;
         }
@@ -3648,10 +3704,10 @@ class CalculatorScreenState extends State<CalculatorScreen>
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           _historyRow(context, entry),
-                                          if (identical(entry,
-                                                  _appState.history.first) &&
-                                              !EngineErrorFormatter.isError(
-                                                  entry.result))
+                                          if (identical(entry, _appState.history.first))
+                                            if (_meantBy(entry) case final meant?)
+                                              _correction(context, entry, meant)
+                                            else if (!EngineErrorFormatter.isError(entry.result))
                                             ResultFormatBar(
                                                 entry: entry,
                                                 atStart: _atStart,

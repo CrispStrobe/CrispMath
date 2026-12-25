@@ -266,20 +266,22 @@ extension on NotepadEvaluator {
 
   /// [source] without the words that name it, `Hotel 3 nights * 120 $`, or
   /// null if it has none.
-  String? _withoutLabel(String source, bool Function(String) isKnown) {
+  String? _withoutLabel(String source, String typed, bool Function(String) isKnown) {
     // `3x beer 4 €`
     final each = RegExp('^(\\d+)\\s*[x×*]\\s*(?:[$_letters]{2,}\\s+)+(?:à\\s+|a\\s+|@\\s*)?'
             r'([$€£¥]?\s?\d.*)$')
         .firstMatch(source);
     if (each != null) return '${each[1]} * ${each[2]}';
     final m = RegExp('^((?:[$_letters][$_letters\\d_\'’&.-]*:?\\s+)+)'
-            r'(?=[-−$€£¥]?\s?\d)(.+)$')
+            r'(?=\(?[-−$€£¥]?\s?\d)(.+)$')
         .firstMatch(source);
     var rest = source;
     if (m != null) {
       final words = m[1]!.trim().split(RegExp(r'\s+'));
       if (words.any((w) => _questionWord.hasMatch(w) || isKnown(w))) return null;
       rest = m[2]!;
+      // `Shirt 20% off 80 €` has brackets by now; `sqt (9)` came with them.
+      if (rest.startsWith('(') && typed.contains('(')) return null;
     }
     // `3 nights * 120 $`
     rest = rest.replaceAllMapped(

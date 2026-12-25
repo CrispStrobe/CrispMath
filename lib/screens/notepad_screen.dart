@@ -67,6 +67,7 @@ import '../localization/app_localizations.dart';
 import '../utils/result_latex.dart';
 import '../utils/result_style.dart';
 import '../utils/error_formatter.dart';
+import '../utils/spelling.dart';
 import '../utils/expression_preprocessing_utils.dart';
 import '../utils/math_display_utils.dart';
 import '../widgets/boolean_chip.dart';
@@ -2446,6 +2447,12 @@ class NotepadScreenState extends State<NotepadScreen> {
               onUseResult: !_pendingLineIds.contains(line.id) &&
                       canReferenceNotepadLine(line)
                   ? () => _useResult(doc, line) : null,
+              onCorrect: (text) {
+                _controllers[line.id]?.value = TextEditingValue(
+                    text: text,
+                    selection: TextSelection.collapsed(offset: text.length));
+                _onLineEdited(doc, line, text, realIndex);
+              },
               onScrollToLineId: _scrollToLineId,
               engine: _engine,
               appState: _appState,

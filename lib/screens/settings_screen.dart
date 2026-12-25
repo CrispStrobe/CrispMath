@@ -7,8 +7,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../engine/app_state.dart';
-import '../engine/currency_evaluator.dart';
-import '../services/exchange_rates.dart';
 import '../engine/calc/calc_evaluator.dart';
 import '../engine/calculator_engine.dart';
 import '../engine/matrix_diagnostics.dart';
@@ -16,6 +14,7 @@ import '../localization/app_localizations.dart';
 import '../services/crash_reporter.dart';
 import '../services/sync_service.dart';
 import '../widgets/ai_math_dialog.dart' deferred as ai;
+import '../widgets/exchange_rates_tile.dart';
 import '../widgets/export_data_dialog.dart';
 import '../widgets/function_reference_dialog.dart';
 import '../widgets/import_data_dialog.dart';
@@ -165,7 +164,7 @@ class SettingsScreen extends StatelessWidget {
                         appState: state, onRestored: onWorkspaceRestored)),
                   ),
                 ),
-                _Rates(state),
+                const ExchangeRatesTile(),
                 _Open(
                   icon: Icons.ios_share,
                   title: t.settingsExportData,
@@ -430,45 +429,6 @@ class _Group extends StatelessWidget {
 }
 
 /// A row that opens something.
-class _Rates extends StatefulWidget {
-  const _Rates(this.state);
-  final AppState state;
-  @override
-  State<_Rates> createState() => _RatesState();
-}
-
-class _RatesState extends State<_Rates> {
-  bool _busy = false;
-
-  Future<void> _update() async {
-    setState(() => _busy = true);
-    await ExchangeRateService.update(context);
-    if (mounted) setState(() => _busy = false);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = AppLocalizations.of(context);
-    final dates = MaterialLocalizations.of(context);
-    final rates = CurrencyEvaluator.current;
-    return ListTile(
-      leading: const Icon(Icons.currency_exchange),
-      title: Text(t.ratesTitle),
-      subtitle: Text(rates == null
-          ? t.ratesBuiltIn(dates.formatMonthYear(CurrencyEvaluator.ratesOf))
-          : t.ratesOfDay(dates.formatMediumDate(rates.of))),
-      trailing: IconButton(
-        tooltip: t.ratesUpdate,
-        onPressed: _busy ? null : _update,
-        icon: _busy
-            ? const SizedBox.square(
-                dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
-            : const Icon(Icons.refresh),
-      ),
-    );
-  }
-}
-
 class _Open extends StatelessWidget {
   final IconData icon;
   final String title;

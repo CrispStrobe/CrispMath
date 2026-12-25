@@ -10,14 +10,13 @@ final appCommands = <AppCommand>[
     'Calculator',
     'Notepad',
     'Graphing',
-    'Functions',
     'Analysis',
     'Settings'
   ].indexed)
     AppCommand(
         'tab-${entry.$1}', entry.$2, 'Open ${entry.$2}', 'tab:${entry.$1}'),
   const AppCommand('units', 'Unit converter',
-      'Convert length, mass, temperature and more', 'units'),
+      'Convert currency, length, mass, temperature, energy and more', 'units'),
   const AppCommand('reference', 'Function reference',
       'Browse functions and runnable examples', 'reference:'),
   const AppCommand('library', 'Calculator library',

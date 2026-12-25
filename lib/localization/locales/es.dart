@@ -142,8 +142,6 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get navGraphing => 'Gráficos';
   @override
-  String get navFunctions => 'Funciones';
-  @override
   String get navAnalysis => 'Análisis';
   @override
   String get navSettings => 'Ajustes';
@@ -191,6 +189,10 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get graphNoRealValues =>
       'No hay valores reales en este intervalo. Revisa la expresión o prueba otro intervalo.';
+  @override
+  String graphShow(String name) => 'Mostrar $name';
+  @override
+  String graphHide(String name) => 'Ocultar $name';
   @override
   String get graphRetry => 'Reintentar';
   @override
@@ -445,7 +447,7 @@ class EsLocalizations implements AppLocalizations {
   String get moduleUnitConverterTitle => 'Conversor de unidades';
   @override
   String get moduleUnitConverterSubtitle =>
-      'Longitud, masa, temperatura y más';
+      'Moneda, longitud, energía y más';
   @override
   String get sectionVariables => 'Variables';
   @override
@@ -471,15 +473,9 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get settingsGroupRecognition => 'Escaneo y asistente';
 
-  @override
-  String get funcEditorAdd => 'Añadir función';
 
   @override
-  String get funcEditorDone => 'Listo';
-  @override
   String get funcEditorAnalyzeTooltip => 'Analizar esta función';
-  @override
-  String get funcEditorGraphTooltip => 'Representar esta función';
   @override
   String get unitDimLength => 'Longitud';
   @override
@@ -804,6 +800,8 @@ class EsLocalizations implements AppLocalizations {
   String errorSignsSideBySide(String a, String b) => 'Falta un número entre $a y $b.';
   @override
   String errorNothingAfter(String sign) => 'Falta algo después de $sign.';
+  @override
+  String didYouMean(String input) => '¿Quisiste decir $input?';
   @override
   String currencyRateNote(String month) => 'Cambio aproximado de $month';
   @override
@@ -1537,8 +1535,6 @@ class EsLocalizations implements AppLocalizations {
 
   @override
   String get clearSearchTooltip => 'Borrar búsqueda';
-  @override
-  String get clearFunctionSlotTooltip => 'Borrar función';
 
   @override
   String get helpModeEnableTooltip =>
@@ -3737,6 +3733,18 @@ class EsLocalizations implements AppLocalizations {
   String get unitConvDimArea => 'Área';
   @override
   String get unitConvDimVolume => 'Volumen';
+  @override
+  String get converterCurrency => 'Moneda';
+  @override
+  String get converterData => 'Datos';
+  @override
+  String get converterEnergy => 'Energía';
+  @override
+  String get converterPower => 'Potencia';
+  @override
+  String get converterPressure => 'Presión';
+  @override
+  String get converterFuel => 'Consumo';
   @override
   String get userFunctionsAddFunction => 'Añadir función';
   @override

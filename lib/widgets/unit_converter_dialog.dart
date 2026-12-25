@@ -1,8 +1,8 @@
 // lib/widgets/unit_converter_dialog.dart
 //
-// Modal unit conversion UI. Pick a category (length, time, mass,
-// temperature, velocity, angle), pick from/to units within that
-// category, type a value, see the converted result update live.
+// Modal unit conversion UI. Pick a category (currency, length, energy, …),
+// pick from/to units within that category, type a value, see the converted
+// result update live.
 //
 // Doesn't try to handle composite-dimension arithmetic — that's
 // V2. For a quick "how many km is 5 miles" question, this is the
@@ -10,10 +10,12 @@
 
 import 'package:flutter/material.dart';
 
-import '../engine/unit_catalog.dart';
+import '../engine/converter_units.dart';
 import '../engine/unit_converter.dart';
 import '../localization/app_localizations.dart';
+import '../localization/calc_library_texts.dart';
 import 'calculator_input_bar.dart' show typesOnKeyboard;
+import 'exchange_rates_tile.dart';
 import 'module_page.dart';
 
 class UnitConverterDialog extends StatefulWidget {
@@ -24,9 +26,9 @@ class UnitConverterDialog extends StatefulWidget {
 }
 
 class _UnitConverterDialogState extends State<UnitConverterDialog> {
-  UnitDimension _dimension = UnitDimension.length;
-  late Unit _from;
-  late Unit _to;
+  ConverterKind _kind = ConverterKind.length;
+  late List<ConverterUnit> _units;
+  late ConverterUnit _from, _to;
   // Selected, so that typing replaces it.
   final TextEditingController _input = TextEditingController.fromValue(
       const TextEditingValue(
@@ -46,37 +48,25 @@ class _UnitConverterDialogState extends State<UnitConverterDialog> {
     super.dispose();
   }
 
-  /// What a converter is mostly opened for.
-  static (Unit, Unit) _pair(UnitDimension dimension) {
-    const usual = {
-      UnitDimension.length: ('km', 'mi'),
-      UnitDimension.area: ('m²', 'sq ft'),
-      UnitDimension.volume: ('L', 'gal'),
-      UnitDimension.time: ('h', 'min'),
-      UnitDimension.mass: ('kg', 'lb'),
-      UnitDimension.temperature: ('°C', '°F'),
-      UnitDimension.velocity: ('km/h', 'mph'),
-      UnitDimension.angle: ('°', 'rad'),
-    };
-    final units = UnitCatalog.unitsFor(dimension);
-    Unit? named(String? symbol) =>
-        units.where((u) => u.symbol == symbol).firstOrNull;
-    final pair = usual[dimension];
-    return (named(pair?.$1) ?? units.first, named(pair?.$2) ?? units.last);
-  }
-
   void _start() {
-    final (from, to) = _pair(_dimension);
+    final (units, from, to) = converterUnits(_kind);
+    _units = units;
     _from = from;
     _to = to;
   }
 
-  void _switchDimension(UnitDimension d) {
-    setState(() {
-      _dimension = d;
-      _start();
-    });
-  }
+  void _switchKind(ConverterKind kind) => setState(() {
+        _kind = kind;
+        _start();
+      });
+
+  /// The same units with the rates of today.
+  void _newRates() => setState(() {
+        final (from, to) = (_from.symbol, _to.symbol);
+        _start();
+        _from = _units.firstWhere((u) => u.symbol == from);
+        _to = _units.firstWhere((u) => u.symbol == to);
+      });
 
   void _swap() {
     setState(() {
@@ -90,9 +80,12 @@ class _UnitConverterDialogState extends State<UnitConverterDialog> {
   String? get _result {
     final value = readModuleNumber(_input.text);
     if (value == null) return null;
-    final r = UnitConverter.convert(value, _from, _to);
-    if (!r.ok) return r.error ?? AppLocalizations.of(context).unitConvError;
-    return UnitConverter.formatNumber(r.value);
+    final result = _to.fromBase(_from.toBase(value));
+    if (!result.isFinite) return null;
+    // Money to the cent; a small amount to more than nothing.
+    return _kind == ConverterKind.currency && (result == 0 || result.abs() >= 0.1)
+        ? result.toStringAsFixed(2)
+        : UnitConverter.formatNumber(result);
   }
 
   @override
@@ -108,19 +101,7 @@ class _UnitConverterDialogState extends State<UnitConverterDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  for (final d in UnitCatalog.allDimensions())
-                    ChoiceChip(
-                      label: Text(_dimensionLabel(d, t)),
-                      selected: _dimension == d,
-                      visualDensity: VisualDensity.compact,
-                      onSelected: (_) => _switchDimension(d),
-                    ),
-                ],
-              ),
+              _kinds(t),
               const SizedBox(height: 20),
               _side(
                 child: TextField(
@@ -167,6 +148,8 @@ class _UnitConverterDialogState extends State<UnitConverterDialog> {
                 unit: _to,
                 onUnit: (u) => setState(() => _to = u),
               ),
+              if (_kind == ConverterKind.currency)
+                ExchangeRatesTile(compact: true, onUpdated: _newRates),
             ],
           ),
         ),
@@ -180,11 +163,30 @@ class _UnitConverterDialogState extends State<UnitConverterDialog> {
     );
   }
 
+  /// All in sight, or on a phone in one row to be swiped.
+  Widget _kinds(AppLocalizations t) {
+    final chips = [
+      for (final kind in ConverterKind.values)
+        ChoiceChip(
+          label: Text(_label(kind, t)),
+          showCheckmark: false,
+          selected: _kind == kind,
+          visualDensity: VisualDensity.compact,
+          onSelected: (_) => _switchKind(kind),
+        ),
+    ];
+    return MediaQuery.sizeOf(context).width >= 500
+        ? Wrap(spacing: 6, runSpacing: 6, children: chips)
+        : SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(spacing: 6, children: chips));
+  }
+
   /// A number and its unit; both sides of the conversion look the same.
   Widget _side(
       {required Widget child,
-      required Unit unit,
-      required ValueChanged<Unit> onUnit}) {
+      required ConverterUnit unit,
+      required ValueChanged<ConverterUnit> onUnit}) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
@@ -197,17 +199,17 @@ class _UnitConverterDialogState extends State<UnitConverterDialog> {
         children: [
           child,
           DropdownButtonHideUnderline(
-            child: DropdownButton<Unit>(
+            child: DropdownButton<ConverterUnit>(
               value: unit,
               isExpanded: true,
               isDense: true,
               padding: const EdgeInsets.symmetric(vertical: 8),
               style: TextStyle(fontSize: 14, color: scheme.onSurfaceVariant),
               items: [
-                for (final u in UnitCatalog.unitsFor(_dimension))
+                for (final u in _units)
                   DropdownMenuItem(
                     value: u,
-                    child: Text('${u.name} (${u.symbol})',
+                    child: Text('${_name(u)} (${u.symbol})',
                         overflow: TextOverflow.ellipsis),
                   ),
               ],
@@ -219,24 +221,30 @@ class _UnitConverterDialogState extends State<UnitConverterDialog> {
     );
   }
 
-  String _dimensionLabel(UnitDimension d, AppLocalizations t) {
-    switch (d) {
-      case UnitDimension.length:
-        return t.unitDimLength;
-      case UnitDimension.time:
-        return t.unitDimTime;
-      case UnitDimension.mass:
-        return t.unitDimMass;
-      case UnitDimension.temperature:
-        return t.unitDimTemperature;
-      case UnitDimension.velocity:
-        return t.unitDimVelocity;
-      case UnitDimension.angle:
-        return t.unitDimAngle;
-      case UnitDimension.area:
-        return t.unitConvDimArea;
-      case UnitDimension.volume:
-        return t.unitConvDimVolume;
-    }
-  }
+  String _name(ConverterUnit unit) =>
+      Localizations.localeOf(context).languageCode == 'en'
+          ? unit.name
+          : libraryText(
+              context,
+              unit.name
+                  .replaceAll('metre', 'meter')
+                  .replaceAll('litre', 'liter'));
+
+  static String _label(ConverterKind kind, AppLocalizations t) =>
+      switch (kind) {
+        ConverterKind.currency => t.converterCurrency,
+        ConverterKind.length => t.unitDimLength,
+        ConverterKind.area => t.unitConvDimArea,
+        ConverterKind.volume => t.unitConvDimVolume,
+        ConverterKind.mass => t.unitDimMass,
+        ConverterKind.temperature => t.unitDimTemperature,
+        ConverterKind.velocity => t.unitDimVelocity,
+        ConverterKind.time => t.unitDimTime,
+        ConverterKind.data => t.converterData,
+        ConverterKind.energy => t.converterEnergy,
+        ConverterKind.power => t.converterPower,
+        ConverterKind.pressure => t.converterPressure,
+        ConverterKind.fuel => t.converterFuel,
+        ConverterKind.angle => t.unitDimAngle,
+      };
 }

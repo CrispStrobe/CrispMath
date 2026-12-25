@@ -141,8 +141,6 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get navGraphing => 'Graphing';
   @override
-  String get navFunctions => 'Functions';
-  @override
   String get navAnalysis => 'Analysis';
   @override
   String get navSettings => 'Settings';
@@ -190,6 +188,10 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get graphNoRealValues =>
       'No real values in this range. Check the expression or try another range.';
+  @override
+  String graphShow(String name) => 'Show $name';
+  @override
+  String graphHide(String name) => 'Hide $name';
   @override
   String get graphRetry => 'Retry';
   @override
@@ -443,7 +445,7 @@ class EnLocalizations implements AppLocalizations {
   String get moduleUnitConverterTitle => 'Unit Converter';
   @override
   String get moduleUnitConverterSubtitle =>
-      'Length, mass, temperature and more';
+      'Currency, length, energy and more';
   @override
   String get sectionVariables => 'Variables';
   @override
@@ -469,15 +471,9 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get settingsGroupRecognition => 'Scanning and assistant';
 
-  @override
-  String get funcEditorAdd => 'Add function';
 
   @override
-  String get funcEditorDone => 'Done';
-  @override
   String get funcEditorAnalyzeTooltip => 'Analyze this function';
-  @override
-  String get funcEditorGraphTooltip => 'Graph this function';
   @override
   String get unitDimLength => 'Length';
   @override
@@ -800,6 +796,8 @@ class EnLocalizations implements AppLocalizations {
   String errorSignsSideBySide(String a, String b) => 'A number is missing between $a and $b.';
   @override
   String errorNothingAfter(String sign) => 'Something is missing after $sign.';
+  @override
+  String didYouMean(String input) => 'Did you mean $input?';
   @override
   String currencyRateNote(String month) => 'Approximate rate from $month';
   @override
@@ -1517,8 +1515,6 @@ class EnLocalizations implements AppLocalizations {
 
   @override
   String get clearSearchTooltip => 'Clear search';
-  @override
-  String get clearFunctionSlotTooltip => 'Clear function slot';
 
   @override
   String get helpModeEnableTooltip =>
@@ -2212,6 +2208,18 @@ class EnLocalizations implements AppLocalizations {
   String get unitConvDimArea => 'Area';
   @override
   String get unitConvDimVolume => 'Volume';
+  @override
+  String get converterCurrency => 'Currency';
+  @override
+  String get converterData => 'Data';
+  @override
+  String get converterEnergy => 'Energy';
+  @override
+  String get converterPower => 'Power';
+  @override
+  String get converterPressure => 'Pressure';
+  @override
+  String get converterFuel => 'Fuel';
   @override
   String get userFunctionsAddFunction => 'Add function';
   @override

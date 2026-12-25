@@ -5,6 +5,7 @@
 // `80 is what percent of 200`, `prime factors of 360`. Each becomes a formula
 // of the calculator language, so the history shows how it was understood.
 
+import 'world_time.dart';
 import '../engine/calc/calc_constants.dart';
 import '../engine/calc/calc_functions.dart';
 import '../engine/calc/calc_units.dart';
@@ -44,7 +45,8 @@ String? readQuestion(String source,
       .replaceFirst(RegExp(r'\s*[?？]+$'), '')
       .replaceAll(RegExp(r'\s+'), ' ')
       .replaceAll('’', "'");
-  final read = _clock(s) ??
+  final read = readWorldTime(s, now) ??
+      _clock(s) ??
       _dates(s, now) ??
       _percentages(s) ??
       _money(s) ??
@@ -61,7 +63,7 @@ String? readQuestion(String source,
 }
 
 /// No word, and still something to read: `1+2+...+9`, `1h 30m`.
-final _worthARead = RegExp(r'\+\s*(?:\.{2,3}|…)|\d\s*[hm]\s*\d|:\s*\d{3}');
+final _worthARead = RegExp(r'\d[CP]\d|°[CF]|\d:\d|\+\s*(?:\.{2,3}|…)|\d\s*[hm]\s*\d|:\s*\d{3}');
 final _word = RegExp("[$_l]{2,}|\\d['′]\\s*\\d");
 
 final _whatTime = _re("^(?:(?:the\\s+)?(?:current\\s+)?time(?:\\s+now)?|now|jetzt|uhrzeit|"
@@ -271,6 +273,33 @@ String? _dates(String s, DateTime now) {
   if (between != null) {
     return '(${between[3]} - ${between[2]}) to ${_unit(between[1]!)}';
   }
+  // Monday to Friday with both days, as spreadsheets count; no holidays.
+  final work = _re("^(?:(?:how\\s+many|wie\\s?viele|combien\\s+de|cu[áa]nt[oa]s)\\s+)?"
+              '(?:work(?:ing)?\\s*days|business\\s+days|weekdays|arbeitstage|werktage|jours\\s+ouvrés|'
+              'días\\s+(?:laborables|hábiles))\\s+(?:are\\s+(?:there\\s+)?)?'
+              '(?:(?:between|from|zwischen|von|vom|entre|du|desde)\\s+$the\\s*$_day\\s+'
+              "(?:and|to|until|und|bis|et|au|y|a|al|hasta)|(?:until|till|to|bis|jusqu'?(?:à|au)?|hasta))"
+              '\\s+$the\\s*$_day\$')
+      .firstMatch(w);
+  if (work != null) {
+    DateTime? day(String? d) => switch (d) {
+          null || 'today' || 'now' => DateTime.utc(now.year, now.month, now.day),
+          'tomorrow' => DateTime.utc(now.year, now.month, now.day + 1),
+          'yesterday' => DateTime.utc(now.year, now.month, now.day - 1),
+          _ => DateTime.tryParse('${d}T00:00:00Z'),
+        };
+    final from = day(work[1]?.toLowerCase()), to = day(work[2]!.toLowerCase());
+    if (from == null || to == null || to.isBefore(from)) return null;
+    final all = to.difference(from).inDays + 1;
+    var n = all ~/ 7 * 5;
+    for (var i = 0; i < all % 7; i++) {
+      if ((from.weekday - 1 + i) % 7 < 5) n++;
+    }
+    return '$n days';
+  }
+  if (_re(r'^(?:(?:current\s+)?unix\s*(?:time(?:stamp)?)?|(?:current\s+)?(?:epoch(?:\s+time)?|timestamp))$').hasMatch(s)) {
+    return '${now.millisecondsSinceEpoch ~/ 1000}';
+  }
   final age = _re('^(?:age|alter|âge|edad|how\\s+old(?:\\s+(?:is|am\\s+i))?|born|geboren|né|née|nacido)\\s*'
               "(?:,?\\s*(?:of|from|if|born|geboren|von|de|né|when|on|am|le|el|i|was|someone|vom)\\s+)*$_day\$")
       .firstMatch(_written(s, now, past: true));
@@ -406,6 +435,12 @@ String? _bill(String s) {
   const tax = '(?:vat|tax|sales\\s+tax|gst|mwst\\.?|ust\\.?|mehrwertsteuer|umsatzsteuer|'
       'tva|iva)';
   const people = '(?:\\s+(?:people|persons|ways|friends|personen|leute|personnes|personas))?';
+  // `100 USD in EUR + 19%`
+  final exchanged = _re('^($_amount(?:\\s*[a-z]{3})?)\\s+(?:in|to|en)\\s+([A-Z]{3}|[\$€£¥])\\s*([-+])\\s*$rate\$')
+      .firstMatch(s);
+  if (exchanged != null) {
+    return '${exchanged[1]} ${exchanged[4]} ${exchanged[5]}% to ${exchanged[3]}';
+  }
   final split = _re('^(?:split|divide|teile|partager|dividir)\\s+$_amount\\s+'
               '(?:by|between|among|into|durch|unter|zwischen|par|entre|en)\\s+(\\d+)$people'
               '(?:,?\\s+(?:with|plus|incl(?:uding|\\.)?|mit|avec|con)?\\s*$rate(?:\\s+$extra)?)?\$')
@@ -419,6 +454,11 @@ String? _bill(String s) {
               '(?:on|for|of|auf|für|sur|sobre|de)\\s+$_amount\$')
           .firstMatch(s);
   if (tip != null) return '${tip[1]}% of ${tip[2]}';
+  final shared = _re('^$rate\\s+$extra\\s+(?:on|for|auf|für|sur|sobre)\\s+$_amount,?\\s+'
+              '(?:split|divided|shared|geteilt|aufgeteilt|partagé|dividido)\\s+'
+              '(?:(?:by|between|among|durch|unter|auf|par|entre)\\s+)?(\\d+)$people\$')
+      .firstMatch(s);
+  if (shared != null) return '(${shared[2]} + ${shared[1]}%) / ${shared[3]}';
   // The price holds the tax already.
   final net = _re('^(?:net(?:\\s+price)?|netto(?:preis)?|hors\\s+taxe|neto|remove\\s+$tax\\s+from)'
               '\\s+(?:of\\s+|from\\s+|von\\s+|aus\\s+|de\\s+)?$_amount,?\\s+'
@@ -613,6 +653,11 @@ String? _numbers(String s) {
     final m = pattern.firstMatch(s);
     if (m != null) return form.replaceAll('#', m[1]!);
   }
+  // `MMXXVI in decimal`
+  final roman = _re(r'^(?:roman\s+)?(?=[mdclxvi]{2,}\s)(m{0,3}(?:cm|cd|d?c{0,3})(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3}))\s+'
+              r'(?:to|in|as|en)\s+(?:a\s+)?(?:decimal|dezimal|décimal|number|arabic)$')
+      .firstMatch(s);
+  if (roman != null) return 'roman("${roman[1]!.toUpperCase()}")';
   // `255 in hex`, `asin 0.5 in deg`, `2026 in roman numerals`: a form and no unit
   // inch.
   final form = _re('^(?:convert\\s+)?(.*[\\d)a-z°])\\s+(?:in|as|en|to|als|comme|como|into)\\s+(?:'
@@ -629,6 +674,26 @@ String? _numbers(String s) {
       final read = '${readQuestion(form[1]!) ?? form[1]} to ${names[i]}';
       return read == s ? null : read;
     }
+  }
+  // `10C3 * 0.5^10`
+  final chosen = s.replaceAllMapped(
+      RegExp(r'(?<![\w.])(\d{1,4})([CP])(\d{1,4})(?![\w.])'),
+      (m) => 'n${m[2]}r(${m[1]}, ${m[3]})');
+  if (chosen != s) return chosen;
+  final powers = _re(r'^sum\s+of\s+(?:the\s+)?(squares|cubes)\s+(?:from\s+|of\s+)?(\d{1,6})\s+to\s+(\d{1,6})$')
+      .firstMatch(s);
+  if (powers != null) {
+    return 'sum(k^${powers[1]!.toLowerCase() == 'cubes' ? 3 : 2}, k, ${powers[2]}, ${powers[3]})';
+  }
+  final half = _re(r'^half\s+an?\s+(million|billion|trillion|dozen)(?=$|\s*[-+*/])').firstMatch(s);
+  if (half != null) return '(0.5 ${half[1]})${s.substring(half.end)}';
+  // `16:9 at 1920`: the width, unless a height is named
+  final screen = _re(r'^(?:(?:aspect\s+)?ratio\s+)?([1-9]\d?):([1-9]\d?)\s+(?:at|for|bei|für)\s+'
+              r'(?:(width|height|breite|höhe)\s+)?(\d{2,5})(?:\s*px)?(?:\s+(wide|high|breit|hoch))?$')
+      .firstMatch(s);
+  if (screen != null) {
+    final high = _re('^h').hasMatch(screen[3] ?? screen[5] ?? 'w');
+    return '${screen[4]} * ${high ? screen[1] : screen[2]}/${high ? screen[2] : screen[1]}';
   }
   // `1 + 2 + ... + 100`, `2+4+…+20`
   final row = RegExp(r'^(\d{1,6})\s*\+\s*(\d{1,6})\s*\+(?:\s*(\d{1,6})\s*\+)?\s*(?:\.{2,3}|…)\s*\+\s*(\d{1,9})$')
@@ -710,6 +775,67 @@ String? _units(String s) {
   final feet = RegExp(r'''^(\d+)\s*['′]\s*(\d+(?:\.\d+)?)\s*(?:["″]|'')?(\s.*)?$''')
       .firstMatch(s);
   if (feet != null) return '${feet[1]} ft ${feet[2]} in${feet[3] ?? ''}';
+  // `-5 °C in °F`: the sign belongs to the number.
+  final cold = _re(r'^[-−]\s*(\d+(?:\.\d+)?)\s*(?:°\s*|deg(?:rees?)?\s*)?(c|f|celsius|fahrenheit)\s+'
+              r'(?:to|in|as|en|nach)\s+(?:°\s*|deg(?:rees?)?\s*)?(c|f|k|celsius|fahrenheit|kelvin)$')
+      .firstMatch(s);
+  if (cold != null) {
+    String unit(String name) => switch (name[0].toLowerCase()) {
+          'k' => 'K', final t => '°${t.toUpperCase()}' };
+    return '(-${cold[1]}) ${unit(cold[2]!)} to ${unit(cold[3]!)}';
+  }
+  // `5 ft 3`, `11 stone 4 in kg`
+  final rest = _re(r'^(\d+)\s*(ft|feet|foot|stones?|st)\s+(\d+(?:\.\d+)?)(?:\s+(?:to|in)\s+(cm|mm|m|kg|lbs?))?$')
+      .firstMatch(s);
+  if (rest != null) {
+    final feet = rest[2]!.toLowerCase().startsWith('f');
+    return '${rest[1]} ${feet ? 'ft' : 'st'} ${rest[3]} ${feet ? 'in' : 'lb'}'
+        '${rest[4] == null ? '' : ' to ${rest[4]}'}';
+  }
+  const time = r'\d[\d.]*\s*(?:h|hrs?|hours?|min|mins|minutes?|minuten?|s|sec|seconds?|sekunden?|stunden?|heures?|horas?|days?|tage?)';
+  // `100 W for 3 h`
+  final lasting = _re('^(\\d[\\d.]*\\s*(?:[km]?W|m?A|watts?))\\s+(?:for|für|pendant|durante)\\s+($time)\$')
+      .firstMatch(s);
+  if (lasting != null) {
+    return '${lasting[1]} * ${lasting[2]}${lasting[1]!.trim().endsWith('A') ? ' to Ah' : ''}';
+  }
+  // `10 km in 45 min`
+  final pace = _re('^(\\d[\\d.]*)\\s*(km|miles?|mi|m)\\s+in\\s+($time)\$').firstMatch(s);
+  if (pace != null) {
+    final to = switch (pace[2]!.toLowerCase()) { 'km' => 'km/h', 'm' => 'm/s', _ => 'mph' };
+    return '${pace[1]} ${to == 'mph' ? 'mi' : pace[2]} / (${pace[3]}) to $to';
+  }
+  // `5 min/km in km/h`, `5:30 min/km in km/h`, `12 km/h in min/km`
+  final turned = _re(r'^(\d+)(?::(\d\d)|(\.\d+))?\s*(min/(?:km|mi)|km/h|mph)\s+(?:to|in|as)\s+(min/(?:km|mi)|km/h|mph)$')
+      .firstMatch(s);
+  if (turned != null && turned[4]!.startsWith('min') != turned[5]!.startsWith('min')) {
+    final n = turned[2] == null
+        ? '${turned[1]}${turned[3] ?? ''}'
+        : '(${turned[1]} + ${turned[2]}/60)';
+    return '1 / ($n ${turned[4]}) to ${turned[5]}';
+  }
+  // `5 GB at 50 mbit/s`
+  final load = _re(r'^(\d[\d.]*)\s*([kmgt])b\s+(?:at|with|bei|mit|à|a)\s+(\d[\d.]*)\s*([kmg])(?:bit/s|bps)$')
+      .firstMatch(s);
+  if (load != null) {
+    String prefix(String p) => p.toLowerCase() == 'k' ? 'k' : p.toUpperCase();
+    return '${load[1]} ${prefix(load[2]!)}B / (${load[3]} ${prefix(load[4]!)}bit/s)';
+  }
+  // `6 ft 2 in cm` lacks a second `in`.
+  final tall = _re(r'^(\d+)\s*(?:ft|feet|foot)\s+(\d+(?:\.\d+)?)\s*in\s+(cm|mm|m)$')
+      .firstMatch(s);
+  if (tall != null) return '${tall[1]} ft ${tall[2]} in to ${tall[3]}';
+  // `100 km at 80 km/h`, `how long does it take for 300 km at 120 km/h`
+  final trip = _re(r'^(?:how\s+long\s+(?:(?:does|will|would)\s+it\s+take\s+|is\s+)?|wie\s+lange\s+(?:dauern\s+|brauche\s+ich\s+)?)?'
+          r'(?:for\s+|to\s+(?:go|drive|travel|run|walk|cycle)\s+|für\s+)?'
+          r'(\d[\d.]*\s*(?:km|kilomet(?:er|re)s?|kilometer|mi|miles?|meilen?|m|met(?:er|re)s?))\s+'
+          r'(?:at|bei|mit|à|a)\s+(\d[\d.]*)\s*(km/h|kmh|kph|mph|m/s|knots|kn)$')
+      .firstMatch(s);
+  if (trip != null) {
+    final unit = switch (trip[3]!.toLowerCase()) { 'kmh' || 'kph' => 'km/h', final u => u };
+    final time = '${trip[1]} / (${trip[2]} $unit)';
+    return unit == 'm/s' ? time : '$time to h';
+  }
   final many = _re('^(?:how\\s+many|wie\\s?viele|combien\\s+de|cu[áa]nt[oa]s)\\s+(\\S+)\\s+'
               "(?:are\\s+(?:there\\s+)?in|are|is|in|sind|sind\\s+in|dans|en|hay\\s+en)\\s+"
               '(an?\\s+|one\\s+|einer?\\s+|einem\\s+|une?\\s+|una?\\s+|\\d[\\d.,]*\\s*)([$_l°/²³]+)\$')

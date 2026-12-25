@@ -252,6 +252,9 @@ final List<_Function> _functions = () {
     ..sort((a, b) => a.names.first.length - b.names.first.length);
 }();
 
+/// All functions, with their other names.
+Iterable<String> get functionNames => _functions.expand((f) => f.names);
+
 final Map<String, _Function> _functionsByName = {
   for (final f in _functions)
     for (final name in f.names) name: f,

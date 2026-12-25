@@ -21,6 +21,7 @@ class _NotepadLineRow extends StatelessWidget {
   final VoidCallback? onEnter;
   final VoidCallback? onPlot;
   final VoidCallback? onUseResult;
+  final ValueChanged<String>? onCorrect;
   final void Function(String lineId) onScrollToLineId;
 
   /// Round 104b (P6): used by [_showLineHelp] to wire the Show-steps
@@ -52,6 +53,7 @@ class _NotepadLineRow extends StatelessWidget {
     this.onEnter,
     this.onPlot,
     this.onUseResult,
+    this.onCorrect,
     required this.onScrollToLineId,
     required this.engine,
     required this.appState,
@@ -278,6 +280,7 @@ class _NotepadLineRow extends StatelessWidget {
                       engine: engine,
                       onOpenGraph: onPlot,
                       onUseResult: onUseResult,
+                      onCorrect: onCorrect,
                     ),
                   ),
                   // Always the same width, so that the results stay in line.
@@ -313,6 +316,7 @@ class _NotepadLineRow extends StatelessWidget {
       engine: engine,
       onOpenGraph: onPlot,
       onUseResult: onUseResult,
+      onCorrect: onCorrect,
     );
     return _maybeHighlight(
         Padding(

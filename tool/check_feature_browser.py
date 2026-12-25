@@ -114,7 +114,7 @@ async def check(args):
             if args.stage >= 3 and args.start_stage <= 3:
                 await page.keyboard.press('Control+k')
                 await page.get_by_role('textbox', name='Find a command').fill('unit converter')
-                await page.get_by_text(re.compile(r'^Unit converter\s+Convert length')).wait_for()
+                await page.get_by_text(re.compile(r'^Unit converter\s+Convert currency, length')).wait_for()
                 await page.keyboard.press('Enter')
                 await page.get_by_role('textbox', name='Value', exact=True).wait_for(timeout=60000)
                 print('Unit converter opened through command search', flush=True)

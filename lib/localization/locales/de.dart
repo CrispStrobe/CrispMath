@@ -144,8 +144,6 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get navGraphing => 'Graphen';
   @override
-  String get navFunctions => 'Funktionen';
-  @override
   String get navAnalysis => 'Analyse';
   @override
   String get navSettings => 'Einstellungen';
@@ -194,6 +192,10 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get graphNoRealValues =>
       'Keine reellen Werte in diesem Bereich. Prüfe den Ausdruck oder wähle einen anderen Bereich.';
+  @override
+  String graphShow(String name) => '$name zeigen';
+  @override
+  String graphHide(String name) => '$name ausblenden';
   @override
   String get graphRetry => 'Erneut versuchen';
   @override
@@ -448,7 +450,7 @@ class DeLocalizations implements AppLocalizations {
   String get moduleUnitConverterTitle => 'Einheitenumrechner';
   @override
   String get moduleUnitConverterSubtitle =>
-      'Länge, Masse, Temperatur und mehr';
+      'Währung, Länge, Energie und mehr';
   @override
   String get sectionVariables => 'Variablen';
   @override
@@ -474,15 +476,9 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get settingsGroupRecognition => 'Scannen und Assistent';
 
-  @override
-  String get funcEditorAdd => 'Funktion hinzufügen';
 
   @override
-  String get funcEditorDone => 'Fertig';
-  @override
   String get funcEditorAnalyzeTooltip => 'Diese Funktion analysieren';
-  @override
-  String get funcEditorGraphTooltip => 'Diese Funktion zeichnen';
   @override
   String get unitDimLength => 'Länge';
   @override
@@ -808,6 +804,8 @@ class DeLocalizations implements AppLocalizations {
   String errorSignsSideBySide(String a, String b) => 'Zwischen $a und $b fehlt eine Zahl.';
   @override
   String errorNothingAfter(String sign) => 'Nach $sign fehlt noch etwas.';
+  @override
+  String didYouMean(String input) => 'War $input gemeint?';
   @override
   String currencyRateNote(String month) => 'Ungefährer Kurs, Stand $month';
   @override
@@ -1541,8 +1539,6 @@ class DeLocalizations implements AppLocalizations {
 
   @override
   String get clearSearchTooltip => 'Suche leeren';
-  @override
-  String get clearFunctionSlotTooltip => 'Funktion löschen';
 
   @override
   String get helpModeEnableTooltip =>
@@ -3830,6 +3826,18 @@ class DeLocalizations implements AppLocalizations {
   String get unitConvDimArea => 'Fläche';
   @override
   String get unitConvDimVolume => 'Volumen';
+  @override
+  String get converterCurrency => 'Währung';
+  @override
+  String get converterData => 'Daten';
+  @override
+  String get converterEnergy => 'Energie';
+  @override
+  String get converterPower => 'Leistung';
+  @override
+  String get converterPressure => 'Druck';
+  @override
+  String get converterFuel => 'Verbrauch';
   @override
   String get userFunctionsAddFunction => 'Funktion hinzufügen';
   @override

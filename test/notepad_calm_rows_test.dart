@@ -97,6 +97,32 @@ void main() {
     expect(visible(tester, Icons.show_chart), 1);
   }, variant: desktop);
 
+  for (final size in const [Size(1200, 800), Size(390, 844)]) {
+    testWidgets('a misspelled name is put right with one tap ($size)',
+        (tester) async {
+      final doc = await open(tester, size, [
+        NotepadLine(id: 'typo', source: 'sqt(9)')
+          ..cachedError = 'evaluation:Error: unknown function sqt',
+        NotepadLine(id: 'other', source: 'qqqq(9)')
+          ..cachedError = 'evaluation:Error: unknown function qqqq',
+      ]);
+      final offer = find.byKey(const ValueKey('notepad-did-you-mean:typo'));
+      expect(offer, findsOneWidget);
+      expect(find.byType(ActionChip), findsOneWidget);
+      await tester.tap(offer);
+      for (var i = 0; i < 100 && doc.lines.first.cachedResult == null; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)));
+      }
+      await tester.pump(const Duration(seconds: 1));
+      expect(doc.lines.first.source, 'sqrt(9)');
+      expect(doc.lines.first.cachedResult, '3');
+      expect(offer, findsNothing);
+      expect(find.text('sqrt(9)'), findsOneWidget);
+    }, variant: desktop);
+  }
+
   testWidgets('a phone puts a short result beside the input', (tester) async {
     await open(tester, const Size(390, 844), [
       line('a*2', '6'),

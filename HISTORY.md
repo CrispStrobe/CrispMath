@@ -1,3 +1,28 @@
+## 25 December 2026 — The functions beside their graph
+
+- In a wide window the functions stand in a list beside the plot, each with its sliders below it
+  and the input after the last one; the plot has the whole height. Narrow windows and phones keep
+  the names below the plot.
+- A tap on the coloured dot hides a curve and shows it again. Hidden curves are remembered; they
+  are neither traced nor fitted, and changing one shows it.
+- The menu of a function offers its full analysis, with the numbers of its sliders.
+- The sketch in the curve analysis fits its height to the marked points. The extrema of
+  `x^3 - 3x` at ±2 were lost beside the ends of the curve at ±110.
+- The unit converter has currencies, data, energy, power, pressure and fuel, with the names of
+  its units in all four languages. The day of the exchange rates stands below an amount of
+  money, with the button that gets newer ones. The calculator knows `mbar`.
+- The Functions tab is gone; the list in the graph does all of it. Links that open a tab
+  (`&tab=4`) keep their meaning. After a tap on a function the input had the focus but no
+  keyboard, so what was typed got lost; now the field stays the same one. A function that is
+  confirmed unchanged stays linked to its notepad line.
+- Below a decimal stands the exact value, if it has a short one with roots or π: 5√2 for
+  `sqrt(50)`, √3/2 for `sin(60 deg)`, 7π/12 for `pi/4 + pi/3`. A click takes it into the input.
+  It is compared with the calculated number first, and left out where it only repeats the input
+  or decimals were typed.
+- `sin(30)` in radians offers `sin(30°)`, and `1,000 + 5` offers `1000 + 5` (`1.000 + 5` with a
+  decimal comma), both with one tap.
+- On a phone past calculations are drawn as the input is. `x^{2-3x}` no longer shows its braces.
+
 ## 25 December 2026 — Notes with labels and totals, and input that survives a mistake
 
 - `Rent: 900 €`, `Lunch 12.50 €` and `Hotel 3 nights * 120 $` are amounts with a name; before,
@@ -15,6 +40,18 @@
 - `prev`, `ans`, `line 3` and a line that starts with `*` or `/` go on from other lines.
 - In the calculator, input that fails stays in the field, selected: typing replaces it, an arrow
   key edits it. After `2 +` the cursor waits at the end.
+- A misspelled name gets a suggestion, `Did you mean sqrt(9)?` for `sqt(9)`. A tap calculates
+  it, in the notepad too; nothing is corrected without being asked.
+- `time in tokyo`, `3pm london in berlin`, `15:00 new york to tokyo` and `time difference
+  between new york and delhi` are answered from a table of cities and the rules for summer time
+  of 2026 (`lib/utils/world_time.dart`). Places with unsettled rules are left out.
+- `{1,2,3} * 2`, `[1,2,3] . [4,5,6]`, `6 ft 2 in cm`, `5:30 h in min`, `100 km at 80 km/h` and
+  `how long to drive 300 km at 120 km/h` are read; `(-8)^(1/3)` is shown as a number.
+- `$2.5M / 4`, `10C3`, `-5 °C in °F`, `5 ft 3`, `100 W for 3 h`, `10 km in 45 min`,
+  `5:30 min/km in km/h`, `5 GB at 50 mbit/s`, `MMXXVI in decimal`, `workdays until 2027-01-01`,
+  `two hundred and five` and `20% tip on $45 split 3 ways` are read too.
+- `1500 W * 2 h * 0.30 €/kWh` is `0.9 EUR`; it had been converted to US dollars.
+- 20,000 random formulas pass through the reading of everyday input unchanged.
 
 ## 25 December 2026 — Functions without brackets, shapes, bills and three more languages
 

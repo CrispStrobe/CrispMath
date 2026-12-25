@@ -1,6 +1,7 @@
 import 'package:crisp_math/engine/app_state.dart';
 import 'package:crisp_math/localization/app_localizations.dart';
 import 'package:crisp_math/main.dart';
+import 'package:crisp_math/screens/curve_analysis_input_screen.dart';
 import 'package:crisp_math/screens/graphing_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
@@ -67,6 +68,72 @@ void main() {
         p.offset +
         Offset(x * 25 * p.scale, -y * 25 * p.scale * p.yRatio);
   }
+
+  testWidgets('a wide window has the functions beside the plot',
+      (tester) async {
+    await pump(tester, ['a*x', 'x + 2'], size: const Size(1200, 800));
+    final side = tester.getRect(find.byKey(const ValueKey('graph-side')));
+    expect(tester.getRect(plot).left, greaterThanOrEqualTo(side.right));
+    expect(tester.getRect(plot).bottom, 800);
+    Rect menu(int slot) =>
+        tester.getRect(find.byKey(ValueKey('graph-function-actions-$slot')));
+    expect(menu(0).top, lessThan(120));
+    // The slider stands between its function and the next one.
+    final slider = tester.getRect(find.byType(Slider));
+    expect(slider.top, greaterThanOrEqualTo(menu(0).bottom));
+    expect(slider.bottom, lessThanOrEqualTo(menu(1).top));
+
+    tester.view.physicalSize = const Size(700, 800);
+    await tester.pump();
+    expect(find.byKey(const ValueKey('graph-side')), findsNothing);
+    expect(menu(0).top, greaterThanOrEqualTo(tester.getRect(plot).bottom));
+  });
+
+  for (final size in const [Size(1200, 800), Size(390, 800)]) {
+    testWidgets('the dot hides a curve and shows it again ($size)',
+        (tester) async {
+      await pump(tester, ['x^2', 'x + 2'], size: size);
+      final dot = find.byKey(const ValueKey('graph-visible-0'));
+      expect(painter(tester).functions, ['x^2', 'x + 2']);
+      await tester.tap(dot);
+      await tester.pump();
+      expect(painter(tester).functions, ['x + 2']);
+      // The second curve keeps its colour.
+      expect(painter(tester).functionIndices, [1]);
+      expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
+
+      // It stays hidden after a restart, and what is changed is shown.
+      await AppState().load(force: true);
+      await tester.pump();
+      expect(AppState().hiddenGraphs, {0});
+      AppState().updateFunction(0, 'x^3');
+      await tester.pump();
+      expect(painter(tester).functions, ['x^3', 'x + 2']);
+
+      await tester.tap(dot);
+      await tester.pump();
+      await tester.tap(dot);
+      await tester.pump();
+      expect(painter(tester).functions, ['x^3', 'x + 2']);
+    });
+  }
+
+  testWidgets('a curve is analysed with the numbers of its sliders',
+      (tester) async {
+    AppState().setParameter(0, 'a', 3);
+    await pump(tester, ['a*x^2'], size: const Size(1200, 800));
+    await tester.tap(find.byKey(const ValueKey('graph-function-actions-0')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.analytics_outlined).last);
+    // The analysis has begun, with a circle that turns.
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    final screen = tester.widget<CurveAnalysisInputScreen>(
+        find.byType(CurveAnalysisInputScreen));
+    expect(screen.initialFunction, isNot(contains('a')));
+    expect(screen.initialFunction, contains('3'));
+  });
 
   testWidgets('a tap on a meeting point names it, a tap beside it does not',
       (tester) async {

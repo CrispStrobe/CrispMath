@@ -993,7 +993,7 @@ display can't do justice.
 - [~] **Inline LaTeX input.** Feature-complete: controller (105 lines),
   live-preview widget (127 lines), 12-stage LaTeX→engine converter
   (331 lines), 59+ unit tests. Wired into Calculator, Graphing,
-  Curve Analysis, Function Editor screens. Needs device testing.
+  Curve Analysis screens. Needs device testing.
 - [~] **Handwritten math OCR (cross-platform).** Three-tier approach:
   1. **Cloud LLM** (done): CloudLlmOcrProvider sends images to
      Claude/GPT-4V for handwritten + printed recognition. Cross-

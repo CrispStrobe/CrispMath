@@ -256,6 +256,7 @@ class AppState extends ChangeNotifier {
   static const _kHistory = 'crisp.history';
   static const _kVariables = 'crisp.variables';
   static const _kFunctions = 'crisp.functions';
+  static const _kHiddenGraphs = 'crisp.hiddenGraphs';
   static const _kParameters = 'crisp.parameters';
   static const _kExactIntegerMode = 'crisp.exactIntegerMode';
   static const _kAngleMode = 'crisp.angleMode';
@@ -472,6 +473,7 @@ class AppState extends ChangeNotifier {
     for (var i = 0; i < graphFunctions.length; i++) {
       graphFunctions[i] = '';
     }
+    hiddenGraphs.clear();
     // Restore the demo examples; user data (if any) overwrites them below.
     graphFunctions[0] = 'sin(x)';
     graphFunctions[1] = 'x^2 - 2';
@@ -585,6 +587,12 @@ class AppState extends ChangeNotifier {
           debugPrint('STATE: failed to parse functions: $e');
         }
       }
+      hiddenGraphs.addAll([
+        for (final slot in _prefs!.getStringList(_kHiddenGraphs) ?? const [])
+          if (int.tryParse(slot) case final int i
+              when i >= 0 && i < graphFunctions.length && graphFunctions[i].isNotEmpty)
+            i,
+      ]);
       final paramJson = _prefs!.getString(_kParameters);
       if (paramJson != null) {
         try {
@@ -1166,6 +1174,18 @@ class AppState extends ChangeNotifier {
   final List<CalculationEntry> history = [];
   final Map<String, String> userVariables = {};
   late final List<String> graphFunctions;
+
+  /// Slots whose curve is not drawn for now.
+  final Set<int> hiddenGraphs = {};
+
+  void setGraphHidden(int slot, bool hidden) {
+    if (slot < 0 || slot >= graphFunctions.length) return;
+    if (hidden ? hiddenGraphs.add(slot) : hiddenGraphs.remove(slot)) {
+      _prefs?.setStringList(
+          _kHiddenGraphs, [for (final i in hiddenGraphs) '$i']);
+      _notify({AppStateDomain.graphs});
+    }
+  }
 
   /// Named user-defined functions keyed by `UserFunction.name` (always
   /// lowercase). The calculator preprocessor inlines `<name>(arg)`
@@ -1895,6 +1915,7 @@ class AppState extends ChangeNotifier {
         _notify({AppStateDomain.graphs});
       }
       if (graphFunctions[index] != expression) {
+        setGraphHidden(index, false);
         graphFunctions[index] = expression;
         _persistFunctions();
         _notify({AppStateDomain.graphs});
@@ -1910,6 +1931,7 @@ class AppState extends ChangeNotifier {
         _notify({AppStateDomain.graphs});
       }
       if (graphFunctions[index].isNotEmpty) {
+        setGraphHidden(index, false);
         graphFunctions[index] = '';
         functionParameters.remove(index);
         _persistFunctions();

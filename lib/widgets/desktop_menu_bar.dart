@@ -58,7 +58,7 @@ class DesktopMenuActions {
 }
 
 /// Index of the Settings tab in the app shell.
-const int kDesktopMenuSettingsTab = 5;
+const int kDesktopMenuSettingsTab = 4;
 
 bool get desktopMenuSupported =>
     !kIsWeb && defaultTargetPlatform == TargetPlatform.macOS;
@@ -86,7 +86,6 @@ class DesktopMenuBar extends StatelessWidget {
       t.navCalculator,
       t.navNotepad,
       t.navGraphing,
-      t.navFunctions,
       t.navAnalysis,
       t.navSettings,
     ];
@@ -96,7 +95,6 @@ class DesktopMenuBar extends StatelessWidget {
       LogicalKeyboardKey.digit3,
       LogicalKeyboardKey.digit4,
       LogicalKeyboardKey.digit5,
-      LogicalKeyboardKey.digit6,
     ];
 
     return PlatformMenuBar(

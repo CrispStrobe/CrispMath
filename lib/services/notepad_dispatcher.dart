@@ -1,4 +1,5 @@
 import '../engine/calc/calc_convert.dart' show hasMeaning, mixesTimes;
+import '../utils/input_notation.dart' show isPlainComplex, isPolarForm;
 import '../utils/spoken_math.dart';
 import '../utils/logarithms.dart';
 import '../engine/result_evidence.dart';
@@ -74,6 +75,11 @@ class NotepadDispatcher {
 
   Future<ComputedResult> evaluateDetailed(String preprocessed) async {
     if (preprocessed.trim().isEmpty) return const ComputedResult('', null);
+
+    // `"5:00 (2026-12-26)"`, the time in another city tomorrow
+    if (RegExp(r'^\s*"([^"]*)"\s*$').firstMatch(preprocessed) case final text?) {
+      return ComputedResult(text[1]!, null);
+    }
 
     // Calendar operators depend on whitespace that LaTeX normalization
     // removes. Recognize them before interpreting digit/minus-only input.
@@ -249,6 +255,12 @@ class NotepadDispatcher {
           : ComputedResult(await evaluateExpression(native), null);
       final raw = computed.value;
       if (raw.startsWith('Error')) return computed;
+      if (isPolarForm(raw)) {
+        final own = ExtendedCalculator.evaluate(preNative);
+        if (!own.isError && isPlainComplex(own.text)) {
+          return ComputedResult(formatNumber(own.text), own.evidence);
+        }
+      }
       var normalized = ExpressionPreprocessingUtils.normalizeBooleanResult(
           ExpressionPreprocessingUtils.normalizeComplexResult(raw));
       // normalizeComplexResult inserts spaces around `-` for binary

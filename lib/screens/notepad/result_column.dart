@@ -13,6 +13,7 @@ class _NotepadResultColumn extends StatelessWidget {
   final CalculatorEngine engine;
   final VoidCallback? onOpenGraph;
   final VoidCallback? onUseResult;
+  final ValueChanged<String>? onCorrect;
 
   const _NotepadResultColumn({
     required this.line,
@@ -21,6 +22,7 @@ class _NotepadResultColumn extends StatelessWidget {
     required this.engine,
     this.onOpenGraph,
     this.onUseResult,
+    this.onCorrect,
     this.alignStart = false,
     this.onFormatCycle,
   });
@@ -144,7 +146,8 @@ class _NotepadResultColumn extends StatelessWidget {
       ? line.cachedResult ?? shown
       : shown;
 
-  static final _amount = RegExp(r'^-?\d+(?:\.\d+)?(?:\s+[^\d\s=+*/^(-][^=+*^(]*)?$');
+  static final _amount = RegExp(r'^(?:-?\d+(?:\.\d+)?(?:\s+[^\d\s=+*/^(-][^=+*^(]*)?|'
+      r'-?\d+:\d\d(?::\d\d)?(?: \([\d-]+\))?|\d{4}-\d\d-\d\d(?:T[\d:]+)?)$');
 
   Widget _buildResult(BuildContext context, String res, TextAlign textAlign) {
     final scheme = Theme.of(context).colorScheme;
@@ -483,6 +486,19 @@ class _NotepadResultColumn extends StatelessWidget {
 
     if (rawError.startsWith(NotepadErrorPrefix.evaluation)) {
       final engine = rawError.substring(NotepadErrorPrefix.evaluation.length);
+      final meant = correctedInput(line.source, engine,
+          decimalComma: AppState().resultStyle.decimalComma);
+      if (meant != null && onCorrect != null) {
+        return ActionChip(
+          key: ValueKey('notepad-did-you-mean:${line.id}'),
+          label: Text(t.didYouMean(meant), overflow: TextOverflow.ellipsis),
+          labelStyle: TextStyle(fontSize: 13, color: cs.primary),
+          side: BorderSide.none,
+          backgroundColor: cs.surfaceContainer,
+          visualDensity: VisualDensity.compact,
+          onPressed: () => onCorrect!(meant),
+        );
+      }
       final formatted = EngineErrorFormatter.format(engine, t);
       return Text(
         formatted,
