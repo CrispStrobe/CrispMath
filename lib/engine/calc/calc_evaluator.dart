@@ -12,7 +12,7 @@
 
 import 'dart:math' as math;
 
-import '../../utils/expression_editing.dart' show splitNote;
+import '../../utils/line_note.dart';
 import '../result_evidence.dart';
 import 'calc_constants.dart';
 import 'calc_convert.dart';
