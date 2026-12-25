@@ -792,6 +792,8 @@ class FrLocalizations implements AppLocalizations {
   @override
   String errorUnknownWords(String words) => 'Ces mots n’ont pas de sens ici : $words';
   @override
+  String errorNumbersSideBySide(String a, String b) => 'Il manque un opérateur entre $a et $b.';
+  @override
   String currencyRateNote(String month) => 'Taux approximatif de $month';
   @override
   String get errorManySolutions => 'Ces équations ont une infinité de solutions.';

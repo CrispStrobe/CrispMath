@@ -790,6 +790,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
       // input, big factorials) would freeze typing here, so it is only
       // computed on submit.
       if (EngineService.shouldRunAsync(source) ||
+          numbersSideBySide(text) != null ||
           _unknownWords(text).isNotEmpty) {
         return nothing;
       }
@@ -1807,9 +1808,14 @@ class CalculatorScreenState extends State<CalculatorScreen>
       }
 
       final strange = _unknownWords(trimmed);
-      if (strange.isNotEmpty) {
+      final apart = numbersSideBySide(trimmed);
+      if (strange.isNotEmpty || apart != null) {
         setState(() {
-          _record(expression, 'Error: unknown words: ${strange.join(', ')}');
+          _record(
+              expression,
+              strange.isNotEmpty
+                  ? 'Error: unknown words: ${strange.join(', ')}'
+                  : 'Error: no operator between ${apart!.$1} and ${apart.$2}');
           _finishSubmittedInput();
         });
         return;

@@ -14,6 +14,7 @@ import 'engine_signals_worker.dart'
     if (dart.library.ui) 'engine_signals_flutter.dart';
 import 'package:symbolic_math_bridge/symbolic_math_bridge.dart';
 
+import 'calc/high_precision.dart';
 import 'matrix_evaluator.dart';
 import 'linear_system_solver.dart';
 import 'rational_equation_solver.dart';
@@ -221,6 +222,10 @@ class CalculatorEngine {
               : ComputationMethod.integerArithmetic);
       return exact;
     }
+    if (_atPole(expression)) {
+      lastResultEvidence = null;
+      return 'Error: argument is outside the domain';
+    }
     // With infinity as a symbol, `oo - oo` would be 0.
     if (!expression.contains('Matrix(') &&
         RegExp(r'\boo\b').hasMatch(expression)) {
@@ -358,6 +363,27 @@ class CalculatorEngine {
       if (diagnosed != null) return diagnosed;
     }
     return result;
+  }
+
+  /// Whether a tangent and its like are asked where they have no value,
+  /// `tan(pi/2)`. With doubles that is a large number instead.
+  static bool _atPole(String expression) {
+    for (final m in RegExp(r'(?<![A-Za-z_])(tan|sec|cot|csc)\s*\(')
+        .allMatches(expression)) {
+      var depth = 1, i = m.end;
+      while (i < expression.length && depth > 0) {
+        if (expression[i] == '(') depth++;
+        if (expression[i] == ')') depth--;
+        i++;
+      }
+      if (depth > 0) return false;
+      final x = NumericFallbackEvaluator.evalNumeric(
+          expression.substring(m.end, i - 1));
+      if (x == null || !x.isFinite || x.abs() > 1e6) continue;
+      final divisor = m[1] == 'tan' || m[1] == 'sec' ? math.cos(x) : math.sin(x);
+      if (divisor.abs() < 1e-15 * math.max(1, x.abs())) return true;
+    }
+    return false;
   }
 
   /// Calculator-screen entry point. Tries the inline-unit evaluator on
@@ -1106,7 +1132,11 @@ class CalculatorEngine {
     if (decimalDigits < 1 || decimalDigits > 10000) {
       return 'Error: precision must be in 1..10000';
     }
-    return _bridgeCall('evalf', (b) => b.mpfrEvalf(expression, decimalDigits));
+    final result =
+        _bridgeCall('evalf', (b) => b.mpfrEvalf(expression, decimalDigits));
+    return result.startsWith('Error')
+        ? HighPrecision.evaluateText(expression, decimalDigits) ?? result
+        : result;
   }
 
   /// Group B: complex arbitrary-precision numeric evaluation of any

@@ -783,6 +783,8 @@ class EnLocalizations implements AppLocalizations {
   @override
   String errorUnknownWords(String words) => 'These words mean nothing here: $words';
   @override
+  String errorNumbersSideBySide(String a, String b) => 'Put an operator between $a and $b.';
+  @override
   String currencyRateNote(String month) => 'Approximate rate from $month';
   @override
   String get errorManySolutions => 'These equations have infinitely many solutions.';

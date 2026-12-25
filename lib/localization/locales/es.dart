@@ -787,6 +787,8 @@ class EsLocalizations implements AppLocalizations {
   @override
   String errorUnknownWords(String words) => 'Estas palabras no significan nada aquí: $words';
   @override
+  String errorNumbersSideBySide(String a, String b) => 'Falta un operador entre $a y $b.';
+  @override
   String currencyRateNote(String month) => 'Cambio aproximado de $month';
   @override
   String get errorManySolutions => 'Estas ecuaciones tienen infinitas soluciones.';

@@ -1368,7 +1368,10 @@ class AppState extends ChangeNotifier {
     ResultEvidence? resultEvidence,
     String? ansValue,
   }) {
-    final formatted = formatNumber(result);
+    // `2/3 to 4 decimals` has the form that was asked for.
+    final formatted = ansValue != null && num.tryParse(result) != null
+        ? result
+        : formatNumber(result);
     final entry = CalculationEntry(
       expression: expression,
       result: formatted,

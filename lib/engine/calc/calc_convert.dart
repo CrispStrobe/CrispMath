@@ -15,6 +15,7 @@ import 'calc_number.dart';
 import 'calc_parser.dart';
 import 'calc_units.dart';
 import 'calc_value.dart';
+import 'high_precision.dart';
 
 CalcValue convertValue(
     CalcEnv env, CalcValue value, String target, CalcNode source) {
@@ -145,6 +146,32 @@ CalcValue convertValue(
               (asReal(q) * 1000).round().clamp(-62135596800000, 253402300799000),
               isUtc: true),
           hasTime: true);
+  }
+
+  // `to 3 decimals`, `to 4 digits`
+  final places = RegExp(r'^(\d{1,4}) (decimals|digits)$').firstMatch(key);
+  if (places != null) {
+    final count = int.parse(places[1]!);
+    final decimals = places[2] == 'decimals';
+    if (count > 1000) throw const CalcError('at most 1000 digits');
+    // A double is not enough for more.
+    if (count > 13 && !q.n.isExact && q.isPlain) {
+      final text = HighPrecision.evaluate(source, count,
+          decimals: decimals, angles: env.angleMode);
+      if (text != null) return show(text);
+    }
+    return _withUnit(q, v,
+        (n) => decimals ? formatDecimals(n, count) : formatDigits(n, count));
+  }
+  // `(2027-12-24 - today) to weeks` is read by people.
+  final span = const {
+    'days': 'd', 'weeks': 'wk', 'months': 'month', 'years': 'yr', //
+  }[key];
+  if (span != null && _subtractsDates(source) && !q.isPlain) {
+    final n = convertTo(q, UnitExpr.of(CalcUnits.byName(span)!));
+    final text = formatNum(n.n, digits: 4);
+    return ShownValue(
+        n, '$text ${text == '1' ? key.substring(0, key.length - 1) : key}');
   }
 
   // `ft + in`, `h + min + s`.
@@ -295,6 +322,20 @@ bool mixesTimes(String text) =>
     !RegExp(r'\s(?:to|in|as)\s|->|→').hasMatch(text) &&
     {for (final m in _timeWord.allMatches(text)) m[1]![0]}.length > 1;
 
+bool _subtractsDates(CalcNode n) =>
+    n is BinaryNode && n.op == '-' && _isDate(n.left) && _isDate(n.right);
+bool _isDate(CalcNode n) =>
+    n is DateNode ||
+    n is NameNode &&
+        const {'today', 'now', 'tomorrow', 'yesterday'}.contains(n.name);
+
+const _weekdays = {
+  'weekday': ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+  'wochentag': ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'],
+  'jour': ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'],
+  'día': ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'],
+};
+
 /// Whether [word] is a name, unit or keyword of the app.
 bool hasMeaning(String word) =>
     const {
@@ -378,6 +419,8 @@ CalcValue _convertDate(CalcEnv env, DateValue d, String key) {
         d.time.add(Duration(minutes: offset[1] == '-' ? -minutes : minutes)),
         hasTime: true);
   }
+  final names = _weekdays[key];
+  if (names != null) return ShownValue(d, names[d.time.weekday - 1]);
   final calendar = formatInCalendar(d.time, key);
   if (calendar != null) return ShownValue(d, calendar);
   throw CalcError('cannot convert a date to "$key"');

@@ -2125,6 +2125,16 @@ const Map<String, (String, String, String)> libraryTexts = {
     'Versement régulier qui rembourse un emprunt.',
     'Pago periódico que salda un préstamo.',
   ),
+  'Monthly payment for a loan at a yearly interest rate.': (
+    'Monatliche Rate für ein Darlehen mit jährlichem Zinssatz.',
+    'Mensualité d’un prêt à taux annuel.',
+    'Cuota mensual de un préstamo con interés anual.',
+  ),
+  'Time of day, also past midnight; with 12 as am or pm.': (
+    'Uhrzeit, auch über Mitternacht hinaus; mit 12 als am oder pm.',
+    'Heure du jour, même après minuit ; avec 12 en am ou pm.',
+    'Hora del día, también pasada la medianoche; con 12 como am o pm.',
+  ),
   'Interest part of one payment.': (
     'Zinsanteil einer Zahlung.',
     "Part d'intérêts d'un versement.",

@@ -61,7 +61,8 @@ void main() {
       '1,2,3': '1,2,3 is not a number: check its separators',
       '1.23,4': '1.23,4 is not a number: check its separators',
       '1.234,5,6': '1.234,5,6 is not a number: check its separators',
-      '24.12.2026': '24.12.2026 is not a number: check its separators',
+      // 24.12.2026 is a day
+      '24.13.2026': '24.13.2026 is not a number: check its separators',
       '12.34.567': '12.34.567 is not a number: check its separators',
       '0.123.456': '0.123.456 is not a number: check its separators',
       'max(1.2.3, 4)': '1.2.3 is not a number: check its separators',

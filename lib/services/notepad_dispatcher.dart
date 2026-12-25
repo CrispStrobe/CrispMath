@@ -206,6 +206,9 @@ class NotepadDispatcher {
     if (strange.isNotEmpty) {
       return ComputedResult('Error: unknown words: ${strange.join(', ')}', null);
     }
+    if (numbersSideBySide(preNative) case (final a, final b)) {
+      return ComputedResult('Error: no operator between $a and $b', null);
+    }
     preNative = readImaginary(preNative);
 
     // CAS function calls — route to the dedicated specialized

@@ -131,6 +131,14 @@ class ExtendedCalculator {
           }
         }
       }
+      // 1.5^30 has 31 digits, which nobody asked for.
+      if (shown is Quantity && shown.isPlain && !shown.n.isInteger) {
+        final full = formatValue(shown);
+        final short = formatNum(shown.n.isExact ? Num.real(shown.n.re) : shown.n);
+        if (shown.n.isExact && full.length > short.length + 3) {
+          return CalcOutcome(short, raw: full, isExact: true);
+        }
+      }
       return CalcOutcome(formatValue(shown),
           raw: plain == null ? null : formatValue(plain),
           isExact: _exact(shown.plain));

@@ -45,7 +45,7 @@ void main() {
     for (final s in [
       '2 + 3', 'sin(x)', 'x^2 - 5x + 6 = 0', '5 km to mi', '10 F + 3 F', //
       'f(x) = x^2', 'mean(3, 4)', 'sum(k, k, 1, 9)', '5 min to s',
-      'what % of 200 is 40', 'today + 3 days', 'solve x^2=4 for x', 'plus',
+      'today + 3 days', 'solve x^2=4 for x', 'plus',
       'median', 'half', 'on', '3 m / 2 s', '10 min on', 'x mod 3',
     ]) {
       expect(readPhrases(s), s);

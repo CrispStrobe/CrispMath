@@ -414,6 +414,7 @@ abstract class AppLocalizations {
   String get errorSumDiverges;
   String get errorInfiniteSum;
   String errorUnknownWords(String words);
+  String errorNumbersSideBySide(String a, String b);
   String currencyRateNote(String month);
   String get errorManySolutions;
   String get errorCannotSolveSystem;

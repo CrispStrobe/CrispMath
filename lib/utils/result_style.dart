@@ -95,6 +95,8 @@ class ResultStyle {
       return _withExponent(text, digits, notation == ResultNotation.engineering);
     }
     if (long) return exactIntegers ? text : _withExponent(text, 7, false);
+    // More digits than a double has were asked for, `pi to 50 digits`.
+    if (_digitsOf(text) > 17) return text;
     final value = double.parse(text);
     if (!value.isFinite) return text;
     if (value.abs() >= 1e15) {
@@ -111,6 +113,13 @@ class ResultStyle {
         ? value.round().toString()
         : _trimZeros(value.toStringAsPrecision(digits));
   }
+
+  static int _digitsOf(String text) => text
+      .split(RegExp('[eE]'))
+      .first
+      .replaceAll(RegExp('[^0-9]'), '')
+      .replaceFirst(RegExp('^0+'), '')
+      .length;
 
   static String _withExponent(String text, int digits, bool engineering) {
     final negative = text.startsWith('-');

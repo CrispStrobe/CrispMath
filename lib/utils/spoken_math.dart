@@ -4,7 +4,9 @@
 // `half of 30`, `square root of 2`, `die Wurzel aus 2`, `3 fois 4`. They become
 // ordinary input; everything else stays as it is.
 
+import '../engine/calc/calc_convert.dart' show hasMeaning;
 import '../engine/currency_evaluator.dart';
+import 'everyday_questions.dart';
 
 const _l = 'A-Za-zÀ-ÖØ-öø-ÿ';
 RegExp _word(String words) =>
@@ -33,6 +35,10 @@ String _to(String word) => word.trim() == 'in' ? 'in' : 'to';
 /// are never taken for words.
 String readPhrases(String source, {Set<String> known = const {}}) {
   if (source.length > 300) return source;
+  final question = readQuestion(source, known: known);
+  if (question != null) source = question;
+  source = _mixedNumbers(source);
+  if (_numberWord.hasMatch(source)) source = _countedWords(source, known);
   // `100 usd to eur`
   final money = _money.firstMatch(source);
   if (money != null) {
@@ -63,6 +69,12 @@ String readPhrases(String source, {Set<String> known = const {}}) {
       RegExp('(?<=[\\w)%²³!°])\\s+(?:$words)\\s+(?=[-\\w(√])',
           caseSensitive: false),
       (_) => ' $sign ');
+
+  // `what is love` has no answer here, `what is pi` has one.
+  final about = RegExp('^\\s*what(?:\\s+is|\'s|’s)\\s+([$_l]+)\\s*\\?*\\s*\$',
+          caseSensitive: false)
+      .firstMatch(source);
+  if (about != null && !hasMeaning(about[1]!)) return source;
 
   // `what % of 200 is 40` has a rule of its own.
   if (RegExp(r'^\s*(?:what|wie\s?viel|quel|qu[ée])\s+(?:%|percent|prozent|'
@@ -176,8 +188,62 @@ String readPhrases(String source, {Set<String> known = const {}}) {
   return s.replaceAll(RegExp(r'(?<=^|[(+*/-]\s?)-\s+(?=\d)'), '-');
 }
 
-/// Words side by side that mean nothing here, `what is love`. A product of
-/// them is no answer. Empty if there are none.
+/// `3 1/2` is three and a half. Any other reading would be silent nonsense.
+String _mixedNumbers(String s) => s.replaceAllMapped(
+    RegExp(r'(?<![\w.,/^)\]])(\d+)\s+(\d+)\s*/\s*(\d+)(?![\w.,/^!]*[\d.^!/(])'),
+    (m) => (int.tryParse(m[2]!) ?? 1) < (int.tryParse(m[3]!) ?? 0)
+        ? '(${m[1]} + ${m[2]}/${m[3]})'
+        : m[0]!);
+
+const _countWords = [
+  'zero|null|zéro|cero', 'one|eins|un|uno', 'two|zwei|deux|dos', //
+  'three|drei|trois|tres', 'four|vier|quatre|cuatro', 'five|fünf|cinq|cinco',
+  'six|sechs|seis', 'seven|sieben|sept|siete', 'eight|acht|huit|ocho',
+  'nine|neun|neuf|nueve', 'ten|zehn|dix|diez', 'eleven|elf|onze',
+  'twelve|zwölf|douze|doce',
+];
+const _tens = {
+  'thirteen': 13, 'fourteen': 14, 'fifteen': 15, 'sixteen': 16, //
+  'seventeen': 17, 'eighteen': 18, 'nineteen': 19, 'twenty': 20,
+  'thirty': 30, 'forty': 40, 'fifty': 50, 'sixty': 60, 'seventy': 70,
+  'eighty': 80, 'ninety': 90, 'zwanzig': 20, 'dreißig': 30, 'vierzig': 40,
+  'fünfzig': 50, 'vingt': 20, 'trente': 30, 'veinte': 20, 'treinta': 30,
+};
+final _values = {
+  for (final (i, words) in _countWords.indexed)
+    for (final w in words.split('|')) w: i,
+  ..._tens,
+};
+final _numberWord = _word(_values.keys.join('|'));
+
+/// `two plus two` with digits; a word on its own, `null`, stays a name.
+String _countedWords(String s, Set<String> known) {
+  if (_numberWord.allMatches(s).any((m) => known.contains(m[0])) ||
+      !s.trim().contains(' ')) {
+    return s;
+  }
+  // `one third`, `ein Drittel` have a rule of their own.
+  final fraction = RegExp(
+      r'^\s+(?:third|quarter|half|drittel|viertel|tiers|quart|tercio|cuarto)',
+      caseSensitive: false);
+  return s
+      .replaceAllMapped(
+          _numberWord,
+          (m) => fraction.hasMatch(s.substring(m.end))
+              ? m[0]!
+              : '${_values[m[0]!.toLowerCase()]}')
+      // `twenty five`, `twenty-five`
+      .replaceAllMapped(
+          RegExp(r'(?<!\d)([2-9]0)[ -]([1-9])(?!\d)'),
+          (m) => RegExp('\\b${m[1]}[ -]${m[2]}\\b').hasMatch(s)
+              ? m[0]!
+              : '${int.parse(m[1]!) + int.parse(m[2]!)}');
+}
+
+/// Words that mean nothing here, `what is love`, `population of france`. A
+/// product of them is no answer. Empty if there are none.
+///
+/// One such word next to a number or an operator may be a name, `rate * 5`.
 List<String> unknownWords(String source, bool Function(String) isKnown) {
   final text = source.replaceAll(RegExp(r'"[^"]*"'), '');
   final out = <String>[];
@@ -186,16 +252,38 @@ List<String> unknownWords(String source, bool Function(String) isKnown) {
       m[0]!.length > 1 &&
       !isKnown(m[0]!) &&
       !(m.end < text.length && text[m.end] == '(');
+  void add(Match m) {
+    if (!out.contains(m[0])) out.add(m[0]!);
+  }
+
   for (var i = 0; i + 1 < words.length; i++) {
     final a = words[i], b = words[i + 1];
     final gap = text.substring(a.end, b.start);
     if (gap.isEmpty || gap.trim().isNotEmpty) continue;
-    if (!unknown(a) || !unknown(b)) continue;
-    for (final m in [a, b]) {
-      if (!out.contains(m[0])) out.add(m[0]!);
+    // `amplitude sin(x)` is a product.
+    final call = b.end < text.length && text[b.end] == '(';
+    if (unknown(a) && (unknown(b) || a[0]!.length > 2 && !call)) add(a);
+    if (unknown(b) && (unknown(a) || b[0]!.length > 2)) add(b);
+  }
+  // `days until 24`: the number belongs to the word.
+  for (final m in words) {
+    if (m[0]!.length > 2 &&
+        unknown(m) &&
+        RegExp(r'^ +\d').hasMatch(text.substring(m.end))) {
+      add(m);
     }
   }
   return out;
+}
+
+/// Two numbers with nothing between them, `3 4`; null if there are none.
+(String, String)? numbersSideBySide(String source) {
+  if (source.contains('[') || source.contains('"') || source.contains(r'\')) {
+    return null;
+  }
+  final m = RegExp(r'(?<![\w.])(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)(?![\w.])')
+      .firstMatch(source);
+  return m == null ? null : (m[1]!, m[2]!);
 }
 
 /// `3 + 4i` with the `I` of the engine. An `i` with a value of its own, one

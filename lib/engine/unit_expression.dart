@@ -292,6 +292,15 @@ class UnitExpressionEvaluator {
       return '${UnitConverter.formatNumber(out)} ${targetUnit.symbol}';
     }
 
+    // `60 mph * 2.5 h` is a distance in miles; the calculator language knows
+    // which unit of length fits.
+    if (sawCompositeOp &&
+        anchorSingleDim != null &&
+        dim == const Dimensions(length: 1) &&
+        Dimensions.of(anchorSingleDim.dimension) != dim) {
+      return null;
+    }
+
     // No explicit target. For pure single-dim results, keep the
     // first-term display unit (`5 km + 3 m` shows in km). For composite
     // results, pick the best derived unit (`100 m / 10 s` → m/s) or

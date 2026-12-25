@@ -791,6 +791,8 @@ class DeLocalizations implements AppLocalizations {
   @override
   String errorUnknownWords(String words) => 'Diese Wörter haben hier keine Bedeutung: $words';
   @override
+  String errorNumbersSideBySide(String a, String b) => 'Zwischen $a und $b fehlt ein Rechenzeichen.';
+  @override
   String currencyRateNote(String month) => 'Ungefährer Kurs vom Stand $month';
   @override
   String get errorManySolutions => 'Diese Gleichungen haben unendlich viele Lösungen.';

@@ -31,7 +31,7 @@ String readNotation(String source,
 }
 
 final _worthReading = RegExp(
-    r'∫|[d∂]\S*\s*/\s*[d∂]|=.*(?:[,;]|\band\b|&&).*=|\[\[|'
+    r'∫|[a-z]\s*(?:\^\s*[({]?\s*-?\s*\d+\s*[)}]?|[⁻¹²³⁴]+)\s*\(|(?:sin|cos|tan|cot|sec|csc|sinh|cosh|tanh|log|ln)\s*(?:\^|[⁻¹²³⁴])|[d∂]\S*\s*/\s*[d∂]|=.*(?:[,;]|\band\b|&&).*=|\[\[|'
     r'\b(?:nCr|nPr|choose|lim|limit|int|integr|antideriv|diff|deriv|solve|'
     r'factor|primefactors|expand|simpl|inverse|invert|det|eig)',
     caseSensitive: false);
@@ -70,12 +70,51 @@ class _Reader {
   // === The whole input =====================================================
 
   String whole(String text) {
+    text = _powers(text);
     final done = _derivative(text) ??
         _integral(text) ??
         _limit(text) ??
         _command(text) ??
         text;
     return _calls(_between(done));
+  }
+
+  static const _angular =
+      'sinh|cosh|tanh|coth|sin|cos|tan|cot|sec|csc|ln|log|lg';
+  static const _raised = {'¹': '1', '²': '2', '³': '3', '⁴': '4', '⁻': '-'};
+
+  /// `sin^2(x)`, `cos²x` and `sin^-1(x)` as in books: the square of the sine
+  /// and the arcsine.
+  String _powers(String text) {
+    final head = RegExp('(?<![A-Za-z_\\d.])\\\\?($_angular)\\s*'
+        r'(?:\^\s*(?:\{\s*(-?\s*\d+)\s*\}|\(\s*(-?\s*\d+)\s*\)|(-?\s*\d+))|([⁻¹²³⁴]+))'
+        r'\s*(?=[(A-Za-z\d])');
+    for (var i = 0; i < 20; i++) {
+      final m = head.firstMatch(text);
+      if (m == null || functions.contains(m[1])) return text;
+      final n = (m[2] ??
+              m[3] ??
+              m[4] ??
+              m[5]!.split('').map((c) => _raised[c]).join())
+          .replaceAll(' ', '');
+      final int end;
+      final String argument;
+      if (text[m.end] == '(') {
+        final close = _closing(text, m.end);
+        if (close < 0) return text;
+        (end, argument) = (close + 1, text.substring(m.end + 1, close));
+      } else {
+        final operand = RegExp(r'\d*(?:\.\d+)?\s*[A-Za-z]?\w*°?')
+            .matchAsPrefix(text, m.end);
+        if (operand == null || operand[0]!.trim().isEmpty) return text;
+        (end, argument) = (operand.end, operand[0]!.trim());
+      }
+      final call = n == '-1' && !const {'ln', 'log', 'lg'}.contains(m[1])
+          ? 'a${m[1]}($argument)'
+          : '${m[1]}($argument)^${n.startsWith('-') ? '($n)' : n}';
+      text = '${text.substring(0, m.start)}$call${text.substring(end)}';
+    }
+    return text;
   }
 
   /// `d/dx x^2`, `d^2/dx^2 (x^4)`

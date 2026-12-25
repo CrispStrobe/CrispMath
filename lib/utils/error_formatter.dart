@@ -116,6 +116,8 @@ class EngineErrorFormatter {
     if (message.startsWith('unknown words: ')) {
       return t.errorUnknownWords(message.substring(15));
     }
+    final apart = RegExp(r'^no operator between (\S+) and (\S+)$').firstMatch(message);
+    if (apart != null) return t.errorNumbersSideBySide(apart[1]!, apart[2]!);
     if (message == 'argument is outside the domain') return t.errorOutsideDomain;
     if (message == 'no real solution found') return t.errorNoRealSolution;
     if (message.startsWith('could not integrate')) return t.errorNoAntiderivative;
