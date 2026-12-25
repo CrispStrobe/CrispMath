@@ -10,6 +10,8 @@
   `Summe`, `Durchschnitt`, `somme`, `promedio` and others work too. A name that the note
   defines keeps its meaning.
 - With `tax = 19%`, `price + tax` is 19% more, as `price + 19%` was already.
+- The random identity in a reference to another line, `@{hpes26a10y_771fc143}`, is no longer
+  read as a formula. The rule for `1_000`, new in this series, broke about half of them.
 - `prev`, `ans`, `line 3` and a line that starts with `*` or `/` go on from other lines.
 - In the calculator, input that fails stays in the field, selected: typing replaces it, an arrow
   key edits it. After `2 +` the cursor waits at the end.

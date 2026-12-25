@@ -116,7 +116,8 @@ _Note _readNote(NotepadDocument doc, Set<String> external) {
       continue;
     }
     final before = line.body!;
-    var body = before
+    final references = before.contains('@{') ? _HiddenReferences(before) : null;
+    var body = (references?.text ?? before)
         .replaceFirst(_listMark, '')
         // `* 2` goes on from the line above, `* milk` is a list.
         .replaceFirst(RegExp(r'^(?=[*/×÷]\s*[\d.(])'), 'Ans ')
@@ -157,6 +158,7 @@ _Note _readNote(NotepadDocument doc, Set<String> external) {
         return '${m[1]}${m[2]}$percent';
       });
     }
+    if (references != null) body = references.restore(body);
     if (body == before) continue;
     lines[i] = line.kind == NotepadLineKind.assignment
         ? ParsedNotepadLine.assignment(line.name!, body)

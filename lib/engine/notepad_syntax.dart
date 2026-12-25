@@ -334,6 +334,19 @@ ParsedNotepadLine classifyNotepadLine(
   required int lineIndex,
   required int firstCodeLineIndex,
 }) {
+  if (source.contains('@{') && !source.trimLeft().startsWith('fzn:')) {
+    // The random identity of a line, `@{h5x3log…}`, is no formula to read.
+    final references = _HiddenReferences(source);
+    final parsed = classifyNotepadLine(references.text,
+        lineIndex: lineIndex, firstCodeLineIndex: firstCodeLineIndex);
+    return ParsedNotepadLine._(
+        kind: parsed.kind,
+        name: parsed.name,
+        parameters: parsed.parameters,
+        body: parsed.body == null ? null : references.restore(parsed.body!),
+        imports: [for (final part in parsed.imports) references.restore(part)],
+        directiveError: parsed.directiveError);
+  }
   if (source.trim().isEmpty) {
     return ParsedNotepadLine.blank();
   }
@@ -1093,6 +1106,27 @@ Set<String> _unboundIdentifierWords(String source,
               (includeOutputVariables && bindings[word.start]!.outputVariable)) &&
           (!excludeKnownCallees || !_isKnownNotepadCallee(source, word))) word[0]!
   };
+}
+
+/// [text] is a source with names in place of its result references.
+class _HiddenReferences {
+  _HiddenReferences(String source) {
+    // An unfinished `@{` stays as it is.
+    text = source.replaceAllMapped(RegExp(r'@\{([^{}\r\n]*)(\}?)'), (m) {
+      final name = 'Zqv${String.fromCharCode(97 + _tokens.length ~/ 26 % 26)}'
+          '${String.fromCharCode(97 + _tokens.length % 26)}';
+      _tokens[name] = m[0]!;
+      return name;
+    });
+  }
+
+  late final String text;
+  final _tokens = <String, String>{};
+
+  String restore(String value) => _tokens.isEmpty
+      ? value
+      : value.replaceAllMapped(
+          RegExp('Zqv[a-z]{2}'), (m) => _tokens[m[0]] ?? m[0]!);
 }
 
 /// Keep source offsets stable for lexical analysis while treating each result
