@@ -1306,19 +1306,25 @@ void main() {
   });
 
   group('NotepadScreen — rendering', () {
-    testWidgets('cached result renders as Math.tex', (tester) async {
+    testWidgets('formulas are typeset, amounts are text', (tester) async {
       await _bootApp(tester, size: const Size(1280, 800));
       await _gotoNotepad(tester);
       final doc = AppState().notepadDocuments[AppState().currentNotepadDocId!]!;
-      doc.lines.add(NotepadLine(
-        id: 'r1',
-        source: '2 + 2',
-        cachedResult: '4',
-      ));
+      doc.lines.addAll([
+        NotepadLine(id: 'r1', source: '2 + 2', cachedResult: '4'),
+        NotepadLine(id: 'r2', source: '3 €', cachedResult: '3 EUR'),
+      ]);
       AppState().setNotepadDocument(doc);
       await tester.pumpAndSettle();
+      expect(find.byType(Math), findsNothing);
+      expect(find.text('4'), findsOneWidget);
+      expect(find.text('3 EUR'), findsOneWidget);
 
-      expect(find.byType(Math), findsWidgets);
+      doc.lines.add(NotepadLine(
+          id: 'r3', source: 'x*x/2', cachedResult: 'x^2/2'));
+      AppState().setNotepadDocument(doc);
+      await tester.pumpAndSettle();
+      expect(find.byType(Math), findsOneWidget);
     });
 
     testWidgets('Round 113: cachedResult "true" renders a BooleanChip',
@@ -1373,7 +1379,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(BooleanChip), findsNothing);
-      expect(find.byType(Math), findsWidgets);
+      expect(find.text('4'), findsOneWidget);
     });
 
     testWidgets('blocked-by error renders an actionable chip with alias',

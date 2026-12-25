@@ -17,6 +17,12 @@ String readNotation(String source,
   if (source.trim().isEmpty || source.length > 2000) return source;
   if (_differential(source.trim()) case final equation?) return equation;
   if (readPostfix(source, names: known) case final infix?) return infix;
+  // `€ 45`
+  source = source.replaceAll(RegExp(r'(?<=[€£¥$])[ \u00a0]+(?=\d)(?<!\d\s?[€£¥$][ \u00a0]+)'), '');
+  if (!known.contains('avg') && !functions.contains('avg')) {
+    source = source.replaceAll(
+        RegExp(r'(?<![\w.])avg(?=\s*[\d(\[]|\s+of\s)', caseSensitive: false), 'average');
+  }
   final said = readPhrases(source, known: {...known, ...functions});
   if (said != source) source = said;
   // `3 x 4` and `3x4` are products as on paper; nobody means 3·x·4.

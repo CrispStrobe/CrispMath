@@ -243,10 +243,12 @@ class ParsedNotepadLine {
         body: body,
       );
 
-  factory ParsedNotepadLine.aggregate(String aggregateKind) =>
+  /// [word] is what the line says, `Summe`.
+  factory ParsedNotepadLine.aggregate(String aggregateKind, {String? word}) =>
       ParsedNotepadLine._(
         kind: NotepadLineKind.aggregate,
         name: aggregateKind,
+        imports: [word ?? aggregateKind],
       );
 
   factory ParsedNotepadLine.heading(String text) => ParsedNotepadLine._(
@@ -373,7 +375,23 @@ ParsedNotepadLine classifyNotepadLine(
     final body = fznMatch.group(1) ?? '';
     return ParsedNotepadLine.flatzinc(body);
   }
-  final stripped = readLogarithms(readNotation(_stripComment(source).trim()));
+  final code = _stripComment(source).trim();
+  final label = _labelOf(code);
+  if (label != null && !_totalWords.containsKey(label.label.toLowerCase())) {
+    if (label.body.isEmpty) return ParsedNotepadLine.comment();
+    // The label names the value, `Rent * 12`.
+    final named = _identifierRegex.hasMatch(label.label) &&
+        !kReservedNotepadNames.contains(label.label) &&
+        !label.body.contains('=');
+    return classifyNotepadLine(
+        named ? '${label.label} = ${label.body}' : label.body,
+        lineIndex: lineIndex,
+        firstCodeLineIndex: firstCodeLineIndex);
+  }
+  final stripped = readLogarithms(readNotation(
+      label != null && label.body.isNotEmpty
+          ? '${label.label.toLowerCase()} = ${label.body}'
+          : code));
   if (stripped.isEmpty) {
     // Entire line was a comment.
     return ParsedNotepadLine.comment();
@@ -411,15 +429,11 @@ ParsedNotepadLine classifyNotepadLine(
     return ParsedNotepadLine.useDirective(names);
   }
 
-  // Aggregate keywords — `total`, `subtotal`, `average`, `count`.
-  // Recognized as bare keywords (the entire post-comment-strip line
-  // is exactly the keyword, case-insensitive).
-  final lowerStripped = stripped.toLowerCase();
-  if (lowerStripped == 'total' ||
-      lowerStripped == 'subtotal' ||
-      lowerStripped == 'average' ||
-      lowerStripped == 'count') {
-    return ParsedNotepadLine.aggregate(lowerStripped);
+  // Bare total words, `total`, `Subtotal:`, `Summe`.
+  final word = stripped.replaceFirst(RegExp(r'\s*[:=]$'), '').toLowerCase();
+  if (_totalWords[word] case final kind?) {
+    return ParsedNotepadLine.aggregate(kind,
+        word: stripped.replaceFirst(RegExp(r'\s*[:=]$'), ''));
   }
 
   final function =
@@ -441,7 +455,9 @@ ParsedNotepadLine classifyNotepadLine(
   if (asgMatch != null) {
     final name = asgMatch.group(1)!;
     final body = asgMatch.group(2)!.trim();
-    if (!kReservedNotepadNames.contains(name) && body.isNotEmpty) {
+    if ((!kReservedNotepadNames.contains(name) ||
+            _definableNames.contains(name)) &&
+        body.isNotEmpty) {
       return ParsedNotepadLine.assignment(name, body);
     }
     // Reserved LHS or empty body — fall through to expression. The

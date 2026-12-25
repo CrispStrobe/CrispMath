@@ -1,3 +1,19 @@
+## 25 December 2026 — Notes with labels and totals, and input that survives a mistake
+
+- `Rent: 900 €`, `Lunch 12.50 €` and `Hotel 3 nights * 120 $` are amounts with a name; before,
+  they were errors. A label of one word can be used in formulas, `Rent * 12`. Numbered lists,
+  check boxes and `3x beer 4 €` are read too.
+- `total` adds money in different currencies, lengths and times. It was `0` as soon as a line
+  had a unit. A number in a list of prices counts as money, `persons = 4` does not, and what
+  cannot be added, km and hours, says so.
+- `10% of total`, `total / 3` and `total in usd` use the total above, or add up the lines above.
+  `Summe`, `Durchschnitt`, `somme`, `promedio` and others work too. A name that the note
+  defines keeps its meaning.
+- With `tax = 19%`, `price + tax` is 19% more, as `price + 19%` was already.
+- `prev`, `ans`, `line 3` and a line that starts with `*` or `/` go on from other lines.
+- In the calculator, input that fails stays in the field, selected: typing replaces it, an arrow
+  key edits it. After `2 +` the cursor waits at the end.
+
 ## 25 December 2026 — Functions without brackets, shapes, bills and three more languages
 
 About 300 inputs were typed into the app as a newcomer would, and the wrong answers sorted out

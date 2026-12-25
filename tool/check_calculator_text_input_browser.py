@@ -73,7 +73,8 @@ async def computer(page, report):
         await press('Enter')
         count += 1
         assert await last_entry(page, count) == [shown, result], typed
-        await value('')
+        # What failed stays selected, so that the next input replaces it.
+        await value(typed if result.startswith('Error') else '')
     report['calculations'] = count
 
     await page.evaluate("navigator.clipboard.writeText('1.234,5')")

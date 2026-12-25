@@ -1,0 +1,135 @@
+// Notes as people write them: labels, prices, totals in formulas.
+
+import 'package:crisp_math/engine/calculator_engine.dart';
+import 'package:crisp_math/engine/notepad.dart';
+import 'package:crisp_math/engine/notepad_evaluator.dart';
+import 'package:crisp_math/services/notepad_dispatcher.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  final engine = CalculatorEngine();
+  NotepadEvaluator evaluator() => NotepadEvaluator(
+      dispatcher: NotepadDispatcher(
+          yieldLocalWork: false,
+          formatNumber: (v) => v,
+          evaluateExpression: (e) async => engine.evaluate(e)).evaluate);
+
+  NotepadDocument note(Iterable<String> sources) =>
+      NotepadDocument.fresh(name: 'n')
+        ..lines.clear()
+        ..lines.addAll([for (final s in sources) NotepadLine.fresh(source: s)]);
+
+  String? shown(NotepadLine l) => l.cachedResult ?? l.cachedError;
+
+  Future<void> check(Map<String, Object?> lines) async {
+    final doc = note(lines.keys);
+    await evaluator().evaluateAll(doc);
+    for (final l in doc.lines) {
+      expect(shown(l), lines[l.source], reason: l.source);
+      if (l.cachedResult != null) {
+        expect(l.cachedFreeVars, isEmpty, reason: l.source);
+      }
+    }
+  }
+
+  test('labels name an amount', () => check({
+        'Groceries:': null,
+        'Rent: 900 eur': '900 EUR',
+        'Flight to Rome 450 €': '450 EUR',
+        'Hotel 3 nights * 120 €': '360 EUR',
+        '* Taxi 20 €': '20 EUR',
+        'Refund -30 €': '-30 EUR',
+        'Rent * 12': '10800 EUR',
+        'Work: 17:15 - 8:30': '8:45',
+        'buy milk and bread': null,
+        'foo(3)': 'evaluation:Error: unknown function foo',
+      }));
+
+  test('an amount with a name is known to other lines', () => check({
+        'Loan 250000 €': '250000 EUR',
+        'rate = 3.5%': '0.035',
+        'interest: Loan * rate': '8750 EUR',
+        'Größe 180 cm': '180 cm',
+        'Größe in m': '1.8 m',
+        'Start 9:00': '9:00',
+        'End 17:30': '17:30',
+        'End - Start': '8:30',
+        'median 3 5 8': '5',
+      }));
+
+  test('lists', () => check({
+        '1. Milk 1.20 €': '1.2 EUR',
+        '- [ ] Bread 2.50 €': '2.5 EUR',
+        '3x beer 4 €': '12 EUR',
+        '2 x white coffee à 3.50 €': '7 EUR',
+        'Pizza 2 x 9.90 €': '19.8 EUR',
+        'total': '42.5 EUR',
+      }));
+
+  test('totals of prices', () => check({
+        'persons = 4': '4',
+        'Lunch 12.50 €': '12.5 EUR',
+        'Dinner 30': '30',
+        'Hotel 2 nights': '2',
+        'total': '44.5 EUR',
+        'average': '14.83333333 EUR',
+        'total / persons': '11.125 EUR',
+        'tip = 10% of total': '4.45 EUR',
+        'Total:': '48.95 EUR',
+      }));
+
+  test('totals without a line that shows them', () => check({
+        'Miete 900 €': '900 EUR',
+        'Lampe 1/0': 'evaluation:Error: division by zero',
+        'Strom 80 €': '80 EUR',
+        '10% of total': '98 EUR',
+        'Summe / 2': '539 EUR',
+      }));
+
+  test('totals of lengths and times', () => check({
+        'Walk 3 km': '3 km',
+        'Run 500 m': '500 m',
+        'total': '3.5 km',
+        '2 h': '2 h',
+        'subtotal': '2 h',
+        'Total': 'evaluation:Error: cannot add 2.0 h to 3.0 km',
+      }));
+
+  test('a name that the note defines keeps its meaning', () => check({
+        'summe = 9': '9',
+        '5': '5',
+        'summe': '9',
+        'summe * 2': '18',
+        'total': '41',
+      }));
+
+  test('rates', () => check({
+        'tax = 19%': '0.19',
+        'fee = 5%': '0.05',
+        'Net: 100 €': '100 EUR',
+        'Net + tax': '119 EUR',
+        'Net - fee': '95 EUR',
+        'Net * tax': '19 EUR',
+        'tax + fee': '0.24',
+      }));
+
+  test('the line above', () => check({
+        '12': '12',
+        'prev * 2': '24',
+        '/ 3': '8',
+        'ans + 1': '9',
+        'line 1 + 1': '13',
+      }));
+
+  test('an edit reaches the totals and rates that depend on it', () async {
+    final doc = note(['tax = 10%', 'Rent: 100 €', 'half: total / 2', 'Rent + tax']);
+    await evaluator().evaluateAll(doc);
+    expect(doc.lines.map(shown), ['0.1', '100 EUR', '50 EUR', '110 EUR']);
+    doc.lines[1].source = 'Rent: 200 €';
+    await evaluator().evaluateFrom(doc, 1);
+    expect(doc.lines.map(shown), ['0.1', '200 EUR', '100 EUR', '220 EUR']);
+    doc.lines[0].source = 'tax = 20%';
+    await evaluator().evaluateFrom(doc, 0);
+    expect(shown(doc.lines[3]), '240 EUR');
+  });
+}

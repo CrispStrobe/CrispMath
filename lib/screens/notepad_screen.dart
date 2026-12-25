@@ -2393,7 +2393,7 @@ class NotepadScreenState extends State<NotepadScreen> {
                 padding: EdgeInsets.fromLTRB(sideBySide ? 36 : 16, 16, 16, 0),
                 child: StartExamples(
                   examples: const [
-                    'rent = 950',
+                    'Rent: 950 €',
                     '3 km + 200 m',
                     'f(x) = x^2 - 4',
                     '19% of 250',

@@ -125,12 +125,10 @@ void main() {
       ]);
     await NotepadEvaluator(dispatcher: dispatcher.evaluate).evaluateAll(doc);
     expect([for (final l in doc.lines) l.cachedResult], [
-      '80', '12', '40', '2 h 10 min', '92 EUR', null, null, '2x + 1', '273.15 K', //
+      '80', '12', '40', '2 h 10 min', '92 EUR', null, '7', '2x + 1', '273.15 K', //
     ]);
     expect([for (final l in doc.lines) l.cachedFreeVars.join()],
-        ['', '', '', '', '', '', isNotEmpty, 'x', '']);
+        ['', '', '', '', '', '', anything, 'x', '']);
     expect(doc.lines[5].cachedError, isNull);
-    // With a sum in it, somebody expects an answer.
-    expect(doc.lines[6].cachedError, isNotNull);
   });
 }
