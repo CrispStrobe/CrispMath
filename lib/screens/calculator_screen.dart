@@ -1606,15 +1606,44 @@ class CalculatorScreenState extends State<CalculatorScreen>
       return;
     }
     if (clearPreview) _resultPreview.value = _previewOf.value = '';
+    final failure = _appState.history.firstOrNull?.result ?? '';
+    if (EngineErrorFormatter.isError(failure) && _latexController.text.trim().isNotEmpty) {
+      _keepFailedInput(failure);
+      return;
+    }
     if (justCalculated) _justCalculated = true;
     _latexController.clear();
   }
 
+  /// What failed stays to be corrected. It is selected, so that the next input
+  /// replaces it, unless only its end is missing.
+  void _keepFailedInput(String failure) {
+    final text = _latexController.text;
+    final open = failure.startsWith('Error: nothing after') ||
+        failure == 'Error: unbalanced parenthesis';
+    _latexController.setEditingValue(TextEditingValue(
+        text: text,
+        selection: open
+            ? TextSelection.collapsed(offset: text.length)
+            : TextSelection(baseOffset: 0, extentOffset: text.length)));
+    _livePreviewDebounce?.cancel();
+    _resultPreview.value = _previewOf.value = '';
+  }
+
   /// Adds a result of the submitted input, with the note that was typed.
   void _record(String expression, String result,
-          {ResultEvidence? resultEvidence, String? ansValue}) =>
-      _appState.addHistoryEntry('$expression$_submittedNote', result,
-          resultEvidence: resultEvidence, ansValue: ansValue);
+      {ResultEvidence? resultEvidence, String? ansValue}) {
+    final typed = '$expression$_submittedNote';
+    // The same mistake again is no news, and `2 + 3` completes `2 +`.
+    final last = _appState.history.firstOrNull;
+    if (last != null &&
+        typed.startsWith(last.expression) &&
+        EngineErrorFormatter.isError(last.result)) {
+      _appState.removeHistoryEntry(last);
+    }
+    _appState.addHistoryEntry(typed, result,
+        resultEvidence: resultEvidence, ansValue: ansValue);
+  }
 
   /// The numbers of [input], where those after the name of a function are a
   /// list if they cannot be read otherwise.
