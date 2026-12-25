@@ -2447,6 +2447,12 @@ class NotepadScreenState extends State<NotepadScreen> {
               onUseResult: !_pendingLineIds.contains(line.id) &&
                       canReferenceNotepadLine(line)
                   ? () => _useResult(doc, line) : null,
+              onCorrect: (text) {
+                _controllers[line.id]?.value = TextEditingValue(
+                    text: text,
+                    selection: TextSelection.collapsed(offset: text.length));
+                _onLineEdited(doc, line, text, realIndex);
+              },
               onScrollToLineId: _scrollToLineId,
               engine: _engine,
               appState: _appState,

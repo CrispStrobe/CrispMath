@@ -13,6 +13,7 @@ class _NotepadResultColumn extends StatelessWidget {
   final CalculatorEngine engine;
   final VoidCallback? onOpenGraph;
   final VoidCallback? onUseResult;
+  final ValueChanged<String>? onCorrect;
 
   const _NotepadResultColumn({
     required this.line,
@@ -21,6 +22,7 @@ class _NotepadResultColumn extends StatelessWidget {
     required this.engine,
     this.onOpenGraph,
     this.onUseResult,
+    this.onCorrect,
     this.alignStart = false,
     this.onFormatCycle,
   });
@@ -485,9 +487,18 @@ class _NotepadResultColumn extends StatelessWidget {
     if (rawError.startsWith(NotepadErrorPrefix.evaluation)) {
       final engine = rawError.substring(NotepadErrorPrefix.evaluation.length);
       final meant = correctedInput(line.source, engine);
-      final formatted = meant == null
-          ? EngineErrorFormatter.format(engine, t)
-          : t.didYouMean(meant);
+      if (meant != null && onCorrect != null) {
+        return ActionChip(
+          key: ValueKey('notepad-did-you-mean:${line.id}'),
+          label: Text(t.didYouMean(meant), overflow: TextOverflow.ellipsis),
+          labelStyle: TextStyle(fontSize: 13, color: cs.primary),
+          side: BorderSide.none,
+          backgroundColor: cs.surfaceContainer,
+          visualDensity: VisualDensity.compact,
+          onPressed: () => onCorrect!(meant),
+        );
+      }
+      final formatted = EngineErrorFormatter.format(engine, t);
       return Text(
         formatted,
         style: TextStyle(color: cs.error, fontSize: 12),

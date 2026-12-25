@@ -16,7 +16,7 @@
 - In the calculator, input that fails stays in the field, selected: typing replaces it, an arrow
   key edits it. After `2 +` the cursor waits at the end.
 - A misspelled name gets a suggestion, `Did you mean sqrt(9)?` for `sqt(9)`. A tap calculates
-  it; nothing is corrected without being asked. The notepad shows the suggestion as text.
+  it, in the notepad too; nothing is corrected without being asked.
 - `time in tokyo`, `3pm london in berlin`, `15:00 new york to tokyo` and `time difference
   between new york and delhi` are answered from a table of cities and the rules for summer time
   of 2026 (`lib/utils/world_time.dart`). Places with unsettled rules are left out.
