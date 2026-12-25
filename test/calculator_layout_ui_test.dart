@@ -252,6 +252,27 @@ void main() {
     });
   }
 
+  testWidgets('a tablet held upright has the functions above the numbers',
+      (tester) async {
+    await open(tester, const Size(740, 1100));
+    Rect key(String text) => tester.getRect(find.byWidgetPredicate(
+        (w) => w is CalculatorButton && w.text == text));
+    final pad = tester.getRect(find.byType(CalculatorKeypad));
+    expect(key('sin').bottom, lessThanOrEqualTo(key('7').top));
+    // The last key of the functions, without scrolling.
+    expect(key('cbrt').bottom, lessThanOrEqualTo(key('7').top));
+    expect(key(CalculatorButton.evaluate).bottom, lessThanOrEqualTo(pad.bottom));
+    await press(tester, 'cbrt');
+    await press(tester, '8');
+    await press(tester, CalculatorButton.evaluate);
+    expect(AppState().history.first.result, '2');
+    await tester.tap(find.descendant(
+        of: find.byType(CalculatorKeypad), matching: find.text('Algebra')));
+    await tester.pumpAndSettle();
+    expect(key('factor').bottom, lessThanOrEqualTo(key('7').top));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a phone on its side has the keypad beside the input',
       (tester) async {
     await open(tester, const Size(760, 340));

@@ -137,8 +137,27 @@ class MathDisplayUtils {
       latex = toLatexFormat(latex);
     }
     // A bare `%` starts a comment and would hide the rest.
-    return latex.replaceAll(RegExp(r'(?<!\\)%'), r'\%');
+    return _uprightWords(latex.replaceAll(RegExp(r'(?<!\\)%'), r'\%'));
   }
+
+  /// `nCr(10, 3)` in italics would be n times C times r. So are the names of
+  /// functions upright, and units and words, which stand between spaces.
+  static String _uprightWords(String latex) => latex
+      .replaceAllMapped(
+          RegExp(r'(?<![\\A-Za-z]|\\mathrm\{|\\text\{)(?:'
+              r'[A-Za-z]{3,}\d*(?=\()|(?:ln|lg|lb|re|im)(?=\()|'
+              r'Ans(?![A-Za-z])|(?<=~)[A-Za-z]{2,}(?![A-Za-z(])|'
+              r'[A-Za-z]{2,}(?=~)|(?<=\d~)[mshgLlVWKNJ](?![A-Za-z(]))'),
+          (m) => '\\mathrm{${m[0]}}')
+      // `to m/s`, and the hour of `km/h`.
+      .replaceAllMapped(RegExp(r'(\\mathrm\{to\}~\\frac\{)([A-Za-z]+)(?=\})'),
+          (m) => '${m[1]}\\mathrm{${m[2]}}')
+      .replaceAllMapped(RegExp(r'(\\mathrm\{\w+\}\}\{)([A-Za-z]+)(?=[}^])'),
+          (m) => '${m[1]}\\mathrm{${m[2]}}');
+
+  /// Whether [latex] shows something its text does not: a fraction, a power.
+  static bool showsMore(String latex) => RegExp(r'\\[A-Za-z]|\^')
+      .hasMatch(latex.replaceAll(RegExp(r'\\mathrm\{\w+\}'), ''));
 
   /// Formats mathematical results for display with LaTeX when appropriate
   static String formatMathResult(String result) {

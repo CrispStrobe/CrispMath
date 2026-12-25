@@ -37,6 +37,10 @@
 - `normalcdf`, `invNorm`, `binompdf`, `binomcdf`, `tcdf`, `poissonpdf` and `geometpdf` take their
   arguments in the order of graphing calculators. `P(Z > 1.96)`, `P(85 < X < 115), mean 100, sd 15`
   and `P(X >= 3), n = 10, p = 0.5` are read. `stddev` and `variance` have a meaning.
+- On a phone held sideways the plot has the whole height, with the functions beside it, and the
+  keypad in their place while one is typed. It was a strip of 190 pixels.
+- On a tablet held upright the functions stand above the number pad, without changing tabs.
+- Names are drawn upright: `nCr(10, 3)` looked like n times C times r. So are units and `to`.
 
 ## 25 December 2026 — Notes with labels and totals, and input that survives a mistake
 

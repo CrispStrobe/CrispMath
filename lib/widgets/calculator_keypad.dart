@@ -200,7 +200,7 @@ class CalculatorKeypad extends StatefulWidget {
 
 class _CalculatorKeypadState extends State<CalculatorKeypad> {
   // The functions beside the number pad; a quick preference, not user data.
-  _PaneKind _functions = _PaneKind.cas;
+  _PaneKind _functions = _PaneKind.trig;
 
   // Full key inventory — same content as the narrow tab bar. Cursor
   // movement, backspace, and EXE live in the always-visible input
@@ -257,6 +257,9 @@ class _CalculatorKeypadState extends State<CalculatorKeypad> {
     'atanh',
     'abs',
     '°',
+    'cot',
+    'log2',
+    'cbrt',
   ];
   static const List<String> _casKeys = [
     'solve',
@@ -394,7 +397,13 @@ class _CalculatorKeypadState extends State<CalculatorKeypad> {
       builder: (context, constraints) {
         final wide = !widget.forceCompact &&
             constraints.maxWidth >= kSplitKeypadMinWidth;
-        return wide ? _buildSplit(context) : _buildTabbed(context);
+        if (wide) return _buildSplit(context);
+        // A tablet held upright: the functions stand above the number pad.
+        return !widget.forceCompact &&
+                constraints.maxWidth >= 600 &&
+                constraints.maxHeight >= 520
+            ? _buildStacked()
+            : _buildTabbed(context);
       },
     );
   }
@@ -470,6 +479,14 @@ class _CalculatorKeypadState extends State<CalculatorKeypad> {
     );
   }
 
+  Widget _buildStacked() => Column(
+        children: [
+          _functionTabs(),
+          Expanded(flex: 4, child: _paneBody(_functions, fill: true)),
+          Expanded(flex: 5, child: _paneBody(_PaneKind.num)),
+        ],
+      );
+
   // --- Wide: functions by tab, the number pad always ---
   Widget _buildSplit(BuildContext context) {
     return Row(
@@ -530,7 +547,7 @@ class _CalculatorKeypadState extends State<CalculatorKeypad> {
     );
   }
 
-  Widget _paneBody(_PaneKind kind) {
+  Widget _paneBody(_PaneKind kind, {bool fill = false}) {
     if (kind == _PaneKind.vars) {
       return VariableViewer(
         appState: widget.appState,
@@ -553,6 +570,7 @@ class _CalculatorKeypadState extends State<CalculatorKeypad> {
     return KeypadGrid(
       buttons: _keysFor(kind),
       columns: kind == _PaneKind.num ? _numColumns : null,
+      fill: fill,
       onButtonPressed: widget.onButtonPressed,
       helpRefIdFor: (text) => helpMap[text],
       onHelpTap: (refId) => showKeypadHelpPopover(context, refId),

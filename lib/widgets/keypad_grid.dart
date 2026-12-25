@@ -92,10 +92,14 @@ class KeypadGrid extends StatefulWidget {
   /// all keys are one block.
   final List<({String title, int keys})> groups;
 
+  /// Whether fewer than five rows take the height of five.
+  final bool fill;
+
   const KeypadGrid({
     super.key,
     required this.buttons,
     this.groups = const [],
+    this.fill = false,
     required this.onButtonPressed,
     this.helpRefIdFor,
     this.onHelpTap,
@@ -145,7 +149,12 @@ class _KeypadGridState extends State<KeypadGrid> {
         final scrolls = rows > 5 || widget.groups.isNotEmpty;
         final fitted = scrolls
             ? (constraints.maxHeight - pad - 4 * mainAxisSpacing) / 4.5
-            : (constraints.maxHeight - pad * 2 - 4 * mainAxisSpacing) / 5;
+            : widget.fill
+                ? (constraints.maxHeight -
+                        pad * 2 -
+                        (rows - 1) * mainAxisSpacing) /
+                    rows
+                : (constraints.maxHeight - pad * 2 - 4 * mainAxisSpacing) / 5;
         final cellHeight = fitted.isFinite && fitted > 1 ? fitted : 1.0;
 
         final layout = SliverGridDelegateWithFixedCrossAxisCount(

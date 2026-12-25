@@ -1402,7 +1402,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
 
       // Functions that take one value or a list.
       case 'round' || 'floor' || 'ceil' || 'mean' || 'median' || 'stdev' ||
-            'var' || 'invNorm':
+            'var' || 'invNorm' || 'cot' || 'log2' || 'cbrt':
         _latexController.insert('$value()', cursorOffsetFromEnd: -1);
         break;
       case 'nCr' || 'nPr' || 'randint' || 'normalcdf':

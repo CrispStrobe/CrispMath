@@ -137,7 +137,7 @@ String? drawnFormula(String text) {
       ? source
       : source.replaceAll(RegExp(r'(?<=[\w)%]) (?!mod\b)(?=[A-Za-z])'), '~');
   final latex = MathDisplayUtils.toHistoryDisplayLatex(spaced);
-  return RegExp(r'\\[A-Za-z]|\^').hasMatch(latex) ? latex : null;
+  return MathDisplayUtils.showsMore(latex) ? latex : null;
 }
 
 final RegExp _atom = RegExp(

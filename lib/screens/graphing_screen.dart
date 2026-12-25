@@ -1315,14 +1315,15 @@ class GraphingScreenState extends State<GraphingScreen>
       );
 
   /// On the plot itself, as on a map.
-  Widget _zoomButtons(bool hasFunctions) {
+  Widget _zoomButtons(bool hasFunctions, {required bool row}) {
     final t = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     return Material(
       color: scheme.surfaceContainer.withValues(alpha: 0.9),
       borderRadius: BorderRadius.circular(10),
       clipBehavior: Clip.antiAlias,
-      child: Column(
+      child: Flex(
+        direction: row ? Axis.horizontal : Axis.vertical,
         mainAxisSize: MainAxisSize.min,
         children: [
           for (final (icon, label, action) in [
@@ -1378,14 +1379,31 @@ class GraphingScreenState extends State<GraphingScreen>
             body: SafeArea(
               child: LayoutBuilder(builder: (context, page) {
               // Room for the functions beside the plot, as on paper.
-              final beside = cartesian && page.maxWidth >= 840;
+              // A phone on its side has no height for them below it; there the
+              // keypad takes that place while a function is typed.
+              final low = cartesian &&
+                  page.maxHeight < 480 &&
+                  page.maxWidth >= 600;
+              final keypadBeside = low && _showKeypad;
+              final beside =
+                  cartesian && page.maxWidth >= 840 && !keypadBeside ||
+                      low && !_showKeypad;
+              final keypad = CalculatorKeypad(
+                graphKeys: true,
+                forceCompact: keypadBeside,
+                tabController: _tabController,
+                onButtonPressed: _onButtonPressed,
+                localizations: AppLocalizations.of(context),
+                appState: _appState,
+                onVariableTap: (name) => _latexController.insert(name),
+              );
               return Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (beside) ...[
                     SizedBox(
                       key: const ValueKey('graph-side'),
-                      width: 320,
+                      width: page.maxWidth < 840 ? 280 : 320,
                       child: _functionPanel(
                           activeFunctionIndices, activeFunctions),
                     ),
@@ -1538,7 +1556,14 @@ class GraphingScreenState extends State<GraphingScreen>
                         Positioned(
                           right: 12,
                           bottom: 12,
-                          child: _zoomButtons(activeFunctions.isNotEmpty),
+                          top: 12,
+                          child: LayoutBuilder(
+                            builder: (context, room) => Align(
+                              alignment: Alignment.bottomRight,
+                              child: _zoomButtons(activeFunctions.isNotEmpty,
+                                  row: room.maxHeight < 200),
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -1549,29 +1574,24 @@ class GraphingScreenState extends State<GraphingScreen>
                   if (beside)
                     const SizedBox.shrink()
                   else if (cartesian) ...[
-                    _buildActiveFunctionsList(
-                        activeFunctionIndices, activeFunctions),
+                    if (!keypadBeside)
+                      _buildActiveFunctionsList(
+                          activeFunctionIndices, activeFunctions),
                     _functionInput(),
                   ] else
                     _specialInputs(),
                   Visibility(
-                    visible: _showKeypad && cartesian,
+                    visible: _showKeypad && cartesian && !keypadBeside,
                     child: Expanded(
                       // Smaller flex than the plot so graphed functions still
                       // dominate vertically when the keypad is open.
                       flex: 2,
-                      child: CalculatorKeypad(
-                        graphKeys: true,
-                        tabController: _tabController,
-                        onButtonPressed: _onButtonPressed,
-                        localizations: AppLocalizations.of(context),
-                        appState: _appState,
-                        onVariableTap: (name) => _latexController.insert(name),
-                      ),
+                      child: keypad,
                     ),
                   ),
                 ],
               )),
+                  if (keypadBeside) Expanded(child: keypad),
                 ],
               );
               }),
