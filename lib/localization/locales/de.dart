@@ -809,6 +809,8 @@ class DeLocalizations implements AppLocalizations {
   @override
   String errorNothingAfter(String sign) => 'Nach $sign fehlt noch etwas.';
   @override
+  String didYouMean(String input) => 'War $input gemeint?';
+  @override
   String currencyRateNote(String month) => 'Ungefährer Kurs, Stand $month';
   @override
   String get ratesUpdate => 'Kurse aktualisieren';

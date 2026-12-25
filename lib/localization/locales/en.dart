@@ -801,6 +801,8 @@ class EnLocalizations implements AppLocalizations {
   @override
   String errorNothingAfter(String sign) => 'Something is missing after $sign.';
   @override
+  String didYouMean(String input) => 'Did you mean $input?';
+  @override
   String currencyRateNote(String month) => 'Approximate rate from $month';
   @override
   String get ratesUpdate => 'Update rates';

@@ -577,6 +577,10 @@ class CalcUnits {
     return _built;
   }
 
+  /// Names that are written out, `miles`.
+  static Iterable<String> get longNames =>
+      _table.keys.where((name) => name.length > 3 && !name.contains('_'));
+
   static int _rates = CurrencyEvaluator.generation;
   static Map<String, CalcUnit> _built = _build();
 

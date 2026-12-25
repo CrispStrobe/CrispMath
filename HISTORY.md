@@ -15,6 +15,9 @@
 - `prev`, `ans`, `line 3` and a line that starts with `*` or `/` go on from other lines.
 - In the calculator, input that fails stays in the field, selected: typing replaces it, an arrow
   key edits it. After `2 +` the cursor waits at the end.
+- A misspelled name gets a suggestion, `Did you mean sqrt(9)?` for `sqt(9)`. A tap calculates
+  it; nothing is corrected without being asked. The notepad shows the suggestion as text.
+- 20,000 random formulas pass through the reading of everyday input unchanged.
 
 ## 25 December 2026 — Functions without brackets, shapes, bills and three more languages
 

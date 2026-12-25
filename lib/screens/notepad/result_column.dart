@@ -483,7 +483,10 @@ class _NotepadResultColumn extends StatelessWidget {
 
     if (rawError.startsWith(NotepadErrorPrefix.evaluation)) {
       final engine = rawError.substring(NotepadErrorPrefix.evaluation.length);
-      final formatted = EngineErrorFormatter.format(engine, t);
+      final meant = correctedInput(line.source, engine);
+      final formatted = meant == null
+          ? EngineErrorFormatter.format(engine, t)
+          : t.didYouMean(meant);
       return Text(
         formatted,
         style: TextStyle(color: cs.error, fontSize: 12),

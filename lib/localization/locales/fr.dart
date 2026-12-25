@@ -810,6 +810,8 @@ class FrLocalizations implements AppLocalizations {
   @override
   String errorNothingAfter(String sign) => 'Il manque quelque chose après $sign.';
   @override
+  String didYouMean(String input) => 'Vouliez-vous dire $input ?';
+  @override
   String currencyRateNote(String month) => 'Taux approximatif de $month';
   @override
   String get ratesUpdate => 'Actualiser les taux';

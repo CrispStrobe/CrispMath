@@ -67,6 +67,7 @@ import '../localization/app_localizations.dart';
 import '../utils/result_latex.dart';
 import '../utils/result_style.dart';
 import '../utils/error_formatter.dart';
+import '../utils/spelling.dart';
 import '../utils/expression_preprocessing_utils.dart';
 import '../utils/math_display_utils.dart';
 import '../widgets/boolean_chip.dart';

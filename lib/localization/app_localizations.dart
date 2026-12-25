@@ -423,6 +423,7 @@ abstract class AppLocalizations {
   String errorNumbersSideBySide(String a, String b);
   String errorSignsSideBySide(String a, String b);
   String errorNothingAfter(String sign);
+  String didYouMean(String input);
   String currencyRateNote(String month);
   String get ratesUpdate;
   String get ratesTitle;

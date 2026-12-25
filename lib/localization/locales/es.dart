@@ -805,6 +805,8 @@ class EsLocalizations implements AppLocalizations {
   @override
   String errorNothingAfter(String sign) => 'Falta algo después de $sign.';
   @override
+  String didYouMean(String input) => '¿Quisiste decir $input?';
+  @override
   String currencyRateNote(String month) => 'Cambio aproximado de $month';
   @override
   String get ratesUpdate => 'Actualizar los tipos';

@@ -69,6 +69,7 @@ import '../utils/latex_conversion_utils.dart';
 import '../utils/user_function_definition.dart';
 import '../utils/number_separators.dart';
 import '../utils/error_formatter.dart';
+import '../utils/spelling.dart';
 import '../utils/everyday_questions.dart' show readNumberList;
 import '../utils/expression_preprocessing_utils.dart';
 import '../utils/math_display_utils.dart';
@@ -281,6 +282,42 @@ class CalculatorScreenState extends State<CalculatorScreen>
     _appState.addHistoryEntry(
         '${entry.ansValue} to ${format.target}', format.outcome.text,
         ansValue: format.outcome.raw, resultEvidence: format.outcome.evidence);
+  }
+
+  /// `Did you mean sqrt(9)?` under input with a misspelled name.
+  Widget _correction(BuildContext context, CalculationEntry entry) {
+    final meant = correctedInput(entry.expression, entry.result,
+        own: _appState.userFunctions.keys);
+    if (meant == null) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      container: true,
+      explicitChildNodes: true,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Align(
+          alignment: _atStart ? Alignment.centerLeft : Alignment.centerRight,
+          child: Material(
+            type: MaterialType.transparency,
+            child: ActionChip(
+              key: const ValueKey('did-you-mean'),
+              label: Text(AppLocalizations.of(context).didYouMean(meant)),
+              labelStyle: TextStyle(fontSize: 14, color: scheme.primary),
+              side: BorderSide.none,
+              backgroundColor: scheme.surfaceContainer,
+              visualDensity: VisualDensity.compact,
+              onPressed: () {
+                _appState.removeHistoryEntry(entry);
+                _latexController.setEditingValue(TextEditingValue(
+                    text: meant,
+                    selection: TextSelection.collapsed(offset: meant.length)));
+                _calculate(meant);
+              },
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   final _suggestionKeys = SuggestionKeys();
@@ -3648,10 +3685,11 @@ class CalculatorScreenState extends State<CalculatorScreen>
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           _historyRow(context, entry),
-                                          if (identical(entry,
-                                                  _appState.history.first) &&
-                                              !EngineErrorFormatter.isError(
-                                                  entry.result))
+                                          if (identical(entry, _appState.history.first) &&
+                                              EngineErrorFormatter.isError(entry.result))
+                                            _correction(context, entry)
+                                          else if (identical(entry,
+                                              _appState.history.first))
                                             ResultFormatBar(
                                                 entry: entry,
                                                 atStart: _atStart,

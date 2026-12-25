@@ -70,4 +70,21 @@ void main() {
     expect(history(), [('foo(3)', 'Error: unknown function foo')]);
     await close(tester);
   });
+
+  testWidgets('a misspelled name is put right with one tap', (tester) async {
+    await open(tester);
+    await type(tester, 'foo(3)');
+    expect(find.byKey(const ValueKey('did-you-mean')), findsNothing);
+    await type(tester, 'sqt(9)');
+    await tester.tap(find.text('Did you mean sqrt(9)?'));
+    for (var i = 0; i < 8; i++) {
+      await tester
+          .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(history().first, ('sqrt(9)', '3'));
+    expect(history(), hasLength(2));
+    expect(find.byKey(const ValueKey('did-you-mean')), findsNothing);
+    await close(tester);
+  });
 }
