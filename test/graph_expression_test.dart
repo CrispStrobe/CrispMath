@@ -122,6 +122,13 @@ void main() {
     for (final s in ['x =', 'f(x) = ', 'x = 1 = y', 'x^2 {x>0', '1/(x-', '(x, 2)']) {
       expect(of(s), GraphProblem.unreadable, reason: s);
     }
+    // Something is missing in between. These were empty plots.
+    for (final s in ['*x', 'y = *x', 'x*/2', 'sin()', '()', '(1,)', 'x,', 'x..2', '<x']) {
+      expect(of(s), GraphProblem.unreadable, reason: s);
+    }
+    for (final s in ['-x', '+x', 'x*-2', 'x^-2', '.5x', '2.*x', '(-1,-2)', 'x**2', 'x => 2']) {
+      expect(of(s), isNull, reason: s);
+    }
     for (final s in ['5', 'a', 'x']) {
       expect(of(s), isNull, reason: s);
     }

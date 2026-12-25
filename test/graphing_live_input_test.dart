@@ -153,6 +153,48 @@ void main() {
     expect(tester.widget<TextField>(field).controller!.text, isEmpty);
   }, variant: computer);
 
+  testWidgets('the name and the slider of what was plotted are in view',
+      (tester) async {
+    tester.view
+      ..physicalSize = const Size(390, 844)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    for (final (i, f) in ['sin(x)', 'x^2 - 2', '3*x^2 + 2*x', 'cos(2*x)'].indexed) {
+      AppState().updateFunction(i, f);
+    }
+    await pump(tester);
+
+    await type(tester, 'a*x^3 + a');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    final slider = find.byType(Slider);
+    void inView() {
+      final place = tester.getRect(slider);
+      expect(place.left, greaterThanOrEqualTo(0));
+      expect(place.right, lessThanOrEqualTo(390));
+    }
+
+    inView();
+    AppState().updateFunction(4, 'cos(3*x)');
+    await tester.pumpAndSettle();
+
+    // Y1 is far to the left now.
+    tester
+        .widget<InkWell>(find
+            .ancestor(
+                of: find.byWidgetPredicate((w) =>
+                    w is Semantics && w.properties.label == 'Y1 = sin(x)'),
+                matching: find.byType(InkWell))
+            .first)
+        .onTap!();
+    await tester.pumpAndSettle();
+    await type(tester, 'b*x');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(AppState().graphFunctions.first, 'b*x');
+    inView();
+  }, variant: computer);
+
   testWidgets('the wheel zooms at the pointer', (tester) async {
     AppState().updateFunction(0, 'x');
     await pump(tester);

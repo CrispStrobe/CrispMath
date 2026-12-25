@@ -15,6 +15,10 @@ with and without the library, and against `main`:
 - The steps of an integral with partial fractions left out what has no small integer root, so
   `1/(x*(x^2+1))` ended in `ln|x|`. Such a decomposition is compared with the integrand first.
 
+On a phone the name of a function that was plotted or changed, with its sliders, scrolls into
+view. `*x`, `sin()` or `x..2` are explained at the input instead of drawing nothing, and
+`x**2` is `x^2`.
+
 `test/flutter_free_programs_test.dart` follows the imports of the workers and the command
 line, which had begun to need Flutter. The step self-test now fails for an error in any step,
 and it accepts the three integrals that the library writes in its own order.

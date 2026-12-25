@@ -630,6 +630,22 @@ class GraphingScreenState extends State<GraphingScreen>
     }
   }
 
+  final _chipKeys = <int, GlobalKey>{};
+
+  /// Scrolls the name of the function in [slot], with its sliders, into view.
+  void _showChip(int slot) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        for (final edge in const [
+          ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+          ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+        ]) {
+          final chip = mounted ? _chipKeys[slot]?.currentContext : null;
+          if (chip != null) {
+            Scrollable.ensureVisible(chip, alignmentPolicy: edge);
+          }
+        }
+      });
+
   void _addFunction() {
     final t = AppLocalizations.of(context);
     final latexInput = _latexController.text.trim();
@@ -655,6 +671,7 @@ class GraphingScreenState extends State<GraphingScreen>
     if (editing != null) {
       _recordGraph();
       _appState.updateFunction(editing, GraphExpression.stored(textToAdd));
+      _showChip(editing);
       _latexController.clear();
       setState(() {
         _editingSlot = null;
@@ -671,6 +688,7 @@ class GraphingScreenState extends State<GraphingScreen>
       _recordGraph();
       _appState.updateFunction(
           emptySlotIndex, GraphExpression.stored(textToAdd));
+      _showChip(emptySlotIndex);
       // The curve and its name below the graph show it; a message would cover
       // the input.
       _latexController.clear();
@@ -1425,17 +1443,19 @@ class GraphingScreenState extends State<GraphingScreen>
 
     return SizedBox(
       height: maxHeight,
-      child: ListView.builder(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         scrollDirection: Axis.horizontal,
-        itemCount: activeFunctionIndices.length,
-        itemBuilder: (context, index) {
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: List.generate(activeFunctionIndices.length, (index) {
           final funcText = activeFunctions[index];
           final originalIndex = activeFunctionIndices[index];
           final yLabel = 'Y${originalIndex + 1}';
           final color = graphFunctionColor(originalIndex);
           final params = paramsPerSlot[originalIndex] ?? const <String>[];
           return Container(
+            key: _chipKeys.putIfAbsent(originalIndex, GlobalKey.new),
             margin: const EdgeInsets.only(right: 8),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -1566,7 +1586,8 @@ class GraphingScreenState extends State<GraphingScreen>
               ],
             ),
           );
-        },
+          }),
+        ),
       ),
     );
   }

@@ -104,6 +104,10 @@ class GraphExpression {
       GraphExpression._(GraphKind.function, const [''],
           problem: problem, words: words);
 
+  /// Where something is missing: `*x`, `x*/2`, `sin()`, `(1,)`, `x..2`.
+  static final _gap = RegExp(r'(?:^|[({,+\-*/^<>≤≥=])\s*[*/^,)<>≤≥]'
+      r'|,\s*$|\.\.|(?<!\d)\.(?!\d)');
+
   static GraphExpression _read(String typed) {
     final strange = unknownWords(
         readNotation(typed),
@@ -113,11 +117,12 @@ class GraphExpression {
             kKnownConstants.contains(w));
     if (strange.isNotEmpty) return _wrong(GraphProblem.unknownWords, strange);
 
-    var text = _symbols(typed.trim());
+    var text = _symbols(typed.trim().replaceAll('**', '^'));
     final conditions = <GraphCondition>[];
     if (_depth(text) != 0 || '{'.allMatches(text).length != '}'.allMatches(text).length) {
       return _wrong(GraphProblem.unreadable);
     }
+    if (_gap.hasMatch(text)) return _wrong(GraphProblem.unreadable);
     final (body, limits) = _range(text);
     for (final limit in limits) {
       final read = _conditions(limit);

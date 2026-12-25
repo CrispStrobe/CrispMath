@@ -326,7 +326,11 @@ async def check(args):
                 await popup_item(page, 'Edit')
                 # Graph uses its visible custom math editor and real keyboard
                 # events; Escape is its documented Clear command.
+                # The dialog has just closed: the browser's own text field needs
+                # a few frames before it takes keys, as every other step waits.
+                await next_frames(page)
                 await page.keyboard.press('Escape')
+                await next_frames(page)
                 await page.keyboard.type('b*x', delay=40)
                 await page.keyboard.press('Enter')
                 await page.wait_for_function(r"""()=>{
