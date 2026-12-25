@@ -795,6 +795,8 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get errorSumDiverges => 'Diese Summe hat keinen endlichen Wert.';
   @override
+  String get errorNoSumFormula => 'Dafür ist keine Formel bekannt. Mit Zahlen als Grenzen geht es.';
+  @override
   String get errorInfiniteSum => 'Diese unendliche Summe konnte nicht berechnet werden.';
   @override
   String errorUnknownWords(String words) => 'Diese Wörter haben hier keine Bedeutung: $words';

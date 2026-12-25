@@ -152,6 +152,15 @@ String? thousandsMeant(String expression, String result) {
   return found && !RegExp(r'[A-Za-z=]').hasMatch(text) ? text : null;
 }
 
+/// `cbrt(-8)` for `(-8)^(1/3)`, which has a [result] with an imaginary part.
+String? realRootMeant(String expression, String result) {
+  if (!RegExp(r'(?<![A-Za-z])[iI]\b').hasMatch(result)) return null;
+  final m = RegExp(r'^\s*\(\s*[-−](\d+(?:\.\d+)?)\s*\)\s*\^\s*\(\s*1\s*/\s*(\d{1,2})\s*\)\s*$')
+      .firstMatch(expression);
+  if (m == null || int.parse(m[2]!).isEven) return null;
+  return m[2] == '3' ? 'cbrt(-${m[1]})' : 'root(-${m[1]}, ${m[2]})';
+}
+
 /// `sin(30°)` for `sin(30)`, which was calculated in radians: whole tens and
 /// the like are hardly ever meant that way. Null if nothing looks like it.
 String? degreesMeant(String expression) {

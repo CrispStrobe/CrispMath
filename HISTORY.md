@@ -53,6 +53,10 @@
   drawn as the formula they are read as while they are typed.
 - In the notepad `f'(2)` of a function defined above and `πr^2` work, and the
   index of a sum is no longer listed as a free variable.
+- `sum k^2 from 1 to n` is n(n + 1)(2n + 1)/6, and sums of powers such as
+  `sum 2^k from k=0 to n` have their formula as well. `1 + 1/2 + 1/4 + ...` is 2.
+- `17 / 5 with remainder` is 3 R 2, `{1, 2, 3}` is a list, and `(-8)^(1/3)`
+  offers the real root `cbrt(-8)`.
 - `3 pizzas à 9 €` is 27 €, and `9:00-17:30` in one piece is the time between, 8:30.
 - `10k * 3` offers `10000 * 3` below its answer, since k can be an unknown as well.
 

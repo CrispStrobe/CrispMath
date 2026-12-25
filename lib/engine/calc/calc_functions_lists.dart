@@ -15,6 +15,8 @@ import 'calc_number.dart';
 import 'calc_parser.dart';
 import 'calc_units.dart';
 import 'calc_value.dart';
+import '../polynomial.dart' show Rational;
+import 'closed_sum.dart';
 import 'special_functions.dart' as sf;
 
 const int _maxItems = 20000;
@@ -272,7 +274,12 @@ CalcValue _series(CalcEnv env, CallNode node, String op) {
     if (items.isEmpty) return op == '+' ? _zero : _one;
     return items.reduce((a, b) => env.binary(op, a, b).plain);
   }
-  final last = asNum(env.eval(high!));
+  final unknown = freeNames(env, high!);
+  if (unknown.isNotEmpty && !unknown.contains(name)) {
+    return TextValue(_formula(env, op, body, name!, low!,
+        node.source[node.args.indexOf(high)].trim()));
+  }
+  final last = asNum(env.eval(high));
   if (op == '+' && last.isReal && last.re == double.infinity) {
     final first = asNum(env.eval(low!)).toInt();
     return Quantity.real(infiniteSum(
@@ -290,6 +297,49 @@ CalcValue _series(CalcEnv env, CallNode node, String op) {
     }
   }
   return out ?? (op == '+' ? _zero : _one);
+}
+
+/// Whether [n] is made of numbers, names and arithmetic alone. The first terms
+/// of `floor(k/20)` say nothing about the later ones.
+bool _isArithmetic(CalcNode n) => switch (n) {
+      NumberNode() || NameNode() => true,
+      UnaryNode(:final op, :final operand) =>
+        const {'-', '+'}.contains(op) && _isArithmetic(operand),
+      BinaryNode(:final op, :final left, :final right) =>
+        const {'+', '-', '*', '/', '^'}.contains(op) &&
+            _isArithmetic(left) &&
+            _isArithmetic(right),
+      _ => false,
+    };
+
+/// `n*(n + 1)/2` for a sum of [body] up to a [high] with a letter in it.
+String _formula(CalcEnv env, String op, CalcNode body, String name,
+    CalcNode low, String high) {
+  if (!_isArithmetic(body)) throw const NoClosedForm();
+  Rational? term(int i) {
+    final v = env.evalWith(body, {name: Quantity.int(i)}).plain;
+    return v is Quantity && v.unit.isEmpty ? v.n.q : null;
+  }
+
+  // `n - 1` is a step away from n and needs no brackets.
+  final near = RegExp(r'^([A-Za-z]\w*)\s*(?:([-+])\s*(\d{1,3}))?$').firstMatch(high);
+  String? form;
+  try {
+    final first = asNum(env.eval(low)).toInt();
+    if (op == '+' && near != null) {
+      form = closedSum(term, first, near[1]!, int.parse('${near[2] ?? ''}${near[3] ?? 0}'));
+    } else {
+      final whole = near != null && near[2] == null ? high : '($high)';
+      form = (op == '+' ? closedSum : closedProduct)(term, first, whole)
+          ?.replaceAll('($whole ', '($high ');
+      if (!high.contains(RegExp(r'[-+/]'))) form = form?.replaceAll('$whole*', '$high*');
+    }
+  } on CalcError {
+    // Another letter in the term
+  } on CalcDecline {
+    // The same
+  }
+  return form ?? (throw const NoClosedForm());
 }
 
 /// The equation as a function whose root is wanted.

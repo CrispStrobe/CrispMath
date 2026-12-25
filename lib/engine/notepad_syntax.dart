@@ -1232,7 +1232,8 @@ Set<String> freeVariablesOfLine(
   // them as "free vars" in the doc would be misleading noise.
   if (parsed.kind == NotepadLineKind.flatzinc) return const {};
   final body = parsed.body;
-  if (body == null) return const {};
+  // `"3 R 2"` is an answer in words.
+  if (body == null || RegExp(r'^"[^"]*"$').hasMatch(body.trim())) return const {};
   final words = _unboundIdentifierWords(body,
       includeOutputVariables: true, excludeKnownCallees: true);
   if (parsed.kind == NotepadLineKind.plot) {

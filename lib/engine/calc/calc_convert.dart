@@ -295,7 +295,8 @@ String _split(Quantity q, List<UnitExpr> units, {bool skipZero = false}) {
     if (i == units.length - 1) {
       // Rounding dust from an inexact factor is not a remainder.
       final n = here.n.re.abs() < 1e-9 ? Num.zero : here.n;
-      if (!skipZero || !n.isZero || out.isEmpty) {
+      // `5280 ft + 0 in` says no more than `5280 ft`.
+      if (!n.isZero || out.isEmpty) {
         out.add(attachUnit(formatNum(n, digits: 12), units[i]));
       }
       break;

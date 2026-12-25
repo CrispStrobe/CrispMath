@@ -290,6 +290,8 @@ class CalculatorScreenState extends State<CalculatorScreen>
           decimalComma: _appState.resultStyle.decimalComma) ??
       thousandsMeant(
           MathDisplayUtils.asText(entry.expression), entry.result) ??
+      realRootMeant(
+          MathDisplayUtils.asText(entry.expression), entry.result) ??
       (entry.angleMode == CalcAngleMode.radians
           ? degreesMeant(MathDisplayUtils.asText(entry.expression))
           : null);

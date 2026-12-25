@@ -22,6 +22,7 @@ import 'calc_number.dart';
 import 'calc_parser.dart';
 import 'calc_units.dart';
 import 'calc_value.dart';
+import 'closed_sum.dart';
 
 enum CalcAngleMode { radians, degrees, gradians }
 
@@ -145,7 +146,9 @@ class ExtendedCalculator {
     } on CalcDecline {
       return null;
     } on CalcError catch (e) {
-      return claimed ? CalcOutcome('Error: ${e.message}') : null;
+      return claimed || e is NoClosedForm
+          ? CalcOutcome('Error: ${e.message}')
+          : null;
     } on StackOverflowError {
       return claimed ? const CalcOutcome('Error: expression is too deep') : null;
     }

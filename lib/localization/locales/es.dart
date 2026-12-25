@@ -791,6 +791,8 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get errorSumDiverges => 'Esta suma no tiene un valor finito.';
   @override
+  String get errorNoSumFormula => 'No se conoce ninguna fórmula para esto. Use números como límites.';
+  @override
   String get errorInfiniteSum => 'No se pudo calcular esta suma infinita.';
   @override
   String errorUnknownWords(String words) => 'Estas palabras no significan nada aquí: $words';

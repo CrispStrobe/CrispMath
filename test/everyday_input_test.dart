@@ -138,12 +138,12 @@ void main() {
   test('lists, trips and roots as other calculators take them', () async {
     const formulas = {
       '{1,2,3} * 2': '[1,2,3] * 2',
+      '{1,2,3}': '[1,2,3]',
       '[1,2,3] . [4,5,6]': 'dot([1,2,3], [4,5,6])',
       '[1,0,0] x [0,1,0]': 'cross([1,0,0], [0,1,0])',
       '100 km at 80 km/h': '100 km / (80 km/h) to h',
       '6 ft 2 in cm': '6 ft 2 in to cm',
       // Not one of these
-      '{1,2,3}': '{1,2,3}',
       '3.5 * 4': '3.5 * 4',
       'x^{2} * 3': 'x^{2} * 3',
       '{5} * 2': '{5} * 2',

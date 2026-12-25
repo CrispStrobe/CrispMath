@@ -805,6 +805,40 @@ String? _numbers(String s) {
       return 'sum(${step == 1 ? '' : '$step*'}k${a - step == 0 ? '' : ' + ${a - step}'}, k, 1, ${(z - a) ~/ step + 1})';
     }
   }
+  // `1 + 2 + 3 + ... + n`
+  final open = RegExp(r'^1\s*\+\s*2\s*\+(?:\s*3\s*\+)?\s*(?:\.{2,3}|…)\s*\+\s*([a-z])$').firstMatch(s);
+  if (open != null) return 'sum(k, k, 1, ${open[1]})';
+  // `1 + 1/2 + 1/4 + ...` goes on as it began.
+  final falling = RegExp(r'^((?:\d+(?:/\d+)?\s*\+\s*){3,})(?:\.{2,3}|…)$').firstMatch(s);
+  if (falling != null) {
+    final terms = [
+      for (final t in falling[1]!.split('+'))
+        if (t.trim().isNotEmpty)
+          (int.parse(t.split('/').first), int.parse(t.contains('/') ? t.split('/').last : '1'))
+    ];
+    final (a, b) = terms[0];
+    final (c, d) = terms[1];
+    // Each term is the one before times (c*b)/(d*a).
+    if (a > 0 && c > 0 && b > 0 && d > 0 && c * b < d * a &&
+        [
+          for (var i = 1; i < terms.length; i++)
+            terms[i].$1 * terms[i - 1].$2 * d * a == terms[i].$2 * terms[i - 1].$1 * c * b
+        ].every((v) => v)) {
+      return '$a/$b/(1 - ${c * b}/${d * a})';
+    }
+  }
+  final rest = _re('^(?:(?:the\\s+)?(?:remainder|rest)\\s+(?:of|when|von)\\s+)?(-?\\d+)\\s*'
+              '(?:/|÷|divided\\s+by|geteilt\\s+durch|divisé\\s+par|dividido\\s+(?:por|entre))\\s*(\\d+)'
+              '(\\s+(?:(?:with|mit|avec|con)\\s+)?(?:remainder|rest|reste|resto))?\$')
+      .firstMatch(s);
+  if (rest != null && (rest[3] != null || _re('^(?:the\\s+)?(?:remainder|rest)').hasMatch(s))) {
+    final x = BigInt.parse(rest[1]!), y = BigInt.parse(rest[2]!);
+    // `17 / 5 with remainder` is 3 R 2, as it is written at school.
+    if (_re('with|mit|avec|con').hasMatch(rest[3] ?? '') && y > BigInt.zero && !x.isNegative) {
+      return '"${x ~/ y} R ${x % y}"';
+    }
+    return 'mod($x, $y)';
+  }
   final spread = _re('^(?:the\\s+)?(?:(standard\\s+deviation|std\\.?\\s*(?:dev(?:iation)?)?\\.?|stdev|stddev|'
               'standardabweichung|écart[- ]type|desviación\\s+(?:estándar|típica))|'
               'variance|varianz|varianza)\\s+(?:(?:of|von|de)\\s+)?([-\\d].*)\$')

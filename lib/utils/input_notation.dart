@@ -69,7 +69,8 @@ String readNotation(String source,
   }
   // `{1,2,3} * 2`, a list as other calculators write it
   if (source.contains('{') &&
-      RegExp(r'\}\s*[-+*/^·.×]|[-+*/·×]\s*\{').hasMatch(source)) {
+      RegExp(r'\}\s*[-+*/^·.×]|[-+*/·×]\s*\{|^\s*(?:[A-Za-z]{3,}\s*\(?\s*)?\{[^{}]*\}\s*\)?\s*$')
+          .hasMatch(source)) {
     source = source.replaceAllMapped(_numbersInBraces, (m) => '[${m[1]}]');
   }
   if (source.contains('[')) source = _matrices(source, functions);
@@ -455,19 +456,21 @@ class _Reader {
     final name = word[1] != null ? 'sum' : 'product';
     final body = text.substring(word.end).trim();
     const n = r'([-−]?\w+|∞)', to = r'(?:\s*\.{2,3}\s*|\s*…\s*|\s+(?:to|bis|à|a)\s+)';
+    // `2n`, `n^2`, `n - 1`
+    const last = r'([-−]?\w+|∞|\d*[A-Za-z](?:\s*[-+*/^]\s*\w+)?)';
     const range = '([A-Za-z])\\s*=\\s*$n$to$n';
     String made(String f, String k, String a, String b) =>
         '$name(${_unwrapped(f.trim())}, $k, $a, $b)';
     final signs = RegExp('^_\\s*[{(]\\s*([A-Za-z])\\s*=\\s*$n\\s*[})]\\s*\\^\\s*[{(]?\\s*$n\\s*[})]?\\s*(\\S.*)\$')
         .firstMatch(body);
     if (signs != null) return made(signs[4]!, signs[1]!, signs[2]!, signs[3]!);
-    final after = RegExp('^(.+?),?\\s+(?:(?:from|for|von|für|de|pour|para)\\s+)?$range\$').firstMatch(body);
+    final after = RegExp('^(.+?),?\\s+(?:(?:from|for|von|für|de|pour|para)\\s+)?([A-Za-z])\\s*=\\s*$n$to$last\$').firstMatch(body);
     if (after != null) return made(after[1]!, after[2]!, after[3]!, after[4]!);
     final before = RegExp('^(?:(?:from|for|von|für|de|pour|para)\\s+)?$range(?:\\s*,|\\s+(?:of|von|de)\\s)?\\s*(\\S.*)\$')
         .firstMatch(body);
     if (before != null) return made(before[4]!, before[1]!, before[2]!, before[3]!);
     // `sum k^2 from 1 to 10`, `sum from 1 to 10 of k^2`
-    final short = RegExp('^(.+?)\\s+(?:from|von|de)\\s+$n$to$n\$').firstMatch(body);
+    final short = RegExp('^(.+?)\\s+(?:from|von|de)\\s+$n$to$last\$').firstMatch(body);
     final turned = RegExp('^(?:from|von|de)\\s+$n$to$n\\s+(?:of|von|de)\\s+(\\S.*)\$').firstMatch(body);
     final f = short?[1] ?? turned?[3];
     if (f == null) return null;

@@ -180,7 +180,7 @@ void main() {
       'x mod 5', 'x = 5', '2x + 3 = 7', 'x > 3', 'x^2 - 1 to factors', //
       'solve(x^2 - 4, x)', 'diff(x^3, x)', 'integrate(x^2, x)', //
       'factor(x^2 - 1)', 'limit(sin(x)/x, x, 0)', 'taylor(exp(x), x, 0, 5)', //
-      'sum(k^2, k, 1, n)', 'gcd(12, 18)', 'det([1, 2; 3, 4])', //
+      'gcd(12, 18)', 'det([1, 2; 3, 4])', //
       '[1, 2, 3] * 2', 'max(sqrt(2), 1)', '2026-06-01', 'x + 15%', '2i + x', //
       '10 cB', 'true and false', 'piecewise((1, x > 0))', 'dsolve(y\' = y)', //
       'x km', 'mean(x)', '', '   ', ')(', '5 +', '0xZZ', '"abc"', //

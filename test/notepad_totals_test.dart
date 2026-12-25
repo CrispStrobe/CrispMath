@@ -66,6 +66,7 @@ void main() {
   test('an index and a count of days are no unknowns', () => check({
         'sum k^2 from 1 to 10': '385',
         'product k from 1 to 4': '24',
+        '17 / 5 with remainder': '3 R 2',
         '2026-12-25 + 3 days': '2026-12-28',
       }));
 
