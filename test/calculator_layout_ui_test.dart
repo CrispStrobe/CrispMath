@@ -11,6 +11,7 @@ import 'package:crisp_math/widgets/calculator_input_bar.dart';
 import 'package:crisp_math/widgets/calculator_keypad.dart';
 import 'package:crisp_math/widgets/fitted_result_text.dart';
 import 'package:crisp_math/widgets/start_examples.dart';
+import 'package:crisp_math/widgets/list_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -132,7 +133,7 @@ void main() {
       expect(find.text('Search history'), findsOneWidget);
       await tester.tap(find.text('Worked examples'));
       await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.byType(ListDialog), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     }
@@ -176,7 +177,7 @@ void main() {
     await open(tester, phone);
     expect(toggle, findsNothing);
     expect(evaluateKey, findsOneWidget);
-    await tester.tap(find.text('CAS'));
+    await tester.tap(find.text('Algebra'));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('evaluate')), findsOneWidget);
   });
@@ -251,6 +252,27 @@ void main() {
     });
   }
 
+  testWidgets('a tablet held upright has the functions above the numbers',
+      (tester) async {
+    await open(tester, const Size(740, 1100));
+    Rect key(String text) => tester.getRect(find.byWidgetPredicate(
+        (w) => w is CalculatorButton && w.text == text));
+    final pad = tester.getRect(find.byType(CalculatorKeypad));
+    expect(key('sin').bottom, lessThanOrEqualTo(key('7').top));
+    // The last key of the functions, without scrolling.
+    expect(key('cbrt').bottom, lessThanOrEqualTo(key('7').top));
+    expect(key(CalculatorButton.evaluate).bottom, lessThanOrEqualTo(pad.bottom));
+    await press(tester, 'cbrt');
+    await press(tester, '8');
+    await press(tester, CalculatorButton.evaluate);
+    expect(AppState().history.first.result, '2');
+    await tester.tap(find.descendant(
+        of: find.byType(CalculatorKeypad), matching: find.text('Algebra')));
+    await tester.pumpAndSettle();
+    expect(key('factor').bottom, lessThanOrEqualTo(key('7').top));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a phone on its side has the keypad beside the input',
       (tester) async {
     await open(tester, const Size(760, 340));
@@ -264,6 +286,24 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the advanced keys stand under headings', (tester) async {
+    await open(tester, phone);
+    await tester.ensureVisible(find.text('Advanced'));
+    await tester.tap(find.text('Advanced'));
+    await tester.pumpAndSettle();
+    expect(find.text('Numbers'), findsOneWidget);
+    expect(find.text('Statistics and probability'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('nCr')).dy,
+        greaterThan(tester.getTopLeft(find.text('floor')).dy));
+    await tester.tap(find.text('nCr'));
+    await tester.pumpAndSettle();
+    final input = bar(tester).controller;
+    expect(input.text, 'nCr(, )');
+    // Between the bracket and the comma.
+    expect(input.selection.baseOffset, 4);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the last advanced key can be scrolled to', (tester) async {
     await open(tester, phone);
     await tester.ensureVisible(find.text('Advanced'));
@@ -271,15 +311,16 @@ void main() {
     await tester.tap(find.text('Advanced'));
     await tester.pumpAndSettle();
     final last = find.byWidgetPredicate(
-        (w) => w is CalculatorButton && w.text == 'if');
+        (w) => w is CalculatorButton && w.text == '√(2,N)');
     expect(last, findsNothing);
     await tester.scrollUntilVisible(last, 120,
         scrollable: find.descendant(
-            of: find.byType(GridView).last, matching: find.byType(Scrollable)));
+            of: find.byType(CustomScrollView).last,
+            matching: find.byType(Scrollable)));
     await tester.pumpAndSettle();
     await tester.tap(last);
     await tester.pumpAndSettle();
-    expect(bar(tester).controller.text, startsWith('if('));
+    expect(bar(tester).controller.text, startsWith('sqrt(2,'));
   });
 
   testWidgets('to, ± and units build an input', (tester) async {
@@ -289,12 +330,12 @@ void main() {
     }
     expect(bar(tester).controller.text, '5±1');
     await press(tester, 'units');
-    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.byType(ListDialog), findsOneWidget);
     await tester.enterText(find.byType(TextField).last, 'kilometer');
     await tester.pumpAndSettle();
     await tester.tap(find
         .descendant(
-            of: find.byType(AlertDialog), matching: find.byType(ListTile))
+            of: find.byType(ListDialog), matching: find.byType(ListTile))
         .first);
     await tester.pumpAndSettle();
     final withUnit = bar(tester).controller.text;

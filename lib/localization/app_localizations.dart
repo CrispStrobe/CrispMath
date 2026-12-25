@@ -914,6 +914,15 @@ abstract class AppLocalizations {
   String get tabTrig;
   String get tabCas;
   String get tabAdvanced;
+  String get keypadGroupNumbers;
+  String get keypadGroupStatistics;
+  String get keypadGroupMatrices;
+  String get keypadGroupLogic;
+  String get keypadGroupPrimes;
+  String get keypadGroupPolynomials;
+  String get keypadGroupSpecial;
+  String get keypadGroupDigits;
+  String get keypadStepsCaption;
   String get tabVars;
   String get tabBasic;
   String get tabSymbolic;
@@ -1319,6 +1328,8 @@ abstract class AppLocalizations {
   String get notepadScanMath;
   String get notepadWriteMath;
   String get notepadExportPdf;
+  String get notepadExportMenu;
+  String get notepadExamplesMenu;
   String get notepadExportAsPdf;
   String get notepadLatexInput;
   String get notepadChecked;

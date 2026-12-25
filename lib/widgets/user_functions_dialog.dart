@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../engine/app_state.dart';
 import '../localization/app_localizations.dart';
 import '../utils/user_function_definition.dart';
+import 'math_key_row.dart';
 
 class UserFunctionsDialog extends StatefulWidget {
   const UserFunctionsDialog({super.key});
@@ -77,7 +78,7 @@ class _UserFunctionsDialogState extends State<UserFunctionsDialog> {
     final t = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final empty = _input.text.trim().isEmpty;
-    return AlertDialog(
+    return MathKeys.dialog(child: AlertDialog(
       title: Text(t.userFunctionsTitle),
       contentPadding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
       content: SizedBox(
@@ -165,6 +166,6 @@ class _UserFunctionsDialogState extends State<UserFunctionsDialog> {
           child: Text(t.dialogClose),
         ),
       ],
-    );
+    ));
   }
 }

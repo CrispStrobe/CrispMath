@@ -12,6 +12,7 @@
 // there's no live LatexController in scope; clipboard is universal.
 
 import 'package:flutter/material.dart';
+import 'list_dialog.dart';
 import 'package:flutter/services.dart';
 
 import '../engine/constants_catalog.dart';
@@ -55,12 +56,10 @@ class _ConstantsDialogState extends State<ConstantsDialog> {
     final t = AppLocalizations.of(context);
     final results = _filtered;
 
-    return AlertDialog(
-      title: Text(t.constantsTitle),
-      content: SizedBox(
-        width: 520,
-        height: 480,
-        child: Column(
+    return ListDialog(
+      title: t.constantsTitle,
+      width: 520,
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             TextField(
@@ -108,13 +107,6 @@ class _ConstantsDialogState extends State<ConstantsDialog> {
             ),
           ],
         ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(t.dialogClose),
-        ),
-      ],
     );
   }
 

@@ -12,6 +12,7 @@ import '../engine/scene_3d/scene_state.dart';
 import '../localization/app_localizations.dart';
 import 'module_page.dart';
 import 'scene_3d_painter.dart';
+import 'math_key_row.dart';
 
 /// Curated palette of distinguishable colors used by the scene
 /// object pickers.
@@ -573,7 +574,7 @@ class _ObjectEditorState<T extends SceneObject>
     final t = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final object = _now.object;
-    return AlertDialog(
+    return MathKeys.dialog(child: AlertDialog(
       title: Text(widget.title),
       contentPadding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
       scrollable: true,
@@ -651,7 +652,7 @@ class _ObjectEditorState<T extends SceneObject>
           child: Text(widget.existing == null ? t.scene3DAdd : t.scene3DSave),
         ),
       ],
-    );
+    ));
   }
 }
 

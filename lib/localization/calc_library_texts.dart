@@ -1349,6 +1349,51 @@ const Map<String, (String, String, String)> libraryTexts = {
     'Loi normale. Densité par défaut ; cumulative = 1 donne P(X ≤ x).',
     'Distribución normal. Densidad por defecto; cumulative = 1 da P(X ≤ x).',
   ),
+  'Normal probability between two values, or P(X ≤ x) of a single one.': (
+    'Wahrscheinlichkeit der Normalverteilung zwischen zwei Werten, oder P(X ≤ x) für einen einzelnen.',
+    'Probabilité de la loi normale entre deux valeurs, ou P(X ≤ x) pour une seule.',
+    'Probabilidad de la distribución normal entre dos valores, o P(X ≤ x) para uno solo.',
+  ),
+  'Density of the normal distribution.': (
+    'Dichte der Normalverteilung.',
+    'Densité de la loi normale.',
+    'Densidad de la distribución normal.',
+  ),
+  'Normal probability P(X ≤ x).': (
+    'Wahrscheinlichkeit P(X ≤ x) der Normalverteilung.',
+    'Probabilité P(X ≤ x) de la loi normale.',
+    'Probabilidad P(X ≤ x) de la distribución normal.',
+  ),
+  "Probability between two values of Student's t distribution.": (
+    'Wahrscheinlichkeit der studentschen t-Verteilung zwischen zwei Werten.',
+    'Probabilité de la loi de Student entre deux valeurs.',
+    'Probabilidad de la distribución t de Student entre dos valores.',
+  ),
+  'Probability of exactly k successes, with the arguments of a graphing calculator.': (
+    'Wahrscheinlichkeit für genau k Erfolge, mit den Argumenten eines Grafikrechners.',
+    'Probabilité d’exactement k succès, avec les arguments d’une calculatrice graphique.',
+    'Probabilidad de exactamente k éxitos, con los argumentos de una calculadora gráfica.',
+  ),
+  'Poisson probability of exactly k, with the arguments of a graphing calculator.': (
+    'Poisson-Wahrscheinlichkeit für genau k, mit den Argumenten eines Grafikrechners.',
+    'Probabilité de Poisson d’obtenir exactement k, avec les arguments d’une calculatrice graphique.',
+    'Probabilidad de Poisson de exactamente k, con los argumentos de una calculadora gráfica.',
+  ),
+  'Poisson probability of at most k, with the arguments of a graphing calculator.': (
+    'Poisson-Wahrscheinlichkeit für höchstens k, mit den Argumenten eines Grafikrechners.',
+    'Probabilité de Poisson d’obtenir au plus k, avec les arguments d’une calculatrice graphique.',
+    'Probabilidad de Poisson de como máximo k, con los argumentos de una calculadora gráfica.',
+  ),
+  'Probability that the first success is the k-th try.': (
+    'Wahrscheinlichkeit, dass der erste Erfolg im k-ten Versuch kommt.',
+    'Probabilité que le premier succès arrive au k-ième essai.',
+    'Probabilidad de que el primer éxito llegue en el k-ésimo intento.',
+  ),
+  'Probability of a success within k tries.': (
+    'Wahrscheinlichkeit für einen Erfolg innerhalb von k Versuchen.',
+    'Probabilité d’un succès en au plus k essais.',
+    'Probabilidad de un éxito en k intentos como máximo.',
+  ),
   'Normal quantile.': (
     'Quantil der Normalverteilung.',
     'Quantile de la loi normale.',
@@ -1469,10 +1514,10 @@ const Map<String, (String, String, String)> libraryTexts = {
     "Probabilité d'exactement k succès.",
     'Probabilidad de exactamente k éxitos.',
   ),
-  'Probability of at most k successes.': (
-    'Wahrscheinlichkeit für höchstens k Erfolge.',
-    "Probabilité d'au plus k succès.",
-    'Probabilidad de como máximo k éxitos.',
+  'Probability of at most k successes. Also binomcdf(n, p, k), as graphing calculators have it.': (
+    'Wahrscheinlichkeit für höchstens k Erfolge. Auch binomcdf(n, p, k), wie bei Grafikrechnern.',
+    "Probabilité d'au plus k succès. Aussi binomcdf(n, p, k), comme sur les calculatrices graphiques.",
+    'Probabilidad de como máximo k éxitos. También binomcdf(n, p, k), como en las calculadoras gráficas.',
   ),
   'Mean of a binomial distribution.': (
     'Erwartungswert einer Binomialverteilung.',

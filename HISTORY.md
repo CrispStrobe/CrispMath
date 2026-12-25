@@ -22,6 +22,28 @@
 - `sin(30)` in radians offers `sin(30°)`, and `1,000 + 5` offers `1000 + 5` (`1.000 + 5` with a
   decimal comma), both with one tap.
 - On a phone past calculations are drawn as the input is. `x^{2-3x}` no longer shows its braces.
+- In the notepad on a phone a result stays at the right edge while its line is edited; it used to
+  jump to the left. The buttons of the line are below it, and the text has the whole width.
+- The library, the function reference, the constants and the worked examples take the whole
+  screen of a phone.
+- While a line of the notepad is edited on a phone, `+ − × ÷ = ( ) ^ √ % π : to` and the library are
+  above its keyboard. Phones have these signs on the second and third page of theirs.
+  The same row is in the matrix editor, whose number pad has neither `/` nor `√`, in the conics and
+  planes, in the 3D graph and in the 3D scene.
+- The menu of the notepad is shorter: exports, and templates and examples, have menus of their own.
+- The tab "CAS" of the keypad is called "Algebra". The 53 keys of "Advanced" stand under headings, the
+  common ones first, with new ones for rounding, random numbers, `nCr`, `mean` and probabilities.
+  In the graph a function key brings its brackets.
+- `normalcdf`, `invNorm`, `binompdf`, `binomcdf`, `tcdf`, `poissonpdf` and `geometpdf` take their
+  arguments in the order of graphing calculators. `P(Z > 1.96)`, `P(85 < X < 115), mean 100, sd 15`
+  and `P(X >= 3), n = 10, p = 0.5` are read. `stddev` and `variance` have a meaning.
+- On a phone held sideways the plot has the whole height, with the functions beside it, and the
+  keypad in their place while one is typed. It was a strip of 190 pixels.
+- On a tablet held upright the functions stand above the number pad, without changing tabs.
+- Names are drawn upright: `nCr(10, 3)` looked like n times C times r. So are units and `to`.
+- The keys that show how a result is found say "steps", under `solve`, `d/dx` and `∫`. They had
+  three dots.
+- The dialogs for own functions and for objects of the 3D scene have the row of signs on a phone.
 
 ## 25 December 2026 — Notes with labels and totals, and input that survives a mistake
 

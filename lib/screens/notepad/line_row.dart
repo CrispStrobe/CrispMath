@@ -304,9 +304,12 @@ class _NotepadLineRow extends StatelessWidget {
           context);
     }
 
-    // Narrow screens: a short result beside the input, a long one below. The
-    // line being edited shows its buttons, and its result below them. The
-    // editor keeps its place in the tree through all of this.
+    // Narrow screens: a short result beside the input, a long one below; there
+    // it stays while the line is edited. The buttons of that line are below
+    // it, so that nothing moves aside for them. Not for the mouse alone, or
+    // the lines would jump under it.
+    final editing =
+        focusNode.hasFocus || SemanticsBinding.instance.semanticsEnabled;
     final result = _NotepadResultColumn(
       line: line,
       isPending: isPending,
@@ -325,35 +328,40 @@ class _NotepadLineRow extends StatelessWidget {
           child: HelpTarget(
             onHelpTap: () => _showLineHelp(context),
             child: LayoutBuilder(builder: (context, constraints) {
-              final beside =
-                  !active && _fitsBeside(context, constraints.maxWidth);
-              return Stack(
+              final beside = _fitsBeside(context, constraints.maxWidth);
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  Stack(
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _buildInputField(context),
-                            if (!beside && _showsResult)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 8),
-                                child: result,
-                              ),
-                          ],
-                        ),
-                      ),
-                      if (active) ...[
-                        if (_plottable) _plotButton(context),
-                        _DragHandle(index: index),
-                        _DeleteButton(onPressed: onDelete),
-                      ],
+                      _buildInputField(context),
+                      if (beside)
+                        Positioned(
+                            right: 0,
+                            top: 0,
+                            bottom: 0,
+                            child: Center(child: result)),
                     ],
                   ),
-                  if (beside)
-                    Positioned(right: 0, top: 0, bottom: 0, child: Center(child: result)),
+                  if (editing || !beside && _showsResult)
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: beside || !_showsResult
+                              ? const SizedBox.shrink()
+                              : Padding(
+                                  padding: const EdgeInsets.only(bottom: 8),
+                                  child: result,
+                                ),
+                        ),
+                        if (editing) ...[
+                          if (_plottable) _plotButton(context),
+                          _DragHandle(index: index),
+                          _DeleteButton(onPressed: onDelete),
+                        ],
+                      ],
+                    ),
                 ],
               );
             }),

@@ -32,6 +32,7 @@ async def check(args):
                 await page.get_by_role('button', name='Link line to graph', exact=True).first.click()
                 await page.get_by_role('button', name=re.compile(r'^Notepad')).click()
                 await page.get_by_role('button', name='Document menu', exact=True).click()
+                await page.locator('[aria-label="Export…"]').click()
                 await page.locator('[aria-label="Worksheet export preview"]').click()
                 await page.get_by_role('button', name='Save HTML', exact=True).wait_for()
                 await page.screenshot(path=str(output / f'preview-{width}.png'))

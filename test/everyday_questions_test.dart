@@ -22,6 +22,39 @@ void main() {
   void answers(Map<String, String> cases) =>
       cases.forEach((q, a) => expect(answer(q), a, reason: q));
 
+  test('probabilities', () {
+    String formula(String question) => readQuestion(question, today: day) ?? '';
+    // As in the tables of the normal distribution.
+    expect(answer('P(Z < 1.96)'), startsWith('0.9750021'));
+    expect(answer('P(X > 1.96)'), startsWith('0.0249978'));
+    expect(answer('P(-1.96 < Z < 1.96)'), startsWith('0.9500042'));
+    expect(answer('P(85 < X < 115), mean 100, sd 15'), startsWith('0.6826894'));
+    expect(formula('P(X ≥ 1,5) mit Mittelwert 1 und Standardabweichung 0,5'),
+        'normalcdf(1.5, infinity, 1, 0.5)');
+    // The probability far out is not rounded away.
+    expect(answer('P(Z > 10)'), startsWith('7.61985302416'));
+    // Ways among 1024: 120, 968, 176, 627, 330, 176.
+    answers({
+      'P(X = 3), n = 10, p = 0.5': '0.1171875',
+      'P(X >= 3) with n = 10 and p = 0.5': '0.9453125',
+      'P(X < 4), n=10, p=50%': '0.171875',
+      'P(2 <= X <= 5), n=10, p=0.5': '0.6123046875',
+      'P(2 < X < 5) für n=10 und p=0,5': '0.322265625',
+      'P(7 <= X), n=10, p=0.5': '0.171875',
+    });
+    for (final s in [
+      'P(X)',
+      'P(3)',
+      'P*(X-1)',
+      'P(1 < X > 3)',
+      'P(5 < X < 3), n=10, p=0.5',
+      // Whether 15 is the deviation or its square is not said.
+      'P(X > 120) for X ~ N(100, 15)',
+    ]) {
+      expect(formula(s), isEmpty, reason: s);
+    }
+  });
+
   test('dates', () {
     answers({
       'days until 24 december 2027': '654 days',

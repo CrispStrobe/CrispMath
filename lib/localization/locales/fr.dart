@@ -3238,7 +3238,7 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get functionRefSeeWorkedExample => 'Voir l\'exemple résolu';
   @override
-  String get functionRefCatCas => 'CAS';
+  String get functionRefCatCas => 'Algèbre et analyse';
   @override
   String get functionRefCatNumberTheory => 'Théorie des nombres';
   @override
@@ -3312,7 +3312,7 @@ class FrLocalizations implements AppLocalizations {
   String get onboardingKeypadTitle => 'Clavier à onglets';
   @override
   String get onboardingKeypadBody =>
-      'Bascule entre les onglets Num, Trig, CAS et Avancé pour '
+      'Bascule entre les onglets Num, Trig, Algèbre et Avancé pour '
       'trouver l\'opération recherchée. Sur les écrans plus larges, '
       'tout le clavier tient en une seule vue — sans onglets.';
   @override
@@ -3326,8 +3326,8 @@ class FrLocalizations implements AppLocalizations {
   String get onboardingFunctionsTitle => 'Choisir une fonction';
   @override
   String get onboardingFunctionsBody =>
-      'Les boutons ∫⌄, d/dx⌄ et solve⌄ ouvrent des sélecteurs pas-à-pas '
-      'qui détaillent la réponse règle par règle.';
+      'Les touches « étapes » de l\'onglet Algèbre '
+      'détaillent la réponse règle par règle.';
   @override
   String get onboardingAnalysisTitle => 'Hub d\'analyse';
   @override
@@ -3390,7 +3390,7 @@ class FrLocalizations implements AppLocalizations {
       'Saisissez des matrices avec `;` pour les lignes et `,` pour les cellules :\n\n    [1, 2; 3, 4]\n\nLa calculatrice convertit en `Matrix([[1, 2], [3, 4]])` en interne. Opérations : det, inv, transpose, rref, +, -, *.';
   @override
   String get helpStepsBody =>
-      'Trois boutons du pavé CAS ouvrent des traces pas-à-pas :\n\n  • d/dx⌄ pour les étapes de dérivation\n  • solve⌄ pour la résolution d\'équations\n  • ∫⌄ pour l\'intégration indéfinie\n\nChaque vue montre la règle appliquée à chaque étape plus la réponse finale.';
+      'Trois touches de l\'onglet Algèbre, marquées « étapes », montrent le calcul pas à pas :\n\n  • d/dx pour les étapes de dérivation\n  • solve pour la résolution d\'équations\n  • ∫ pour l\'intégration indéfinie\n\nChaque vue montre la règle appliquée à chaque étape plus la réponse finale.';
 
   @override
   String get constantsTitle => 'Référence des constantes';
@@ -3425,9 +3425,27 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get tabTrig => 'Trig';
   @override
-  String get tabCas => 'CAS';
+  String get tabCas => 'Algèbre';
   @override
   String get tabAdvanced => 'Avancé';
+  @override
+  String get keypadGroupNumbers => 'Nombres';
+  @override
+  String get keypadGroupStatistics => 'Statistiques et probabilités';
+  @override
+  String get keypadGroupMatrices => 'Matrices et vecteurs';
+  @override
+  String get keypadGroupLogic => 'Comparaisons et logique';
+  @override
+  String get keypadGroupPrimes => 'Nombres premiers et diviseurs';
+  @override
+  String get keypadGroupPolynomials => 'Polynômes';
+  @override
+  String get keypadGroupSpecial => 'Fonctions spéciales';
+  @override
+  String get keypadGroupDigits => 'Nombreuses décimales';
+  @override
+  String get keypadStepsCaption => 'étapes';
   @override
   String get tabVars => 'Variables';
   @override
@@ -3932,9 +3950,9 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get keypadTabTrigHint => 'Fonctions trigonométriques, hyperboliques, logarithmiques et exponentielles';
   @override
-  String get keypadTabCasHint => 'Calcul formel : résoudre, factoriser, développer, simplifier, dérivées, intégrales et limites';
+  String get keypadTabCasHint => 'Résoudre, factoriser, développer, simplifier, dérivées, intégrales et limites';
   @override
-  String get keypadTabAdvancedHint => 'Théorie des nombres, matrices et vecteurs, haute précision, fonctions spéciales et logique';
+  String get keypadTabAdvancedHint => 'Statistiques, matrices, comparaisons, théorie des nombres, polynômes et fonctions spéciales';
   @override
   String get keypadTabVarsHint => 'Variables et fonctions enregistrées';
   @override
@@ -4426,6 +4444,10 @@ class FrLocalizations implements AppLocalizations {
   String get notepadWriteMath => 'Écrire des maths';
   @override
   String get notepadExportPdf => 'Exporter en PDF';
+  @override
+  String get notepadExportMenu => 'Exporter';
+  @override
+  String get notepadExamplesMenu => 'Modèles et exemples';
   @override
   String get notepadExportAsPdf => 'Exporter au format PDF';
   @override

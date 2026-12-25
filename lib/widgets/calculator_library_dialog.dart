@@ -5,6 +5,8 @@
 
 import 'package:flutter/material.dart';
 
+import 'calculator_input_bar.dart' show typesOnKeyboard;
+import 'list_dialog.dart';
 import '../engine/app_state.dart';
 import '../engine/calc/calc_library.dart';
 import '../localization/app_localizations.dart';
@@ -69,17 +71,14 @@ class _CalculatorLibraryDialogState extends State<CalculatorLibraryDialog> {
       ],
       for (final e in results) () => _row(theme, t, e),
     ];
-    return AlertDialog(
-      title: Text(t.libraryTitle),
-      content: SizedBox(
-        width: 560,
-        height: 480,
-        child: Column(
+    return ListDialog(
+      title: t.libraryTitle,
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             TextField(
               controller: _search,
-              autofocus: true,
+              autofocus: typesOnKeyboard,
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 isDense: true,
@@ -116,13 +115,6 @@ class _CalculatorLibraryDialogState extends State<CalculatorLibraryDialog> {
             ),
           ],
         ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(t.dialogClose),
-        ),
-      ],
     );
   }
 

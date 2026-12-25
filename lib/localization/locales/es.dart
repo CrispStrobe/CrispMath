@@ -3211,7 +3211,7 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get functionRefSeeWorkedExample => 'Ver ejemplo resuelto';
   @override
-  String get functionRefCatCas => 'CAS';
+  String get functionRefCatCas => 'Álgebra y análisis';
   @override
   String get functionRefCatNumberTheory => 'Teoría de números';
   @override
@@ -3285,7 +3285,7 @@ class EsLocalizations implements AppLocalizations {
   String get onboardingKeypadTitle => 'Teclado con pestañas';
   @override
   String get onboardingKeypadBody =>
-      'Cambia entre las pestañas Núm, Trig, CAS y Avanzado para '
+      'Cambia entre las pestañas Núm, Trig, Álgebra y Avanzado para '
       'encontrar la operación que necesitas. En ventanas más anchas '
       'todo el teclado cabe en una sola pantalla — sin pestañas.';
   @override
@@ -3299,8 +3299,8 @@ class EsLocalizations implements AppLocalizations {
   String get onboardingFunctionsTitle => 'Elegir una función';
   @override
   String get onboardingFunctionsBody =>
-      'Los botones ∫⌄, d/dx⌄ y solve⌄ abren selectores paso a paso '
-      'que explican la respuesta regla por regla.';
+      'Las teclas «pasos» de la pestaña Álgebra '
+      'explican la respuesta regla por regla.';
   @override
   String get onboardingAnalysisTitle => 'Centro de análisis';
   @override
@@ -3363,7 +3363,7 @@ class EsLocalizations implements AppLocalizations {
       'Escribe matrices con `;` para filas y `,` para celdas:\n\n    [1, 2; 3, 4]\n\nLa calculadora lo convierte internamente a `Matrix([[1, 2], [3, 4]])`. Operaciones: det, inv, transpose, rref, +, -, *.';
   @override
   String get helpStepsBody =>
-      'Tres botones del teclado CAS abren trazas paso a paso:\n\n  • d/dx⌄ para pasos de derivación\n  • solve⌄ para resolución de ecuaciones\n  • ∫⌄ para integración indefinida\n\nCada vista muestra la regla aplicada en cada paso más la respuesta final.';
+      'Tres teclas de la pestaña Álgebra, con la palabra «pasos», muestran el cálculo paso a paso:\n\n  • d/dx para pasos de derivación\n  • solve para resolución de ecuaciones\n  • ∫ para integración indefinida\n\nCada vista muestra la regla aplicada en cada paso más la respuesta final.';
 
   @override
   String get constantsTitle => 'Referencia de constantes';
@@ -3398,9 +3398,27 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get tabTrig => 'Trig';
   @override
-  String get tabCas => 'CAS';
+  String get tabCas => 'Álgebra';
   @override
   String get tabAdvanced => 'Avanzado';
+  @override
+  String get keypadGroupNumbers => 'Números';
+  @override
+  String get keypadGroupStatistics => 'Estadística y probabilidad';
+  @override
+  String get keypadGroupMatrices => 'Matrices y vectores';
+  @override
+  String get keypadGroupLogic => 'Comparaciones y lógica';
+  @override
+  String get keypadGroupPrimes => 'Primos y divisores';
+  @override
+  String get keypadGroupPolynomials => 'Polinomios';
+  @override
+  String get keypadGroupSpecial => 'Funciones especiales';
+  @override
+  String get keypadGroupDigits => 'Muchas cifras';
+  @override
+  String get keypadStepsCaption => 'pasos';
   @override
   String get tabVars => 'Variables';
   @override
@@ -3906,9 +3924,9 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get keypadTabTrigHint => 'Funciones trigonométricas, hiperbólicas, logarítmicas y exponenciales';
   @override
-  String get keypadTabCasHint => 'Álgebra computacional: resolver, factorizar, desarrollar, simplificar, derivadas, integrales y límites';
+  String get keypadTabCasHint => 'Resolver, factorizar, desarrollar, simplificar, derivadas, integrales y límites';
   @override
-  String get keypadTabAdvancedHint => 'Teoría de números, matrices y vectores, alta precisión, funciones especiales y lógica';
+  String get keypadTabAdvancedHint => 'Estadística, matrices, comparaciones, teoría de números, polinomios y funciones especiales';
   @override
   String get keypadTabVarsHint => 'Variables y funciones guardadas';
   @override
@@ -4400,6 +4418,10 @@ class EsLocalizations implements AppLocalizations {
   String get notepadWriteMath => 'Escribir matemáticas';
   @override
   String get notepadExportPdf => 'Exportar PDF';
+  @override
+  String get notepadExportMenu => 'Exportar';
+  @override
+  String get notepadExamplesMenu => 'Plantillas y ejemplos';
   @override
   String get notepadExportAsPdf => 'Exportar como PDF';
   @override

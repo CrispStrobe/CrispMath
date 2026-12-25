@@ -392,9 +392,9 @@ final List<CalcFunction> statisticsFunctions = [
   }),
   fn('number', 'Statistics', 'number(data)', 'Number of values.', 'number([4, 5, 6])', '3', (env, a) => Quantity.int(flattenArgs(a).length)),
   _stat('range', 'Largest minus smallest value.', 'range([3, 9, 5])', '6', (s) => s.show(s.sorted.last - s.sorted.first)),
-  _stat('var|vars', 'Sample variance.', 'var([2, 4, 4, 4, 5, 5, 7, 9])', '4.57142857142857', (s) => s.show(_variance(s.values), 2), least: 2),
+  _stat('var|vars|variance', 'Sample variance.', 'var([2, 4, 4, 4, 5, 5, 7, 9])', '4.57142857142857', (s) => s.show(_variance(s.values), 2), least: 2),
   _stat('varp', 'Population variance.', 'varp([2, 4, 4, 4, 5, 5, 7, 9])', '4', (s) => s.show(_variance(s.values, population: true), 2)),
-  _stat('stdev|stdevs', 'Sample standard deviation.', 'stdev([2, 4, 4, 4, 5, 5, 7, 9])', '2.13808993529939', (s) => s.show(_variance(s.values).pow(_half)), least: 2),
+  _stat('stdev|stdevs|stddev|std', 'Sample standard deviation.', 'stdev([2, 4, 4, 4, 5, 5, 7, 9])', '2.13808993529939', (s) => s.show(_variance(s.values).pow(_half)), least: 2),
   _stat('stdevp', 'Population standard deviation.', 'stdevp([2, 4, 4, 4, 5, 5, 7, 9])', '2', (s) => s.show(_variance(s.values, population: true).pow(_half))),
   _stat('stderr', 'Standard error of the mean.', 'stderr([2, 4, 4, 4, 5, 5, 7, 9])', '0.755928946018454', (s) => s.show((_variance(s.values) / Num.int(s.length)).pow(_half)), least: 2),
   _stat('meandev|absdev', 'Mean absolute deviation from the mean.', 'meandev([1, 2, 6])', '2', (s) {
@@ -453,10 +453,30 @@ final List<CalcFunction> statisticsFunctions = [
     final z = (asReal(a[0]) - m) / s;
     return real(flag(a, 3) ? sf.normalCdf(z) : math.exp(-z * z / 2) / (s * math.sqrt(2 * math.pi)));
   }),
-  fn('normdistinv', 'Distributions', 'normdistinv(p[, mean, stdev])', 'Normal quantile.', 'normdistinv(0.975)', '1.95996398454005', (env, a) =>
+  // The names and the order of arguments that graphing calculators use.
+  fn('normalcdf|normalCdf', 'Distributions', 'normalcdf(low[, high, mean, stdev])', 'Normal probability between two values, or P(X ≤ x) of a single one.', 'normalcdf(-1.96, 1.96)', '0.95000420970356', (env, a) {
+    final m = a.length > 2 ? asReal(a[2]) : 0.0, s = _positive(a.length > 3 ? asReal(a[3]) : 1, 'the standard deviation');
+    double z(CalcValue v) => (asReal(v) - m) / s;
+    if (a.length == 1) return real(sf.normalCdf(z(a[0])));
+    return real(_symmetricBetween(z(a[0]), z(a[1]), sf.normalCdf));
+  }),
+  fn('normalpdf|normalPdf|normpdf', 'Distributions', 'normalpdf(x[, mean, stdev])', 'Density of the normal distribution.', 'normalpdf(0)', '0.398942280401433', (env, a) {
+    final m = a.length > 1 ? asReal(a[1]) : 0.0, s = _positive(a.length > 2 ? asReal(a[2]) : 1, 'the standard deviation');
+    final z = (asReal(a[0]) - m) / s;
+    return real(math.exp(-z * z / 2) / (s * math.sqrt(2 * math.pi)));
+  }),
+  fn('normcdf', 'Distributions', 'normcdf(x[, mean, stdev])', 'Normal probability P(X ≤ x).', 'normcdf(115, 100, 15)', '0.841344746068543', (env, a) {
+    final m = a.length > 1 ? asReal(a[1]) : 0.0, s = _positive(a.length > 2 ? asReal(a[2]) : 1, 'the standard deviation');
+    return real(sf.normalCdf((asReal(a[0]) - m) / s));
+  }),
+  fn('normdistinv|invNorm|invnorm|norminv', 'Distributions', 'normdistinv(p[, mean, stdev])', 'Normal quantile.', 'normdistinv(0.975)', '1.95996398454005', (env, a) =>
       real((a.length > 1 ? asReal(a[1]) : 0) + (a.length > 2 ? _positive(asReal(a[2]), 'the standard deviation') : 1) * sf.normalQuantile(asReal(a[0])))),
   _dist('tdist', 'df', "Student's t distribution.", 'tdist(2, 10, 1)', '0.96330598261463', (x, p) => _tDensity(x, _positive(p[0], 'df')), (x, p) => tCdf(x, _positive(p[0], 'df'))),
-  fn('tdistinv', 'Distributions', 'tdistinv(p, df)', "Quantile of Student's t distribution.", 'tdistinv(0.975, 10)', '2.22813885198627', (env, a) {
+  fn('tcdf', 'Distributions', 'tcdf(low, high, df)', "Probability between two values of Student's t distribution.", 'tcdf(-2, 2, 10)', '0.92661196522926', (env, a) {
+    final df = _positive(asReal(a[2]), 'df');
+    return real(_symmetricBetween(asReal(a[0]), asReal(a[1]), (t) => tCdf(t, df)));
+  }),
+  fn('tdistinv|invT|invt|tinv', 'Distributions', 'tdistinv(p, df)', "Quantile of Student's t distribution.", 'tdistinv(0.975, 10)', '2.22813885198627', (env, a) {
     final p = asReal(a[0]), df = _positive(asReal(a[1]), 'df');
     if (p == 0.5) return Quantity.int(0);
     // Solve in the lower tail, where the CDF keeps its relative accuracy.
@@ -490,8 +510,25 @@ final List<CalcFunction> statisticsFunctions = [
   fn('poicdf', 'Distributions', 'poicdf(k, mean)', 'Poisson probability of at most k.', 'poicdf(3, 2)', '0.857123460498547', (env, a) => real(_poissonCdf(asReal(a[0]), asReal(a[1])))),
   fn('poimean|poivar', 'Distributions', 'poimean(mean)', 'Mean (and variance) of a Poisson distribution.', 'poimean(2)', '2', (env, a) => a[0]),
   _dist('binomdist', 'n, p', 'Binomial distribution.', 'binomdist(3, 10, 0.5)', '0.1171875', (x, p) => binomialPmf(x.floor(), p[0].floor(), p[1]), (x, p) => _binomialCdf(x, p[0].floor(), p[1])),
+  fn('binompdf|binomPdf', 'Distributions', 'binompdf(n, p, k)', 'Probability of exactly k successes, with the arguments of a graphing calculator.', 'binompdf(10, 0.5, 3)', '0.1171875', (env, a) => real(binomialPmf(asInt(a[2]), asInt(a[0]), asReal(a[1])))),
+  fn('poissonpdf|poissonPdf', 'Distributions', 'poissonpdf(mean, k)', 'Poisson probability of exactly k, with the arguments of a graphing calculator.', 'poissonpdf(2, 3)', '0.180447044315484', (env, a) => real(_poissonPmf(asReal(a[1]), asReal(a[0])))),
+  fn('poissoncdf|poissonCdf', 'Distributions', 'poissoncdf(mean, k)', 'Poisson probability of at most k, with the arguments of a graphing calculator.', 'poissoncdf(2, 3)', '0.857123460498547', (env, a) => real(_poissonCdf(asReal(a[1]), asReal(a[0])))),
+  fn('geometpdf|geometPdf', 'Distributions', 'geometpdf(p, k)', 'Probability that the first success is the k-th try.', 'geometpdf(0.5, 3)', '0.125', (env, a) {
+    final p = _share(a[0]), k = asInt(a[1]);
+    return real(k < 1 ? 0 : p * math.pow(1 - p, k - 1));
+  }),
+  fn('geometcdf|geometCdf', 'Distributions', 'geometcdf(p, k)', 'Probability of a success within k tries.', 'geometcdf(0.5, 3)', '0.875', (env, a) {
+    final p = _share(a[0]), k = asInt(a[1]);
+    return real(k < 1 ? 0 : 1 - math.pow(1 - p, k).toDouble());
+  }),
   fn('binompmf', 'Distributions', 'binompmf(k, n, p)', 'Probability of exactly k successes.', 'binompmf(3, 10, 0.5)', '0.1171875', (env, a) => real(binomialPmf(asInt(a[0]), asInt(a[1]), asReal(a[2])))),
-  fn('binomcdf', 'Distributions', 'binomcdf(k, n, p)', 'Probability of at most k successes.', 'binomcdf(3, 10, 0.5)', '0.171875', (env, a) => real(_binomialCdf(asReal(a[0]), asInt(a[1]), asReal(a[2])))),
+  fn('binomcdf|binomCdf', 'Distributions', 'binomcdf(k, n, p)', 'Probability of at most k successes. Also binomcdf(n, p, k), as graphing calculators have it.', 'binomcdf(3, 10, 0.5)', '0.171875', (env, a) {
+    // A number of tries has no fraction: `binomcdf(10, 0.5, 3)`.
+    final second = asNum(a[1]);
+    return second.isInteger
+        ? real(_binomialCdf(asReal(a[0]), asInt(a[1]), asReal(a[2])))
+        : real(_binomialCdf(asReal(a[2]), asInt(a[0]), second.real));
+  }),
   fn('binommean', 'Distributions', 'binommean(n, p)', 'Mean of a binomial distribution.', 'binommean(10, 0.3)', '3', (env, a) => plain(asNum(a[0]) * asNum(a[1]))),
   fn('binomvar', 'Distributions', 'binomvar(n, p)', 'Variance of a binomial distribution.', 'binomvar(10, 0.3)', '2.1', (env, a) => plain(asNum(a[0]) * asNum(a[1]) * (Num.one - asNum(a[1])))),
   fn('hyperpmf', 'Distributions', 'hyperpmf(k, total, marked, draws)', 'Hypergeometric probability of exactly k marked items.', 'hyperpmf(1, 52, 4, 5)', '0.299473635608089', (env, a) => plain(_hyper(asInt(a[0]), asInt(a[1]), asInt(a[2]), asInt(a[3])))),
@@ -550,6 +587,15 @@ final List<CalcFunction> statisticsFunctions = [
     return _draws(env, a, 1, () => real(s * math.sqrt(-2 * math.log(1 - env.random.nextDouble()))));
   }),
 ];
+
+/// P(lo ≤ X ≤ hi) of a symmetric distribution. Far out both values are close
+/// to 1 on the right, so the difference is taken on the left.
+double _symmetricBetween(double lo, double hi, double Function(double) cdf) =>
+    lo > hi
+        ? throw const CalcError('the lower limit comes first')
+        : lo > 0
+            ? cdf(-lo) - cdf(-hi)
+            : cdf(hi) - cdf(lo);
 
 double _share(CalcValue v) {
   final p = asReal(v);

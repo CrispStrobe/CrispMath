@@ -17,6 +17,7 @@ import '../engine/scene_3d/equation_object.dart';
 import '../engine/scene_3d/intersections.dart';
 import '../engine/scene_3d/scene_object.dart';
 import '../localization/app_localizations.dart';
+import '../widgets/math_key_row.dart';
 import '../widgets/module_help_dialog.dart';
 import '../widgets/module_page.dart';
 import '../widgets/scene_3d_intersections_panel.dart';
@@ -286,7 +287,7 @@ class _Scene3DScreenState extends State<Scene3DScreen> {
           const ModuleHelpButton(kind: ModuleHelpKind.scene3D),
         ],
       ),
-      body: empty
+      body: MathKeys(equation: true, child: empty
           ? Column(
               children: [
                 Expanded(child: view),
@@ -332,7 +333,7 @@ class _Scene3DScreenState extends State<Scene3DScreen> {
                     const Divider(height: 1),
                     Expanded(flex: 2, child: sidePanel),
                   ],
-                ),
+                )),
     );
   }
 

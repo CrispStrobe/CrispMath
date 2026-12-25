@@ -58,10 +58,14 @@ async def check(args):
             async def button(name):
                 await real_click(page, page.get_by_role('button', name=name, exact=True))
                 await next_frames(page)
-            async def menu(name):
-                item['stage'] = 'menu: ' + name
+            async def menu(*path):
+                # An entry that ends in an ellipsis can open a menu of its own.
+                item['stage'] = 'menu: ' + ' > '.join(path)
                 await button('Document menu')
-                target = page.locator('[aria-label='+json.dumps(name)+']')
+                for name in path:
+                    await menu_item(name)
+            async def menu_item(name):
+                target = page.locator('[aria-label='+json.dumps(name, ensure_ascii=False)+']')
                 await target.wait_for(state='attached')
                 samples = []
                 item.setdefault('menuGeometry', []).append({'action': name, 'samples': samples})
@@ -115,7 +119,7 @@ async def check(args):
                     document.body.innerText.split('\\n').includes(value)''', arg=value)
             async def create():
                 before = await snapshot(page)
-                await menu('Explore a linked worksheet')
+                await menu('Templates and examples…', 'Explore a linked worksheet')
                 item['stage'] = 'fresh linked worksheet creation'
                 await page.wait_for_function('''previous=>{
                   const raw=localStorage.getItem('flutter.crisp.currentNotepadDoc');
@@ -199,7 +203,7 @@ async def check(args):
                 await result(second, '19')
                 restored = await snapshot(page)
                 assert '(3)' in restored['functions'][int(slot)], restored
-                await worksheet_action('Worksheet export preview')
+                await menu('Export…', 'Worksheet export preview')
                 await page.get_by_role('button', name='Save MD', exact=True).wait_for()
                 assert 'f(4)' in await labels(page) and '19' in await labels(page)
                 async with page.expect_download() as info:

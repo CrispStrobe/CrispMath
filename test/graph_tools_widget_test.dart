@@ -3,6 +3,8 @@ import 'package:crisp_math/localization/app_localizations.dart';
 import 'package:crisp_math/main.dart';
 import 'package:crisp_math/screens/curve_analysis_input_screen.dart';
 import 'package:crisp_math/screens/graphing_screen.dart';
+import 'package:crisp_math/widgets/calculator_keypad.dart';
+import 'package:crisp_math/widgets/latex_input_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -87,6 +89,27 @@ void main() {
     await tester.pump();
     expect(find.byKey(const ValueKey('graph-side')), findsNothing);
     expect(menu(0).top, greaterThanOrEqualTo(tester.getRect(plot).bottom));
+  });
+
+  testWidgets('a phone on its side has functions, then keys, beside the plot',
+      (tester) async {
+    await pump(tester, ['x^2', 'x + 2'], size: const Size(760, 390));
+    expect(tester.takeException(), isNull);
+    final side = tester.getRect(find.byKey(const ValueKey('graph-side')));
+    expect(tester.getRect(plot).left, greaterThanOrEqualTo(side.right));
+    expect(tester.getRect(plot).height, greaterThan(300));
+
+    await tester.tap(find.byType(LatexInputField));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey('graph-side')), findsNothing);
+    final keys = tester.getRect(find.byType(CalculatorKeypad));
+    expect(tester.getRect(plot).right, lessThanOrEqualTo(keys.left));
+    expect(tester.getRect(find.byType(LatexInputField)).right,
+        lessThanOrEqualTo(keys.left));
+    expect(tester.getRect(plot).height, greaterThan(150));
+    expect(keys.height, greaterThan(250));
   });
 
   for (final size in const [Size(1200, 800), Size(390, 800)]) {

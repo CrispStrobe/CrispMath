@@ -262,10 +262,10 @@ const _functionGroups = <_Group>[
   ]),
   _Group('Calculus', [
     _Fn('d/dx(f)', 'Derivative of f with respect to x'),
-    _Fn('d/dx⌄', 'Same, but show step-by-step trace'),
+    _Fn('d/dx steps', 'Same, but show step-by-step trace'),
     _Fn('∫ f dx', 'Indefinite integral (∫ button)'),
     _Fn('∫ f dx [a,b]', 'Definite integral via the ∫ dialog'),
-    _Fn('∫⌄', 'Indefinite integral with step-by-step trace'),
+    _Fn('∫ steps', 'Indefinite integral with step-by-step trace'),
     _Fn('lim', 'One-sided / ∞ limit (numerical)'),
   ]),
   _Group('Trig & elementary', [

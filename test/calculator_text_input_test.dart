@@ -125,9 +125,11 @@ void main() {
   test('the formula is drawn when it shows more than the text', () {
     expect(drawnFormula('sqrt(2)+1/2'), r'\sqrt{2}+\frac{1}{2}');
     expect(drawnFormula('sqrt(2'), r'\sqrt{2}');
-    expect(drawnFormula('3*5 km to mi'), r'3\cdot 5~km~to~mi');
+    expect(drawnFormula('3*5 km to mi'), r'3\cdot 5~\mathrm{km}~\mathrm{to}~\mathrm{mi}');
     expect(drawnFormula('2*50%'), r'2\cdot 50\%');
     expect(drawnFormula('2+3'), isNull);
+    expect(drawnFormula('5 km to mi'), isNull);
+    expect(drawnFormula('gcd(12,18)'), isNull);
     expect(drawnFormula(''), isNull);
   });
 

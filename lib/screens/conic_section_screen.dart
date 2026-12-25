@@ -16,6 +16,7 @@ import '../engine/plane_math.dart' show Vector3;
 import '../engine/polynomial_equation.dart';
 import '../engine/scene_3d/scene_object.dart';
 import '../localization/app_localizations.dart';
+import '../widgets/math_key_row.dart';
 import '../widgets/conic_plot.dart';
 import '../widgets/module_help_dialog.dart';
 import '../widgets/module_page.dart';
@@ -165,7 +166,7 @@ class _ConicSectionScreenState extends State<ConicSectionScreen> {
         title: Text(t.moduleConics),
         actions: const [ModuleHelpButton(kind: ModuleHelpKind.conicSections)],
       ),
-      body: ModulePage(
+      body: MathKeys(equation: true, child: ModulePage(
         children: [
           const SizedBox(height: 8),
           ModuleEquationField(
@@ -198,7 +199,7 @@ class _ConicSectionScreenState extends State<ConicSectionScreen> {
               ),
           ],
         ],
-      ),
+      )),
     );
   }
 

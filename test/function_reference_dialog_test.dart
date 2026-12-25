@@ -50,7 +50,7 @@ void main() {
       expect(find.text('Function reference'), findsOneWidget);
       expect(find.text('All'), findsOneWidget);
       // Spot-check three category chip labels.
-      expect(find.text('CAS'), findsWidgets);
+      expect(find.text('Algebra and calculus'), findsWidgets);
       expect(find.text('Precision'), findsWidgets);
       expect(find.text('Matrix'), findsOneWidget);
     });
@@ -98,10 +98,10 @@ void main() {
         (tester) async {
       await _showDialog(tester);
 
-      // Pick the CAS chip — `find.text('CAS')` finds the chip label.
+      // Pick the CAS chip — `find.text('Algebra and calculus')` finds the chip label.
       // `findsWidgets` not `findsOneWidget` because the chip label
       // and any matching list-row content could co-exist.
-      final casChip = find.text('CAS').first;
+      final casChip = find.text('Algebra and calculus').first;
       await tester.tap(casChip);
       await tester.pumpAndSettle();
 

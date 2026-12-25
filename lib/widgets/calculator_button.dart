@@ -33,11 +33,11 @@ class CalculatorButton extends StatelessWidget {
         '-': '−',
         'sqrt': '√',
         'frac': 'a/b',
-        'solve⌄': 'solve …',
-        'd/dx⌄': 'd/dx …',
-        '∫⌄': '∫ …',
       }[text] ??
-      text;
+      text.replaceAll(_steps, '');
+
+  /// Ends the name of a key that shows how the result is found.
+  static const _steps = '⌄';
 
   // Glyph-only buttons get a spoken description for screen readers
   // (VoiceOver / TalkBack would otherwise announce "√" as nothing or
@@ -77,8 +77,18 @@ class CalculatorButton extends StatelessWidget {
           child: Center(
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: Text(
-                face(text),
+              child: Text.rich(
+                TextSpan(children: [
+                  TextSpan(text: face(text)),
+                  if (text.endsWith(_steps))
+                    TextSpan(
+                      text: '\n${AppLocalizations.of(context).keypadStepsCaption}',
+                      style: TextStyle(
+                          fontSize: 11,
+                          height: 1.1,
+                          color: scheme.onSurfaceVariant),
+                    ),
+                ]),
                 style: TextStyle(
                     fontSize: digit || _operators.contains(text) ? 20 : 16,
                     fontWeight: FontWeight.w500),

@@ -56,6 +56,7 @@ import '../widgets/crisp_assist_dialog.dart';
 import '../widgets/ai_content_notice.dart';
 import '../engine/ai_output_attribution.dart';
 import '../widgets/handwriting_input_dialog.dart';
+import '../widgets/math_key_row.dart';
 import '../widgets/module_help_dialog.dart';
 import '../engine/ocr_provider.dart';
 import '../engine/scan_cleanup.dart';
@@ -706,6 +707,26 @@ class NotepadScreenState extends State<NotepadScreen> {
     if (chosen == null || !mounted || !identical(_currentDoc, doc)) return;
     _insertAt(doc, destination, chosen!, snippet: true);
   }
+
+  /// Signs above the keyboard of a phone, while a line is edited.
+  Widget _mathKeys(NotepadDocument doc) => ListenableBuilder(
+        listenable: Listenable.merge(_focusNodes.values),
+        builder: (context, _) {
+          final index = doc.lines
+              .indexWhere((line) => _focusNodes[line.id]?.hasFocus ?? false);
+          if (index < 0 || doc.useLatexInput) return const SizedBox.shrink();
+          final line = doc.lines[index];
+          return MathKeyRow(
+            onKey: (key) {
+              final controller = _controllers[line.id];
+              if (controller == null) return;
+              controller.value = MathKeyRow.apply(controller.value, key);
+              _onLineEdited(doc, line, controller.text, index);
+            },
+            onLibrary: openLibrary,
+          );
+        },
+      );
 
   /// Puts [text] at [destination], or on a new line when that is gone. A
   /// [snippet] marks the new cursor position with `|`.
@@ -1984,6 +2005,7 @@ class NotepadScreenState extends State<NotepadScreen> {
                                   ),
                                 if (_searchOpen) _buildSearchBar(doc),
                                 Expanded(child: _buildDocBody(doc)),
+                                if (!typesOnKeyboard) _mathKeys(doc),
                               ],
                             );
                       if (!wideEnough) return docBody;
@@ -2058,6 +2080,7 @@ class NotepadScreenState extends State<NotepadScreen> {
           _documentMenuPointerDown = true;
         },
         child: PopupMenuButton<String>(
+        key: _documentMenuKey,
         tooltip: t.notepadDocumentMenu,
         onOpened: () {
           if (!_documentMenuPointerDown) _rememberReferenceInsertionTarget();
@@ -2067,19 +2090,7 @@ class NotepadScreenState extends State<NotepadScreen> {
         onSelected: _onMenuSelected,
         itemBuilder: (context) {
           final w = WorkflowLocalizations.of(context);
-          final scheme = Theme.of(context).colorScheme;
-          PopupMenuItem<String> item(String value, IconData icon, String label) =>
-              PopupMenuItem(
-                value: value,
-                height: typesOnKeyboard ? 34 : 44,
-                child: Row(
-                  children: [
-                    Icon(icon, size: 20, color: scheme.onSurfaceVariant),
-                    const SizedBox(width: 12),
-                    Flexible(child: Text(label)),
-                  ],
-                ),
-              );
+          final item = _menuItem;
           return [
             // The list of documents beside the page has these.
             if (!sidebar) ...[
@@ -2110,15 +2121,10 @@ class NotepadScreenState extends State<NotepadScreen> {
               const PopupMenuDivider(),
               item('document-history', Icons.history,
                   w.text(WorkflowLabel.worksheetHistory)),
-              item('export-preview', Icons.ios_share,
-                  w.text(WorkflowLabel.worksheetExport)),
               if (_linkedSourceFor(doc) != null)
                 item('open-linked-graph', Icons.show_chart,
                     w.text(WorkflowLabel.worksheetGraph)),
-              item('export-pdf', Icons.picture_as_pdf_outlined,
-                  t.notepadExportPdf),
-              item('copy-markdown', Icons.copy, t.notepadCopyAsMarkdown),
-              item('save-file', Icons.save_outlined, t.notepadSaveFile),
+              item(_exportMenu, Icons.ios_share, '${t.notepadExportMenu}…'),
             ],
             item('open-file', Icons.folder_open, t.notepadOpenFile),
             const PopupMenuDivider(),
@@ -2129,15 +2135,8 @@ class NotepadScreenState extends State<NotepadScreen> {
               item('delete', Icons.delete_outline, t.notepadDeleteDocument),
               const PopupMenuDivider(),
             ],
-            item('template-picker', Icons.dashboard_customize_outlined,
-                '${w.text(WorkflowLabel.insertTemplate)}…'),
-            item('examples', Icons.menu_book_outlined, t.workedExamplesTitle),
-            item('explore-linked', Icons.lightbulb_outline,
-                w.text(WorkflowLabel.exploreWorksheet)),
-            // Listed with the other documents while it exists.
-            if (!_appState.notepadDocuments.containsKey(kWelcomeNotepadDocId))
-              item('open-welcome', Icons.waving_hand_outlined,
-                  t.notepadOpenWelcomeSample),
+            item(_examplesMenu, Icons.dashboard_customize_outlined,
+                '${t.notepadExamplesMenu}…'),
             if (widget.onOpenCommands != null)
               item('search-commands', Icons.keyboard_command_key,
                   w.text(WorkflowLabel.searchCommands)),
@@ -2146,6 +2145,65 @@ class NotepadScreenState extends State<NotepadScreen> {
         ),
       ),
     ];
+  }
+
+  static const _exportMenu = 'menu:export';
+  static const _examplesMenu = 'menu:examples';
+  final _documentMenuKey = GlobalKey();
+
+  PopupMenuItem<String> _menuItem(String value, IconData icon, String label) =>
+      PopupMenuItem(
+        value: value,
+        height: typesOnKeyboard ? 34 : 44,
+        child: Row(
+          children: [
+            Icon(icon,
+                size: 20,
+                color: Theme.of(context).colorScheme.onSurfaceVariant),
+            const SizedBox(width: 12),
+            Flexible(child: Text(label)),
+          ],
+        ),
+      );
+
+  /// What is behind an entry of the document menu, in the place of that menu.
+  Future<void> _openSubmenu(String menu) async {
+    final t = AppLocalizations.of(context);
+    final w = WorkflowLocalizations.of(context);
+    final button =
+        _documentMenuKey.currentContext?.findRenderObject() as RenderBox?;
+    final overlay =
+        Overlay.of(context).context.findRenderObject() as RenderBox?;
+    if (button == null || overlay == null) return;
+    final item = _menuItem;
+    final chosen = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromRect(
+          button.localToGlobal(Offset.zero, ancestor: overlay) & button.size,
+          Offset.zero & overlay.size),
+      items: menu == _exportMenu
+          ? [
+              item('export-preview', Icons.ios_share,
+                  w.text(WorkflowLabel.worksheetExport)),
+              item('export-pdf', Icons.picture_as_pdf_outlined,
+                  t.notepadExportPdf),
+              item('copy-markdown', Icons.copy, t.notepadCopyAsMarkdown),
+              item('save-file', Icons.save_outlined, t.notepadSaveFile),
+            ]
+          : [
+              item('template-picker', Icons.dashboard_customize_outlined,
+                  '${w.text(WorkflowLabel.insertTemplate)}…'),
+              item('examples', Icons.menu_book_outlined, t.workedExamplesTitle),
+              item('explore-linked', Icons.lightbulb_outline,
+                  w.text(WorkflowLabel.exploreWorksheet)),
+              // Listed with the other documents while it exists.
+              if (!_appState.notepadDocuments
+                  .containsKey(kWelcomeNotepadDocId))
+                item('open-welcome', Icons.waving_hand_outlined,
+                    t.notepadOpenWelcomeSample),
+            ],
+    );
+    if (chosen != null && mounted) _onMenuSelected(chosen);
   }
 
   NotepadDocument _createFromTemplate(NotepadTemplate tmpl) {
@@ -2159,6 +2217,10 @@ class NotepadScreenState extends State<NotepadScreen> {
   void _onMenuSelected(String value) async {
     final referenceDestination = _referenceInsertionTarget;
     _referenceInsertionTarget = null;
+    if (value == _exportMenu || value == _examplesMenu) {
+      await _openSubmenu(value);
+      return;
+    }
     if (value == 'references') {
       await _showReferences(referenceDestination);
       return;

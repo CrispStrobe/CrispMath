@@ -1,5 +1,6 @@
 import 'package:crisp_math/localization/app_localizations.dart';
 import 'package:crisp_math/screens/matrix_editor_screen.dart';
+import 'package:crisp_math/widgets/math_key_row.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,6 +33,34 @@ void main() {
       tester.widget<TextField>(cell(row, col)).controller!.text;
   bool focused(WidgetTester tester, int row, int col) =>
       tester.widget<TextField>(cell(row, col)).focusNode!.hasFocus;
+
+  testWidgets('a phone has the signs its number pad lacks', (tester) async {
+    await open(tester, size: const Size(390, 844));
+    await tester.enterText(cell(0, 0), '1');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('math-key:÷')));
+    await tester.pumpAndSettle();
+    expect(text(tester, 0, 0), '1/');
+    expect(focused(tester, 0, 0), isTrue);
+    await tester.tap(cell(0, 1));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('math-key:√')));
+    await tester.pumpAndSettle();
+    expect((text(tester, 0, 0), text(tester, 0, 1)), ('1/', 'sqrt()'));
+    // Neither means anything in a cell.
+    expect(find.byKey(const ValueKey('math-key:=')), findsNothing);
+    expect(find.byKey(const ValueKey('math-key:to')), findsNothing);
+
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    expect(find.byType(MathKeyRow), findsNothing);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets('a computer has no such row', (tester) async {
+    await open(tester);
+    expect(focused(tester, 0, 0), isTrue);
+    expect(find.byType(MathKeyRow), findsNothing);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
   testWidgets('the numbers outlast a change of size', (tester) async {
     await open(tester);

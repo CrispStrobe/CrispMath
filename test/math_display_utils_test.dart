@@ -1,3 +1,4 @@
+import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:crisp_math/utils/math_display_utils.dart';
 
@@ -53,6 +54,28 @@ void main() {
         MathDisplayUtils.toHistoryDisplayLatex(r'\frac{1}{2}\|'),
         equals(r'\frac{1}{2}'),
       );
+    });
+
+    test('names of functions, units and words are upright, variables not', () {
+      for (final (source, latex) in const [
+        ('nCr(10,3)', r'\mathrm{nCr}(10,\,3)'),
+        (r'\frac{nCr(3,2)}{4}', r'\frac{\mathrm{nCr}(3,2)}{4}'),
+        ('log2(8)', r'\mathrm{log2}(8)'),
+        ('Ans+3', r'\mathrm{Ans}+3'),
+        ('5 km/h to m/s', r'\frac{5~\mathrm{km}}{\mathrm{h}}~\mathrm{to}~'
+            r'\frac{\mathrm{m}}{\mathrm{s}}'),
+        // Not a second time.
+        (r'\mathrm{nCr}(3,2)', r'\mathrm{nCr}(3,2)'),
+        (r'\text{abc}(3)', r'\text{abc}(3)'),
+        (r'\sin(x)', r'\sin(x)'),
+        ('f(x)', 'f(x)'),
+        ('ab(2)', 'ab(2)'),
+        ('3 x + 2', '3~x+2'),
+      ]) {
+        final drawn = MathDisplayUtils.toHistoryDisplayLatex(source);
+        expect(drawn, latex, reason: source);
+        expect(Math.tex(drawn).parseError, isNull, reason: source);
+      }
     });
   });
 

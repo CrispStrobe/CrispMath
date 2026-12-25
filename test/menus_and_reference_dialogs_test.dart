@@ -7,6 +7,10 @@ import 'package:crisp_math/engine/calc/calc_evaluator.dart';
 import 'package:crisp_math/engine/converter_units.dart';
 import 'package:crisp_math/engine/currency_evaluator.dart';
 import 'package:crisp_math/localization/calc_library_texts.dart';
+import 'package:crisp_math/widgets/calculator_library_dialog.dart';
+import 'package:crisp_math/widgets/function_reference_dialog.dart';
+import 'package:crisp_math/widgets/worked_examples_dialog.dart';
+import 'package:crisp_math/widgets/list_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -114,6 +118,36 @@ void main() {
       await tester.pumpAndSettle();
       expect(double.parse(result()), closeTo(double.parse(expected), 1e-6),
           reason: kind);
+    }
+  });
+
+  testWidgets('long lists take the whole screen of a phone', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    for (final dialog in const <Widget>[
+      CalculatorLibraryDialog(),
+      FunctionReferenceDialog(),
+      WorkedExamplesDialog(),
+      ConstantsDialog(),
+    ]) {
+      await pump(
+          tester,
+          Builder(
+              builder: (context) => TextButton(
+                  onPressed: () =>
+                      showDialog<void>(context: context, builder: (_) => dialog),
+                  child: const Text('open'))));
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      final list = tester.getSize(find.byType(Scrollable).last);
+      expect(list.width, greaterThan(340), reason: '$dialog');
+      expect(list.height, greaterThan(500), reason: '$dialog');
+      expect(tester.takeException(), isNull);
+      expect(find.byTooltip('Close'), findsOneWidget);
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ListDialog), findsNothing);
     }
   });
 

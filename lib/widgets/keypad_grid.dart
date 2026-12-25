@@ -2,8 +2,10 @@
 
 import 'package:flutter/material.dart';
 
+import '../engine/calc/calc_functions.dart' show calcFunctions;
 import '../engine/function_reference.dart';
 import '../localization/app_localizations.dart';
+import '../localization/calc_library_texts.dart';
 import 'calculator_button.dart';
 import 'help_target.dart';
 
@@ -39,7 +41,16 @@ String? keypadTooltipMessage(BuildContext context, String key, String? refId) {
     }
   } else {
     final hint = t.keypadKeyHint(key);
-    if (hint != null) lines.add(hint);
+    final function = hint == null ? calcFunctions[key] : null;
+    if (hint != null) {
+      lines.add(hint);
+    } else if (function != null) {
+      lines
+        ..add(_firstSentence(libraryText(context, function.description)))
+        ..add(function.signature)
+        ..add(t.keypadTooltipExample(
+            '${function.example} = ${function.expected}'));
+    }
   }
   final shortcut = _keypadShortcuts[key];
   if (shortcut != null) lines.add(t.keypadTooltipShortcut(shortcut));
@@ -77,9 +88,18 @@ class KeypadGrid extends StatefulWidget {
   /// room for them.
   final int? columns;
 
+  /// Headings over the keys: how many of [buttons] follow each. Without them
+  /// all keys are one block.
+  final List<({String title, int keys})> groups;
+
+  /// Whether fewer than five rows take the height of five.
+  final bool fill;
+
   const KeypadGrid({
     super.key,
     required this.buttons,
+    this.groups = const [],
+    this.fill = false,
     required this.onButtonPressed,
     this.helpRefIdFor,
     this.onHelpTap,
@@ -126,52 +146,96 @@ class _KeypadGridState extends State<KeypadGrid> {
                 (columns - 1) * crossAxisSpacing) /
             columns;
         final rows = (buttons.length / columns).ceil();
-        final scrolls = rows > 5;
+        final scrolls = rows > 5 || widget.groups.isNotEmpty;
         final fitted = scrolls
             ? (constraints.maxHeight - pad - 4 * mainAxisSpacing) / 4.5
-            : (constraints.maxHeight - pad * 2 - 4 * mainAxisSpacing) / 5;
+            : widget.fill
+                ? (constraints.maxHeight -
+                        pad * 2 -
+                        (rows - 1) * mainAxisSpacing) /
+                    rows
+                : (constraints.maxHeight - pad * 2 - 4 * mainAxisSpacing) / 5;
         final cellHeight = fitted.isFinite && fitted > 1 ? fitted : 1.0;
 
-        final grid = GridView.builder(
-          controller: _scroll,
-          padding: EdgeInsets.symmetric(horizontal: sidePad, vertical: pad),
-          physics: scrolls ? null : const NeverScrollableScrollPhysics(),
-          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: columns,
-            crossAxisSpacing: crossAxisSpacing,
-            mainAxisSpacing: mainAxisSpacing,
-            mainAxisExtent: cellHeight,
-          ),
-          itemCount: buttons.length,
-          itemBuilder: (context, index) {
-            final buttonText = buttons[index];
-            final refId = helpRefIdFor?.call(buttonText);
-            Widget button = CalculatorButton(
-              text: buttonText,
-              compact: cellWidth < 70,
-              onPressed: () => widget.onButtonPressed(buttonText),
-            );
-            final tooltip = keypadTooltipMessage(context, buttonText, refId);
-            if (tooltip != null) {
-              // The button already carries a spoken Semantics label; keep
-              // the tooltip visual-only so screen readers and semantics
-              // finders see the same node as before.
-              button = Tooltip(
-                message: tooltip,
-                waitDuration: kKeypadTooltipWait,
-                excludeFromSemantics: true,
-                child: button,
-              );
-            }
-            if (helpRefIdFor == null || onHelpTap == null) return button;
-            return HelpTarget(
-              padding: EdgeInsets.zero,
-              borderRadius: const Radius.circular(10),
-              onHelpTap: refId == null ? null : () => onHelpTap(refId),
+        final layout = SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: columns,
+          crossAxisSpacing: crossAxisSpacing,
+          mainAxisSpacing: mainAxisSpacing,
+          mainAxisExtent: cellHeight,
+        );
+        Widget key(BuildContext context, int index) {
+          final buttonText = buttons[index];
+          final refId = helpRefIdFor?.call(buttonText);
+          Widget button = CalculatorButton(
+            text: buttonText,
+            compact: cellWidth < 70,
+            onPressed: () => widget.onButtonPressed(buttonText),
+          );
+          final tooltip = keypadTooltipMessage(context, buttonText, refId);
+          if (tooltip != null) {
+            // The button already carries a spoken Semantics label; keep
+            // the tooltip visual-only so screen readers and semantics
+            // finders see the same node as before.
+            button = Tooltip(
+              message: tooltip,
+              waitDuration: kKeypadTooltipWait,
+              excludeFromSemantics: true,
               child: button,
             );
-          },
-        );
+          }
+          if (helpRefIdFor == null || onHelpTap == null) return button;
+          return HelpTarget(
+            padding: EdgeInsets.zero,
+            borderRadius: const Radius.circular(10),
+            onHelpTap: refId == null ? null : () => onHelpTap(refId),
+            child: button,
+          );
+        }
+
+        final Widget grid;
+        if (widget.groups.isEmpty) {
+          grid = GridView.builder(
+            controller: _scroll,
+            padding: EdgeInsets.symmetric(horizontal: sidePad, vertical: pad),
+            physics: scrolls ? null : const NeverScrollableScrollPhysics(),
+            gridDelegate: layout,
+            itemCount: buttons.length,
+            itemBuilder: key,
+          );
+        } else {
+          final theme = Theme.of(context);
+          final slivers = <Widget>[];
+          var first = 0;
+          for (final group in widget.groups) {
+            final from = first;
+            slivers
+              ..add(SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                      sidePad + 4, from == 0 ? pad : pad + 8, sidePad, 6),
+                  child: Semantics(
+                    header: true,
+                    child: Text(group.title,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant)),
+                  ),
+                ),
+              ))
+              ..add(SliverPadding(
+                padding: EdgeInsets.symmetric(horizontal: sidePad),
+                sliver: SliverGrid.builder(
+                  gridDelegate: layout,
+                  itemCount: group.keys,
+                  itemBuilder: (context, i) => key(context, from + i),
+                ),
+              ));
+            first += group.keys;
+          }
+          grid = CustomScrollView(controller: _scroll, slivers: [
+            ...slivers,
+            SliverPadding(padding: EdgeInsets.only(bottom: pad)),
+          ]);
+        }
         return scrolls
             ? Scrollbar(
                 controller: _scroll, thumbVisibility: true, child: grid)
