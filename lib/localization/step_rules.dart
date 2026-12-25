@@ -53,6 +53,11 @@ const Map<String, List<String>> kStepRules = {
     'Division par zéro',
     'División entre cero'
   ],
+  'Expand': [
+    'Ausmultiplizieren',
+    'Développer',
+    'Desarrollar'
+  ],
   'Exponential rule': [
     'Exponentialregel',
     'Règle de l’exponentielle',
@@ -78,6 +83,11 @@ const Map<String, List<String>> kStepRules = {
     'Jeden Term integrieren',
     'Intégrer chaque terme',
     'Integrar cada término'
+  ],
+  'Integrate the fraction': [
+    'Bruch integrieren',
+    'Intégrer la fraction',
+    'Integrar la fracción'
   ],
   'Integration by parts': [
     'Partielle Integration',
@@ -146,12 +156,32 @@ const Map<String, List<String>> kStepRules = {
     'Regla de la potencia (n = 1)'
   ],
   'Product rule': ['Produktregel', 'Règle du produit', 'Regla del producto'],
+  'Products of sines and cosines as a sum': [
+    'Produkte aus Sinus und Kosinus als Summe',
+    'Produits de sinus et de cosinus en somme',
+    'Productos de senos y cosenos como suma'
+  ],
   'Quotient rule': ['Quotientenregel', 'Règle du quotient', 'Regla del cociente'],
   'Roots': ['Nullstellen', 'Racines', 'Raíces'],
   'Set up polynomial long division': [
     'Polynomdivision ansetzen',
     'Poser la division de polynômes',
     'Plantear la división de polinomios'
+  ],
+  'Special function': [
+    'Spezielle Funktion',
+    'Fonction spéciale',
+    'Función especial'
+  ],
+  'Starting values': [
+    'Anfangswerte',
+    'Valeurs initiales',
+    'Valores iniciales'
+  ],
+  'Substitute back': [
+    'Rücksubstitution',
+    'Revenir à la variable',
+    'Deshacer el cambio'
   ],
   'Subtract the constant': [
     'Konstante abziehen',
@@ -172,6 +202,11 @@ const Map<String, List<String>> kStepRules = {
     'Symbolisch lösen',
     'Résolution symbolique',
     'Resolución simbólica'
+  ],
+  'Table of integrals': [
+    'Grundintegral',
+    'Table des primitives',
+    'Tabla de integrales'
   ],
   'Treat as equation = 0': [
     'Als Gleichung = 0 lesen',

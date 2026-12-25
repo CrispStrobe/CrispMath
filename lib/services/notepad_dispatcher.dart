@@ -377,6 +377,17 @@ class NotepadDispatcher {
       final args = _splitCasArgs(trimmed);
       if (args.length != 1) return null;
       op = EngineOp('factor', _native(args[0]));
+    } else if (_isCasCall(trimmed, 'apart')) {
+      final args = _splitCasArgs(trimmed);
+      if (args.isEmpty || args.length > 2) return null;
+      op = EngineOp(
+          'apart',
+          _native(args[0]),
+          args.length == 2
+              ? args[1].trim()
+              : ExpressionPreprocessingUtils.detectVariable(args[0]));
+    } else if (_isCasCall(trimmed, 'dsolve')) {
+      op = EngineOp('dsolve', trimmed.substring(7, trimmed.length - 1));
     } else if (_isCasCall(trimmed, 'expand')) {
       final args = _splitCasArgs(trimmed);
       if (args.length != 1) return null;

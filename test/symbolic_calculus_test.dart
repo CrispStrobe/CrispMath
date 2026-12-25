@@ -61,8 +61,8 @@ void main() {
         expect(SymbolicIntegral.integrate(f, 'x'), anti, reason: f));
   });
 
-  test('without an elementary antiderivative there is none', () {
-    for (final f in ['exp(-x^2)', 'sin(x)/x', 'sin(x^2)', '1/ln(x)', 'x^x']) {
+  test('without a known antiderivative there is none', () {
+    for (final f in ['exp(-x^3)', 'sin(x)/(1+x^5)', 'sin(sin(x))', 'x^x']) {
       expect(SymbolicIntegral.integrate(f, 'x'), isNull, reason: f);
     }
   });

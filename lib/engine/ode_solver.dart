@@ -548,8 +548,6 @@ class OdeSolver {
         _accumulate(m, parsed, sign);
       }
     }
-    // ignore: avoid_print
-    print('EXACT m=\$m n=\$nn dYm=\${_dY(m)} dXn=\${_dX(nn)}');
     if (m.isEmpty || nn.isEmpty) return null;
 
     // Exactness: ∂M/∂y == ∂N/∂x.

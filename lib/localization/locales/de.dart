@@ -767,6 +767,18 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get errorOutsideDomain => 'Für dieses Argument gibt es kein Ergebnis.';
   @override
+  String get errorIntegralDiverges => 'Dieses Integral hat keinen endlichen Wert: Es konvergiert nicht.';
+  @override
+  String get errorIntegralUndecided => 'Es ließ sich nicht entscheiden, ob dieses Integral einen endlichen Wert hat.';
+  @override
+  String get errorPartialFractions => 'Eine Partialbruchzerlegung braucht einen Bruch aus Polynomen, etwa 1/(x^2 - 1).';
+  @override
+  String errorStartingValue(String text) => 'Kein Anfangswert: $text. So geht es: y(0) = 1.';
+  @override
+  String errorStartingValuesMisfit(String solution) => 'Diese Anfangswerte passen nicht zur Lösung $solution.';
+  @override
+  String get errorCannotSolveOde => 'Für diese Differentialgleichung wurde keine Lösung gefunden.';
+  @override
   String get errorNoRealSolution => 'Keine reelle Lösung gefunden.';
   @override
   String get errorNoAntiderivative =>
@@ -2032,6 +2044,8 @@ class DeLocalizations implements AppLocalizations {
         return 'Löst ein Gleichungssystem. Einfach "x + y = 3, x - y = 1" '
             'eingeben, oder die Unbekannten nach den mit ";" getrennten '
             'Gleichungen nennen. Nativ und im Web verfügbar.';
+      case 'apart':
+        return 'Schreibt einen Bruch aus Polynomen als Summe von Partialbrüchen.';
       case 'dsolve':
         return 'Löst eine DGL exakt. Zweiter Ordnung: linear mit konstanten '
             'Koeffizienten (homogen + Ansatz vom Typ der rechten Seite). '
@@ -2559,6 +2573,10 @@ class DeLocalizations implements AppLocalizations {
         'Konvention des leeren Produkts: 0! = 1. Notwendig, damit die '
             'Rekursion n! = n · (n-1)! bei 1 endet.',
       ],
+      'apart': [
+        'Auch in Worten: `Partialbruchzerlegung von 1/(x^2 - 1)`.',
+        'Was sich dividieren lässt, steht vorn; der Rest wird zerlegt.',
+      ],
       'dsolve': [
         'Charakteristische Gleichung r^2 + 3r + 2 = 0 mit den Wurzeln -1 '
             'und -2; jede Wurzel liefert einen Exponentialmodus. Komplexe '
@@ -2566,6 +2584,7 @@ class DeLocalizations implements AppLocalizations {
         'Homogene Lösung plus partikuläre Polynomlösung über den Ansatz '
             'vom Typ der rechten Seite — alles in exakter rationaler '
             'Arithmetik, ohne Gleitkomma-Drift in den Koeffizienten.',
+        '`dsolve` darf fehlen, dy/dx ist y\', und Anfangswerte bestimmen die Konstanten. Andere Buchstaben gehen auch: `dv/dt = -k*v`.',
       ],
       'taylor': [
         'Nur ungerade Potenzen — der Sinus ist eine ungerade Funktion. Die '
@@ -3536,6 +3555,20 @@ class DeLocalizations implements AppLocalizations {
             '(${p['slope']})·d${p['var']}. Die Stammfunktion von '
             '${p['fn']} ist die Standardform, ausgewertet an u und durch '
             'die Steigung geteilt.';
+      case 'ibpGeneral':
+        return 'Setze u = ${p['u']} und dv = ${p['dv']}·d${p['var']}, also v = ${p['v']}.';
+      case 'ibpTwice':
+        return 'Zweimalige partielle Integration führt auf dasselbe Integral zurück; danach wird umgestellt.';
+      case 'uSubGeneral':
+        return 'Setze ${p['u']} = ${p['is']}, also d${p['u']} = (${p['du']})·d${p['var']}.';
+      case 'halfAngle':
+        return 'Mit t = tan(x/2) ist sin(x) = 2t/(1 + t²), cos(x) = (1 − t²)/(1 + t²) und dx = 2/(1 + t²)·dt: ein Bruch aus Polynomen.';
+      case 'ownFunction':
+        return 'Keine Verbindung der üblichen Funktionen hat diese Ableitung; das Integral hat deshalb eine eigene Funktion.';
+      case 'waveProducts':
+        return 'Ein Produkt zweier Wellen ist die halbe Summe zweier Wellen, zum Beispiel sin(a)·cos(b) = (sin(a + b) + sin(a − b))/2.';
+      case 'ode.startingValues':
+        return 'Setze die Anfangswerte in die allgemeine Lösung ein und löse nach den Konstanten auf.';
       case 'ibpLnX':
         final v = p['var']!;
         return 'Setze u = ln($v), dv = d$v. Dann ist du = (1/$v)·d$v und '

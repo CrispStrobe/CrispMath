@@ -23,6 +23,7 @@
 
 import 'calculator_engine.dart';
 import 'polynomial.dart';
+import 'symbolic_integral.dart';
 import 'symbolic_web.dart';
 
 class RationalIntegrator {
@@ -69,6 +70,102 @@ class RationalIntegrator {
       if (!_integrateOverPower(engine, out, pi, d, k)) return null;
     }
     return out.render();
+  }
+
+  /// [expression] as a sum of partial fractions over the rationals, or null
+  /// if it is no quotient of polynomials in [variable].
+  static String? partialFractions(
+      CalculatorEngine engine, String expression, String variable) {
+    final whole = SymbolicIntegral.quotient(expression, variable);
+    if (whole == null || whole.$2.isZero) return null;
+    final lc = whole.$2.leading;
+    final q = whole.$2.monic();
+    final dm = whole.$1.scale(Rational.one / lc).divmod(q);
+    final p = dm.remainder;
+    final terms = <(bool, String)>[];
+    if (!dm.quotient.isZero) terms.add((false, _renderPoly(dm.quotient)));
+    if (!p.isZero) {
+      final sqf = _yun(q);
+      final factors = <(Polynomial, int)>[
+        for (var i = 0; i < sqf.length; i++)
+          if (sqf[i].degree > 0)
+            for (final f in _irreducibleFactors(engine, sqf[i]) ??
+                _withoutRoots(sqf[i]))
+              (f, i + 1)
+      ]..sort((a, b) => a.$1.degree != b.$1.degree
+          ? a.$1.degree - b.$1.degree
+          // x - 1 before x + 2
+          : (a.$1.coeffs[0] - b.$1.coeffs[0]).sign);
+      for (final (f, k) in factors) {
+        final m = f.pow(k);
+        final inv = _modInverse(_divideExact(q, m), m);
+        if (inv == null) return null;
+        var rest = _mod(p * inv, m);
+        // rest/f^k = r/f^k + s/f^(k-1) + …
+        final digits = <Polynomial>[];
+        for (var i = 0; i < k; i++) {
+          final step = rest.divmod(f);
+          digits.add(step.remainder);
+          rest = step.quotient;
+        }
+        for (var power = 1; power <= k; power++) {
+          final r = digits[k - power];
+          if (!r.isZero) terms.add(_fraction(r, f, power));
+        }
+      }
+    }
+    if (terms.isEmpty) return '0';
+    final out = StringBuffer();
+    for (final (i, (negative, text)) in terms.indexed) {
+      out.write(i == 0 ? (negative ? '-' : '') : (negative ? ' - ' : ' + '));
+      out.write(text);
+    }
+    return '$out';
+  }
+
+  /// The linear factors of [d] and what is left, where nothing better factors.
+  static List<Polynomial> _withoutRoots(Polynomial d) {
+    var rest = d;
+    final out = <Polynomial>[];
+    for (final root in _rationalRoots(d)) {
+      final line = Polynomial.fromCoeffs([-root, Rational.one], d.variable);
+      out.add(line);
+      rest = _divideExact(rest, line);
+    }
+    return [...out, if (rest.degree > 0) rest.monic()];
+  }
+
+  /// r/f^k with whole numbers and the sign in front.
+  static (bool, String) _fraction(Polynomial r, Polynomial f, int k) {
+    BigInt below(Polynomial p) => p.coeffs.fold(
+        BigInt.one, (n, c) => n * c.denominator ~/ n.gcd(c.denominator));
+    final scale = below(f);
+    final whole = f.scale(Rational(scale, BigInt.one));
+    final top = r.scale(Rational(scale.pow(k), BigInt.one));
+    final d = below(top);
+    final common = top.coeffs.fold(
+        BigInt.zero,
+        (g, c) =>
+            g.gcd((c * Rational(d, BigInt.one)).numerator.abs()));
+    final negative = top.leading.sign < 0;
+    final outside = Rational(common, d); // top = ± outside · inner
+    final inner = top.scale(
+        (negative ? -Rational.one : Rational.one) / outside);
+    final one = outside.numerator == BigInt.one;
+    final up = inner.degree == 0
+        ? '${outside.numerator}'
+        : '${one ? '' : '${outside.numerator}*'}'
+            '${_renderPoly(inner).contains(' ') ? '(${_renderPoly(inner)})' : _renderPoly(inner)}';
+    final factor = whole.degree == 1 && whole.coeffs[0].isZero && whole.leading == Rational.one
+        ? whole.variable
+        : '(${_renderPoly(whole)})';
+    final down = '$factor${k == 1 ? '' : '^$k'}';
+    return (
+      negative,
+      outside.denominator == BigInt.one
+          ? '$up/$down'
+          : '$up/(${outside.denominator}*$down)'
+    );
   }
 
   /// ∫ a/d^k with d squarefree, deg a < deg d^k. Returns false when the
@@ -130,6 +227,8 @@ class RationalIntegrator {
         out.addLog(rj.coeffs[0], f);
       } else if (f.degree == 2) {
         out.addQuadraticLogAtan(rj, f);
+      } else if (f.degree == 4 && out.addBiquadratic(rj, f)) {
+        continue;
       } else {
         return false; // needs Lazard–Rioboo–Trager
       }
@@ -564,6 +663,58 @@ class _Sum {
           '${_coeffOverRoot(mag, root)}log(($lin - $root)/($lin + $root))';
       _add(term, negative: rest.sign < 0);
     }
+  }
+
+  /// ∫ r/(x⁴ + a·x² + q²) for q > 0 and |a| < 2q, over the two factors
+  /// x² ± p·x + q with p = √(2q - a). False for any other quartic.
+  bool addBiquadratic(Polynomial r, Polynomial f) {
+    if (!f.coeffs[3].isZero || !f.coeffs[1].isZero) return false;
+    final a = f.coeffs[2], square = f.coeffs[0];
+    if (square.sign <= 0) return false;
+    final root = Rational(_isqrt(square.numerator * square.denominator),
+        square.denominator);
+    if (root * root != square) return false;
+    final q = root, two = Rational.fromInt(2), four = Rational.fromInt(4);
+    final plus = two * q + a, minus = two * q - a;
+    if (plus.sign <= 0 || minus.sign <= 0) return false;
+    Rational c(int i) => i <= r.degree ? r.coeffs[i] : Rational.zero;
+
+    // The odd part in t = x²: 1/2·∫(c₃t + c₁)/(t² + a·t + q²) dt
+    addLog(c(3) / four, f);
+    final odd = c(1) / two - c(3) * a / four;
+    if (!odd.isZero) {
+      final width = _sqrtString(four * square - a * a);
+      final k = odd * two;
+      _add(
+          '${_coeffOverRoot(k.abs, width)}atan((${renderPoly(Polynomial.fromCoeffs([
+                a,
+                Rational.zero,
+                two
+              ], f.variable))})/$width)',
+          negative: k.sign < 0);
+    }
+
+    // The even part, c₂x² + c₀
+    final wide = _sqrtString(minus), narrow = _sqrtString(plus);
+    final logs = (c(0) / q - c(2)) / four;
+    final middle = wide == '1' ? f.variable : '$wide*${f.variable}';
+    if (!logs.isZero) {
+      final end = fmtRational(q);
+      _add(
+          '${_coeffOverRoot(logs.abs, wide)}log((${f.variable}^2 + $middle + $end)'
+          '/(${f.variable}^2 - $middle + $end))',
+          negative: logs.sign < 0);
+    }
+    final arcs = (c(0) / q + c(2)) / two;
+    if (!arcs.isZero) {
+      for (final sign in ['+', '-']) {
+        _add(
+            '${_coeffOverRoot(arcs.abs, narrow)}atan((2*${f.variable} $sign $wide)'
+            '/$narrow)',
+            negative: arcs.sign < 0);
+      }
+    }
+    return true;
   }
 
   /// "c/sqrt(d)*" (or "1/sqrt(d)*" collapsed) prefix for atan/log terms.

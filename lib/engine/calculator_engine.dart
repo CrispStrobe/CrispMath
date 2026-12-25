@@ -20,6 +20,7 @@ import 'linear_system_solver.dart';
 import 'rational_equation_solver.dart';
 import 'elementary_equation_solver.dart';
 import 'improper_exponential_integral.dart';
+import 'improper_integral.dart';
 import 'multivariate_poly.dart';
 import 'inequality_solver.dart';
 import 'rational_integrator.dart';
@@ -32,7 +33,7 @@ import 'complex_quadratic_solver.dart';
 import 'definite_antiderivative.dart';
 import 'function_reference.dart';
 import 'numeric_fallback.dart';
-import 'ode_solver.dart';
+import 'ode_question.dart';
 import 'numerical.dart';
 import 'polynomial.dart';
 import 'polynomial_mod.dart';
@@ -1480,7 +1481,19 @@ class CalculatorEngine {
   /// `solveOde("y'' + 3*y' + 2*y = 0")` -> `y = C1*exp(-x) + C2*exp(-2*x)`.
   /// Pure Dart, exact; polynomial/exp/trig right-hand sides via
   /// undetermined coefficients.
-  String solveOde(String equation) => OdeSolver.solve(this, equation);
+  /// `1/(x^2 - 1)` as `1/(2*(x - 1)) - 1/(2*(x + 1))`.
+  String partialFractions(String expression, String variable) {
+    lastResultEvidence = null;
+    final found = RationalIntegrator.partialFractions(this, expression, variable);
+    if (found == null) {
+      return 'Error: partial fractions need a quotient of polynomials';
+    }
+    lastResultEvidence = const ResultEvidence(
+        ResultAccuracy.symbolic, ComputationMethod.symbolicEvaluation);
+    return found;
+  }
+
+  String solveOde(String equation) => OdeQuestion.solve(this, equation);
 
   /// Polynomial inequality solving (roadmap C3):
   /// `solveInequality('x^2 - 4 > 0', 'x')` -> `x < -2 ∨ x > 2`.
@@ -1872,6 +1885,10 @@ class CalculatorEngine {
           ResultAccuracy.exact, ComputationMethod.fundamentalTheorem);
       return improper;
     }
+    if (ImproperIntegral.infinity(lower) != 0 ||
+        ImproperIntegral.infinity(upper) != 0) {
+      return _improper(expression, variable, lower, upper);
+    }
     // Endpoint subtraction is valid only across an interval without poles.
     // Cancel exact common factors first: removable holes may still have a
     // convergent improper integral, unlike a genuine rational pole.
@@ -1932,6 +1949,37 @@ class CalculatorEngine {
       return _definiteNumerical(bridge, integrand, variable, lower, upper);
     }
     return 'Error: integrate requires native library';
+  }
+
+  /// An integral with an infinite bound.
+  String _improper(
+      String expression, String variable, String lower, String upper) {
+    // Beyond every root of the denominator nothing can happen.
+    final edge = RationalIntegralDomain.beyondRoots(expression, variable);
+    if (edge != null) {
+      String finite(String bound) => switch (ImproperIntegral.infinity(bound)) {
+            0 => bound,
+            final side => '${side * edge}',
+          };
+      final poles = RationalIntegralDomain.polesWithin(
+          expression, variable, finite(lower), finite(upper));
+      if (poles != null && poles.isNotEmpty) {
+        return 'Error: integration interval contains a divergent pole '
+            'at $variable = ${poles.join(', ')}';
+      }
+    }
+    final anti = _indefinite(expression, variable);
+    final found = ImproperIntegral.evaluate(expression, variable, lower, upper,
+        antiderivative: anti.startsWith('Error')
+            ? null
+            : anti.replaceFirst(RegExp(r' \+ C$'), ''));
+    lastResultEvidence = null;
+    if (found == null || found.error != null) {
+      return found?.error ?? ImproperIntegral.undecided;
+    }
+    lastResultEvidence = const ResultEvidence(
+        ResultAccuracy.approximate, ComputationMethod.numericFallback);
+    return _formatReal(found.value!);
   }
 
   /// An antiderivative in the raw form of the rules, `2*log(x) + C`, that the

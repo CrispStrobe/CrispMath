@@ -16,7 +16,7 @@ import 'package:flutter/material.dart';
 import '../engine/app_state.dart';
 import '../engine/calculator_engine.dart';
 import '../engine/function_reference.dart';
-import '../engine/ode_solver.dart';
+import '../engine/ode_question.dart';
 import '../engine/ode_steps.dart';
 import '../engine/step_engine.dart';
 import '../localization/app_localizations.dart';
@@ -468,7 +468,7 @@ Future<void> runHistoryStepTrace({
               rule: t.stepsSolution,
               formula: '',
               before: info.stepExpr!,
-              after: OdeSolver.solve(engine, info.stepExpr!),
+              after: OdeQuestion.solve(engine, info.stepExpr!),
               note: t.stepsOdeFallbackNote,
             ),
           ];

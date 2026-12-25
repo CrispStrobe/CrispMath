@@ -857,6 +857,26 @@ class FunctionReferences {
       seeAlso: ['solve', 'expand'],
     ),
     FunctionRef(
+      id: 'apart',
+      category: FunctionRefCategory.cas,
+      signature: 'apart(expression, variable?)',
+      shortDescription:
+          'Write a fraction of polynomials as a sum of partial fractions.',
+      examples: [
+        FunctionRefExample(
+          input: 'apart(1/(x^2 - 1))',
+          expected: '1/(2*(x - 1)) - 1/(2*(x + 1))',
+          hint: 'Also in words: `partial fractions of 1/(x^2 - 1)`.',
+        ),
+        FunctionRefExample(
+          input: 'apart(x^3/(x^2 + x - 2))',
+          expected: 'x - 1 + 1/(3*(x - 1)) + 8/(3*(x + 2))',
+          hint: 'What can be divided out comes first; the rest is split up.',
+        ),
+      ],
+      seeAlso: ['factor', 'integrate', 'simplify'],
+    ),
+    FunctionRef(
       id: 'dsolve',
       category: FunctionRefCategory.cas,
       signature: "dsolve(a*y'' + b*y' + c*y = q(x))",
@@ -881,6 +901,12 @@ class FunctionReferences {
               'by undetermined coefficients — all in exact rational '
               'arithmetic, so no floating-point drift in the '
               'coefficients.',
+        ),
+        FunctionRefExample(
+          input: "y' = 2y, y(0) = 3",
+          expected: 'y = 3*exp(2x)',
+          hint: "`dsolve` can be left out, dy/dx is y', and starting values "
+              'fix the constants. Other letters work as well: `dv/dt = -k*v`.',
         ),
       ],
       seeAlso: ['solve', 'integrate', 'diff'],

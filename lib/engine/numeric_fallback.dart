@@ -23,6 +23,8 @@
 
 import 'dart:math' as math;
 
+import 'calc/special_functions.dart' as special;
+
 class NumericFallbackEvaluator {
   /// Evaluate [expression] numerically and return a formatted result
   /// string, or null when it can't be handled purely in Dart (free
@@ -155,7 +157,25 @@ final _alongCurves = <String, double Function(List<double>)>{
   'cot': (a) => a.length == 1 ? 1 / math.tan(a[0]) : double.nan,
   'sec': (a) => a.length == 1 ? 1 / math.cos(a[0]) : double.nan,
   'csc': (a) => a.length == 1 ? 1 / math.sin(a[0]) : double.nan,
+  // What integrals such as that of e^(-x^2) are written with
+  'erf': (a) => _special(special.erf, a),
+  'erfi': (a) => _special(special.erfi, a),
+  'Si': (a) => _special(special.sinIntegral, a),
+  'Ci': (a) => _special(special.cosIntegral, a),
+  'Ei': (a) => _special(special.expIntegralEi, a),
+  'li': (a) => _special((x) => special.expIntegralEi(math.log(x)), a),
+  'fresnels': (a) => _special((x) => special.fresnel(x).$2, a),
+  'fresnelc': (a) => _special((x) => special.fresnel(x).$1, a),
 };
+
+double _special(double Function(double) f, List<double> a) {
+  if (a.length != 1 || a[0].isNaN) return double.nan;
+  try {
+    return f(a[0]);
+  } on Exception {
+    return double.nan;
+  }
+}
 
 /// Lanczos approximation of the Gamma function (g=7, n=9), reflection
 /// for x < 0.5. Good to ~14 digits — enough for the numeric fallback.

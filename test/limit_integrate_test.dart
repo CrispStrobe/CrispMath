@@ -46,7 +46,7 @@ void main() {
       expect(engine.integrate('x', 'x'), '1/2x^2 + C');
       expect(engine.integrate('sin(x)', 'x'), '-cos(x) + C');
       if (!engine.isNativeAvailable) {
-        expect(engine.integrate('exp(x^2)', 'x'), startsWith('Error'));
+        expect(engine.integrate('exp(x^3)', 'x'), startsWith('Error'));
       }
     });
 

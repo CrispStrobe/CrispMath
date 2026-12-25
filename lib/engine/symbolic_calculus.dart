@@ -377,6 +377,18 @@ abstract final class SymbolicCalculus {
       'ln' => over(u),
       'abs' => SymMul([u, over(f('abs'))]),
       'cbrt' => over(SymMul([symInt(3), square(f('cbrt'))])),
+      'erf' || 'erfi' => SymMul([
+          symInt(2),
+          symPow(const SymSym('pi'), symRatio(-1, 2)),
+          SymPow(eulerE, name == 'erf' ? minus(square(u)) : square(u))
+        ]),
+      'Si' => SymMul([f('sin'), over(u)]),
+      'Ci' => SymMul([f('cos'), over(u)]),
+      'Ei' => SymMul([SymPow(eulerE, u), over(u)]),
+      'li' => over(f('ln')),
+      'fresnels' || 'fresnelc' => SymCall(name == 'fresnels' ? 'sin' : 'cos', [
+          SymMul([symRatio(1, 2), const SymSym('pi'), square(u)])
+        ]),
       _ => null,
     };
   }

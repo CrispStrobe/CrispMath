@@ -8,15 +8,40 @@ import 'polynomial.dart';
 import 'symbolic_calculus.dart';
 import 'symbolic_expr.dart';
 
+/// One step of the way to an antiderivative.
+typedef IntegralStep = ({
+  String rule,
+  String before,
+  String after,
+  String? note,
+  Map<String, String> values
+});
+
 abstract final class SymbolicIntegral {
   /// An antiderivative of [source] without `+ C`, or null. [rational] answers
   /// for quotients of polynomials.
   static String? integrate(String source, String variable,
-      {String? Function(String source, String variable)? rational}) {
-    final tree = SymbolicCalculus.read(source);
-    if (tree == null || !containsSymbol(tree, variable)) return null;
+      {String? Function(String source, String variable)? rational,
+      List<IntegralStep>? steps}) {
+    final read = SymbolicCalculus.read(source);
+    if (read == null || !containsSymbol(read, variable)) return null;
     try {
-      final raw = _Integrator(variable, rational).of(tree, 0);
+      final odd = partsOf(read).any((p) =>
+          p is SymCall && (p.name == 'sec' || p.name == 'csc'));
+      final tree = tidyTree(mapTree(
+          read,
+          (p) => switch (p) {
+                SymCall(name: 'tan', :final args) when odd => SymMul(
+                    [SymCall('sin', args), SymPow(SymCall('cos', args), symInt(-1))]),
+                SymCall(name: 'cot', :final args) when odd => SymMul(
+                    [SymCall('cos', args), SymPow(SymCall('sin', args), symInt(-1))]),
+                SymCall(name: 'sec', :final args) =>
+                  SymPow(SymCall('cos', args), symInt(-1)),
+                SymCall(name: 'csc', :final args) =>
+                  SymPow(SymCall('sin', args), symInt(-1)),
+                _ => p,
+              }));
+      final raw = _Integrator(variable, rational, steps).of(tree, 0);
       if (raw == null) return null;
       final hasPower = partsOf(raw).any((p) =>
           p is SymPow && containsSymbol(p.exponent, variable));
@@ -32,10 +57,21 @@ abstract final class SymbolicIntegral {
       return null;
     }
   }
+
+  /// [source] as one polynomial over another without common factors, or null.
+  static (Polynomial, Polynomial)? quotient(String source, String variable) {
+    final tree = SymbolicCalculus.read(source);
+    if (tree == null) return null;
+    final whole = _Integrator(variable, null)._asQuotient(tree);
+    return whole == null || whole.$2.isZero
+        ? null
+        : _Integrator._lowest(whole.$1, whole.$2);
+  }
 }
 
 class _Integrator {
-  _Integrator(this.x, this.rational) : _x = SymSym(x);
+  _Integrator(this.x, this.rational, [this.steps]) : _x = SymSym(x);
+  final List<IntegralStep>? steps;
   final String? Function(String, String)? rational;
   final String x;
   final SymSym _x;
@@ -43,10 +79,48 @@ class _Integrator {
 
   bool _has(SymExpr e) => containsSymbol(e, x);
 
-  SymExpr? of(SymExpr e, int depth) {
+  String _integral(SymExpr e) => e is SymAdd
+      ? '∫ (${SymbolicCalculus.show(e)}) d$x'
+      : '∫ ${SymbolicCalculus.show(e)} d$x';
+
+  void _tell(String rule, SymExpr e, String after,
+          [String? note, Map<String, SymExpr> values = const {}]) =>
+      steps?.add((
+        rule: rule,
+        before: _integral(e),
+        after: after,
+        note: note,
+        values: {
+          'var': x,
+          for (final v in values.entries) v.key: SymbolicCalculus.show(v.value)
+        }
+      ));
+
+  /// What [rule] finds; the steps of a rule that finds nothing are dropped.
+  SymExpr? _try(SymExpr? Function() rule) {
+    final mark = steps?.length ?? 0;
+    final found = rule();
+    if (found == null) steps?.length = mark;
+    return found;
+  }
+
+  /// The same, for a rule of a single step.
+  SymExpr? _one(String name, SymExpr e, SymExpr? Function() rule,
+      [String? note]) {
+    final found = rule();
+    if (found != null) {
+      _tell(name, e, SymbolicCalculus.show(found), note);
+    }
+    return found;
+  }
+
+  SymExpr? of(SymExpr e, int depth) => _try(() => _of(e, depth));
+
+  SymExpr? _of(SymExpr e, int depth) {
     if (depth > 8 || ++_work > 400) return null;
     if (!_has(e)) return symMul([e, _x]);
     if (e is SymAdd) {
+      _tell('Sum/difference rule', e, e.terms.map(_integral).join(' + '));
       final parts = [for (final t in e.terms) of(t, depth + 1)];
       return parts.contains(null) ? null : symAdd(parts.cast());
     }
@@ -54,23 +128,33 @@ class _Integrator {
       final constant = [for (final f in e.factors) if (!_has(f)) f];
       if (constant.isNotEmpty) {
         final rest = symMul([for (final f in e.factors) if (_has(f)) f]);
+        _tell('Constant multiple', e,
+            switch (SymbolicCalculus.show(symMul(constant))) {
+              '-1' => '-${_integral(rest)}',
+              final c => '$c · ${_integral(rest)}',
+            });
         final inner = of(rest, depth + 1);
         return inner == null ? null : symMul([...constant, inner]);
       }
     }
-    return _table(e) ??
-        _quotient(e) ??
-        _waves(e, depth) ??
-        _expTimesWave(e) ??
-        _parts(e, depth) ??
-        _substitute(e, depth) ??
-        _expanded(e, depth);
+    return _one('Table of integrals', e, () => _table(e)) ??
+        _one('Integrate the fraction', e, () => _quotient(e)) ??
+        _try(() => _waves(e, depth)) ??
+        _one('Integration by parts', e, () => _expTimesWave(e), 'ibpTwice') ??
+        _try(() => _parts(e, depth)) ??
+        _try(() => _substitute(e, depth)) ??
+        _try(() => _expanded(e, depth)) ??
+        _try(() => _special(e, depth)) ??
+        _try(() => _halfAngle(e));
   }
 
   /// A quotient of polynomials.
   SymExpr? _quotient(SymExpr e) {
     if (rational == null || !_isQuotient(e)) return null;
-    final found = rational!(SymbolicCalculus.show(e), x);
+    final whole = _asQuotient(e);
+    final found = whole == null
+        ? rational!(SymbolicCalculus.show(e), x)
+        : rational!('(${whole.$1})/(${whole.$2})', x);
     final tree = found == null ? null : SymbolicCalculus.read(found);
     return tree == null || !SymbolicCalculus.isDerivativeOf(tree, e, x)
         ? null
@@ -87,6 +171,268 @@ class _Integrator {
             SymPow() || SymCall() => false,
             _ => true,
           });
+
+  /// [e] as one polynomial over another, both in x with numbers only.
+  (Polynomial, Polynomial)? _asQuotient(SymExpr e) {
+    final one = Polynomial.constant(Rational.one, x);
+    switch (e) {
+      case SymNum(:final value):
+        return (Polynomial.constant(value, x), one);
+      case SymSym(:final name):
+        return name == x ? (Polynomial.variable(x), one) : null;
+      case SymAdd(:final terms):
+        var (top, bottom) = (Polynomial.zero(x), one);
+        for (final t in terms) {
+          final part = _asQuotient(t);
+          if (part == null || bottom.degree + part.$2.degree > 24) return null;
+          final (n, d) = part;
+          if ('$d' == '$bottom') {
+            top = top + n;
+          } else {
+            (top, bottom) = (top * d + n * bottom, bottom * d);
+          }
+        }
+        return (top, bottom);
+      case SymMul(:final factors):
+        var (top, bottom) = (one, one);
+        for (final f in factors) {
+          final part = _asQuotient(f);
+          if (part == null) return null;
+          top = top * part.$1;
+          bottom = bottom * part.$2;
+          if (top.degree > 24 || bottom.degree > 24) return null;
+        }
+        return (top, bottom);
+      case SymPow(:final base, exponent: SymNum(:final value))
+          when value.isInteger && value.abs.numerator <= BigInt.from(12):
+        final part = _asQuotient(base);
+        final n = value.numerator.toInt();
+        if (part == null || part.$1.isZero ||
+            (part.$1.degree + part.$2.degree) * n.abs() > 24) {
+          return null;
+        }
+        final top = part.$1.pow(n.abs()), bottom = part.$2.pow(n.abs());
+        return n < 0 ? (bottom, top) : (top, bottom);
+      default:
+        return null;
+    }
+  }
+
+  /// `1/(2 + cos(x))`: with t = tan(x/2) it is a quotient of polynomials.
+  SymExpr? _halfAngle(SymExpr e) {
+    if (rational == null) return null;
+    SymExpr? angle;
+    for (final p in partsOf(e)) {
+      if (p is! SymCall || !_has(p)) continue;
+      if (!const {'sin', 'cos', 'tan'}.contains(p.name)) return null;
+      if (angle != null && angle.key != p.args.single.key) return null;
+      angle = p.args.single;
+    }
+    final slope = angle == null ? null : _slope(angle);
+    if (angle == null || slope is! SymNum) return null;
+    final t = _x;
+    final wide = SymAdd([SymNum.one, SymPow(t, symInt(2))]);
+    final over = SymPow(wide, symInt(-1));
+    // Every x stands inside the angle, so the letter is free for t.
+    SymExpr swap(SymExpr n) => switch (n) {
+          SymCall(name: 'sin') => SymMul([symInt(2), t, over]),
+          SymCall(name: 'cos') => SymMul([
+              SymAdd([SymNum.one, symNeg(SymPow(t, symInt(2)))]),
+              over
+            ]),
+          SymCall(name: 'tan') => SymMul([
+              symInt(2),
+              t,
+              SymPow(SymAdd([SymNum.one, symNeg(SymPow(t, symInt(2)))]),
+                  symInt(-1))
+            ]),
+          SymAdd(:final terms) => SymAdd([for (final p in terms) swap(p)]),
+          SymMul(:final factors) => SymMul([for (final p in factors) swap(p)]),
+          SymPow(:final base, :final exponent) =>
+            SymPow(swap(base), exponent),
+          _ => n,
+        };
+    bool outside(SymExpr n) => switch (n) {
+          SymCall() => false,
+          SymSym(:final name) => name == x,
+          SymAdd(:final terms) => terms.any(outside),
+          SymMul(:final factors) => factors.any(outside),
+          SymPow(:final base, :final exponent) =>
+            outside(base) || _has(exponent),
+          _ => false,
+        };
+    if (outside(e)) return null;
+    final whole = _asQuotient(SymMul([swap(e), symInt(2), over]));
+    if (whole == null) return null;
+    final (top, bottom) = _lowest(whole.$1, whole.$2);
+    final found = rational!('($top)/($bottom)', x);
+    final tree = found == null ? null : SymbolicCalculus.read(found);
+    if (tree == null) return null;
+    final half = symCall('tan', symMul([symRatio(1, 2), angle]));
+    SymExpr back(SymExpr f) =>
+        tidyTree(mapTree(f, (p) => p is SymSym && p.name == x ? half : p));
+    final result = symDiv(back(tree), slope);
+    if (steps != null) {
+      final letter = x == 't' ? 'u' : 't';
+      String named(SymExpr f) => SymbolicCalculus.show(tidyTree(mapTree(
+          f, (p) => p is SymSym && p.name == x ? SymSym(letter) : p)));
+      final inner = SymbolicCalculus.read('($top)/($bottom)')!;
+      final factor =
+          slope == SymNum.one ? '' : '${SymbolicCalculus.show(symDiv(SymNum.one, slope))} · ';
+      _tell('u-substitution ($letter = ${SymbolicCalculus.show(half)})', e,
+          '$factor∫ ${named(inner)} d$letter', 'halfAngle');
+      steps!.add((
+        rule: 'Integrate the fraction',
+        before: '∫ ${named(inner)} d$letter',
+        after: named(tree),
+        note: null,
+        values: const {}
+      ));
+      steps!.add((
+        rule: 'Substitute back',
+        before: '$factor(${named(tree)})',
+        after: SymbolicCalculus.show(result),
+        note: null,
+        values: const {}
+      ));
+    }
+    return result;
+  }
+
+  /// A quotient without the factor that both sides share.
+  static (Polynomial, Polynomial) _lowest(Polynomial top, Polynomial bottom) {
+    var a = top, b = bottom;
+    while (!b.isZero) {
+      (a, b) = (b, a.divmod(b).remainder);
+      if (!b.isZero) b = b.monic();
+    }
+    return a.degree < 1
+        ? (top, bottom)
+        : (top.divmod(a).quotient, bottom.divmod(a).quotient);
+  }
+
+  /// Integrals that need a function of their own: `e^(-x²)`, `sin(x)/x`,
+  /// `1/ln(x)` and their like.
+  SymExpr? _special(SymExpr e, int depth) {
+    if (e case SymPow(base: final base, exponent: final power)
+        when !_has(base)) {
+      final terms = _quadratic(power);
+      if (terms == null || base.key != eulerE.key) return null;
+      final (a, b, c) = terms;
+      // e^(-a·x² + b·x + c) = e^(c + b²/4a) · e^(-(√a·x - b/2√a)²)
+      final size = SymNum(a.abs), root = symSqrt(size);
+      final bell = a.sign < 0;
+      final shift = symDiv(b, symMul([symInt(2), root]));
+      final whole = symAdd([
+        c,
+        symMul([symInt(bell ? 1 : -1), symPow(shift, symInt(2))])
+      ]);
+      return _own(e, symMul([
+        symRatio(1, 2),
+        symSqrt(const SymSym('pi')),
+        symPow(root, symInt(-1)),
+        symExp(whole),
+        symCall(bell ? 'erf' : 'erfi',
+            symAdd([symMul([root, _x]), bell ? symNeg(shift) : shift]))
+      ]));
+    }
+    if (e case SymPow(base: SymCall(name: 'ln', args: [final u]), exponent: SymNum(:final value))
+        when value == -Rational.one) {
+      final a = _slope(u);
+      return a == null ? null : _own(e, symDiv(symCall('li', u), a));
+    }
+    if (e case SymCall(:final name, args: [final u])
+        when name == 'sin' || name == 'cos') {
+      final terms = _quadratic(u);
+      if (terms == null || terms.$1.sign < 0) return null;
+      if (terms.$2 case SymNum(isZero: true)) {
+      } else {
+        return null;
+      }
+      if (terms.$3 case SymNum(isZero: true)) {
+      } else {
+        return null;
+      }
+      const pi = SymSym('pi');
+      final twice = symMul([symInt(2), SymNum(terms.$1)]);
+      return _own(e, symMul([
+        symSqrt(symDiv(pi, twice)),
+        symCall(name == 'sin' ? 'fresnels' : 'fresnelc',
+            symMul([symSqrt(symDiv(twice, pi)), _x]))
+      ]));
+    }
+    if (e is! SymMul || e.factors.length != 2) return null;
+    SymExpr? power;
+    for (final f in e.factors) {
+      if (f.key == _x.key || f is SymPow && f.base.key == _x.key) power = f;
+    }
+    if (power == null) return null;
+    final other = e.factors.firstWhere((f) => !identical(f, power));
+    final n = power is SymPow ? power.exponent : SymNum.one;
+    if (n is! SymNum || !n.value.isInteger) return null;
+    if (n.value == -Rational.one) {
+      final (name, u) = switch (other) {
+        SymCall(name: 'sin', args: [final u]) => ('Si', u),
+        SymCall(name: 'cos', args: [final u]) => ('Ci', u),
+        SymPow(:final base, :final exponent) when base.key == eulerE.key =>
+          ('Ei', exponent),
+        _ => ('', _x as SymExpr),
+      };
+      // Only sin(a·x)/x
+      return name.isEmpty || _has(symDiv(u, _x))
+          ? null
+          : _own(e, symCall(name, u));
+    }
+    // ∫xⁿ·e^(a·x²) = xⁿ⁻¹·e^(a·x²)/2a - (n - 1)/2a · ∫xⁿ⁻²·e^(a·x²)
+    if (other case SymPow(:final base, :final exponent)
+        when base.key == eulerE.key && n.value.sign > 0) {
+      final a = symDiv(exponent, symPow(_x, symInt(2)));
+      if (_has(a) || n.value.numerator > BigInt.from(20)) return null;
+      final less = n.value - Rational.one;
+      final twice = symMul([symInt(2), a]);
+      final left = symMul([symPow(_x, SymNum(less - Rational.one)), other]);
+      final v = symDiv(other, twice), u = symPow(_x, SymNum(less));
+      _tell(
+          'Integration by parts',
+          e,
+          '${SymbolicCalculus.show(symMul([u, v]))} - '
+              '${_integral(symDiv(symMul([SymNum(less), left]), twice))}',
+          'ibpGeneral',
+          {'u': u, 'dv': symMul([_x, other]), 'v': v});
+      final rest = of(left, depth + 1);
+      if (rest == null) return null;
+      return symAdd([
+        symDiv(symMul([symPow(_x, SymNum(less)), other]), twice),
+        symNeg(symDiv(symMul([SymNum(less), rest]), twice))
+      ]);
+    }
+    return null;
+  }
+
+  /// [found], with functions that stand for integrals like [e].
+  SymExpr _own(SymExpr e, SymExpr found) {
+    _tell('Special function', e, SymbolicCalculus.show(found), 'ownFunction');
+    return found;
+  }
+
+  /// a, b and c of `a·x² + b·x + c` with a number a.
+  (Rational, SymExpr, SymExpr)? _quadratic(SymExpr e) {
+    final slope = SymbolicCalculus.derivative(e, x);
+    if (slope == null) return null;
+    final twice = SymbolicCalculus.derivative(slope, x);
+    if (twice == null) return null;
+    final a = SymbolicCalculus.expand(twice);
+    if (a is! SymNum || a.isZero) return null;
+    final half = a.value / Rational.fromInt(2);
+    final b = SymbolicCalculus.expand(
+        symAdd([slope, symNeg(symMul([a, _x]))]));
+    final c = SymbolicCalculus.expand(symAdd([
+      e,
+      symNeg(symMul([SymNum(half), symPow(_x, symInt(2))])),
+      symNeg(symMul([b, _x]))
+    ]));
+    return _has(b) || _has(c) ? null : (half, b, c);
+  }
 
   /// `a` of `a·x + b`, or null.
   SymExpr? _slope(SymExpr e) {
@@ -120,6 +466,22 @@ class _Integrator {
           }
           if (exponent.value == Rational.fromInt(2) && name == 'tan') {
             return symAdd([symDiv(f('tan'), inner), symNeg(_x)]);
+          }
+          // ∫1/cosⁿ = sin/((n-1)·cosⁿ⁻¹) + (n-2)/(n-1)·∫1/cosⁿ⁻²
+          final n = -exponent.value;
+          if (n.isInteger && n.numerator > BigInt.two &&
+              n.numerator < BigInt.from(12) &&
+              (name == 'cos' || name == 'sin')) {
+            final less = n - Rational.one;
+            final rest = _table(SymPow(base, SymNum(Rational.fromInt(2) - n)));
+            if (rest == null) return null;
+            final edge = symDiv(
+                symMul([f(name == 'cos' ? 'sin' : 'cos'), symPow(base, SymNum(-less))]),
+                symMul([SymNum(less), inner]));
+            return symAdd([
+              name == 'cos' ? edge : symNeg(edge),
+              symMul([SymNum((less - Rational.one) / less), rest])
+            ]);
           }
           if (exponent.value == -Rational.one &&
               (name == 'cos' || name == 'sin')) {
@@ -224,7 +586,7 @@ class _Integrator {
     if (waves.length < 2 || waves.length > 8) return null;
     // `sin(u)^n·cos(u)` is shorter by substitution.
     if (factors.length == 2) {
-      final short = _substitute(e, depth);
+      final short = _try(() => _substitute(e, depth));
       if (short != null) return short;
     }
     var sum = <(SymExpr, String, SymExpr)>[
@@ -248,6 +610,8 @@ class _Integrator {
       for (final (c, name, u) in sum) symMul([c, symCall(name, _positive(u))])
           .multiplied(name == 'sin' && _isNegative(u) ? -1 : 1)
     ]);
+    _tell('Products of sines and cosines as a sum', e, _integral(plain),
+        'waveProducts');
     if (!_has(plain)) return symMul([plain, _x]);
     final terms = plain is SymAdd ? plain.terms : [plain];
     final parts = <SymExpr>[];
@@ -336,12 +700,21 @@ class _Integrator {
       _ => false,
     };
     if (inverse) {
+      final mark = steps?.length ?? 0;
       final outside = of(SymbolicCalculus.expand(p), depth + 1);
+      steps?.length = mark;
       final slope = SymbolicCalculus.derivative(other, x);
       if (outside == null || slope == null || partsOf(outside).any((q) => q is SymCall)) {
         return null;
       }
-      final rest = of(symMul([outside, slope]), depth + 1);
+      final left = symMul([outside, slope]);
+      _tell(
+          'Integration by parts',
+          e,
+          '${SymbolicCalculus.show(symMul([outside, other]))} - ${_integral(left)}',
+          'ibpGeneral',
+          {'u': other, 'dv': p, 'v': outside});
+      final rest = of(left, depth + 1);
       return rest == null
           ? null
           : symAdd([symMul([outside, other]), symNeg(rest)]);
@@ -365,6 +738,22 @@ class _Integrator {
     SymExpr u = sum;
     SymExpr? v = _table(other);
     for (var i = 0; i < 20 && v != null; i++) {
+      final du = SymbolicCalculus.derivative(u, x);
+      final dv = SymbolicCalculus.derivative(v, x);
+      if (du != null && dv != null) {
+        final before = i == 0 ? e : symMul([u, tidyTree(dv)]);
+        final done = SymbolicCalculus.show(symMul([u, v]));
+        if (_has(u)) {
+          _tell(
+              'Integration by parts',
+              before,
+              '$done - ${_integral(symMul([du, v]))}',
+              'ibpGeneral',
+              {'u': u, 'dv': i == 0 ? other : tidyTree(dv), 'v': v});
+        } else {
+          _tell('Table of integrals', before, done);
+        }
+      }
       out.add(i.isEven ? symMul([u, v]) : symNeg(symMul([u, v])));
       final next = SymbolicCalculus.derivative(u, x);
       if (next == null) return null;
@@ -390,7 +779,7 @@ class _Integrator {
       final candidates = switch (part) {
         SymCall(:final args) => [part, args.first],
         SymPow(:final base, :final exponent) => [
-            if (!_has(base)) part,
+            if (!_has(base) || _isRootOfLine(part)) part,
             exponent,
             base,
           ],
@@ -429,21 +818,61 @@ class _Integrator {
           quotient = tidyTree(mapTree(quotient,
               (p) => p is SymSym && p.name == x ? back : p));
         }
+        if (_has(quotient) && u is SymPow && _isRootOfLine(u)) {
+          // u = (a·x + b)^(1/n), so x = (uⁿ - b)/a.
+          final a = _slope(u.base)!;
+          final b = symAdd([u.base, symNeg(symMul([a, _x]))]);
+          final back = symDiv(
+              symAdd([
+                symPow(SymSym(letter), symDiv(SymNum.one, u.exponent)),
+                symNeg(b)
+              ]),
+              a);
+          quotient = tidyTree(mapTree(
+              quotient, (p) => p is SymSym && p.name == x ? back : p));
+        }
         if (_has(quotient)) continue;
-        final inner = _Integrator(letter, rational).._work = _work;
+        final mark = steps?.length ?? 0;
+        final inner = _Integrator(letter, rational, steps).._work = _work;
+        _tell('u-substitution ($letter = ${SymbolicCalculus.show(u)})', e,
+            inner._integral(quotient), 'uSubGeneral', {
+          'u': SymSym(letter),
+          'is': u,
+          'du': slope,
+        });
         final found = inner.of(quotient, depth + 2);
         _work = inner._work;
-        if (found == null) continue;
-        return tidyTree(mapTree(
+        if (found == null) {
+          steps?.length = mark;
+          continue;
+        }
+        final back = tidyTree(mapTree(
             found, (p) => p is SymSym && p.name == letter ? u : p));
+        steps?.add((
+          rule: 'Substitute back',
+          before: SymbolicCalculus.show(found),
+          after: SymbolicCalculus.show(back),
+          note: null,
+          values: const {}
+        ));
+        return back;
       }
     }
     return null;
   }
 
+  /// `√(a·x + b)`, `x^(1/3)`
+  bool _isRootOfLine(SymPow e) =>
+      e.exponent is SymNum &&
+      (e.exponent as SymNum).value.numerator == BigInt.one &&
+      !(e.exponent as SymNum).value.isInteger &&
+      _slope(e.base) != null;
+
   SymExpr? _expanded(SymExpr e, int depth) {
     final wide = SymbolicCalculus.expand(e);
-    return wide.key == e.key ? null : of(wide, depth + 1);
+    if (wide.key == e.key) return null;
+    _tell('Expand', e, _integral(wide));
+    return of(wide, depth + 1);
   }
 }
 

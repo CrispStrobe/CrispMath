@@ -333,8 +333,8 @@ void main() {
     test('cosh', () {
       expect(intRules('cosh(x)').first, equals('Antiderivative of cosh'));
     });
-    test('sin(x^2) — non-linear argument still falls through', () {
-      expect(intRules('sin(x^2)').first, equals('Unevaluated'));
+    test('sin(x^2) — non-linear argument needs its own function', () {
+      expect(intRules('sin(x^2)').first, equals('Special function'));
     });
   });
 

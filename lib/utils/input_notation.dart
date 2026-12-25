@@ -4,6 +4,7 @@
 // app calculates with: `d/dx x^2`, `∫x^2 dx`, `lim(x->0, f)`, `solve x^2 = 4`,
 // `x + y = 3, x - y = 1`, `10 choose 3`.
 
+import '../engine/ode_question.dart';
 import 'spoken_math.dart';
 
 /// [source] in the notation of the app; the same text if nothing applies.
@@ -13,6 +14,7 @@ import 'spoken_math.dart';
 String readNotation(String source,
     {Set<String> known = const {}, Set<String> functions = const {}}) {
   if (source.trim().isEmpty || source.length > 2000) return source;
+  if (_differential(source.trim()) case final equation?) return equation;
   final said = readPhrases(source, known: {...known, ...functions});
   if (said != source) source = said;
   final text = source.trim();
@@ -30,10 +32,26 @@ String readNotation(String source,
   return read == text ? source : read;
 }
 
+/// `y'' = -y` and `dy/dt = 2y, y(0) = 3` without `dsolve(…)`
+String? _differential(String text) {
+  if (!text.contains('=') || !_tick.hasMatch(text) || text.startsWith('dsolve')) {
+    return null;
+  }
+  final asked = RegExp(
+          r'^(?:solve|löse|résous|résoudre|resuelve|resolver)(?:\s+(\S.*)|\s*\((.*)\))$',
+          caseSensitive: false)
+      .firstMatch(text);
+  final equation = (asked?[1] ?? asked?[2] ?? text).trim();
+  return OdeQuestion.looksLikeOne(equation) ? 'dsolve($equation)' : null;
+}
+
+final _tick = RegExp('(?<![A-Za-z])(?:[A-Za-z][\'’′″"]'
+    r'|d\s*(?:(?:\^\s*2|²)\s*)?[A-Za-z]\s*/\s*d\s*[A-Za-z])');
+
 final _worthReading = RegExp(
     r'∫|[a-z]\s*(?:\^\s*[({]?\s*-?\s*\d+\s*[)}]?|[⁻¹²³⁴]+)\s*\(|(?:sin|cos|tan|cot|sec|csc|sinh|cosh|tanh|log|ln)\s*(?:\^|[⁻¹²³⁴])|[d∂]\S*\s*/\s*[d∂]|=.*(?:[,;]|\band\b|&&).*=|\[\[|'
     r'\b(?:nCr|nPr|choose|lim|limit|int|integr|antideriv|diff|deriv|solve|'
-    r'factor|primefactors|expand|simpl|inverse|invert|det|eig)',
+    r'factor|primefactors|partial|fracciones|d[ée]composition|descomposici|expand|simpl|inverse|invert|det|eig)',
     caseSensitive: false);
 
 const _renamed = {
@@ -45,6 +63,7 @@ const _renamed = {
   'eigenvalue': 'eigenvalues', 'eigenvects': 'eigenvectors',
   'eigenvecs': 'eigenvectors', 'eigvecs': 'eigenvectors',
   'eigenvector': 'eigenvectors',
+  'partialfractions': 'apart', 'parfrac': 'apart', 'partfrac': 'apart',
   'primefactors': 'factor', 'factorise': 'factor', 'factorize': 'factor',
   'simplfy': 'simplify',
 };
@@ -199,6 +218,15 @@ class _Reader {
 
   /// `solve x^2 = 4 for x`, `factor x^2 - 1`, `derivative of x^3`
   String? _command(String text) {
+    final fractions = RegExp(
+            r'^(?:partial\s*fractions?(?:\s+(?:decomposition|expansion))?|'
+            r'partialbruch(?:zerlegung|entwicklung)?|partialbrüche|'
+            r'd[ée]composition\s+en\s+[ée]l[ée]ments\s+simples|'
+            r'(?:descomposici[óo]n\s+en\s+)?fracciones\s+(?:parciales|simples))'
+            r'\s*(?:(?:of|von|de|zu)\s+)?(\S.*)$',
+            caseSensitive: false)
+        .firstMatch(text);
+    if (fractions != null) return 'apart(${_unwrapped(fractions[1]!)})';
     final m = RegExp(
             r'^(solve|factor|factorize|factorise|expand|simplify|diff|derive|'
             r'derivative|differentiate|inverse|determinant)\s+(?:of\s+)?(\S.*)$',

@@ -769,6 +769,18 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get errorOutsideDomain => 'Il n’y a pas de résultat pour cet argument.';
   @override
+  String get errorIntegralDiverges => 'Cette intégrale n’a pas de valeur finie : elle ne converge pas.';
+  @override
+  String get errorIntegralUndecided => 'Impossible de déterminer si cette intégrale a une valeur finie.';
+  @override
+  String get errorPartialFractions => 'La décomposition demande une fraction de polynômes, par exemple 1/(x^2 - 1).';
+  @override
+  String errorStartingValue(String text) => 'Pas une valeur initiale : $text. Écrivez-la comme y(0) = 1.';
+  @override
+  String errorStartingValuesMisfit(String solution) => 'Ces valeurs initiales ne conviennent pas à la solution $solution.';
+  @override
+  String get errorCannotSolveOde => 'Aucune solution n’a été trouvée pour cette équation différentielle.';
+  @override
   String get errorNoRealSolution => 'Aucune solution réelle trouvée.';
   @override
   String get errorNoAntiderivative =>
@@ -2041,6 +2053,8 @@ class FrLocalizations implements AppLocalizations {
         return "Résout un système d'équations. Tapez simplement "
             "« x + y = 3, x - y = 1 », ou nommez les inconnues après les "
             "équations séparées par « ; ». En natif et sur le web.";
+      case 'apart':
+        return 'Écrit une fraction de polynômes comme somme de fractions simples.';
       case 'dsolve':
         return "Résout une EDO exactement. Second ordre : linéaire à "
             "coefficients constants (homogène + coefficients indéterminés). "
@@ -2530,6 +2544,10 @@ class FrLocalizations implements AppLocalizations {
       "Convention du produit vide : 0! = 1. Nécessaire pour que la récurrence "
           "n! = n · (n-1)! se termine à 1.",
     ],
+    'apart': [
+      'Aussi en toutes lettres : `décomposition en éléments simples de 1/(x^2 - 1)`.',
+      'La partie entière vient d’abord ; le reste est décomposé.',
+    ],
     'dsolve': [
       "Équation caractéristique r^2 + 3r + 2 = 0 de racines -1 et -2 ; "
           "chaque racine fournit un mode exponentiel. Les paires "
@@ -2538,6 +2556,7 @@ class FrLocalizations implements AppLocalizations {
       "Solution homogène plus une solution particulière polynomiale par "
           "coefficients indéterminés — le tout en arithmétique "
           "rationnelle exacte, sans dérive flottante des coefficients.",
+      "`dsolve` peut être omis, dy/dx est y', et les valeurs initiales fixent les constantes. D’autres lettres vont aussi : `dv/dt = -k*v`.",
     ],
     'taylor': [
       "Seulement des puissances impaires — le sinus est une fonction "
@@ -3471,6 +3490,20 @@ class FrLocalizations implements AppLocalizations {
         return 'Pose u = ${p['u']} ; alors du = '
             '(${p['slope']})·d${p['var']}. La primitive de ${p['fn']} est '
             'la forme standard, évaluée en u et divisée par la pente.';
+      case 'ibpGeneral':
+        return 'On pose u = ${p['u']} et dv = ${p['dv']}·d${p['var']}, donc v = ${p['v']}.';
+      case 'ibpTwice':
+        return 'Deux intégrations par parties ramènent à la même intégrale ; on résout alors l’équation.';
+      case 'uSubGeneral':
+        return 'On pose ${p['u']} = ${p['is']}, donc d${p['u']} = (${p['du']})·d${p['var']}.';
+      case 'halfAngle':
+        return 'Avec t = tan(x/2), sin(x) = 2t/(1 + t²), cos(x) = (1 − t²)/(1 + t²) et dx = 2/(1 + t²)·dt : une fraction de polynômes.';
+      case 'ownFunction':
+        return 'Aucune combinaison des fonctions usuelles n’a cette dérivée ; cette intégrale a donc sa propre fonction.';
+      case 'waveProducts':
+        return 'Un produit de deux ondes est la demi-somme de deux ondes, par exemple sin(a)·cos(b) = (sin(a + b) + sin(a − b))/2.';
+      case 'ode.startingValues':
+        return 'On remplace les valeurs initiales dans la solution générale et on résout pour les constantes.';
       case 'ibpLnX':
         final v = p['var']!;
         return 'Pose u = ln($v), dv = d$v. Alors du = (1/$v)·d$v et '

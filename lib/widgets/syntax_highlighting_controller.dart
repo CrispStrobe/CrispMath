@@ -143,6 +143,7 @@ class SyntaxHighlightingController extends TextEditingController {
     'expand',
     'simplify',
     'factor',
+    'apart',
     'diff',
     'integrate',
     'limit',

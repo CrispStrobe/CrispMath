@@ -764,6 +764,18 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get errorOutsideDomain => 'No hay resultado para este argumento.';
   @override
+  String get errorIntegralDiverges => 'Esta integral no tiene un valor finito: no converge.';
+  @override
+  String get errorIntegralUndecided => 'No se pudo decidir si esta integral tiene un valor finito.';
+  @override
+  String get errorPartialFractions => 'La descomposición necesita una fracción de polinomios, por ejemplo 1/(x^2 - 1).';
+  @override
+  String errorStartingValue(String text) => 'No es un valor inicial: $text. Escríbelo así: y(0) = 1.';
+  @override
+  String errorStartingValuesMisfit(String solution) => 'Estos valores iniciales no encajan con la solución $solution.';
+  @override
+  String get errorCannotSolveOde => 'No se encontró ninguna solución para esta ecuación diferencial.';
+  @override
   String get errorNoRealSolution => 'No se encontró ninguna solución real.';
   @override
   String get errorNoAntiderivative =>
@@ -2030,6 +2042,8 @@ class EsLocalizations implements AppLocalizations {
         return "Resuelve un sistema de ecuaciones. Escriba simplemente "
             "\"x + y = 3, x - y = 1\", o nombre las incógnitas tras las "
             "ecuaciones separadas por \";\". En nativo y en la web.";
+      case 'apart':
+        return 'Escribe una fracción de polinomios como suma de fracciones simples.';
       case 'dsolve':
         return "Resuelve una EDO exactamente. Segundo orden: lineal de "
             "coeficientes constantes (homogénea + coeficientes indeterminados). "
@@ -2514,6 +2528,10 @@ class EsLocalizations implements AppLocalizations {
       "Convención del producto vacío: 0! = 1. Necesaria para que la "
           "recurrencia n! = n · (n-1)! termine en 1.",
     ],
+    'apart': [
+      'También con palabras: `fracciones parciales de 1/(x^2 - 1)`.',
+      'Primero va el cociente; el resto se descompone.',
+    ],
     'dsolve': [
       "Ecuación característica r^2 + 3r + 2 = 0 con raíces -1 y -2; cada "
           "raíz aporta un modo exponencial. Los pares complejos dan "
@@ -2521,6 +2539,7 @@ class EsLocalizations implements AppLocalizations {
       "Solución homogénea más una particular polinómica por coeficientes "
           "indeterminados — todo en aritmética racional exacta, sin "
           "deriva de coma flotante en los coeficientes.",
+      "`dsolve` se puede omitir, dy/dx es y', y los valores iniciales fijan las constantes. También valen otras letras: `dv/dt = -k*v`.",
     ],
     'taylor': [
       "Solo potencias impares: el seno es una función impar. El desarrollo "
@@ -3444,6 +3463,20 @@ class EsLocalizations implements AppLocalizations {
             '(${p['slope']})·d${p['var']}. La antiderivada de ${p['fn']} '
             'es la forma estándar, evaluada en u y dividida por la '
             'pendiente.';
+      case 'ibpGeneral':
+        return 'Sea u = ${p['u']} y dv = ${p['dv']}·d${p['var']}, así que v = ${p['v']}.';
+      case 'ibpTwice':
+        return 'Integrar por partes dos veces devuelve la misma integral; después se despeja.';
+      case 'uSubGeneral':
+        return 'Sea ${p['u']} = ${p['is']}, así que d${p['u']} = (${p['du']})·d${p['var']}.';
+      case 'halfAngle':
+        return 'Con t = tan(x/2), sin(x) = 2t/(1 + t²), cos(x) = (1 − t²)/(1 + t²) y dx = 2/(1 + t²)·dt: una fracción de polinomios.';
+      case 'ownFunction':
+        return 'Ninguna combinación de las funciones habituales tiene esta derivada; por eso la integral tiene su propia función.';
+      case 'waveProducts':
+        return 'Un producto de dos ondas es la semisuma de dos ondas, por ejemplo sin(a)·cos(b) = (sin(a + b) + sin(a − b))/2.';
+      case 'ode.startingValues':
+        return 'Se sustituyen los valores iniciales en la solución general y se despejan las constantes.';
       case 'ibpLnX':
         final v = p['var']!;
         return 'Sea u = ln($v), dv = d$v. Entonces du = (1/$v)·d$v y '

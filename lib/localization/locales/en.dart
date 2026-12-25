@@ -760,6 +760,18 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get errorOutsideDomain => 'There is no result for this argument.';
   @override
+  String get errorIntegralDiverges => 'This integral has no finite value: it does not converge.';
+  @override
+  String get errorIntegralUndecided => 'It could not be decided whether this integral has a finite value.';
+  @override
+  String get errorPartialFractions => 'Partial fractions need a fraction of polynomials, such as 1/(x^2 - 1).';
+  @override
+  String errorStartingValue(String text) => 'Not a starting value: $text. Write it like y(0) = 1.';
+  @override
+  String errorStartingValuesMisfit(String solution) => 'These starting values do not fit the solution $solution.';
+  @override
+  String get errorCannotSolveOde => 'No solution was found for this differential equation.';
+  @override
   String get errorNoRealSolution => 'No real solution found.';
   @override
   String get errorNoAntiderivative =>
@@ -1928,6 +1940,20 @@ class EnLocalizations implements AppLocalizations {
         return 'Let u = ${p['u']}; then du = (${p['slope']})·d${p['var']}. '
             'The antiderivative of ${p['fn']} is the standard form, '
             'evaluated at u and divided by the slope.';
+      case 'ibpGeneral':
+        return 'Let u = ${p['u']} and dv = ${p['dv']}·d${p['var']}, so v = ${p['v']}.';
+      case 'ibpTwice':
+        return 'Integrating by parts twice brings the same integral back; solve for it.';
+      case 'uSubGeneral':
+        return 'Let ${p['u']} = ${p['is']}, so d${p['u']} = (${p['du']})·d${p['var']}.';
+      case 'halfAngle':
+        return 'With t = tan(x/2), sin(x) = 2t/(1 + t²), cos(x) = (1 − t²)/(1 + t²) and dx = 2/(1 + t²)·dt: a fraction of polynomials.';
+      case 'ownFunction':
+        return 'No combination of the usual functions has this derivative, so the integral has a function of its own.';
+      case 'waveProducts':
+        return 'A product of two waves is half the sum of two waves, for example sin(a)·cos(b) = (sin(a + b) + sin(a − b))/2.';
+      case 'ode.startingValues':
+        return 'Put the starting values into the general solution and solve for the constants.';
       case 'ibpLnX':
         final v = p['var']!;
         return 'Let u = ln($v), dv = d$v. Then du = (1/$v)·d$v and v = $v, '

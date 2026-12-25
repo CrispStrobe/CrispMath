@@ -118,6 +118,23 @@ class EngineErrorFormatter {
     }
     final apart = RegExp(r'^no operator between (\S+) and (\S+)$').firstMatch(message);
     if (apart != null) return t.errorNumbersSideBySide(apart[1]!, apart[2]!);
+    if (message == 'the integral does not converge' ||
+        message.startsWith('integration interval contains a divergent pole')) {
+      return t.errorIntegralDiverges;
+    }
+    if (message.startsWith('could not determine whether the integral') ||
+        message.startsWith('cannot certify the rational integration')) {
+      return t.errorIntegralUndecided;
+    }
+    if (message.startsWith('partial fractions need')) {
+      return t.errorPartialFractions;
+    }
+    final start = RegExp(r'^not a starting value: (.+)$').firstMatch(message);
+    if (start != null) return t.errorStartingValue(start[1]!);
+    final misfit = RegExp(r'^the starting values do not fit the solution (.+)$')
+        .firstMatch(message);
+    if (misfit != null) return t.errorStartingValuesMisfit(misfit[1]!);
+    if (message.startsWith('dsolve ')) return t.errorCannotSolveOde;
     if (message == 'argument is outside the domain') return t.errorOutsideDomain;
     if (message == 'no real solution found') return t.errorNoRealSolution;
     if (message.startsWith('could not integrate')) return t.errorNoAntiderivative;

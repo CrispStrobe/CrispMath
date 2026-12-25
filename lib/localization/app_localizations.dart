@@ -404,6 +404,12 @@ abstract class AppLocalizations {
   String errorUsage(String signature);
   String errorNeedsPlainNumber(String unit);
   String get errorOutsideDomain;
+  String get errorIntegralDiverges;
+  String get errorIntegralUndecided;
+  String get errorPartialFractions;
+  String errorStartingValue(String text);
+  String errorStartingValuesMisfit(String solution);
+  String get errorCannotSolveOde;
   String get errorNoRealSolution;
   String get errorNoAntiderivative;
   String get errorCannotSolveInequality;

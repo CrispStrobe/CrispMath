@@ -22,6 +22,7 @@ import 'package:flutter_math_fork/flutter_math.dart';
 // Engine imports
 import '../engine/app_state.dart';
 import '../engine/calculator_engine.dart';
+import '../engine/ode_question.dart';
 import '../widgets/native_bridge_status_listenable.dart';
 import '../engine/function_reference.dart';
 import '../engine/inequality_solver.dart';
@@ -1834,6 +1835,8 @@ class CalculatorScreenState extends State<CalculatorScreen>
         result = await _handleDifferentiateFunction(converted);
       } else if (_isFunctionCall(converted, 'factor')) {
         result = await _handleFactorFunction(converted);
+      } else if (_isFunctionCall(converted, 'apart')) {
+        result = await _handleApartFunction(converted);
       } else if (_isFunctionCall(converted, 'expand')) {
         result = await _handleExpandFunction(converted);
       } else if (_isFunctionCall(converted, 'simplify')) {
@@ -1856,8 +1859,8 @@ class CalculatorScreenState extends State<CalculatorScreen>
         // NOTE: raw content — preprocessing would mangle the y'/y''
         // derivative ticks.
         final open = converted.indexOf('(');
-        result = _engine
-            .solveOde(converted.substring(open + 1, converted.length - 1));
+        result = OdeQuestion.tidy(_engine
+            .solveOde(converted.substring(open + 1, converted.length - 1)));
       } else if (isInequality) {
         // `x^2 - 4 > 0` typed directly — route like bare equations are
         // auto-wrapped in solve(). Must run BEFORE the bare-equation
@@ -1911,7 +1914,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
 
       // One way of writing algebra, whichever solver it came from.
       if (!result.startsWith('Error') &&
-          (RegExp(r'^(?:solve|d/dx|diff|factor|expand|simplify|integrate|limit|'
+          (RegExp(r'^(?:solve|d/dx|diff|factor|apart|expand|simplify|integrate|limit|'
                       r'taylor|series|linsolve|solvesys|dsolve)\(')
                   .hasMatch(converted) ||
               _looksLikeBareEquation(converted)) &&
@@ -2415,6 +2418,20 @@ class CalculatorScreenState extends State<CalculatorScreen>
     } catch (e) {
       return 'Error: Invalid factor() syntax';
     }
+  }
+
+  Future<String> _handleApartFunction(String expression) async {
+    final parts = expression.substring(6, expression.length - 1).split(',');
+    if (parts.length > 2) return 'Error: apart(expr, var) expected';
+    final body = ExpressionPreprocessingUtils.preprocessNativeExpression(
+        ExpressionPreprocessingUtils.preprocessExpression(
+            parts[0].trim(), _appState));
+    final variable = parts.length == 2
+        ? parts[1].trim()
+        : ExpressionPreprocessingUtils.detectVariable(parts[0]);
+    return _runEngineOpMaybeAsync('apart', body,
+        arg2: variable,
+        fallback: () => _engine.partialFractions(body, variable));
   }
 
   Future<String> _handleExpandFunction(String expression) async {

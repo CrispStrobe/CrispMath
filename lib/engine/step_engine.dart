@@ -21,6 +21,8 @@
 import 'calculator_engine.dart';
 import 'numeric_fallback.dart';
 import 'polynomial.dart';
+import 'rational_integrator.dart';
+import 'symbolic_integral.dart';
 import 'scene_3d/equation_object.dart' show explicitProducts;
 
 /// A single step in a derivation. Each piece is plain text that the
@@ -337,7 +339,21 @@ class StepEngine {
       String expr, String variable, CalculatorEngine engine) {
     expr = explicitProducts(expr);
     final steps = <MathStep>[];
-    final antideriv = _traceIntegrate(expr, variable, engine, steps);
+    var antideriv = _traceIntegrate(expr, variable, engine, steps);
+    if (antideriv == null) {
+      final way = <IntegralStep>[];
+      final found = SymbolicIntegral.integrate(expr, variable,
+          rational: (source, x) => RationalIntegrator.integrate(engine, source, x),
+          steps: way);
+      if (found != null) {
+        antideriv = found;
+        steps
+          ..clear()
+          ..addAll([
+            for (final s in way) ..._asSteps(s, engine)
+          ]);
+      }
+    }
 
     // Append the assembled antiderivative as the final Result step.
     // Without one the integral stays as it was asked for.
@@ -353,6 +369,37 @@ class StepEngine {
     ));
 
     return steps;
+  }
+
+  static Iterable<MathStep> _asSteps(IntegralStep s, CalculatorEngine engine) sync* {
+    var before = s.before;
+    final fraction = RegExp(r'^∫ (.+) d([A-Za-z]\w*)$').firstMatch(before);
+    if (s.rule == 'Integrate the fraction' && fraction != null) {
+      final sum = RationalIntegrator.partialFractions(
+          engine, fraction[1]!, fraction[2]!);
+      var depth = 0, several = false;
+      for (var i = 1; sum != null && i < sum.length; i++) {
+        if (sum[i] == '(') depth++;
+        if (sum[i] == ')') depth--;
+        if (depth == 0 && (sum[i] == '+' || sum[i] == '-')) several = true;
+      }
+      if (sum != null && several && sum != fraction[1]) {
+        before = '∫ ($sum) d${fraction[2]}';
+        yield MathStep(
+          rule: 'Partial fraction decomposition',
+          formula: '',
+          before: s.before,
+          after: before,
+        );
+      }
+    }
+    yield MathStep(
+      rule: s.rule,
+      formula: s.note == 'ibpGeneral' ? r"\int u \, dv = u v - \int v \, du" : '',
+      before: before,
+      after: s.after,
+      noteI18n: s.note == null ? null : StepNote(s.note!, s.values),
+    );
   }
 
   /// [antiderivative] without the brackets and factors that the rules leave,

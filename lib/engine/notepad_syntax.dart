@@ -306,6 +306,7 @@ const Set<String> kReservedNotepadNames = {
   'beta', 'lowergamma', 'uppergamma', 'polygamma',
   // Calculus / CAS ops
   'integrate', 'diff', 'limit', 'solve', 'expand', 'simplify', 'subst',
+  'apart', 'dsolve',
   'series', 'taylor', 'linsolve',
   'besselj', 'bessely', 'plot',
   // Matrix / linear algebra
