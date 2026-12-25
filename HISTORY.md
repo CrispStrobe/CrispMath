@@ -28,6 +28,8 @@
   screen of a phone.
 - While a line of the notepad is edited on a phone, `+ − × ÷ = ( ) ^ √ % π : to` and the library are
   above its keyboard. Phones have these signs on the second and third page of theirs.
+  The same row is in the matrix editor, whose number pad has neither `/` nor `√`, in the conics and
+  planes, in the 3D graph and in the 3D scene.
 - The menu of the notepad is shorter: exports, and templates and examples, have menus of their own.
 
 ## 25 December 2026 — Notes with labels and totals, and input that survives a mistake

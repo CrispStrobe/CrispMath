@@ -7,14 +7,22 @@ import 'package:flutter/material.dart';
 
 import '../localization/app_localizations.dart';
 import '../utils/expression_editing.dart';
+import 'calculator_input_bar.dart' show typesOnKeyboard;
 import 'calc_suggestions.dart' show insertSnippet;
 
 class MathKeyRow extends StatelessWidget {
-  const MathKeyRow({super.key, required this.onKey, required this.onLibrary});
+  const MathKeyRow(
+      {super.key,
+      required this.onKey,
+      this.onLibrary,
+      this.without = const {}});
 
   /// What the key puts into the line, with `|` where the cursor goes.
   final ValueChanged<String> onKey;
-  final VoidCallback onLibrary;
+  final VoidCallback? onLibrary;
+
+  /// Keys that mean nothing here.
+  final Set<String> without;
 
   static const _keys = [
     ('+', '+'), ('−', '-'), ('×', '*'), ('÷', '/'), ('=', '='), //
@@ -70,18 +78,98 @@ class MathKeyRow extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 6),
             children: [
               for (final (label, insert) in _keys)
-                key(Text(label, style: const TextStyle(fontSize: 18)),
+                if (!without.contains(label))
+                  key(Text(label, style: const TextStyle(fontSize: 18)),
                     () => onKey(insert), label),
-              key(
-                  Icon(Icons.functions,
-                      size: 20,
-                      semanticLabel: AppLocalizations.of(context).libraryTitle),
-                  onLibrary,
-                  'library'),
+              if (onLibrary case final VoidCallback open)
+                key(
+                    Icon(Icons.functions,
+                        size: 20,
+                        semanticLabel:
+                            AppLocalizations.of(context).libraryTitle),
+                    open,
+                    'library'),
             ],
           ),
         ),
       ),
     );
   }
+}
+
+/// Has a [MathKeyRow] below [child] on a touch device while a text field in
+/// it is edited. The keys go to that field as if they were typed.
+class MathKeys extends StatefulWidget {
+  const MathKeys({super.key, required this.child, this.equation = false});
+
+  final Widget child;
+
+  /// Whether `=` can be part of the input.
+  final bool equation;
+
+  @override
+  State<MathKeys> createState() => _MathKeysState();
+}
+
+class _MathKeysState extends State<MathKeys> {
+  bool _editing = false, _waiting = false;
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addListener(_focusMoved);
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeListener(_focusMoved);
+    super.dispose();
+  }
+
+  /// The focus can move while the page is built, when the field with the focus
+  /// may be on its way to another place. So looks for it after that.
+  void _focusMoved() {
+    if (_waiting || typesOnKeyboard) return;
+    _waiting = true;
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        _waiting = false;
+        if (!mounted) return;
+        final editing = _edited() != null;
+        if (editing != _editing) setState(() => _editing = editing);
+      })
+      ..scheduleFrame();
+  }
+
+  /// The field on this page that has the focus.
+  EditableTextState? _edited() {
+    final focused = FocusManager.instance.primaryFocus?.context;
+    if (focused == null || !focused.mounted) return null;
+    final field = focused.findAncestorStateOfType<EditableTextState>();
+    if (field == null) return null;
+    var inside = false;
+    field.context.visitAncestorElements((element) {
+      inside = element == context;
+      return !inside;
+    });
+    return inside ? field : null;
+  }
+
+  void _type(String key) {
+    final field = _edited();
+    field?.userUpdateTextEditingValue(
+        MathKeyRow.apply(field.textEditingValue, key),
+        SelectionChangedCause.keyboard);
+  }
+
+  @override
+  Widget build(BuildContext context) => typesOnKeyboard
+      ? widget.child
+      : Column(children: [
+          Expanded(child: widget.child),
+          if (_editing)
+            MathKeyRow(
+                without: {':', 'to', '%', if (!widget.equation) '='},
+                onKey: _type),
+        ]);
 }

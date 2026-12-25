@@ -23,6 +23,7 @@ import '../engine/scene_3d/intersections.dart';
 import '../engine/scene_3d/scene_object.dart';
 import '../engine/scene_3d/scene_state.dart';
 import '../localization/app_localizations.dart';
+import '../widgets/math_key_row.dart';
 import '../widgets/module_help_dialog.dart';
 import '../widgets/module_page.dart';
 import '../widgets/scene_3d_object_dialogs.dart' show nextSceneColor;
@@ -180,7 +181,7 @@ class _PlaneAnalysisScreenState extends State<PlaneAnalysisScreen> {
         title: Text(t.planeAnalysisTitle),
         actions: const [ModuleHelpButton(kind: ModuleHelpKind.planes)],
       ),
-      body: ModulePage(
+      body: MathKeys(equation: true, child: ModulePage(
         children: [
           Center(
             child: SegmentedButton<_Form>(
@@ -202,7 +203,7 @@ class _PlaneAnalysisScreenState extends State<PlaneAnalysisScreen> {
             _buildParametricForm(),
           if (result != null) _result(t, result),
         ],
-      ),
+      )),
     );
   }
 

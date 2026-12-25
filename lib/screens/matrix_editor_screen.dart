@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../widgets/math_key_row.dart';
 import '../localization/app_localizations.dart';
 
 /// The cells of `[1, 2; 3, 4]`, or null if [text] is no such matrix.
@@ -200,7 +201,7 @@ class _MatrixEditorScreenState extends State<MatrixEditorScreen> {
     final square = _rows == _cols;
     return Scaffold(
       appBar: AppBar(title: Text(t.matrixEdTitle)),
-      body: SafeArea(
+      body: MathKeys(child: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) => SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -263,7 +264,7 @@ class _MatrixEditorScreenState extends State<MatrixEditorScreen> {
             ),
           ),
         ),
-      ),
+      )),
     );
   }
 

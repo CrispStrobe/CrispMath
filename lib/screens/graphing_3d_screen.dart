@@ -22,6 +22,7 @@ import 'package:flutter/material.dart';
 import '../services/graph_sampling_service.dart';
 import '../localization/app_localizations.dart';
 import '../utils/expression_preprocessing_utils.dart';
+import '../widgets/math_key_row.dart';
 import '../widgets/module_help_dialog.dart';
 import '../widgets/view_3d.dart';
 
@@ -131,7 +132,7 @@ class _Graphing3DScreenState extends State<Graphing3DScreen> {
           const ModuleHelpButton(kind: ModuleHelpKind.graphing3D),
         ],
       ),
-      body: Column(
+      body: MathKeys(child: Column(
         children: [
           Center(
             child: ConstrainedBox(
@@ -178,7 +179,7 @@ class _Graphing3DScreenState extends State<Graphing3DScreen> {
               child: _sampling ? const LinearProgressIndicator() : null),
           Expanded(child: _surface(t)),
         ],
-      ),
+      )),
     );
   }
 
