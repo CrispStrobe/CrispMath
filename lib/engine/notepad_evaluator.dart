@@ -1,3 +1,6 @@
+import 'calc/calc_convert.dart' show hasMeaning;
+import 'currency_evaluator.dart';
+import '../utils/logarithms.dart';
 import 'result_evidence.dart';
 // lib/engine/notepad_evaluator.dart
 //
@@ -17,9 +20,12 @@ import 'matrix_operation_names.dart';
 import 'numeric_fallback.dart';
 import 'unit_expression.dart';
 import 'symbolic_expr.dart';
+import '../services/linear_system_arguments.dart';
+import '../utils/input_notation.dart';
 import '../services/integral_arguments.dart';
 
 part 'notepad_syntax.dart';
+part 'notepad_totals.dart';
 
 bool _isResultReferenceKind(ParsedNotepadLine parsed) =>
     parsed.kind == NotepadLineKind.expression ||
@@ -68,9 +74,26 @@ class NotepadDependencyGraph {
   /// depend on `i`. Used for downstream-only invalidation.
   final Map<int, Set<int>> dependents;
 
+  /// The lines as they are meant in their note, by index.
+  final Map<int, ParsedNotepadLine> lines;
+
+  /// What [lines] were read from.
+  final List<String> sources;
+
+  /// Items of a total in a formula, `10% of total`: one that fails is left
+  /// out, as in a line that shows the total.
+  final Map<int, Set<int>> items;
+
+  /// Totals that the formula of a line asks for.
+  final Map<int, Set<String>> totals;
+
   const NotepadDependencyGraph({
     required this.dependsOn,
     required this.dependents,
+    this.lines = const {},
+    this.sources = const [],
+    this.items = const {},
+    this.totals = const {},
   });
 }
 
@@ -84,13 +107,12 @@ NotepadDependencyGraph buildDependencyGraph(
   // same edge.
   final nameToLine = <String, int>{};
   final lineIds = <String, List<int>>{};
-  final firstCode = firstCodeLineIndexOf(doc);
-  final parsedLines = <int, ParsedNotepadLine>{};
+  final note = _readNote(doc, externalScope.keys.toSet());
+  final parsedLines = note.lines;
+  final items = <int, Set<int>>{};
   for (var i = 0; i < doc.lines.length; i++) {
     (lineIds[doc.lines[i].id] ??= <int>[]).add(i);
-    final parsed = classifyNotepadLine(doc.lines[i].source,
-        lineIndex: i, firstCodeLineIndex: firstCode);
-    parsedLines[i] = parsed;
+    final parsed = parsedLines[i]!;
     switch (parsed.kind) {
       case NotepadLineKind.assignment:
         nameToLine[parsed.name!] = i;
@@ -149,20 +171,21 @@ NotepadDependencyGraph buildDependencyGraph(
 
     // These inputs are implicit in preprocessing and aggregate evaluation;
     // omitting them leaves stale answers after an incremental edit.
-    if (parsed.kind == NotepadLineKind.aggregate) {
-      for (var prior = i - 1; prior >= 0; prior--) {
-        final kind = parsedLines[prior]!.kind;
-        if (kind == NotepadLineKind.aggregate) {
-          if (parsed.name != 'total') break;
-          continue;
-        }
-        if (kind == NotepadLineKind.assignment ||
-            kind == NotepadLineKind.expression ||
-            kind == NotepadLineKind.flatzinc) {
-          addDependency(prior);
+    final asked = parsed.kind == NotepadLineKind.aggregate
+        ? {parsed.name!}
+        : note.totals[i] ?? const <String>{};
+    if (asked.isNotEmpty) {
+      final start = asked.contains('total') ? 0 : _groupStart(parsedLines, i);
+      for (var prior = start; prior < i; prior++) {
+        if (!_isAnswer(parsedLines[prior]!)) continue;
+        addDependency(prior);
+        if (parsed.kind != NotepadLineKind.aggregate) {
+          (items[i] ??= {}).add(prior);
         }
       }
-    } else if (parsed.kind != NotepadLineKind.flatzinc &&
+    }
+    if (parsed.kind != NotepadLineKind.aggregate &&
+        parsed.kind != NotepadLineKind.flatzinc &&
         (_ansPattern.hasMatch(_maskResultReferenceTokens(parsed.body ?? '')) ||
             (parsed.kind == NotepadLineKind.plot &&
                 parsed.imports.any((source) =>
@@ -174,7 +197,10 @@ NotepadDependencyGraph buildDependencyGraph(
         }
       }
     }
-    final refs = dependenciesOfLine(parsed, inDocScopeKeys);
+    final refs = {
+      ...dependenciesOfLine(parsed, inDocScopeKeys),
+      ...?note.rates[i],
+    };
     for (final name in refs) {
       // Ignore external-scope names (they have no in-doc node).
       if (externalScope.containsKey(name) && !inDocScopeKeys.contains(name)) {
@@ -194,12 +220,17 @@ NotepadDependencyGraph buildDependencyGraph(
       // a self-loop. Surface it as a one-element cycle.
       dependsOn[i]!.add(target);
       dependents[target]!.add(i);
+      items[i]?.remove(target);
     }
   }
 
   return NotepadDependencyGraph(
     dependsOn: dependsOn,
     dependents: dependents,
+    lines: parsedLines,
+    sources: [for (final line in doc.lines) line.source],
+    items: items,
+    totals: note.totals,
   );
 }
 
@@ -631,7 +662,9 @@ class NotepadEvaluator {
       final badges = line.cachedFreeVars.toSet();
       final outputNames = identifierWordsIn(line.cachedResult!);
       for (final name in formalNames) {
-        if (!outputNames.contains(name) || availableNames.contains(name)) {
+        if (!outputNames.contains(name) ||
+            availableNames.contains(name) ||
+            _understood(name, line.cachedResult!, line.source)) {
           badges.remove(name);
         } else {
           badges.add(name);
@@ -653,8 +686,12 @@ class NotepadEvaluator {
   ) async {
     final line = doc.lines[lineIndex];
     line.resultEvidence = null;
-    final parsed = classifyNotepadLine(line.source,
-        lineIndex: lineIndex, firstCodeLineIndex: firstCode);
+    // A line that was edited during the run is read anew.
+    final parsed = (graph.sources.elementAtOrNull(lineIndex) == line.source
+            ? graph.lines[lineIndex]
+            : null) ??
+        classifyNotepadLine(line.source,
+            lineIndex: lineIndex, firstCodeLineIndex: firstCode);
 
     // Skip non-evaluable kinds.
     switch (parsed.kind) {
@@ -687,7 +724,15 @@ class NotepadEvaluator {
         await _evaluateFlatZincLine(line, parsed);
         return;
       case NotepadLineKind.aggregate:
-        _evaluateAggregate(doc, lineIndex, line, parsed.name!);
+        final total =
+            await _totalAbove(doc, lineIndex, parsed.name!, graph.lines);
+        cancellation?.check();
+        final failed = total.startsWith('Error');
+        line.cachedResult = failed ? null : total;
+        line.cachedError = !failed || total.contains('to average')
+            ? (failed ? total : null)
+            : NotepadErrorPrefix.fromEngine(total);
+        line.cachedFreeVars = [];
         return;
       case NotepadLineKind.assignment:
       case NotepadLineKind.expression:
@@ -699,7 +744,9 @@ class NotepadEvaluator {
     // errored dependency as the canonical "blame" line — UI shows
     // its alias on the chip.
     final upstreamErrored = (graph.dependsOn[lineIndex] ?? const <int>{})
-        .where((idx) => doc.lines[idx].cachedError != null)
+        .where((idx) =>
+            doc.lines[idx].cachedError != null &&
+            !(graph.items[lineIndex]?.contains(idx) ?? false))
         .toList()
       ..sort();
     if (upstreamErrored.isNotEmpty) {
@@ -751,6 +798,17 @@ class NotepadEvaluator {
     if (scope.values.any((value) => !_scalarScopeValue.hasMatch(value))) {
       scope = buildNotepadScope(doc,
           externalScope: externalScope, parseCache: parseCache);
+    }
+    for (final kind in graph.totals[lineIndex] ?? const <String>{}) {
+      final total = await _totalAbove(doc, lineIndex, kind, graph.lines);
+      cancellation?.check();
+      if (total.startsWith('Error')) {
+        line.cachedResult = null;
+        line.cachedError = NotepadErrorPrefix.fromEngine(total);
+        line.cachedFreeVars = [];
+        return;
+      }
+      scope = {...scope, kind: total};
     }
     final scopeKeys = {...scope.keys};
     // Formal output variables are protected from input substitution, but a
@@ -848,18 +906,33 @@ class NotepadEvaluator {
     }
 
     final dispatchedSource = line.source;
-    String result;
-    ResultEvidence? evidence;
-    try {
-      if (detailedDispatcher != null) {
-        final computed = await detailedDispatcher!(preprocessed);
-        result = computed.value;
-        evidence = computed.evidence;
-      } else {
-        result = await dispatcher(preprocessed);
+    Future<(String, ResultEvidence?)> compute(String input) async {
+      try {
+        if (detailedDispatcher != null) {
+          final computed = await detailedDispatcher!(input);
+          return (computed.value, computed.evidence);
+        }
+        return (await dispatcher(input), null);
+      } catch (e) {
+        return ('Error: dispatcher threw: $e', null);
       }
-    } catch (e) {
-      result = 'Error: dispatcher threw: $e';
+    }
+
+    var (result, evidence) = await compute(preprocessed);
+    if (result.startsWith('Error') || _labelledDebit.hasMatch(line.source)) {
+      // `Lunch 12.50 €`: the words are what the amount is for.
+      final amount = _withoutLabel(
+          preprocessed, (w) => scopeKeys.contains(w) || kReservedNotepadNames.contains(w));
+      if (amount != null && line.source == dispatchedSource) {
+        cancellation?.check();
+        final (value, how) = await compute(amount);
+        if (!value.startsWith('Error') || result.contains('unknown words')) {
+          (result, evidence) = (value, how);
+          // `Lunch` is no variable.
+          final names = _unboundIdentifierWords(amount);
+          freeVars.removeWhere((name) => !names.contains(name));
+        }
+      }
     }
 
     cancellation?.check();
@@ -895,7 +968,13 @@ class NotepadEvaluator {
       }
     }
     line.resultEvidence = evidence;
-    if (result.startsWith('Error')) {
+    if (result.startsWith('Error: unknown words') &&
+        !RegExp(r'[\d+*/^=(){}\[\]<>%$€£]').hasMatch(line.source)) {
+      // `buy milk and bread` is a note, not a mistake.
+      line.cachedResult = null;
+      line.cachedError = null;
+      line.cachedFreeVars = [];
+    } else if (result.startsWith('Error')) {
       line.cachedResult = null;
       line.cachedError = NotepadErrorPrefix.fromEngine(result);
       line.cachedFreeVars = freeVars;
@@ -908,10 +987,24 @@ class NotepadEvaluator {
       final outputNames = identifierWordsIn(result);
       line.cachedFreeVars = freeVars
           .where((name) =>
-              !formalOutputNames.contains(name) || outputNames.contains(name))
+              !_understood(name, result, line.source) &&
+              (!formalOutputNames.contains(name) ||
+                  outputNames.contains(name)))
           .toList();
     }
   }
+
+  static final _valueWithUnit =
+      RegExp(r'^-?[\d.]+(?:e[+-]?\d+)?(?:$|:\d| (?![-+*/=<>])(?!.* [-+*=<>] ))');
+
+  /// Whether [name] was read as a word or unit, `of`, `hour`, `EUR`: the
+  /// line has a value.
+  static bool _understood(String name, String result, String source) =>
+      _valueWithUnit.hasMatch(result) &&
+      (name.length > 1
+          ? hasMeaning(name) || CurrencyEvaluator.knownCodes.contains(name)
+          // A letter only as in `32 °F in K` with its `273.15 K`
+          : result.endsWith(' $name') || source.contains('°$name'));
 
   static bool _cachedNumericValue(String value) => RegExp(
           r'^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?(?:/[+-]?\d+)?$')
@@ -957,75 +1050,6 @@ class NotepadEvaluator {
       }
     }
     return uncertainty;
-  }
-
-  /// Evaluate a `total`/`subtotal`/`average`/`count` aggregate line.
-  ///
-  /// Scans backwards from [lineIndex] collecting numeric results from
-  /// preceding lines. For `subtotal` and `total`, the scan stops at
-  /// the previous aggregate line (or the top of the doc). For
-  /// `average` and `count`, the same range applies. A `total` scans
-  /// from the very top of the doc, ignoring intervening aggregates.
-  void _evaluateAggregate(
-    NotepadDocument doc,
-    int lineIndex,
-    NotepadLine line,
-    String kind,
-  ) {
-    final values = <double>[];
-    final scanFromTop = kind == 'total';
-    final startIndex =
-        scanFromTop ? 0 : _previousAggregateIndex(doc, lineIndex) + 1;
-
-    final firstCode = firstCodeLineIndexOf(doc);
-    for (var i = startIndex; i < lineIndex; i++) {
-      final other = doc.lines[i];
-      // Skip aggregate lines so subtotal results don't double-count
-      // into a later total.
-      final otherParsed = classifyNotepadLine(other.source,
-          lineIndex: i, firstCodeLineIndex: firstCode);
-      if (otherParsed.kind == NotepadLineKind.aggregate) continue;
-      if (other.cachedResult == null) continue;
-      final d = double.tryParse(other.cachedResult!.trim());
-      if (d != null && d.isFinite) values.add(d);
-    }
-
-    String result;
-    switch (kind) {
-      case 'total':
-      case 'subtotal':
-        final sum = values.fold<double>(0, (a, b) => a + b);
-        result = _formatAggregate(sum);
-      case 'average':
-        if (values.isEmpty) {
-          line.cachedResult = null;
-          line.cachedError = 'Error: no numeric values to average';
-          line.cachedFreeVars = [];
-          return;
-        }
-        final avg = values.fold<double>(0, (a, b) => a + b) / values.length;
-        result = _formatAggregate(avg);
-      case 'count':
-        result = values.length.toString();
-      default:
-        result = 'Error: unknown aggregate $kind';
-    }
-
-    line.cachedResult = result;
-    line.cachedError = null;
-    line.cachedFreeVars = [];
-  }
-
-  /// Find the index of the nearest aggregate line above [lineIndex].
-  /// Returns -1 if no prior aggregate exists.
-  int _previousAggregateIndex(NotepadDocument doc, int lineIndex) {
-    final firstCode = firstCodeLineIndexOf(doc);
-    for (var i = lineIndex - 1; i >= 0; i--) {
-      final parsed = classifyNotepadLine(doc.lines[i].source,
-          lineIndex: i, firstCodeLineIndex: firstCode);
-      if (parsed.kind == NotepadLineKind.aggregate) return i;
-    }
-    return -1;
   }
 
   static String _formatAggregate(double v) {

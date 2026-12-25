@@ -26,11 +26,29 @@ class EngineErrorFormatter {
   static bool isStatus(String raw) =>
       raw.startsWith('Stored ') || raw.startsWith('Defined ');
 
+  /// `x = (no solutions)`
+  static bool isWithoutSolution(String raw) =>
+      raw.endsWith(' = (no solutions)') || raw.endsWith(' = (no real solutions)');
+
   static String format(String raw, AppLocalizations t) {
     if (raw.startsWith('Stored ')) return t.historyStored(raw.substring(7));
     if (raw.startsWith('Defined ')) return t.historyDefined(raw.substring(8));
+    if (raw.endsWith(' = (no solutions)')) return t.resultNoSolution;
+    if (raw.endsWith(' = (no real solutions)')) return t.resultNoRealSolution;
     if (!raw.startsWith('Error')) return raw;
     final lower = raw.toLowerCase();
+    final complex = RegExp(
+            r'^Error: the eigenvectors are complex; the eigenvalues are (.+)$')
+        .firstMatch(raw);
+    if (complex != null) return t.errorComplexEigenvectors(complex[1]!);
+    if (raw == 'Error: linsolve has no solutions') return t.resultNoSolution;
+    if (raw == 'Error: linsolve has no unique solution') {
+      return t.errorManySolutions;
+    }
+    if (raw.startsWith('Error: linsolve requires a') ||
+        raw.startsWith('Error: linsolve failed')) {
+      return t.errorCannotSolveSystem;
+    }
 
     if (raw == 'Error: No Ans in memory') return t.errorMissingAns;
 
@@ -91,7 +109,44 @@ class EngineErrorFormatter {
     final needed =
         RegExp(r'^a plain number is required, not (.+)$').firstMatch(message);
     if (needed != null) return t.errorNeedsPlainNumber(needed[1]!);
+    if (message == 'the sum does not converge') return t.errorSumDiverges;
+    if (message == 'the infinite sum could not be calculated') {
+      return t.errorInfiniteSum;
+    }
+    if (message.startsWith('unknown words: ')) {
+      return t.errorUnknownWords(message.substring(15));
+    }
+    final apart = RegExp(r'^no operator between (\S+) and (\S+)$').firstMatch(message);
+    if (apart != null) return t.errorNumbersSideBySide(apart[1]!, apart[2]!);
+    final signs = RegExp(r'^nothing between (\S) and (\S)$').firstMatch(message);
+    if (signs != null) return t.errorSignsSideBySide(signs[1]!, signs[2]!);
+    final open = RegExp(r'^nothing after (\S)$').firstMatch(message);
+    if (open != null) return t.errorNothingAfter(open[1]!);
+    if (message == 'the integral does not converge' ||
+        message.startsWith('integration interval contains a divergent pole')) {
+      return t.errorIntegralDiverges;
+    }
+    if (message.startsWith('could not determine whether the integral') ||
+        message.startsWith('cannot certify the rational integration')) {
+      return t.errorIntegralUndecided;
+    }
+    if (message.startsWith('partial fractions need')) {
+      return t.errorPartialFractions;
+    }
+    final start = RegExp(r'^not a starting value: (.+)$').firstMatch(message);
+    if (start != null) return t.errorStartingValue(start[1]!);
+    final misfit = RegExp(r'^the starting values do not fit the solution (.+)$')
+        .firstMatch(message);
+    if (misfit != null) return t.errorStartingValuesMisfit(misfit[1]!);
+    if (message.startsWith('dsolve ')) return t.errorCannotSolveOde;
     if (message == 'argument is outside the domain') return t.errorOutsideDomain;
+    if (message == 'no real solution found') return t.errorNoRealSolution;
+    if (message.startsWith('could not integrate')) return t.errorNoAntiderivative;
+    if (message.startsWith('could not solve the inequality')) {
+      return t.errorCannotSolveInequality;
+    }
+    if (lower == 'error: solve failed') return t.errorCannotSolve;
+    if (lower == 'error: differentiate failed') return t.errorCannotDifferentiate;
     final target =
         RegExp(r'^unknown unit or format "(.+)"$').firstMatch(message);
     if (target != null) return t.errorUnknownTarget(target[1]!);

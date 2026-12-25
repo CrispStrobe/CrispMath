@@ -1,0 +1,362 @@
+// lib/utils/spoken_math.dart
+//
+// Sums as people say them, in the four languages of the app: `15% off 80`,
+// `half of 30`, `square root of 2`, `die Wurzel aus 2`, `3 fois 4`. They become
+// ordinary input; everything else stays as it is.
+
+import '../engine/calc/calc_convert.dart' show hasMeaning;
+import '../engine/calc/calc_units.dart';
+import '../engine/currency_evaluator.dart';
+import 'everyday_questions.dart';
+import 'local_words.dart';
+
+const _l = 'A-Za-zÀ-ÖØ-öø-ÿ';
+RegExp _word(String words) =>
+    RegExp('(?<![$_l\\d_])(?:$words)(?![$_l\\d_(])', caseSensitive: false);
+
+/// Words that make a text worth reading. Most input has none.
+final _worth = _word(
+    'plus|minus|moins|menos|times|multiplied|mal|fois|por|divided|geteilt|'
+    'divisé|dividido|entre|power|hoch|puissance|elevado|squared|cubed|quadrat|'
+    'carré|cuadrado|root|quadratwurzel|wurzel|racine|raíz|raiz|half|hälfte|moitié|mitad|'
+    r'double|twice|doppelte|percent|prozent|pourcent|cent|ciento|off|on|auf|'
+    'rabatt|von|de|average|mean|median|sum|durchschnitt|mittelwert|summe|'
+    'moyenne|somme|promedio|media|suma|what|calculate|compute|wie|was|combien|'
+    'cuánto|cuanto|third|quarter|drittel|viertel|tiers|quart|tercio|cuarto');
+final _money = RegExp(
+    r'^(.*[\d.)]\s*)([A-Za-z]{3})(\s+(?:to|in|as|nach|en|à|a)\s+|\s*(?:->|→)\s*)([A-Za-z]{3})$');
+final _warmth = RegExp(
+    r'^\s*([-−+]?\d+(?:[.,]\d+)?)\s*°?\s*([FCKfck])(\s+(?:to|in|as|nach|en|à|a)\s+|\s*(?:->|→)\s*)°?\s*([FCKfck])\s*$');
+
+const _operand = r'(\d+(?:[.,]\d+)*%?|[A-Za-z]\w*|\([^()]*\))';
+const _of = r'(?:of|von|vom|aus|der|de|del|du|des)';
+
+String _to(String word) => word.trim() == 'in' ? 'in' : 'to';
+
+/// [source] with phrases as formulas. [known] are names with a value, which
+/// are never taken for words.
+String readPhrases(String source, {Set<String> known = const {}}) {
+  if (source.length > 300) return source;
+  // `1_000`, `x := 7`, `5 + 3 =`, `=5+3`
+  // `y =` is a definition that is not finished.
+  source = source
+      .replaceFirst(
+          RegExp(r'(?<!^\s*[A-Za-z]\w*(?:\([^()]*\))?)(?<=[\w)%!²³°])\s*=\s*$'), '')
+      .replaceFirst(RegExp(r'^\s*=(?=\s*[\w(.√-])'), '')
+      .replaceAll(RegExp(r'(?<=\d)_(?=\d{3}(?!\d))'), '')
+      .replaceFirst(RegExp(r'(?<=^\s*[A-Za-z]\w*(?:\([^()]*\))?\s*):='), '=');
+  source = readLocalWords(source, known: known);
+  final question = readQuestion(source, known: known);
+  if (question != null) source = question;
+  source = _mixedNumbers(source);
+  if (_numberWord.hasMatch(source)) source = _countedWords(source, known);
+  source = _smallCodes(source, known);
+  // `0.125 as a fraction`
+  source = source.replaceFirstMapped(
+      RegExp(r'\s+(?:to|in|as|als|en|comme|como)\s+(?:an?\s+|une?\s+|einen?\s+|una?\s+)?'
+          r'(?:fractions?|bruch|fracción|fraccion)\s*$', caseSensitive: false),
+      (_) => ' to fraction');
+  // `100 usd to eur`
+  final money = _money.firstMatch(source);
+  if (money != null) {
+    final from = money[2]!.toUpperCase(), to = money[4]!.toUpperCase();
+    final codes = CurrencyEvaluator.ratesPerUsd;
+    if (codes.containsKey(from) &&
+        codes.containsKey(to) &&
+        !known.contains(money[2]) &&
+        !known.contains(money[4])) {
+      return '${money[1]}$from ${_to(money[3]!)} $to';
+    }
+  }
+  // `72 F to C` is about the weather and not about farads and coulombs.
+  final warmth = _warmth.firstMatch(source);
+  if (warmth != null && !known.contains(warmth[2])) {
+    String unit(String s) =>
+        s.toUpperCase() == 'K' ? 'K' : '°${s.toUpperCase()}';
+    return '${warmth[1]} ${unit(warmth[2]!)} ${_to(warmth[3]!)} '
+        '${unit(warmth[4]!)}';
+  }
+  if (!_worth.hasMatch(source)) return source;
+  if (_worth.allMatches(source).any((m) => known.contains(m[0]))) return source;
+
+  var s = source;
+  void say(String words, String formula) =>
+      s = s.replaceAllMapped(_word(words), (_) => formula);
+  void between(String words, String sign) => s = s.replaceAllMapped(
+      RegExp('(?<=[\\w)%²³!°])\\s+(?:$words)\\s+(?=[-\\w(√])',
+          caseSensitive: false),
+      (_) => ' $sign ');
+
+  // `what is love` has no answer here, `what is pi` has one.
+  final about = RegExp('^\\s*what(?:\\s+is|\'s|’s)\\s+([$_l]+)\\s*\\?*\\s*\$',
+          caseSensitive: false)
+      .firstMatch(source);
+  if (about != null && !hasMeaning(about[1]!)) return source;
+
+  // `what % of 200 is 40` has a rule of its own.
+  if (RegExp(r'^\s*(?:what|wie\s?viel|quel|qu[ée])\s+(?:%|percent|prozent|'
+          r'pour\s?cent|por\s*ciento)',
+          caseSensitive: false)
+      .hasMatch(s)) {
+    return source;
+  }
+  s = s
+      .replaceFirst(
+          RegExp(
+              r"^\s*(?:what(?:\s+is|'s|’s)|how\s+much\s+is|calculate|compute|"
+              r'was\s+ist|wie\s?viel\s+(?:ist|sind)|berechne|'
+              r'combien\s+(?:font|fait)|calcule[rz]?|cu[áa]nto\s+(?:es|son)|'
+              r'calcula)\s+(?:the\s+|die\s+|der\s+|das\s+|la\s+|le\s+|el\s+)?',
+              caseSensitive: false),
+          '')
+      .replaceFirst(RegExp(r'\s*\?+\s*$'), '')
+      .replaceFirst(
+          RegExp(r'^\s*(?:the|die|der|das|la|le|el)\s+(?=[' '$_l' r']{4})',
+              caseSensitive: false),
+          '');
+
+  s = s.replaceAllMapped(
+      RegExp(
+          r'(?<=[\d)])\s*(?:percent|per\s+cent|prozent|pour\s?cent|'
+          r'por\s?ciento)(?![' '$_l' '])',
+          caseSensitive: false),
+      (_) => '%');
+  const number = r'(\(?\d+(?:[.,]\d+)?\)?)\s*%';
+  // `15% off 80`, `20% Rabatt auf 80`
+  s = s.replaceAllMapped(
+      RegExp(
+          '$number\\s+(?:off(?:\\s+(?:of|from))?|discount\\s+on|rabatt\\s+auf|'
+          'de\\s+r[ée]duction\\s+sur|de\\s+descuento\\s+(?:en|sobre))\\s+$_operand',
+          caseSensitive: false),
+      (m) => '(${m[2]} - ${m[1]}%)');
+  s = s.replaceAllMapped(
+      RegExp('$number\\s+(?:von|vom|de|del|du)\\s+(?=[\\w(])',
+          caseSensitive: false),
+      (m) => '${m[1]}% of ');
+
+  final list = RegExp(
+          '^\\s*(average|mean|median|sum|durchschnitt|mittelwert|summe|moyenne|'
+          'médiane|somme|promedio|media|mediana|suma)\\s+$_of\\s+(.+)\$',
+          caseSensitive: false)
+      .firstMatch(s);
+  if (list != null) {
+    final items = list[2]!
+        .split(RegExp(r'\s*[,;]\s*(?:(?:and|und|et|y)\s+)?|\s+(?:and|und|et|y)\s+'));
+    if (items.length > 1 && items.every((i) => i.trim().isNotEmpty)) {
+      final name = switch (list[1]!.toLowerCase()) {
+        'median' || 'médiane' || 'mediana' => 'median',
+        'sum' || 'summe' || 'somme' || 'suma' => 'sum',
+        _ => 'mean',
+      };
+      // `sum(a, b, c, d)` would be one over an index.
+      return name == 'sum' ? items.join(' + ') : '$name(${items.join(', ')})';
+    }
+  }
+
+  s = s
+      .replaceAllMapped(
+          RegExp(
+              '(?:cube\\s+root|kubikwurzel|dritte\\s+wurzel|racine\\s+cubique|'
+              'ra[íi]z\\s+c[úu]bica)\\s+$_of\\s+$_operand',
+              caseSensitive: false),
+          (m) => 'cbrt(${m[1]})')
+      .replaceAllMapped(
+          RegExp(
+              '(?:square\\s+root|root|quadratwurzel|wurzel|racine\\s+carrée|'
+              'racine|ra[íi]z\\s+cuadrada|ra[íi]z)\\s+$_of\\s+$_operand',
+              caseSensitive: false),
+          (m) => 'sqrt(${m[1]})');
+  for (final (words, factor) in const [
+    ('half|hälfte|moitié|mitad', '1/2'),
+    ('double|twice|doppelte|das\\s+doppelte|doble', '2'),
+    ('(?:a\\s+|one\\s+|ein\\s+|un\\s+)?(?:third|drittel|tiers|tercio)', '1/3'),
+    ('(?:a\\s+|one\\s+|ein\\s+|un\\s+)?(?:quarter|viertel|quart|cuarto)', '1/4'),
+  ]) {
+    s = s.replaceAllMapped(
+        RegExp(
+            '(?<![$_l\\d_])(?:$words)\\s+(?:$_of\\s+(?=[\\w(])'
+            '${factor == '2' ? '|(?=[\\d(])' : ''})',
+            caseSensitive: false),
+        (_) => '$factor * ');
+  }
+
+  between(
+      'to\\s+the\\s+power\\s+(?:of)?|hoch|(?:à\\s+la\\s+)?puissance|elevado\\s+a',
+      '^');
+  s = s.replaceAll('^ ', '^').replaceAll(' ^', '^');
+  s = s
+      .replaceAllMapped(
+          RegExp(
+              '(?<=[\\w)])\\s+(?:squared|zum\\s+quadrat|im\\s+quadrat|au\\s+carré|'
+              'al\\s+cuadrado)(?![$_l])',
+              caseSensitive: false),
+          (_) => '^2')
+      .replaceAllMapped(
+          RegExp('(?<=[\\w)])\\s+(?:cubed|au\\s+cube|al\\s+cubo)(?![$_l])',
+              caseSensitive: false),
+          (_) => '^3');
+  between(
+      'divided\\s+by|geteilt\\s+durch|divisé\\s+par|dividido\\s+(?:por|entre)|entre',
+      '/');
+  between('times|multiplied\\s+by|mal|fois|multiplicado\\s+por|por', '*');
+  between('plus|más', '+');
+  between('minus|moins|menos', '-');
+  s = s.replaceFirstMapped(
+      RegExp(r'(?<=[\w)%])\s+(plus|más|minus|moins|menos|times|mal|fois)\s*$', caseSensitive: false),
+      (m) => switch (m[1]!.toLowerCase()) {
+            'plus' || 'más' => ' +',
+            'times' || 'mal' || 'fois' => ' *',
+            _ => ' -',
+          });
+  say('minus|moins|menos', '-');
+  return s.replaceAll(RegExp(r'(?<=^|[(+*/-]\s?)-\s+(?=\d)'), '-');
+}
+
+final _smallCode = RegExp(
+    r'(?<=\d\s?|\b(?:to|in|as|nach|en|à)\s)([a-z]{3})(?=\s*(?:[-+*/^)%,]|$|to\b|in\b))');
+
+/// `12 eur + 19%` with the code as it is written, where a number or `in`
+/// stands before it.
+String _smallCodes(String s, Set<String> known) =>
+    s.replaceAllMapped(_smallCode, (m) {
+      final code = m[1]!.toUpperCase();
+      return known.contains(m[1]) ||
+              CalcUnits.byName(m[1]!) != null &&
+                  CalcUnits.byName(m[1]!) != CalcUnits.byName(code) ||
+              !CurrencyEvaluator.ratesPerUsd.containsKey(code)
+          ? m[0]!
+          : code;
+    });
+
+/// `3 1/2` is three and a half. Any other reading would be silent nonsense.
+String _mixedNumbers(String s) => s.replaceAllMapped(
+    RegExp(r'(?<![\w.,/^)\]])(\d+)\s+(\d+)\s*/\s*(\d+)(?![\w.,/^!]*[\d.^!/(])'),
+    (m) => (int.tryParse(m[2]!) ?? 1) < (int.tryParse(m[3]!) ?? 0)
+        ? '(${m[1]} + ${m[2]}/${m[3]})'
+        : m[0]!);
+
+const _countWords = [
+  'zero|null|zéro|cero', 'one|eins|un|uno', 'two|zwei|deux|dos', //
+  'three|drei|trois|tres', 'four|vier|quatre|cuatro', 'five|fünf|cinq|cinco',
+  'six|sechs|seis', 'seven|sieben|sept|siete', 'eight|acht|huit|ocho',
+  'nine|neun|neuf|nueve', 'ten|zehn|dix|diez', 'eleven|elf|onze',
+  'twelve|zwölf|douze|doce',
+];
+const _tens = {
+  'thirteen': 13, 'fourteen': 14, 'fifteen': 15, 'sixteen': 16, //
+  'seventeen': 17, 'eighteen': 18, 'nineteen': 19, 'twenty': 20,
+  'thirty': 30, 'forty': 40, 'fifty': 50, 'sixty': 60, 'seventy': 70,
+  'eighty': 80, 'ninety': 90, 'zwanzig': 20, 'dreißig': 30, 'vierzig': 40,
+  'fünfzig': 50, 'vingt': 20, 'trente': 30, 'veinte': 20, 'treinta': 30,
+};
+final _values = {
+  for (final (i, words) in _countWords.indexed)
+    for (final w in words.split('|')) w: i,
+  ..._tens,
+};
+final _numberWord = _word(_values.keys.join('|'));
+
+/// `two plus two` with digits; a word on its own, `null`, stays a name.
+String _countedWords(String s, Set<String> known) {
+  if (_numberWord.allMatches(s).any((m) => known.contains(m[0])) ||
+      !s.trim().contains(' ')) {
+    return s;
+  }
+  // `one third`, `ein Drittel` have a rule of their own.
+  final fraction = RegExp(
+      r'^\s+(?:third|quarter|half|drittel|viertel|tiers|quart|tercio|cuarto)',
+      caseSensitive: false);
+  return s
+      .replaceAllMapped(
+          _numberWord,
+          (m) => fraction.hasMatch(s.substring(m.end))
+              ? m[0]!
+              : '${_values[m[0]!.toLowerCase()]}')
+      // `twenty five`, `twenty-five`
+      .replaceAllMapped(
+          RegExp(r'(?<!\d)([2-9]0)[ -]([1-9])(?!\d)'),
+          (m) => RegExp('\\b${m[1]}[ -]${m[2]}\\b').hasMatch(s)
+              ? m[0]!
+              : '${int.parse(m[1]!) + int.parse(m[2]!)}');
+}
+
+/// Words that mean nothing here, `what is love`, `population of france`. A
+/// product of them is no answer. Empty if there are none.
+///
+/// One such word next to a number or an operator may be a name, `rate * 5`.
+List<String> unknownWords(String source, bool Function(String) isKnown) {
+  final text = source.replaceAll(RegExp(r'"[^"]*"'), '');
+  final out = <String>[];
+  final words = RegExp('[$_l][$_l\\d_]*').allMatches(text).toList();
+  bool unknown(Match m) =>
+      m[0]!.length > 1 &&
+      !isKnown(m[0]!) &&
+      !(m.end < text.length && text[m.end] == '(');
+  void add(Match m) {
+    if (!out.contains(m[0])) out.add(m[0]!);
+  }
+
+  for (var i = 0; i + 1 < words.length; i++) {
+    final a = words[i], b = words[i + 1];
+    final gap = text.substring(a.end, b.start);
+    if (gap.isEmpty || gap.trim().isNotEmpty) continue;
+    // `amplitude sin(x)` is a product.
+    final call = b.end < text.length && text[b.end] == '(';
+    if (unknown(a) && (unknown(b) || a[0]!.length > 2 && !call)) add(a);
+    if (unknown(b) && (unknown(a) || b[0]!.length > 2)) add(b);
+  }
+  // `days until 24`: the number belongs to the word.
+  for (final m in words) {
+    if (m[0]!.length > 2 &&
+        unknown(m) &&
+        RegExp(r'^ +\d').hasMatch(text.substring(m.end))) {
+      add(m);
+    }
+  }
+  return out;
+}
+
+/// Two numbers with nothing between them, `3 4`; null if there are none.
+(String, String)? numbersSideBySide(String source) {
+  if (source.contains('[') || source.contains('"') || source.contains(r'\')) {
+    return null;
+  }
+  final m = RegExp(r'(?<![\w.])(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)(?![\w.])')
+      .firstMatch(source);
+  return m == null ? null : (m[1]!, m[2]!);
+}
+
+/// What is wrong with the signs of [source] in the words of an error message:
+/// `5 +* 3`, `2 +` and `1..2`. Null if nothing is.
+String? operatorProblem(String source) {
+  if (source.contains('"')) return null;
+  final dots = RegExp(r'\d+(?:\.\d*)?\.\.+\d+').firstMatch(source);
+  if (dots != null) return '${dots[0]} is not a number: check its separators';
+  final s = source.replaceAll(r'\cdot', '*').replaceAll(r'\times', '*').trim();
+  // `**` is a power and `//` a division; with a gap they are two signs.
+  final pair = RegExp(r'([-+*/×÷^])\s*([/×÷^])|([-+/×÷^])\s*([*])|(\*)\s+(\*)').firstMatch(s);
+  if (pair != null && pair[0] != '//') {
+    final a = pair[1] ?? pair[3] ?? pair[5], b = pair[2] ?? pair[4] ?? pair[6];
+    return 'nothing between $a and $b';
+  }
+  final end = RegExp(r'(?<=\S\s*)([-+*/×÷^])$').firstMatch(s);
+  return end == null ? null : 'nothing after ${end[1]}';
+}
+
+/// `3 + 4i` with the `I` of the engine. An `i` with a value of its own, one
+/// that is a counter, `sum(i, i, 1, 9)`, and the only unknown of an equation
+/// stay letters.
+String readImaginary(String source, {Set<String> known = const {}}) {
+  final unit = RegExp(r'(?<![A-Za-z_.])i(?![A-Za-z_\d(])');
+  if (known.contains('i') ||
+      !unit.hasMatch(source) ||
+      RegExp(r',\s*i\s*[,)]').hasMatch(source)) {
+    return source;
+  }
+  if (RegExp(r'(?<![<>=!])=(?!=)').hasMatch(source) &&
+      !RegExp(r'(?<![A-Za-z_])(?!(?:pi|e|i|E|I)(?![A-Za-z_]))[A-Za-z]\w*(?!\w|\()')
+          .hasMatch(source)) {
+    return source;
+  }
+  return source.replaceAll(unit, 'I');
+}

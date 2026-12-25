@@ -71,6 +71,34 @@ void main() {
     });
   });
 
+  test('integrals are accepted as the bridge writes them, wrong ones are not',
+      () {
+    for (final (name, right, wrong) in [
+      (
+        '∫ (x + 1) dx',
+        ['+((x)^2/2) +((1)·x) + C', 'x + (1/2)*x**2 + C'],
+        ['x + (1/3)*x**2 + C', '(1/2)*x**2 + C', '1 + (1/2)*x**2 + C'],
+      ),
+      (
+        '∫ x^2 + x dx',
+        ['+((x)^(3)/(3)) +((x)^2/2) + C', '(1/2)*x**2 + (1/3)*x**3 + C'],
+        ['(1/3)*x**2 + (1/2)*x**3 + C', '(1/2)*x**2 + (1/3)*x**4 + C'],
+      ),
+      (
+        '∫ (2*x + 1)^3 dx',
+        ['(2*x + 1)^(4)/((2)·(4)) + C', '(1/8)*(1 + 2*x)**4 + C'],
+        ['(1/4)*(1 + 2*x)**4 + C', '(1/8)*(1 + 2*x)**3 + C'],
+      ),
+    ]) {
+      for (final result in right) {
+        expect(StepDiagnostics.accepts(name, result), isTrue, reason: result);
+      }
+      for (final result in wrong) {
+        expect(StepDiagnostics.accepts(name, result), isFalse, reason: result);
+      }
+    }
+  });
+
   group('StepDiagnostics.run (headless, no bridge)', () {
     test('returns results for all specs', () {
       final engine = CalculatorEngine();

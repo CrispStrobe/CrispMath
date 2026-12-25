@@ -69,6 +69,8 @@ class LatexController extends ChangeNotifier {
           textToInsert, textToInsert.length + (cursorOffsetFromEnd ?? 0));
       textToInsert = plain.text;
       cursorOffsetFromEnd = plain.offset - plain.text.length;
+    } else if (textToInsert == ' ') {
+      _leaveExponent();
     }
 
     final start = _selection.start.clamp(0, _text.length);
@@ -86,6 +88,25 @@ class LatexController extends ChangeNotifier {
 
     _selection = TextSelection.collapsed(offset: newOffset);
     notifyListeners();
+  }
+
+  /// A space ends an exponent: `x^2 + 1`, `5 m^2 to cm^2`.
+  void _leaveExponent() {
+    final at = _selection.baseOffset;
+    if (!_selection.isCollapsed || at < 1 || at >= _text.length) return;
+    if (_text[at] != '}') return;
+    var depth = 0;
+    for (var i = at - 1; i >= 0; i--) {
+      if (_text[i] == '}') depth++;
+      if (_text[i] != '{' || depth-- > 0) continue;
+      // `x^{2+ }` still waits for a number.
+      if (i > 0 &&
+          _text[i - 1] == '^' &&
+          RegExp(r'[\w)}\]!]$').hasMatch(_text.substring(i + 1, at))) {
+        _selection = TextSelection.collapsed(offset: at + 1);
+      }
+      return;
+    }
   }
 
   /// A "smarter" backspace that can delete matched pairs or function blocks.

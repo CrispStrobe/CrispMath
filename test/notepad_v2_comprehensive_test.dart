@@ -215,14 +215,14 @@ void main() {
   // =========================================================================
   group('SymbolicLimit — additional tests', () {
     test('nested parens in numerator', () {
-      final r = SymbolicLimit.parseRatioForTest('((x+1)*(x-1)) / (x^2)');
+      final r = SymbolicLimit.ratioOf('((x+1)*(x-1)) / (x^2)');
       expect(r, isNotNull);
       expect(r!.numerator, '(x+1)*(x-1)');
       expect(r.denominator, 'x^2');
     });
 
     test('single character operands', () {
-      final r = SymbolicLimit.parseRatioForTest('a / b');
+      final r = SymbolicLimit.ratioOf('a / b');
       expect(r, isNotNull);
       expect(r!.numerator, 'a');
       expect(r.denominator, 'b');

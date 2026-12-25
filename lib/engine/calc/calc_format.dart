@@ -44,6 +44,44 @@ int? _decimalLength(Rational q) {
   return d == BigInt.one ? math.max(twos, fives) : null;
 }
 
+/// [n] with exactly [places] decimals, `3.140`.
+String formatDecimals(Num n, int places) {
+  if (!n.isReal || !n.re.isFinite) return formatNum(n);
+  final q = n.q;
+  if (q == null) {
+    // A double has no more than about 17 digits to show.
+    final whole = n.re.abs() < 1 ? 0 : n.re.abs().toStringAsFixed(0).length;
+    if (places + whole > 16) {
+      throw const CalcError('only about 15 digits of this number are known');
+    }
+    return n.re.toStringAsFixed(places);
+  }
+  final scale = BigInt.from(10).pow(places);
+  final twice = q.numerator.abs() * scale * BigInt.two + q.denominator;
+  final digits = (twice ~/ (q.denominator * BigInt.two))
+      .toString()
+      .padLeft(places + 1, '0');
+  final cut = digits.length - places;
+  final sign = q.numerator.isNegative && BigInt.parse(digits) != BigInt.zero
+      ? '-'
+      : '';
+  return '$sign${digits.substring(0, cut)}'
+      '${places == 0 ? '' : '.${digits.substring(cut)}'}';
+}
+
+/// [n] rounded to [count] significant digits.
+String formatDigits(Num n, int count) {
+  if (!n.isReal || !n.re.isFinite || n.re == 0) return formatNum(n);
+  if (count < 1) throw const CalcError('at least 1 digit is required');
+  final size = (math.log(n.re.abs()) / math.ln10 + 1e-12).floor();
+  final places = count - 1 - size;
+  if (places >= 0) return formatDecimals(n, places);
+  final scale = BigInt.from(10).pow(-places);
+  final whole = formatDecimals(
+      n / Num.big(scale), 0);
+  return '${BigInt.parse(whole) * scale}';
+}
+
 String formatNum(Num v, {int digits = 15}) {
   if (v.isUncertain) return _uncertain(v);
   if (!v.isReal) {
@@ -206,6 +244,7 @@ String formatRadix(Num v, int radix, {int? bits}) {
 String formatScientific(Num v, {int digits = 15, bool engineering = false, int? exponent}) {
   final x = v.real;
   if (x == 0) return '0';
+  if (!x.isFinite) return formatDouble(x);
   var e = int.parse(x.toStringAsExponential(digits - 1).split('e').last);
   if (exponent != null) {
     e = exponent;

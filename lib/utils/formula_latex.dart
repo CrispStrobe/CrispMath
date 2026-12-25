@@ -5,10 +5,13 @@
 // read gives null; what has two readings is drawn as it was typed.
 
 /// LaTeX for [source], or null if it is no expression this can read.
-String? formulaLatex(String source) {
+/// With [textbook] it is written as in a book: `e^x` for `exp(x)`, no sign
+/// between factors, and everything before a bar on top of it. That is for
+/// results; what somebody typed is drawn as it was typed.
+String? formulaLatex(String source, {bool textbook = false}) {
   if (source.length > 2000) return null;
   try {
-    final parser = _Parser(source);
+    final parser = _Parser(source, textbook);
     final result = parser.list();
     return parser.done ? result : null;
   } on FormatException {
@@ -30,7 +33,7 @@ class _Part {
 enum _Kind { number, name, sign, space, end }
 
 class _Parser {
-  _Parser(String source) {
+  _Parser(String source, this.textbook) {
     var at = 0;
     while (at < source.length) {
       final match = _token.matchAsPrefix(source, at);
@@ -55,6 +58,7 @@ class _Parser {
       r'|(\*\*|==|!=|<=|>=|:=|->|[-+*/^!%°=<>≤≥≠≈,;()\[\]|·×⋅−±])',
       unicode: true);
 
+  final bool textbook;
   final _tokens = <(_Kind, String)>[];
   int _at = 0, _depth = 0;
 
@@ -126,7 +130,12 @@ class _Parser {
     var left = _factor();
     while (true) {
       if (_sees('*') || _sees('·') || _sees('×') || _sees('⋅')) {
-        final sign = _take().$2 == '×' ? r'\times ' : r'\cdot ';
+        final typed = _take().$2;
+        final sign = textbook
+            ? _between(left.latex)
+            : typed == '×'
+                ? r'\times '
+                : r'\cdot ';
         before = '$before${left.latex}$sign';
         tall |= left.tall;
         left = _factor();
@@ -134,7 +143,15 @@ class _Parser {
         _take();
         final right = _factor();
         // `1/2 x` can mean two things. A bar would decide for one.
-        left = (_isWord(_peek) ? _peek.$2 == 'mod' : _startsFactor)
+        final ambiguous =
+            _isWord(_peek) ? _peek.$2 == 'mod' : _startsFactor;
+        if (textbook && !ambiguous && before.isNotEmpty) {
+          left = _Part('\\frac{$before${left.latex}}{${right.bare}}',
+              tall: true);
+          before = '';
+          continue;
+        }
+        left = ambiguous
             ? _Part('${left.latex}/${right.latex}',
                 tall: left.tall || right.tall)
             : _Part('\\frac{${left.bare}}{${right.bare}}', tall: true);
@@ -158,6 +175,19 @@ class _Parser {
     return before.isEmpty
         ? left
         : _Part('$before${left.latex}', tall: tall || left.tall);
+  }
+
+  /// What stands for a product in a book.
+  String _between(String left) {
+    final (kind, next) = _peek;
+    final short = RegExp(r'(?:^|[^A-Za-z\\])[A-Za-z](?:\^\{\d+\})?$|\\pi\}?$|\d$').hasMatch(left);
+    if (kind == _Kind.number || kind == _Kind.name && next.length > 1 &&
+        !_symbols.containsKey(next) && _tokens[_next + 1].$2 != '(' ||
+        !short && RegExp(r'\\mathrm\{|[A-Za-z]{2}$').hasMatch(left)) {
+      return r'\cdot ';
+    }
+    final letter = kind == _Kind.name && _tokens[_next + 1].$2 != '(';
+    return short && letter || next == '(' ? '' : r'\,';
   }
 
   static const _words = {
@@ -294,6 +324,23 @@ class _Parser {
     }
     _expect(')');
     final tall = args.any((a) => a.tall);
+    if (textbook && args.length == 1) {
+      final written = const {
+        'asin': r'\arcsin', 'acos': r'\arccos', 'atan': r'\arctan', //
+        'asinh': r'\mathrm{arsinh}', 'acosh': r'\mathrm{arcosh}',
+        'atanh': r'\mathrm{artanh}', 'sign': r'\mathrm{sign}',
+        'gamma': r'\Gamma',
+      }[name];
+      if (written != null) {
+        return _Part('$written${_bracketed(args[0].latex, tall)}', tall: tall);
+      }
+      if (name == 'exp') return _Part('e^{${args[0].bare}}');
+      // `ln|x|` needs no brackets around the bars.
+      if (RegExp(r'^\\left\|[^|]*\\right\|$').hasMatch(args[0].latex) &&
+          _upright.contains(name)) {
+        return _Part('\\$name${args[0].latex}', tall: tall);
+      }
+    }
     switch ((name, args.length)) {
       case ('sqrt', 1):
         return _Part('\\sqrt{${args[0].bare}}', tall: true);

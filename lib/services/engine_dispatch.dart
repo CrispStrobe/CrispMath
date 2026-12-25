@@ -2,6 +2,7 @@ import 'dart:convert';
 import '../engine/rational_domain.dart';
 import '../engine/result_evidence.dart';
 import '../engine/calculator_engine.dart';
+import '../engine/ode_question.dart';
 import 'engine_op.dart';
 
 ComputedResult runEngineOpDetailed(CalculatorEngine engine, EngineOp op) {
@@ -59,10 +60,15 @@ String runEngineOp(CalculatorEngine engine, EngineOp op) {
         return engine.simplify(op.arg1);
       case 'factor':
         return engine.factor(op.arg1);
+      case 'apart':
+        return engine.partialFractions(op.arg1, op.arg2 ?? 'x');
+      case 'dsolve':
+        return OdeQuestion.tidy(engine.solveOde(op.arg1));
       case 'solve':
         return engine.solve(op.arg1, op.arg2!);
       case 'differentiate':
-        return engine.differentiate(op.arg1, op.arg2!);
+        return engine.differentiateTimes(
+            op.arg1, op.arg2!, int.tryParse(op.arg3 ?? '1') ?? 1);
       case 'integrate':
         return engine.integrate(op.arg1, op.arg2!, op.arg3, op.arg4);
       case 'limit':

@@ -217,6 +217,16 @@ Quantity tidyUnit(Quantity q) {
   if (angular > 0) return q;
   final named = CalcUnits.preferredFor(dim);
   if (named != null) return convertTo(q, UnitExpr.of(named));
+  // `60 mph * 2.5 h` is in miles, `50 km/h * 90 min` in kilometres.
+  if (dim == Dim.base(0)) {
+    final own = unit.factors.where((f) => f.$1.dim == dim).firstOrNull;
+    final fast = {
+      for (final (u, _) in unit.factors)
+        const {'mph': 'mi', 'kn': 'nmi'}[u.symbol]
+    }.whereType<String>().firstOrNull;
+    if (own != null) return convertTo(q, UnitExpr.of(own.$1));
+    if (fast != null) return convertTo(q, UnitExpr.of(CalcUnits.byName(fast)!));
+  }
   final base = baseUnits(dim);
   if (base.factors.length < unit.factors.length) return convertTo(q, base);
   return q;

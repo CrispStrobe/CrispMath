@@ -243,10 +243,12 @@ class ParsedNotepadLine {
         body: body,
       );
 
-  factory ParsedNotepadLine.aggregate(String aggregateKind) =>
+  /// [word] is what the line says, `Summe`.
+  factory ParsedNotepadLine.aggregate(String aggregateKind, {String? word}) =>
       ParsedNotepadLine._(
         kind: NotepadLineKind.aggregate,
         name: aggregateKind,
+        imports: [word ?? aggregateKind],
       );
 
   factory ParsedNotepadLine.heading(String text) => ParsedNotepadLine._(
@@ -297,7 +299,7 @@ const Set<String> kReservedNotepadNames = {
   // Number theory
   'gcd', 'lcm', 'factorial', 'fibonacci', 'isprime', 'nextprime',
   'prevprime', 'factorint', 'divisors', 'totient', 'modinv', 'modpow',
-  'jacobi', 'factor', 'prime',
+  'jacobi', 'factor', 'prime', 'nCr', 'nPr', 'binomial',
   // Precision arc Group B — continued fractions + polynomial arithmetic
   'cfrac', 'convergent', 'polygcd', 'polydiv', 'polyresultant',
   'polydiscriminant', 'polyfactor',
@@ -306,6 +308,7 @@ const Set<String> kReservedNotepadNames = {
   'beta', 'lowergamma', 'uppergamma', 'polygamma',
   // Calculus / CAS ops
   'integrate', 'diff', 'limit', 'solve', 'expand', 'simplify', 'subst',
+  'apart', 'dsolve',
   'series', 'taylor', 'linsolve',
   'besselj', 'bessely', 'plot',
   // Matrix / linear algebra
@@ -331,6 +334,19 @@ ParsedNotepadLine classifyNotepadLine(
   required int lineIndex,
   required int firstCodeLineIndex,
 }) {
+  if (source.contains('@{') && !source.trimLeft().startsWith('fzn:')) {
+    // The random identity of a line, `@{h5x3log…}`, is no formula to read.
+    final references = _HiddenReferences(source);
+    final parsed = classifyNotepadLine(references.text,
+        lineIndex: lineIndex, firstCodeLineIndex: firstCodeLineIndex);
+    return ParsedNotepadLine._(
+        kind: parsed.kind,
+        name: parsed.name,
+        parameters: parsed.parameters,
+        body: parsed.body == null ? null : references.restore(parsed.body!),
+        imports: [for (final part in parsed.imports) references.restore(part)],
+        directiveError: parsed.directiveError);
+  }
   if (source.trim().isEmpty) {
     return ParsedNotepadLine.blank();
   }
@@ -372,7 +388,23 @@ ParsedNotepadLine classifyNotepadLine(
     final body = fznMatch.group(1) ?? '';
     return ParsedNotepadLine.flatzinc(body);
   }
-  final stripped = _stripComment(source).trim();
+  final code = _stripComment(source).trim();
+  final label = _labelOf(code);
+  if (label != null && !_totalWords.containsKey(label.label.toLowerCase())) {
+    if (label.body.isEmpty) return ParsedNotepadLine.comment();
+    // The label names the value, `Rent * 12`.
+    final named = _identifierRegex.hasMatch(label.label) &&
+        !kReservedNotepadNames.contains(label.label) &&
+        !label.body.contains('=');
+    return classifyNotepadLine(
+        named ? '${label.label} = ${label.body}' : label.body,
+        lineIndex: lineIndex,
+        firstCodeLineIndex: firstCodeLineIndex);
+  }
+  final stripped = readLogarithms(readNotation(
+      label != null && label.body.isNotEmpty
+          ? '${label.label.toLowerCase()} = ${label.body}'
+          : code));
   if (stripped.isEmpty) {
     // Entire line was a comment.
     return ParsedNotepadLine.comment();
@@ -410,15 +442,11 @@ ParsedNotepadLine classifyNotepadLine(
     return ParsedNotepadLine.useDirective(names);
   }
 
-  // Aggregate keywords — `total`, `subtotal`, `average`, `count`.
-  // Recognized as bare keywords (the entire post-comment-strip line
-  // is exactly the keyword, case-insensitive).
-  final lowerStripped = stripped.toLowerCase();
-  if (lowerStripped == 'total' ||
-      lowerStripped == 'subtotal' ||
-      lowerStripped == 'average' ||
-      lowerStripped == 'count') {
-    return ParsedNotepadLine.aggregate(lowerStripped);
+  // Bare total words, `total`, `Subtotal:`, `Summe`.
+  final word = stripped.replaceFirst(RegExp(r'\s*[:=]$'), '').toLowerCase();
+  if (_totalWords[word] case final kind?) {
+    return ParsedNotepadLine.aggregate(kind,
+        word: stripped.replaceFirst(RegExp(r'\s*[:=]$'), ''));
   }
 
   final function =
@@ -440,7 +468,9 @@ ParsedNotepadLine classifyNotepadLine(
   if (asgMatch != null) {
     final name = asgMatch.group(1)!;
     final body = asgMatch.group(2)!.trim();
-    if (!kReservedNotepadNames.contains(name) && body.isNotEmpty) {
+    if ((!kReservedNotepadNames.contains(name) ||
+            _definableNames.contains(name)) &&
+        body.isNotEmpty) {
       return ParsedNotepadLine.assignment(name, body);
     }
     // Reserved LHS or empty body — fall through to expression. The
@@ -970,7 +1000,7 @@ Map<int, ({int end, String name, bool outputVariable})> _lexicalSyntaxBindings(
     final name = call[1];
     if (name != 'integrate' && name != 'limit' && name != 'solve' &&
         name != 'diff' && name != 'd/dx' && name != 'series' &&
-        name != 'taylor') {
+        name != 'taylor' && name != 'linsolve') {
       continue;
     }
     final open = call.end - 1;
@@ -983,6 +1013,15 @@ Map<int, ({int end, String name, bool outputVariable})> _lexicalSyntaxBindings(
     }
     if (depth != 0) continue;
     final input = '$name${source.substring(open, end + 1)}';
+    if (name == 'linsolve') {
+      final system = parseLinearSystemArguments(input);
+      for (final word in _identifierWordMatches(source.substring(open, end))) {
+        if (system == null || !system.symbols.contains(word[0])) continue;
+        bindings[open + word.start] =
+            (end: open + word.end, name: word[0]!, outputVariable: false);
+      }
+      continue;
+    }
     final args = name == 'integrate'
         ? parseIntegralArguments(input)
         : name == 'limit'
@@ -1067,6 +1106,27 @@ Set<String> _unboundIdentifierWords(String source,
               (includeOutputVariables && bindings[word.start]!.outputVariable)) &&
           (!excludeKnownCallees || !_isKnownNotepadCallee(source, word))) word[0]!
   };
+}
+
+/// [text] is a source with names in place of its result references.
+class _HiddenReferences {
+  _HiddenReferences(String source) {
+    // An unfinished `@{` stays as it is.
+    text = source.replaceAllMapped(RegExp(r'@\{([^{}\r\n]*)(\}?)'), (m) {
+      final name = 'Zqv${String.fromCharCode(97 + _tokens.length ~/ 26 % 26)}'
+          '${String.fromCharCode(97 + _tokens.length % 26)}';
+      _tokens[name] = m[0]!;
+      return name;
+    });
+  }
+
+  late final String text;
+  final _tokens = <String, String>{};
+
+  String restore(String value) => _tokens.isEmpty
+      ? value
+      : value.replaceAllMapped(
+          RegExp('Zqv[a-z]{2}'), (m) => _tokens[m[0]] ?? m[0]!);
 }
 
 /// Keep source offsets stable for lexical analysis while treating each result
@@ -1184,6 +1244,8 @@ Set<String> freeVariablesOfLine(
           !scopeKeys.contains(id) &&
           !kReservedNotepadNames.contains(id) &&
           id != 'Ans' &&
+          // The imaginary unit, unless the note defines it
+          id != 'i' &&
           !(parsed.parameters?.contains(id) ?? false))
       .toSet();
 }

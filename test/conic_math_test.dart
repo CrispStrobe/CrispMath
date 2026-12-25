@@ -110,4 +110,139 @@ void main() {
       expect(analyzeConic(1, 0, -4, 0, 0, -4).discriminant, greaterThan(0));
     });
   });
+
+  group('analyzeConic — what belongs to the curve', () {
+    double distance(ConicPoint p, ConicPoint q) =>
+        math.sqrt(math.pow(p.x - q.x, 2) + math.pow(p.y - q.y, 2));
+    double toLine(ConicPoint p, ConicLine l) =>
+        (l.a * p.x + l.b * p.y - l.c).abs() /
+        math.sqrt(l.a * l.a + l.b * l.b);
+
+    /// Points of the curve, found without the analysis: along vertical lines.
+    List<ConicPoint> points(ConicAnalysis r) => [
+          for (var x = -40.0; x <= 40; x += .37)
+            for (final sign in [-1, 1])
+              if (r.c != 0)
+                if (math.pow(r.b * x + r.e, 2) -
+                        4 * r.c * (r.a * x * x + r.d * x + r.f)
+                    case final num square when square >= 0)
+                  (
+                    x: x,
+                    y: (-(r.b * x + r.e) + sign * math.sqrt(square)) /
+                        (2 * r.c)
+                  )
+        ];
+
+    test('ellipses: the distances to the foci add up to the major axis', () {
+      for (final r in [
+        analyzeConic(1 / 9, 0, 1 / 4, 0, 0, -1),
+        analyzeConic(1 / 4, 0, 1 / 9, 0, 0, -1),
+        analyzeConic(5, 4, 8, -6, 3, -36),
+        analyzeConic(-5, 4, -8, 6, 3, 36),
+      ]) {
+        expect(r.kind, ConicKind.ellipse);
+        final on = points(r);
+        expect(on.length, greaterThan(8));
+        for (final p in on) {
+          expect(distance(p, r.foci[0]) + distance(p, r.foci[1]),
+              closeTo(2 * r.semiMajor!, 1e-6));
+        }
+        for (final v in r.vertices) {
+          expect(distance(v, r.center!), closeTo(r.semiMajor!, 1e-9));
+        }
+      }
+    });
+
+    test('hyperbolas: the distances to the foci differ by the axis', () {
+      for (final r in [
+        analyzeConic(1 / 4, 0, -1, 0, 0, -1),
+        // Opens upwards; its axes are not those of x² − y²/4 = 1.
+        analyzeConic(-1, 0, 1 / 4, 0, 0, -1),
+        analyzeConic(1, 6, 1, -2, 4, 7),
+        analyzeConic(1, 6, 1, -2, 4, -30),
+      ]) {
+        expect(r.kind, ConicKind.hyperbola);
+        final on = points(r);
+        expect(on.length, greaterThan(20));
+        for (final p in on) {
+          expect((distance(p, r.foci[0]) - distance(p, r.foci[1])).abs(),
+              closeTo(2 * r.semiMajor!, 1e-6));
+        }
+        // Far out, the curve is next to an asymptote.
+        final far = on.last;
+        expect(r.asymptotes, hasLength(2));
+        expect(
+            math.min(toLine(far, r.asymptotes[0]), toLine(far, r.asymptotes[1])),
+            lessThan(.5));
+      }
+      expect(analyzeConic(-1, 0, 1 / 4, 0, 0, -1).semiMajor, closeTo(2, 1e-9));
+    });
+
+    test('parabolas: as far from the focus as from the directrix', () {
+      for (final r in [
+        analyzeConic(1, 0, 0, 0, -1, 0),
+        analyzeConic(0, 0, 1, -4, 2, 3),
+        analyzeConic(1, 2, 1, 3, -5, 2),
+        analyzeConic(-4, 4, -1, 1, 1, 0),
+      ]) {
+        expect(r.kind, ConicKind.parabola);
+        final on = r.c != 0
+            ? points(r)
+            : [for (var x = -9.0; x < 9; x++) (x: x, y: x * x)];
+        expect(on.length, greaterThan(8));
+        for (final p in [...on, r.vertices.single]) {
+          expect(distance(p, r.foci.single), closeTo(toLine(p, r.directrix!), 1e-6));
+        }
+      }
+      final simple = analyzeConic(1, 0, 0, 0, -1, 0);
+      expect(simple.foci.single.y, closeTo(.25, 1e-12));
+      expect(simple.vertices.single.y, closeTo(0, 1e-12));
+    });
+
+    test('lines, a point, and nothing', () {
+      double value(ConicAnalysis r, double x, double y) =>
+          r.a * x * x + r.b * x * y + r.c * y * y + r.d * x + r.e * y + r.f;
+      for (final (r, count) in [
+        (analyzeConic(1, 0, 0, 0, 0, -1), 2), // x² = 1
+        (analyzeConic(1, 0, 0, -2, 0, 1), 1), // (x − 1)² = 0
+        (analyzeConic(1, 0, -1, 0, 0, 0), 2), // x² = y²
+        (analyzeConic(0, 1, 0, -2, -1, 2), 2), // (x − 1)(y − 2) = 0
+        (analyzeConic(1, 2, 1, 1, 1, -2), 2), // (x + y)² + (x + y) = 2
+        (analyzeConic(0, 0, 0, 2, 1, -4), 1), // 2x + y = 4
+      ]) {
+        expect(r.lines, hasLength(count));
+        for (final l in r.lines) {
+          final size = l.a * l.a + l.b * l.b;
+          for (final along in [-7.0, 0.0, 3.0]) {
+            expect(
+                value(r, l.a * l.c / size - l.b * along,
+                    l.b * l.c / size + l.a * along),
+                closeTo(0, 1e-9));
+          }
+        }
+      }
+      final point = analyzeConic(1, 0, 1, -2, 0, 1);
+      expect(point.kind, ConicKind.degenerate);
+      expect(point.center!.x, closeTo(1, 1e-12));
+      for (final nothing in [
+        analyzeConic(1, 0, 1, 0, 0, 1),
+        analyzeConic(1, 0, 0, 0, 0, 1)
+      ]) {
+        expect(nothing.kind, ConicKind.degenerate);
+        expect(nothing.lines, isEmpty);
+        expect(nothing.center, isNull);
+      }
+    });
+
+    test('large and small ones are what they are', () {
+      final large = analyzeConic(1 / 160000, 0, 1 / 160000, 0, 0, -1);
+      expect(large.kind, ConicKind.circle);
+      expect(large.semiMajor, closeTo(400, 1e-6));
+      final flat = analyzeConic(1e-6, 0, 0, 0, -1, 0);
+      expect(flat.kind, ConicKind.parabola);
+      final small = analyzeConic(1, 0, 1, 0, 0, -1e-12);
+      expect(small.kind, ConicKind.circle);
+      expect(small.semiMajor, closeTo(1e-6, 1e-12));
+    });
+  });
 }

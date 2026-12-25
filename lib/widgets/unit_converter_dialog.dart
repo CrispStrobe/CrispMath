@@ -36,9 +36,7 @@ class _UnitConverterDialogState extends State<UnitConverterDialog> {
   @override
   void initState() {
     super.initState();
-    final units = UnitCatalog.unitsFor(_dimension);
-    _from = units.first;
-    _to = units.length > 1 ? units[1] : units.first;
+    _start();
     _input.addListener(() => setState(() {}));
   }
 
@@ -48,12 +46,35 @@ class _UnitConverterDialogState extends State<UnitConverterDialog> {
     super.dispose();
   }
 
+  /// What a converter is mostly opened for.
+  static (Unit, Unit) _pair(UnitDimension dimension) {
+    const usual = {
+      UnitDimension.length: ('km', 'mi'),
+      UnitDimension.area: ('m²', 'sq ft'),
+      UnitDimension.volume: ('L', 'gal'),
+      UnitDimension.time: ('h', 'min'),
+      UnitDimension.mass: ('kg', 'lb'),
+      UnitDimension.temperature: ('°C', '°F'),
+      UnitDimension.velocity: ('km/h', 'mph'),
+      UnitDimension.angle: ('°', 'rad'),
+    };
+    final units = UnitCatalog.unitsFor(dimension);
+    Unit? named(String? symbol) =>
+        units.where((u) => u.symbol == symbol).firstOrNull;
+    final pair = usual[dimension];
+    return (named(pair?.$1) ?? units.first, named(pair?.$2) ?? units.last);
+  }
+
+  void _start() {
+    final (from, to) = _pair(_dimension);
+    _from = from;
+    _to = to;
+  }
+
   void _switchDimension(UnitDimension d) {
-    final units = UnitCatalog.unitsFor(d);
     setState(() {
       _dimension = d;
-      _from = units.first;
-      _to = units.length > 1 ? units[1] : units.first;
+      _start();
     });
   }
 

@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import '../controllers/latex_controller.dart';
 import '../engine/analysis_engine.dart';
 import '../engine/app_state.dart';
+import '../engine/graph_expression.dart';
 import '../engine/calculator_engine.dart';
 import '../localization/app_localizations.dart';
 import '../localization/workflow_localizations.dart';
@@ -75,8 +76,14 @@ class _CurveAnalysisInputScreenState extends State<CurveAnalysisInputScreen>
     super.dispose();
   }
 
-  String get _function =>
-      LatexConversionUtils.fromLatex(_latexController.text.trim());
+  /// `y = x^2` and `f(x) = x²` are understood as in the graph.
+  String get _function {
+    final typed = LatexConversionUtils.fromLatex(_latexController.text.trim());
+    final read = GraphExpression.read(typed);
+    return read.isFunction && read.problem == null
+        ? GraphExpression.stored(typed)
+        : typed;
+  }
 
   void _changed() {
     _timer?.cancel();
@@ -175,7 +182,7 @@ class _CurveAnalysisInputScreenState extends State<CurveAnalysisInputScreen>
     final t = AppLocalizations.of(context);
     final functions = [
       for (final (i, f) in _appState.graphFunctions.indexed)
-        if (f.isNotEmpty) (i, f),
+        if (GraphExpression.bodyOf(f) case final body?) (i, body),
     ];
     final keypad = typesOnKeyboard ? _appState.calculatorKeypad : _editing;
     return Scaffold(
@@ -232,8 +239,6 @@ class _CurveAnalysisInputScreenState extends State<CurveAnalysisInputScreen>
                     localizations: t,
                     appState: _appState,
                     onVariableTap: _latexController.insert,
-                    memory: null,
-                    onMemoryAction: null,
                   ),
                 ),
             ],

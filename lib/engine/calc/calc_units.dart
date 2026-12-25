@@ -568,7 +568,17 @@ const Map<String, String> _currencyWords = {
 };
 
 class CalcUnits {
-  static final Map<String, CalcUnit> _table = _build();
+  static Map<String, CalcUnit> get _table {
+    if (_rates != CurrencyEvaluator.generation) {
+      _rates = CurrencyEvaluator.generation;
+      _cache.clear();
+      _built = _build();
+    }
+    return _built;
+  }
+
+  static int _rates = CurrencyEvaluator.generation;
+  static Map<String, CalcUnit> _built = _build();
 
   /// Long names accept `kilo…`, symbols accept `k…`; tracked per spelling.
   static final Map<String, CalcUnit> _prefixableSymbols = {};

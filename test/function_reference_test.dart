@@ -85,6 +85,7 @@ void main() {
         'taylor',
         'linsolve',
         'dsolve',
+        'apart',
       };
       for (final id in expectedCas) {
         expect(ids, contains(id), reason: 'Round 97 CAS slate missing "$id"');

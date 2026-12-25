@@ -157,16 +157,18 @@ class CalculatorKeypad extends StatefulWidget {
     required this.localizations,
     required this.appState,
     required this.onVariableTap,
-    this.memory,
-    this.onMemoryAction,
+    this.onFunctionTap,
+    this.onStoreResult,
     this.forceCompact = false,
     this.extendedKeys = false,
+    this.graphKeys = false,
     this.onGoToGraphing,
     this.onGoToAnalysis,
   });
 
-  final Map<String, String>? memory;
-  final void Function(String)? onMemoryAction;
+  /// Calls a function of the user, and stores the last result.
+  final void Function(String name)? onFunctionTap;
+  final VoidCallback? onStoreResult;
 
   /// 5-length controller for the narrow (tabbed) layout.
   final TabController tabController;
@@ -187,6 +189,10 @@ class CalculatorKeypad extends StatefulWidget {
 
   /// The number pad of the calculator: with units, and `=` for the result.
   final bool extendedKeys;
+
+  /// The number pad of a graph: with what an equation, an area, a point or
+  /// `r = 2cos(t)` needs.
+  final bool graphKeys;
 
   @override
   State<CalculatorKeypad> createState() => _CalculatorKeypadState();
@@ -216,9 +222,22 @@ class _CalculatorKeypadState extends State<CalculatorKeypad> {
     [',', '±', '0', '.', 'Ans', CalculatorButton.evaluate],
   ];
 
-  List<String> get _numKeys =>
-      (widget.extendedKeys ? _calculatorRows : _numRows).expand((r) => r).toList();
-  int get _numColumns => widget.extendedKeys ? 6 : 5;
+  static const List<List<String>> _graphRows = [
+    ['x', 'y', 'C', '(', ')', '/'],
+    ['=', '^', '7', '8', '9', '*'],
+    ['<', 'sqrt', '4', '5', '6', '-'],
+    ['>', 'frac', '1', '2', '3', '+'],
+    ['r', 't', '0', '.', ',', 'π'],
+  ];
+
+  List<String> get _numKeys => (widget.extendedKeys
+          ? _calculatorRows
+          : widget.graphKeys
+              ? _graphRows
+              : _numRows)
+      .expand((r) => r)
+      .toList();
+  int get _numColumns => widget.extendedKeys || widget.graphKeys ? 6 : 5;
 
   static const List<String> _trigKeys = [
     'sin',
@@ -408,6 +427,8 @@ class _CalculatorKeypadState extends State<CalculatorKeypad> {
                 child: Tooltip(
                   message: _hintFor(kind),
                   waitDuration: kKeypadTooltipWait,
+                  // The keys are below.
+                  preferBelow: false,
                   child: Text(
                     _labelFor(kind),
                     softWrap: false,
@@ -450,11 +471,10 @@ class _CalculatorKeypadState extends State<CalculatorKeypad> {
               VariableViewer(
                 appState: widget.appState,
                 onVariableTap: widget.onVariableTap,
-                memory: widget.memory,
-                onMemoryAction: widget.onMemoryAction,
+                onFunctionTap: widget.onFunctionTap,
+                onStoreResult: widget.onStoreResult,
                 onGoToGraphing: widget.onGoToGraphing,
                 onGoToAnalysis: widget.onGoToAnalysis,
-                onInsertExpression: widget.onVariableTap,
               ),
             ],
           ),
@@ -496,6 +516,8 @@ class _CalculatorKeypadState extends State<CalculatorKeypad> {
               child: Tooltip(
                 message: _hintFor(k),
                 waitDuration: kKeypadTooltipWait,
+                  // The keys are below.
+                  preferBelow: false,
                 child: ChoiceChip(
                   label: Text(_labelFor(k)),
                   selected: k == _functions,
@@ -526,11 +548,10 @@ class _CalculatorKeypadState extends State<CalculatorKeypad> {
       return VariableViewer(
         appState: widget.appState,
         onVariableTap: widget.onVariableTap,
-        memory: widget.memory,
-        onMemoryAction: widget.onMemoryAction,
+        onFunctionTap: widget.onFunctionTap,
+        onStoreResult: widget.onStoreResult,
         onGoToGraphing: widget.onGoToGraphing,
         onGoToAnalysis: widget.onGoToAnalysis,
-        onInsertExpression: widget.onVariableTap,
       );
     }
     // Round 102 / 102b / 108c (P6): every function pane wires the

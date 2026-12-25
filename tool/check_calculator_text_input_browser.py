@@ -73,7 +73,8 @@ async def computer(page, report):
         await press('Enter')
         count += 1
         assert await last_entry(page, count) == [shown, result], typed
-        await value('')
+        # What failed stays selected, so that the next input replaces it.
+        await value(typed if result.startswith('Error') else '')
     report['calculations'] = count
 
     await page.evaluate("navigator.clipboard.writeText('1.234,5')")
@@ -123,6 +124,9 @@ async def computer(page, report):
     assert await last_entry(page, count + 3) == ['30+4', '34']
     await page.get_by_role('button', name='Hide keypad', exact=True).click()
     await page.get_by_role('button', name='7', exact=True).wait_for(state='detached')
+    # The click moves the browser's focus to the field and away again within
+    # about 50 ms. A key in between is not the first one after it.
+    await page.wait_for_timeout(300)
     await press('End')  # the first key brings the browser's focus back
     await expect(editor).to_be_focused()
     report['typingAfterButton'] = True

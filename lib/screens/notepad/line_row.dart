@@ -112,6 +112,7 @@ class _NotepadLineRow extends StatelessWidget {
             _functionPattern.hasMatch(source) ||
             // Not calculated yet, as in a document that was just opened.
             line.cachedResult == null &&
+                unknownWords(source, hasMeaning).isEmpty &&
                 freeVariablesOfLine(parsed, scopeNames).isNotEmpty,
       _ => false,
     };

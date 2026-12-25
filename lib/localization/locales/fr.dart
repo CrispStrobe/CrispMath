@@ -132,6 +132,14 @@ class FrLocalizations implements AppLocalizations {
   String get graphErrorUnbalanced =>
       'Parenthèses ou crochets non équilibrés — la fonction ne peut pas être tracée';
   @override
+  String get graphErrorNoVariable =>
+      'Il n’y a ni x ni y dedans, donc rien à tracer';
+  @override
+  String get graphErrorUnreadable =>
+      'Impossible à tracer. Essayez y = 2x + 1, x^2 + y^2 = 9 ou (3, 4)';
+  @override
+  String get graphInputHint => '2x + 1, x^2 + y^2 = 9 ou (3, 4)';
+  @override
   String get graphErrorTrailingOperator =>
       'La fonction se termine par un opérateur — ajoutez le membre de droite';
   @override
@@ -262,8 +270,6 @@ class FrLocalizations implements AppLocalizations {
   String get module3DSceneSubtitle =>
       'Plans, droites, sphères, quadriques';
   @override
-  String get scene3DAddPlane => 'Ajouter un plan';
-  @override
   String get scene3DEditPlane => 'Modifier le plan';
   @override
   String get scene3DPlane => 'Plan';
@@ -271,8 +277,6 @@ class FrLocalizations implements AppLocalizations {
   String get scene3DLine => 'Droite';
   @override
   String get scene3DSphere => 'Sphère';
-  @override
-  String get scene3DObjectLabel => 'Étiquette';
   @override
   String get scene3DColor => 'Couleur';
   @override
@@ -285,19 +289,21 @@ class FrLocalizations implements AppLocalizations {
   String get scene3DHide => 'Masquer';
   @override
   String get scene3DShow => 'Afficher';
-  @override
-  String get scene3DLabelRequired => 'Étiquette requise';
-  @override
-  String get scene3DCoefRequired => 'Requis';
-  @override
-  String get scene3DCoefInvalid => 'Nombre invalide';
-  @override
-  String get scene3DPlaneZeroNormal =>
-      'Le vecteur normal (a, b, c) doit être non nul';
 
   // -- P9-A3 --
   @override
   String get scene3DAddObject => 'Ajouter un objet';
+  @override
+  String get scene3DEquation => 'Équation';
+  @override
+  String get scene3DEquationHint => 'Une équation en x, y et z, comme x + y + 2z = 2, x² + y² + z² = 9 ou z = sin(x)·cos(y)';
+  @override
+  String get scene3DEditSurface => 'Modifier la surface';
+  @override
+  String get scene3DName => 'Nom';
+  @override
+  String scene3DNoPoints(String names) =>
+      'Rien à tracer : utilise des nombres, des fonctions et $names';
   @override
   String get scene3DAddLine => 'Ajouter une droite';
   @override
@@ -449,8 +455,6 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get sectionGraphFunctions => 'Fonctions graphiques';
   @override
-  String get sectionMemorySlots => 'Emplacements mémoire';
-  @override
   String get funcCtxShowOnGraph => 'Afficher dans le graphique';
   @override
   String get funcCtxAnalyze => 'Analyser (étude de fonction)';
@@ -572,10 +576,11 @@ class FrLocalizations implements AppLocalizations {
   @override
   String settingsNumberFormatDecimalPlaces(int n) => 'Décimales : $n';
   @override
-  String get settingsAutoBindSolve => 'Liaison automatique des solutions';
+  String get settingsAutoBindSolve =>
+      'Garder les solutions comme variables';
   @override
   String get settingsAutoBindSolveSubtitle =>
-      'Si activé, solve(éq, x) assigne aussi la solution à x.';
+      'Après solve(éq, x), x désigne la solution.';
   @override
   String get settingsNumberFormatInteger => 'Entier (129)';
   @override
@@ -655,19 +660,8 @@ class FrLocalizations implements AppLocalizations {
       'Longueur / temps / masse / température / vitesse / angle.';
 
   @override
-  String get selectEquation =>
-      'Sélectionnez une équation ou continuez à taper :';
-  @override
-  String get continueTyping => 'Continuer la saisie';
-  @override
   String get selectFunction =>
-      'Sélectionnez une fonction ou continuez à taper :';
-  @override
-  String get dismissPanel => 'Fermer ce panneau';
-  @override
-  String solveFor(int n) => 'Résoudre Y$n = 0';
-  @override
-  String whereY(int n, String func) => 'où Y$n = $func';
+      'Insérer une fonction';
 
   @override
   String get dialogInsert => 'Insérer';
@@ -687,24 +681,15 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get integralTitle => 'Intégrale';
   @override
-  String get integralLowerBound => 'Borne inférieure';
-  @override
-  String get integralUpperBound => 'Borne supérieure';
-  @override
-  String get integralDefinite => 'Intégrale définie';
-  @override
   String get nthRootTitle => 'Racine n-ième';
   @override
-  String get nthRootBase => 'Base';
+  String get nthRootBase => 'Valeur sous la racine';
   @override
   String get limitTitle => 'Limite';
   @override
   String get limitApproaches => 'tend vers';
   @override
   String get substituteTitle => 'Substituer';
-  @override
-  String get substituteUseStoredVariable =>
-      'Utiliser une variable stockée comme valeur :';
 
   @override
   String get differentiationStepsTitle => 'Étapes de dérivation';
@@ -783,6 +768,69 @@ class FrLocalizations implements AppLocalizations {
       'Il faut ici un nombre sans unité, pas $unit.';
   @override
   String get errorOutsideDomain => 'Il n’y a pas de résultat pour cet argument.';
+  @override
+  String get errorIntegralDiverges => 'Cette intégrale n’a pas de valeur finie : elle ne converge pas.';
+  @override
+  String get errorIntegralUndecided => 'Impossible de déterminer si cette intégrale a une valeur finie.';
+  @override
+  String get errorPartialFractions => 'La décomposition demande une fraction de polynômes, par exemple 1/(x^2 - 1).';
+  @override
+  String errorStartingValue(String text) => 'Pas une valeur initiale : $text. Écrivez-la comme y(0) = 1.';
+  @override
+  String errorStartingValuesMisfit(String solution) => 'Ces valeurs initiales ne conviennent pas à la solution $solution.';
+  @override
+  String get errorCannotSolveOde => 'Aucune solution n’a été trouvée pour cette équation différentielle.';
+  @override
+  String get errorNoRealSolution => 'Aucune solution réelle trouvée.';
+  @override
+  String get errorNoAntiderivative =>
+      'Aucune primitive trouvée. Avec des bornes, la valeur se calcule, par exemple integrate(f, x, 0, 1).';
+  @override
+  String get errorCannotSolveInequality => 'Cette inéquation n’a pas pu être résolue.';
+  @override
+  String get errorCannotSolve => 'Cette équation n’a pas pu être résolue.';
+  @override
+  String get errorCannotDifferentiate => 'Aucune dérivée trouvée pour cette expression.';
+  @override
+  String errorComplexEigenvectors(String values) =>
+      'Les vecteurs propres sont complexes. Valeurs propres : $values';
+  @override
+  String logNotice(String works) =>
+      'log est maintenant en base 10, comme sur les autres calculatrices ; ln est le logarithme naturel. Ces éléments enregistrés utilisent log et peuvent donner d’autres résultats : $works';
+  @override
+  String get errorSumDiverges => 'Cette somme n’a pas de valeur finie.';
+  @override
+  String get errorInfiniteSum => 'Cette somme infinie n’a pas pu être calculée.';
+  @override
+  String errorUnknownWords(String words) => 'Ces mots n’ont pas de sens ici : $words';
+  @override
+  String errorNumbersSideBySide(String a, String b) => 'Il manque un opérateur entre $a et $b.';
+  @override
+  String errorSignsSideBySide(String a, String b) => 'Il manque un nombre entre $a et $b.';
+  @override
+  String errorNothingAfter(String sign) => 'Il manque quelque chose après $sign.';
+  @override
+  String currencyRateNote(String month) => 'Taux approximatif de $month';
+  @override
+  String get ratesUpdate => 'Actualiser les taux';
+  @override
+  String get ratesTitle => 'Taux de change';
+  @override
+  String ratesBuiltIn(String month) => '$month, intégrés. L’actualisation demande à frankfurter.dev les taux de la Banque centrale européenne.';
+  @override
+  String ratesOfDay(String day) => 'Banque centrale européenne, $day';
+  @override
+  String ratesUpdated(String day) => 'Les nouveaux calculs utilisent les taux du $day.';
+  @override
+  String get ratesFailed => 'Les taux n’ont pas pu être actualisés. Les anciens restent utilisés.';
+  @override
+  String get errorManySolutions => 'Ces équations ont une infinité de solutions.';
+  @override
+  String get errorCannotSolveSystem => 'Ces équations n’ont pas pu être résolues.';
+  @override
+  String get resultNoSolution => 'Aucune solution';
+  @override
+  String get resultNoRealSolution => 'Aucune solution réelle';
   @override
   String errorUnknownTarget(String name) =>
       'Unité ou format inconnu : $name';
@@ -878,6 +926,18 @@ class FrLocalizations implements AppLocalizations {
 
   // -- Round 91 --
   @override
+  String get integralFrom => 'de';
+  @override
+  String get integralTo => 'à';
+  @override
+  String get storeNameForm => 'Lettres, chiffres et _, en commençant par une lettre';
+  @override
+  String get storeAsFunctionLabel => 'Fonction';
+  @override
+  String get varViewerHint => 'Saisissez a = 5 pour enregistrer une valeur.';
+  @override
+  String storeReplaces(String old) => 'Remplace $old';
+  @override
   String get storeAsVariable => 'Enregistrer comme variable';
   @override
   String get storeAsFunction => 'Enregistrer comme fonction';
@@ -888,21 +948,11 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get storeNameLabel => 'Nom';
   @override
-  String get storeFunctionParamLabel => 'Paramètre';
-  @override
   String get storeButton => 'Enregistrer';
-  @override
-  String get storeNameReserved => 'Nom réservé par une fonction intégrée';
   @override
   String storeSavedAs(String name) => 'Enregistré comme $name';
 
   // -- R91b --
-  @override
-  String storeOverwriteTitle(String name) => 'Remplacer « $name » ?';
-  @override
-  String storeOverwriteCurrent(String existing) => 'Actuellement : $existing';
-  @override
-  String get storeOverwriteConfirm => 'Remplacer';
 
   @override
   String get settingsExportData => 'Exporter les données';
@@ -914,12 +964,11 @@ class FrLocalizations implements AppLocalizations {
   String get settingsTextScale => 'Taille du texte';
 
   @override
-  String get settingsExactIntegerMode => 'Mode entier exact';
+  String get settingsExactIntegerMode =>
+      'Tous les chiffres des grands entiers';
   @override
   String get settingsExactIntegerModeSubtitle =>
-      'Afficher la chaîne complète de chiffres pour les résultats entiers '
-      'en précision arbitraire (par ex. 100! = 158 chiffres). Désactivé : '
-      'arrondi à la précision double.';
+      '100! avec ses 158 chiffres. Désactivé : arrondi, 9,33e157.';
   @override
   String get settingsAngleMode => 'Unité d’angle';
   @override
@@ -1497,8 +1546,6 @@ class FrLocalizations implements AppLocalizations {
   String get clearSearchTooltip => 'Effacer la recherche';
   @override
   String get clearFunctionSlotTooltip => 'Effacer l\'emplacement de fonction';
-  @override
-  String get deleteMemorySlotTooltip => 'Supprimer l\'emplacement mémoire';
 
   @override
   String get helpModeEnableTooltip =>
@@ -2019,9 +2066,11 @@ class FrLocalizations implements AppLocalizations {
             "x0 (0 par défaut), tronqué après n termes (6 par défaut). "
             "Séries SymEngine sur FLINT ; disponible en natif et sur le web.";
       case 'linsolve':
-        return "Résout un système d'équations linéaires symboliquement "
-            "(fractions exactes/symboles). Équations séparées par « ; », "
-            "puis les inconnues. Disponible en natif et sur le web.";
+        return "Résout un système d'équations. Tapez simplement "
+            "« x + y = 3, x - y = 1 », ou nommez les inconnues après les "
+            "équations séparées par « ; ». En natif et sur le web.";
+      case 'apart':
+        return 'Écrit une fraction de polynômes comme somme de fractions simples.';
       case 'dsolve':
         return "Résout une EDO exactement. Second ordre : linéaire à "
             "coefficients constants (homogène + coefficients indéterminés). "
@@ -2105,9 +2154,8 @@ class FrLocalizations implements AppLocalizations {
         return "Valeurs propres d'une matrice carrée numérique via "
             "l'algorithme QR. Renvoie aussi les valeurs propres complexes.";
       case 'eigenvectors':
-        return "Valeurs propres et vecteurs propres d'une matrice carrée "
-            "numérique. Vecteurs propres pour les matrices 2×2 à valeurs "
-            "propres réelles.";
+        return "Chaque valeur propre d'une matrice carrée numérique avec son "
+            "vecteur propre. Valeurs propres réelles seulement.";
       case 'mean':
         return "Moyenne arithmétique d'un échantillon sous forme de liste de "
             "nombres. Proposée dans l'onglet « Statistiques descriptives » du "
@@ -2512,6 +2560,10 @@ class FrLocalizations implements AppLocalizations {
       "Convention du produit vide : 0! = 1. Nécessaire pour que la récurrence "
           "n! = n · (n-1)! se termine à 1.",
     ],
+    'apart': [
+      'Aussi en toutes lettres : `décomposition en éléments simples de 1/(x^2 - 1)`.',
+      'La partie entière vient d’abord ; le reste est décomposé.',
+    ],
     'dsolve': [
       "Équation caractéristique r^2 + 3r + 2 = 0 de racines -1 et -2 ; "
           "chaque racine fournit un mode exponentiel. Les paires "
@@ -2520,6 +2572,7 @@ class FrLocalizations implements AppLocalizations {
       "Solution homogène plus une solution particulière polynomiale par "
           "coefficients indéterminés — le tout en arithmétique "
           "rationnelle exacte, sans dérive flottante des coefficients.",
+      "`dsolve` peut être omis, dy/dx est y', et les valeurs initiales fixent les constantes. D’autres lettres vont aussi : `dv/dt = -k*v`.",
     ],
     'taylor': [
       "Seulement des puissances impaires — le sinus est une fonction "
@@ -2533,7 +2586,7 @@ class FrLocalizations implements AppLocalizations {
           "comme expression (implicitement = 0). La résolution est exacte "
           "via le linsolve() de SymEngine.",
       "Les résultats restent des fractions exactes — pas d'arrondi "
-          "flottant. Les systèmes non linéaires ou sous-déterminés "
+          "flottant. Les systèmes ayant une infinité de solutions "
           "renvoient une erreur.",
     ],
     'fibonacci': [
@@ -2766,10 +2819,7 @@ class FrLocalizations implements AppLocalizations {
           "complexes ±i. L'algorithme QR traite les blocs 2×2 de Schur réels.",
     ],
     'eigenvectors': [
-      "Pour les matrices 2×2 à valeurs propres réelles, les vecteurs propres "
-          "sont calculés via le noyau de (A − λI). Pour les matrices plus "
-          "grandes ou les valeurs propres complexes, seules les valeurs propres "
-          "sont renvoyées.",
+      "Le noyau de (A − λI). Tout multiple est aussi un vecteur propre.",
     ],
     'mean': [
       "Dans CrispMath, `mean` est calculée par `DescriptiveStats.mean` (voir "
@@ -3239,36 +3289,19 @@ class FrLocalizations implements AppLocalizations {
   String get userFunctionsTitle => 'Fonctions personnalisées';
   @override
   String get userFunctionsHelp =>
-      'Définis une fonction une fois, appelle-la depuis n\'importe quelle '
-      'expression. Par ex. `f(x) = x^2 + 1`, alors `f(3) + 1` vaut 11. '
-      'La composition `g(f(x))` fonctionne tant que les deux sont définies.';
+      'Utilisable ensuite dans tout calcul, comme f(3) + 1 ou g(f(x))';
   @override
-  String get userFunctionsEmpty =>
-      'Pas encore de fonctions personnalisées. Appuie sur Ajouter pour en '
-      'créer une.';
+  String get userFunctionsForm =>
+      'Écris-la comme f(x) = x^2 + 1 ou dist(a, b) = sqrt(a^2 + b^2)';
+  @override
+  String userFunctionsReserved(String name) =>
+      '$name a déjà un sens. Choisis un autre nom.';
   @override
   String get userFunctionsAdd => 'Ajouter';
   @override
   String get userFunctionsEdit => 'Modifier';
   @override
   String get userFunctionsDelete => 'Supprimer';
-  @override
-  String get userFunctionsName => 'Nom';
-  @override
-  String get userFunctionsNameHelp =>
-      'Une seule lettre minuscule (a..z) qui n\'entre pas en conflit '
-      'avec les noms intégrés.';
-  @override
-  String get userFunctionsNameRequired => 'Obligatoire';
-  @override
-  String get userFunctionsNameInvalid =>
-      'Doit être une seule lettre minuscule (a..z).';
-  @override
-  String get userFunctionsParam => 'Paramètre';
-  @override
-  String get userFunctionsBody => 'Corps';
-  @override
-  String get userFunctionsBodyRequired => 'Corps de fonction requis';
   @override
   String get settingsUserFunctions => 'Fonctions personnalisées';
   @override
@@ -3473,6 +3506,20 @@ class FrLocalizations implements AppLocalizations {
         return 'Pose u = ${p['u']} ; alors du = '
             '(${p['slope']})·d${p['var']}. La primitive de ${p['fn']} est '
             'la forme standard, évaluée en u et divisée par la pente.';
+      case 'ibpGeneral':
+        return 'On pose u = ${p['u']} et dv = ${p['dv']}·d${p['var']}, donc v = ${p['v']}.';
+      case 'ibpTwice':
+        return 'Deux intégrations par parties ramènent à la même intégrale ; on résout alors l’équation.';
+      case 'uSubGeneral':
+        return 'On pose ${p['u']} = ${p['is']}, donc d${p['u']} = (${p['du']})·d${p['var']}.';
+      case 'halfAngle':
+        return 'Avec t = tan(x/2), sin(x) = 2t/(1 + t²), cos(x) = (1 − t²)/(1 + t²) et dx = 2/(1 + t²)·dt : une fraction de polynômes.';
+      case 'ownFunction':
+        return 'Aucune combinaison des fonctions usuelles n’a cette dérivée ; cette intégrale a donc sa propre fonction.';
+      case 'waveProducts':
+        return 'Un produit de deux ondes est la demi-somme de deux ondes, par exemple sin(a)·cos(b) = (sin(a + b) + sin(a − b))/2.';
+      case 'ode.startingValues':
+        return 'On remplace les valeurs initiales dans la solution générale et on résout pour les constantes.';
       case 'ibpLnX':
         final v = p['var']!;
         return 'Pose u = ln($v), dv = d$v. Alors du = (1/$v)·d$v et '
@@ -3595,6 +3642,8 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get helpFnLnDesc => 'Logarithme népérien';
   @override
+  String get helpFnLogDesc => 'Logarithme décimal ; log(x, b) en base b';
+  @override
   String get helpFnRootDesc => 'Racine carrée et racine n-ième';
   @override
   String get helpFnConstantsDesc => 'Constantes usuelles';
@@ -3649,8 +3698,6 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get calcOcrFailedClearer => 'Échec de l’OCR — essayez une image plus nette.';
   @override
-  String calcMemoryEmpty(int slot) => 'La mémoire M$slot est vide';
-  @override
   String get calcIconAnalyze => 'Analyser';
   @override
   String get calcIconSolve => 'Résoudre';
@@ -3673,53 +3720,15 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get calcIconPlainText => 'Texte brut';
   @override
-  String get calcIconContinueTyping => 'Continuer la saisie';
-  @override
-  String get varViewerStorageIcon => 'Stockage';
-  @override
-  String get varViewerEmptyTitle => 'Aucune variable ni fonction définie.';
-  @override
-  String get varViewerEmptyBody => 'Utilisez « nom = valeur » sur l’écran principal pour créer des variables.\nDéfinissez des fonctions dans l’éditeur de fonctions.';
-  @override
   String varViewerClearAllTitle(String section) => 'Tout effacer : $section';
   @override
   String varViewerClearAllConfirm(String section) => 'Voulez-vous vraiment tout effacer dans « $section » ?';
-  @override
-  String get varViewerClearAllIcon => 'Tout effacer';
   @override
   String varViewerClearAllTooltip(String section) => 'Tout effacer : $section';
   @override
   String get varViewerDeleteVariable => 'Supprimer la variable';
   @override
   String get varViewerDeleteFunction => 'Supprimer la fonction';
-  @override
-  String get memoryNoResultToStore => 'Aucun résultat à enregistrer';
-  @override
-  String get memoryStoreResultTitle => 'Enregistrer le résultat';
-  @override
-  String memoryStorePreview(String value) => 'Enregistrer : $value';
-  @override
-  String get memorySaveAsVariable => 'Enregistrer comme variable';
-  @override
-  String get memorySaveToMemory => 'Enregistrer en mémoire';
-  @override
-  String get memoryVariableNameLabel => 'Nom de la variable';
-  @override
-  String get memoryVariableNameHint => 'p. ex. resultat1';
-  @override
-  String memoryValuePreview(String value) => 'Valeur : $value';
-  @override
-  String memorySavedVariable(String name, String value) => 'Enregistré : $name = $value';
-  @override
-  String memorySavePreview(String value) => 'Enregistrer : $value';
-  @override
-  String get memoryEmptySlot => 'Vide';
-  @override
-  String memorySavedToSlot(int slot) => 'Enregistré dans M$slot';
-  @override
-  String get memoryDeleteTitle => 'Effacer la mémoire';
-  @override
-  String get memoryAllCleared => 'Mémoire entièrement effacée';
   @override
   String get stepsNarrate => 'Raconter';
   @override
@@ -3799,6 +3808,54 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get graphTraceHint => 'Touchez ou faites glisser une courbe. ← / → pour avancer pas à pas.';
   @override
+  String get graphToolPoint => 'Point';
+  @override
+  String get graphToolTangent => 'Tangente';
+  @override
+  String get graphToolArea => 'Aire';
+  @override
+  String get graphSlope => 'pente';
+  @override
+  String get graphAreaToAxis => 'jusqu’à l’axe x';
+  @override
+  String graphAreaToSlot(int slot) => 'jusqu’à Y$slot';
+  @override
+  String get graphAreaNone => 'pas d’aire finie ici';
+  @override
+  String get graphSaveImage => 'Enregistrer comme image';
+  @override
+  String get graphImageFailed => 'L’image n’a pas pu être enregistrée.';
+  @override
+  String get graphDataPoints => 'Points de données…';
+  @override
+  String get graphDataHint => 'Un point par ligne, par exemple depuis un tableur : 1 ; 2,5';
+  @override
+  String get graphDataInvalid => 'Chaque ligne doit contenir un ou deux nombres.';
+  @override
+  String graphDataCount(int n) => '$n points';
+  @override
+  String get graphDataShow => 'Afficher les points';
+  @override
+  String get graphFitCurve => 'Ajuster une courbe';
+  @override
+  String get graphFitLinear => 'Droite';
+  @override
+  String get graphFitQuadratic => 'Parabole';
+  @override
+  String get graphFitCubic => 'Cubique';
+  @override
+  String get graphFitExponential => 'Exponentielle';
+  @override
+  String get graphFitLogarithmic => 'Logarithmique';
+  @override
+  String get graphFitPower => 'Puissance';
+  @override
+  String graphPlayParameter(String name) => 'Animer $name';
+  @override
+  String graphPauseParameter(String name) => 'Arrêter $name';
+  @override
+  String graphParameterValue(String name) => 'Valeur de $name';
+  @override
   String get graphTraceWaiting => 'Suivi : en attente des échantillons';
   @override
   String get graphUndefined => 'indéfini';
@@ -3871,7 +3928,7 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get keypadTabAdvancedHint => 'Théorie des nombres, matrices et vecteurs, haute précision, fonctions spéciales et logique';
   @override
-  String get keypadTabVarsHint => 'Variables, fonctions et mémoires enregistrées';
+  String get keypadTabVarsHint => 'Variables et fonctions enregistrées';
   @override
   String get statsDataLabel => 'Données (séparées par virgules, espaces ou retours à la ligne)';
   @override
@@ -4083,7 +4140,79 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get statsSignificanceLevel => 'Seuil de signification α';
   @override
+  String statsValueCount(int n) => n < 2 ? '$n valeur' : '$n valeurs';
+  @override
+  String statsLeftOut(String items) => 'Pas un nombre, ignoré : $items';
+  @override
+  String get statsNotANumber => 'Pas un nombre';
+  @override
+  String statsLengthMismatch(int a, int b) => 'Les deux listes doivent avoir autant de valeurs (ici $a et $b).';
+  @override
+  String statsNeedValues(int n) => 'Saisissez au moins $n valeurs.';
+  @override
+  String statsSignificant(String alpha) => 'Statistiquement significatif au seuil α = $alpha';
+  @override
+  String statsNotSignificant(String alpha) => 'Non significatif au seuil α = $alpha';
+  @override
+  String get statsOutOfRange => 'Hors limites';
+  @override
+  String statsDragChart(String name) => 'Glissez dans le graphique pour modifier $name.';
+  @override
+  String get statsDragInterval => 'Glissez dans le graphique pour déplacer les bornes.';
+  @override
+  String get statsPredictAt => 'Prédire y pour x';
+  @override
+  String get statsXMustDiffer => 'Toutes les valeurs de x sont égales : il n’y a pas de pente.';
+  @override
+  String get statsYPositive => 'Un ajustement exponentiel demande des y supérieurs à 0.';
+  @override
+  String get statsChartHistogram => 'Histogramme avec boîte à moustaches';
+  @override
+  String get statsChartScatter => 'Nuage de points avec courbe ajustée';
+  @override
+  String get statsChartDistribution => 'Distribution avec probabilité colorée';
+  @override
+  String get statsDistNormal => 'Normale';
+  @override
+  String get statsDistStudent => 'Student';
+  @override
+  String get statsDistBinomial => 'Binomiale';
+  @override
+  String get statsTestPicker => 'Test';
+  @override
   String get conicNotAConicSentence => 'Ce n’est pas une conique.';
+  @override
+  String get conicHint => 'Une équation en x et y, de degré 2 au plus, comme x²/9 + y²/4 = 1';
+  @override
+  String get conicGeneralForm => 'Forme générale';
+  @override
+  String get conicFoci => 'Foyers';
+  @override
+  String get conicFocus => 'Foyer';
+  @override
+  String get conicVertices => 'Sommets';
+  @override
+  String get conicVertex => 'Sommet';
+  @override
+  String get conicDirectrix => 'Directrice';
+  @override
+  String get conicAsymptotes => 'Asymptotes';
+  @override
+  String get conicLines => 'Droites';
+  @override
+  String get conicSinglePoint => 'Point isolé';
+  @override
+  String get conicNoPoints => 'Aucun point réel';
+  @override
+  String get conicPlotLabel => 'Graphe de la conique';
+  @override
+  String get planeHint => 'Une équation en x, y et z sans puissances, comme x + 2y − 2z = 6';
+  @override
+  String get planeParametricForm => 'Forme paramétrique';
+  @override
+  String get planeParallelDirections => 'Les deux directions sont parallèles : elles n’engendrent pas de plan.';
+  @override
+  String get planeViewLabel => 'Le plan dans l’espace';
   @override
   String get conicEquationHeading => 'Équation :';
   @override
@@ -4092,8 +4221,6 @@ class FrLocalizations implements AppLocalizations {
   String conicRotationAngle(String radians, String degrees) => 'Angle de rotation θ = $radians rad ($degrees°)';
   @override
   String conicCenter(String x, String y) => 'Centre : ($x, $y)';
-  @override
-  String get conicParabolaAxisNote => 'Parabole — axe selon le vecteur propre de [A B/2; B/2 C] de valeur propre 0.';
   @override
   String conicSemiTransverseAxis(String value) => 'Demi-axe transverse a = $value';
   @override
@@ -4126,8 +4253,6 @@ class FrLocalizations implements AppLocalizations {
   String planeHessianNormalForm(String value) => 'Forme normale de Hesse : n̂·x = $value';
   @override
   String planeSignedDistance(String value) => 'Distance signée à l’origine : $value';
-  @override
-  String planePointOnPlane(String point) => 'Point du plan : $point';
   @override
   String get planeAxisIntercepts => 'Intersections avec les axes :';
   @override
@@ -4178,17 +4303,41 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get valueTableCopyCsv => 'Copier en CSV';
   @override
-  String get matrixEdTitle => 'Éditeur de matrices';
+  String get matrixEdTitle => 'Matrice';
   @override
-  String get matrixEdUseInCalculator => 'Utiliser la matrice dans la calculatrice';
+  String get matrixEdRows => 'Lignes';
   @override
-  String get matrixEdValues => 'Valeurs de la matrice';
+  String get matrixEdColumns => 'Colonnes';
   @override
-  String get matrixEdQuickOperations => 'Opérations rapides';
+  String get matrixEdInsert => 'Insérer la matrice';
   @override
-  String get matrixEdRows => 'Lignes :';
+  String get matrixEdInsertAs => 'ou insérer';
   @override
-  String get matrixEdColumns => 'Colonnes :';
+  String get matrixEdDeterminant => 'Déterminant';
+  @override
+  String get matrixEdInverse => 'Inverse';
+  @override
+  String get matrixEdTranspose => 'Transposée';
+  @override
+  String get matrixEdRowReduced => 'Forme échelonnée réduite';
+  @override
+  String get matrixEdEigenvalues => 'Valeurs propres';
+  @override
+  String get matrixEdEigenvectors => 'Vecteurs propres';
+  @override
+  String get matrixEdNeedsSquare => 'Il faut autant de lignes que de colonnes';
+  @override
+  String get matrixEdFewerRows => 'Moins de lignes';
+  @override
+  String get matrixEdMoreRows => 'Plus de lignes';
+  @override
+  String get matrixEdFewerColumns => 'Moins de colonnes';
+  @override
+  String get matrixEdMoreColumns => 'Plus de colonnes';
+  @override
+  String matrixEdCell(int row, int column) => 'Ligne $row, colonne $column';
+  @override
+  String stepRule(String rule) => stepRuleName(rule, 'fr');
   @override
   String get scene3DQuadricCustom => 'Quadrique (personnalisée)';
   @override
@@ -4201,10 +4350,6 @@ class FrLocalizations implements AppLocalizations {
   String get scene3DShortHyperboloid1 => 'Hyperboloïde (1)';
   @override
   String get scene3DShortHyperboloid2 => 'Hyperboloïde (2)';
-  @override
-  String scene3DParamSteps(String param) => 'pas en $param';
-  @override
-  String get scene3DCurveSteps => 'pas';
   @override
   String constraintsMagicSolveFailed(String error) => 'Échec de la résolution du carré magique : $error';
   @override

@@ -10,6 +10,7 @@
 // note that a full trace isn't available for those yet.
 
 import 'calculator_engine.dart';
+import 'ode_question.dart';
 import 'ode_solver.dart';
 import 'polynomial.dart';
 import 'step_engine.dart';
@@ -18,6 +19,26 @@ class OdeStepEngine {
   /// Build a step trace for `a·y'' + b·y' + c·y = q(x)`, or null if the
   /// equation isn't a constant-coefficient linear ODE.
   static List<MathStep>? steps(CalculatorEngine engine, String equation) {
+    final (plain, values) =
+        OdeQuestion.inPlainLetters(equation) ?? (equation, const <String>[]);
+    if (values.isNotEmpty) {
+      final general = OdeStepEngine.steps(engine, plain);
+      final answer = OdeQuestion.solve(engine, equation);
+      if (general == null || answer.startsWith('Error')) return null;
+      return [
+        ...general,
+        MathStep(
+          rule: 'Starting values',
+          formula: '',
+          before: values.map((v) => v.trim()).join(', '),
+          after: answer,
+          note: 'Put the starting values into the general solution and solve '
+              'for the constants.',
+          noteI18n: const StepNote('ode.startingValues'),
+        ),
+      ];
+    }
+    equation = plain;
     final parsed = _parse(equation);
     if (parsed == null) return null;
     final (a2, a1, a0, forcing) = parsed;

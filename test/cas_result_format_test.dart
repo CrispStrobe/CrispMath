@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 String canon(String s) => canonicalizeCasResult(s);
 
 void main() {
+  _identityTests();
   group('one reading order across the CAS surfaces', () {
     test('sums are highest-degree-first', () {
       // expand() emitted low-degree-first while diff() emitted
@@ -43,7 +44,7 @@ void main() {
       '0.333333333333',
       '5', // bare integer
       '1.41421356237',
-      'x = {2, -2}', // solution set
+      'x = {-2, 2}', // solution set, already in order
       'x = -3/2', // equation
       'Matrix([[1, 2], [3, 4]])', // matrix
       '0.0 + 1.0*I', // complex
@@ -127,5 +128,27 @@ void main() {
         expect(canon(s), s);
       }
     });
+  });
+}
+
+void _identityTests() {
+  test('powers of the imaginary unit', () {
+    expect(canon('I**2 + x'), 'x - 1');
+    expect(canon('x*I**4'), 'x');
+    expect(canon('I^3*x'), isNot(contains('^')));
+    // A name that ends in I is none.
+    expect(canon('RI**2'), isNot('-1'));
+  });
+
+  test('identities everybody knows', () {
+    expect(canon('sin(x)**2 + cos(x)**2'), '1');
+    expect(canon('3*sin(2*x)**2 + 3*cos(2*x)**2 + x'), 'x + 3');
+    expect(canon('sqrt(x**2)'), 'abs(x)');
+    // Close, but not the same
+    expect(canon('sin(x)**2 + cos(y)**2'), contains('sin'));
+    expect(canon('2*sin(x)**2 + cos(x)**2'), contains('sin'));
+    expect(canon('sin(x)**2 - cos(x)**2'), contains('sin'));
+    expect(canon('sqrt(x**3)'), isNot(contains('abs')));
+    expect(canon('sqrt(x)**2'), isNot(contains('abs')));
   });
 }

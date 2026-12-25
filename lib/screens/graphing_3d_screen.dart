@@ -23,6 +23,7 @@ import '../services/graph_sampling_service.dart';
 import '../localization/app_localizations.dart';
 import '../utils/expression_preprocessing_utils.dart';
 import '../widgets/module_help_dialog.dart';
+import '../widgets/view_3d.dart';
 
 class Graphing3DScreen extends StatefulWidget {
   const Graphing3DScreen({super.key});
@@ -42,8 +43,8 @@ class _Graphing3DScreenState extends State<Graphing3DScreen> {
 
   // View angles (radians). Azimuth = rotation around vertical axis,
   // elevation = tilt above the x-y plane.
-  double _azimuth = 0.5;
-  double _elevation = 0.6;
+  double _azimuth = kDefaultAzimuth;
+  double _elevation = kDefaultElevation;
   double _zoom = 1.0;
 
   /// Cached samples — a (grid+1) × (grid+1) array of z values.
@@ -122,8 +123,8 @@ class _Graphing3DScreenState extends State<Graphing3DScreen> {
             icon: const Icon(Icons.center_focus_strong),
             tooltip: t.resetView,
             onPressed: () => setState(() {
-              _azimuth = 0.5;
-              _elevation = 0.6;
+              _azimuth = kDefaultAzimuth;
+              _elevation = kDefaultElevation;
               _zoom = 1.0;
             }),
           ),
@@ -207,9 +208,8 @@ class _Graphing3DScreenState extends State<Graphing3DScreen> {
         onScaleStart: (_) => _zoomBefore = _zoom,
         onScaleUpdate: (d) => setState(() {
           // One finger turns, two zoom.
-          _azimuth -= d.focalPointDelta.dx * 0.01;
-          _elevation = (_elevation + d.focalPointDelta.dy * 0.01)
-              .clamp(-math.pi / 2 + 0.01, math.pi / 2 - 0.01);
+          _azimuth = draggedAzimuth(_azimuth, d.focalPointDelta);
+          _elevation = draggedElevation(_elevation, d.focalPointDelta);
           if (d.scale != 1.0) {
             _zoom = (_zoomBefore * d.scale).clamp(0.2, 5.0);
           }
@@ -274,39 +274,41 @@ class _Surface3DPainter extends CustomPainter {
     // Scale z so the surface fits nicely vertically alongside x/y.
     final zScale = range / (zMax - zMin) * 0.5;
 
-    // Pre-rotated grid of screen-space (x', y') for every sample.
-    final cosA = math.cos(azimuth);
-    final sinA = math.sin(azimuth);
-    final cosE = math.cos(elevation);
-    final sinE = math.sin(elevation);
-
     final scale = math.min(w, h) * 0.4 * zoom / range;
+    final space = projection3D(
+        azimuth: azimuth,
+        elevation: elevation,
+        center: Offset(cx, cy),
+        scale: scale);
+    // Center z around its midpoint so the surface tilts symmetrically.
+    final middle = (zMin + zMax) / 2;
+    Offset project(double x, double y, double z) =>
+        space(x, y, (z - middle) * zScale);
 
-    Offset project(double x, double y, double z) {
-      // Center z around its midpoint so the surface tilts symmetrically.
-      final zRel = (z - (zMin + zMax) / 2) * zScale;
-      // Rotate around the world z-axis (azimuth), then around the x'-axis
-      // (elevation).
-      final x1 = x * cosA - y * sinA;
-      final y1 = x * sinA + y * cosA;
-      final y2 = y1 * cosE - zRel * sinE;
-      // Orthographic projection — drop the depth coordinate.
-      return Offset(cx + x1 * scale, cy - y2 * scale);
+    // Axes — three colored lines to orient the user. Those of x and y are at
+    // height 0, or as near to it as the surface gets.
+    final ink = dark ? Colors.white : Colors.black;
+    final level = 0.0.clamp(zMin, zMax);
+    final far = range * 1.05, high = range * .45 / zScale;
+    final origin = project(0, 0, level);
+    for (final (name, color, from, to) in [
+      ('x', Colors.red, project(-far, 0, level), project(far, 0, level)),
+      ('y', Colors.green, project(0, -far, level), project(0, far, level)),
+      (
+        'z',
+        Colors.blue,
+        project(0, 0, middle - high),
+        project(0, 0, middle + high)
+      ),
+    ]) {
+      canvas.drawLine(
+          from,
+          to,
+          Paint()
+            ..strokeWidth = 1.2
+            ..color = color);
+      paintAxisName(canvas, name, origin, to, ink);
     }
-
-    // Axes — three colored lines through the origin to orient the user.
-    final axisPaint = Paint()..strokeWidth = 1.2;
-    final axisLen = range * 1.05;
-    axisPaint.color = Colors.red;
-    canvas.drawLine(project(-axisLen, 0, 0), project(axisLen, 0, 0), axisPaint);
-    axisPaint.color = Colors.green;
-    canvas.drawLine(project(0, -axisLen, 0), project(0, axisLen, 0), axisPaint);
-    axisPaint.color = Colors.blue;
-    canvas.drawLine(
-      project(0, 0, (zMin - (zMin + zMax) / 2) * 1.0 / zScale * 0.95),
-      project(0, 0, (zMax - (zMin + zMax) / 2) * 1.0 / zScale * 0.95),
-      axisPaint,
-    );
 
     // Pre-project all grid points to screen coordinates.
     final pts = List<List<Offset>>.generate(grid + 1, (i) {

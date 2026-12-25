@@ -10,6 +10,7 @@ import 'package:crisp_math/engine/app_state.dart';
 import 'package:crisp_math/engine/statistics_presets.dart';
 import 'package:crisp_math/engine/worked_examples.dart';
 import 'package:crisp_math/screens/statistics_screen.dart';
+import 'package:crisp_math/widgets/stat_charts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -109,9 +110,8 @@ void main() {
       final preset = StatisticsPresets.all['statsBinomialDist']!;
       // n = 20 trials replaced the default n = 10...
       expect(find.text(preset.fields['binN']!), findsOneWidget);
-      // ...while the untouched normal default confirms we're on the
-      // Distributions tab (the binomial preset doesn't fill normX).
-      expect(find.text('1.96'), findsOneWidget);
+      // ...and the binomial distribution is the one that is shown.
+      expect(find.byType(ProbabilityBarChart), findsOneWidget);
     });
 
     testWidgets('unknown preset id degrades to the default Descriptive tab',

@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import '../engine/module_help_kind.dart';
 import '../engine/step_engine.dart' show StepNote;
 import '../engine/sudoku.dart' show SudokuError, SudokuErrorKind;
+import 'step_rules.dart';
 import 'worked_example_translations.dart';
 
 export '../engine/module_help_kind.dart' show ModuleHelpKind;
@@ -115,6 +116,10 @@ abstract class AppLocalizations {
   // -- Graphing screen --
   String get graphErrorEmpty;
   String get graphErrorUnbalanced;
+  String get graphErrorNoVariable;
+  String get graphErrorUnreadable;
+  /// Examples for the empty input of the graph.
+  String get graphInputHint;
   String get graphErrorTrailingOperator;
   String get graphSampling;
   String get graphSamplingFailed;
@@ -156,25 +161,24 @@ abstract class AppLocalizations {
   // -- P9-A2: 3D Scene module --
   String get module3DScene;
   String get module3DSceneSubtitle;
-  String get scene3DAddPlane;
   String get scene3DEditPlane;
   String get scene3DPlane;
   String get scene3DLine;
   String get scene3DSphere;
-  String get scene3DObjectLabel;
   String get scene3DColor;
   String get scene3DAdd;
   String get scene3DSave;
   String get scene3DDelete;
   String get scene3DHide;
   String get scene3DShow;
-  String get scene3DLabelRequired;
-  String get scene3DCoefRequired;
-  String get scene3DCoefInvalid;
-  String get scene3DPlaneZeroNormal;
 
   // -- P9-A3: lines + spheres --
   String get scene3DAddObject;
+  String get scene3DEquation;
+  String get scene3DEquationHint;
+  String get scene3DEditSurface;
+  String get scene3DName;
+  String scene3DNoPoints(String names);
   String get scene3DAddLine;
   String get scene3DEditLine;
   String get scene3DAddSphere;
@@ -228,7 +232,6 @@ abstract class AppLocalizations {
   // -- Variable / function panel --
   String get sectionVariables;
   String get sectionGraphFunctions;
-  String get sectionMemorySlots;
   // -- Function context menu (long-press / right-click on a function tile) --
   String get funcCtxShowOnGraph;
   String get funcCtxAnalyze;
@@ -333,12 +336,7 @@ abstract class AppLocalizations {
   String get unitConverterSubtitle;
 
   // -- Picker dialogs --
-  String get selectEquation;
-  String get continueTyping;
   String get selectFunction;
-  String get dismissPanel;
-  String solveFor(int n);
-  String whereY(int n, String func);
 
   // -- Shared dialog actions / labels --
   String get dialogInsert;
@@ -351,15 +349,11 @@ abstract class AppLocalizations {
 
   // -- Integral / NthRoot / Limit / Substitute dialogs --
   String get integralTitle;
-  String get integralLowerBound;
-  String get integralUpperBound;
-  String get integralDefinite;
   String get nthRootTitle;
   String get nthRootBase;
   String get limitTitle;
   String get limitApproaches;
   String get substituteTitle;
-  String get substituteUseStoredVariable;
 
   // -- Step-by-step dialogs (entry-prompt + headlines) --
   String get differentiationStepsTitle;
@@ -410,6 +404,36 @@ abstract class AppLocalizations {
   String errorUsage(String signature);
   String errorNeedsPlainNumber(String unit);
   String get errorOutsideDomain;
+  String get errorIntegralDiverges;
+  String get errorIntegralUndecided;
+  String get errorPartialFractions;
+  String errorStartingValue(String text);
+  String errorStartingValuesMisfit(String solution);
+  String get errorCannotSolveOde;
+  String get errorNoRealSolution;
+  String get errorNoAntiderivative;
+  String get errorCannotSolveInequality;
+  String get errorCannotSolve;
+  String get errorCannotDifferentiate;
+  String errorComplexEigenvectors(String values);
+  String logNotice(String works);
+  String get errorSumDiverges;
+  String get errorInfiniteSum;
+  String errorUnknownWords(String words);
+  String errorNumbersSideBySide(String a, String b);
+  String errorSignsSideBySide(String a, String b);
+  String errorNothingAfter(String sign);
+  String currencyRateNote(String month);
+  String get ratesUpdate;
+  String get ratesTitle;
+  String ratesBuiltIn(String month);
+  String ratesOfDay(String day);
+  String ratesUpdated(String day);
+  String get ratesFailed;
+  String get errorManySolutions;
+  String get errorCannotSolveSystem;
+  String get resultNoSolution;
+  String get resultNoRealSolution;
   String errorUnknownTarget(String name);
 
   /// Stands for a unit in the messages above.
@@ -471,20 +495,21 @@ abstract class AppLocalizations {
 
   // Round 91: Store result as variable / function (right-click /
   // long-press on a Calculator history row or a Notepad result).
+  String get integralFrom;
+  String get integralTo;
+  String get storeNameForm;
+  String get storeAsFunctionLabel;
+  String get varViewerHint;
+  String storeReplaces(String old);
   String get storeAsVariable;
   String get storeAsFunction;
   String get storeVariableTitle;
   String get storeFunctionTitle;
   String get storeNameLabel;
-  String get storeFunctionParamLabel;
   String get storeButton;
-  String get storeNameReserved;
   String storeSavedAs(String name);
 
   // -- R91b: overwrite confirmation --
-  String storeOverwriteTitle(String name);
-  String storeOverwriteCurrent(String existing);
-  String get storeOverwriteConfirm;
 
   // -- Settings tile labels for the new entries --
   String get settingsExportData;
@@ -699,7 +724,6 @@ abstract class AppLocalizations {
   // -- Accessibility tooltips (V1 a11y pass) --
   String get clearSearchTooltip;
   String get clearFunctionSlotTooltip;
-  String get deleteMemorySlotTooltip;
 
   // -- Help mode (Round 101 / P6) --
   /// Tooltip on the AppBar `(?)` toggle when help mode is off.
@@ -824,17 +848,11 @@ abstract class AppLocalizations {
   // -- User-defined functions --
   String get userFunctionsTitle;
   String get userFunctionsHelp;
-  String get userFunctionsEmpty;
+  String get userFunctionsForm;
+  String userFunctionsReserved(String name);
   String get userFunctionsAdd;
   String get userFunctionsEdit;
   String get userFunctionsDelete;
-  String get userFunctionsName;
-  String get userFunctionsNameHelp;
-  String get userFunctionsNameRequired;
-  String get userFunctionsNameInvalid;
-  String get userFunctionsParam;
-  String get userFunctionsBody;
-  String get userFunctionsBodyRequired;
   String get settingsUserFunctions;
 
   // -- Onboarding tour (first-launch overlay) --
@@ -929,6 +947,7 @@ abstract class AppLocalizations {
   String get helpFnInverseTrigDesc;
   String get helpFnHyperbolicDesc;
   String get helpFnLnDesc;
+  String get helpFnLogDesc;
   String get helpFnRootDesc;
   String get helpFnConstantsDesc;
   String get helpFnDotDesc;
@@ -956,7 +975,6 @@ abstract class AppLocalizations {
   String get calcOcrNoProviderConfigured;
   String get calcOcrRecognizing;
   String get calcOcrFailedClearer;
-  String calcMemoryEmpty(int slot);
   String get calcIconAnalyze;
   String get calcIconSolve;
   String get calcIconCopy;
@@ -968,30 +986,11 @@ abstract class AppLocalizations {
   String get calcIconHelpMode;
   String get calcIconDisableHelpMode;
   String get calcIconPlainText;
-  String get calcIconContinueTyping;
-  String get varViewerStorageIcon;
-  String get varViewerEmptyTitle;
-  String get varViewerEmptyBody;
   String varViewerClearAllTitle(String section);
   String varViewerClearAllConfirm(String section);
-  String get varViewerClearAllIcon;
   String varViewerClearAllTooltip(String section);
   String get varViewerDeleteVariable;
   String get varViewerDeleteFunction;
-  String get memoryNoResultToStore;
-  String get memoryStoreResultTitle;
-  String memoryStorePreview(String value);
-  String get memorySaveAsVariable;
-  String get memorySaveToMemory;
-  String get memoryVariableNameLabel;
-  String get memoryVariableNameHint;
-  String memoryValuePreview(String value);
-  String memorySavedVariable(String name, String value);
-  String memorySavePreview(String value);
-  String get memoryEmptySlot;
-  String memorySavedToSlot(int slot);
-  String get memoryDeleteTitle;
-  String get memoryAllCleared;
   String get stepsNarrate;
   String get stepsNarrateWithAi;
   String get stepsResult;
@@ -1031,6 +1030,30 @@ abstract class AppLocalizations {
   String get graphMissingDocument;
   String graphTraceSlot(int slot);
   String get graphTraceHint;
+  String get graphToolPoint;
+  String get graphToolTangent;
+  String get graphToolArea;
+  String get graphSlope;
+  String get graphAreaToAxis;
+  String graphAreaToSlot(int slot);
+  String get graphAreaNone;
+  String get graphSaveImage;
+  String get graphImageFailed;
+  String get graphDataPoints;
+  String get graphDataHint;
+  String get graphDataInvalid;
+  String graphDataCount(int n);
+  String get graphDataShow;
+  String get graphFitCurve;
+  String get graphFitLinear;
+  String get graphFitQuadratic;
+  String get graphFitCubic;
+  String get graphFitExponential;
+  String get graphFitLogarithmic;
+  String get graphFitPower;
+  String graphPlayParameter(String name);
+  String graphPauseParameter(String name);
+  String graphParameterValue(String name);
   String get graphTraceWaiting;
   String get graphUndefined;
   /// Screen-reader label for glyph-only keypad buttons; null = read the visible text.
@@ -1149,12 +1172,47 @@ abstract class AppLocalizations {
   String get statsTestPairedSign;
   String get statsTestWilcoxon;
   String get statsSignificanceLevel;
+  String statsValueCount(int n);
+  String statsLeftOut(String items);
+  String get statsNotANumber;
+  String statsLengthMismatch(int a, int b);
+  String statsNeedValues(int n);
+  String statsSignificant(String alpha);
+  String statsNotSignificant(String alpha);
+  String get statsOutOfRange;
+  String statsDragChart(String name);
+  String get statsDragInterval;
+  String get statsPredictAt;
+  String get statsXMustDiffer;
+  String get statsYPositive;
+  String get statsChartHistogram;
+  String get statsChartScatter;
+  String get statsChartDistribution;
+  String get statsDistNormal;
+  String get statsDistStudent;
+  String get statsDistBinomial;
+  String get statsTestPicker;
   String get conicNotAConicSentence;
+  String get conicHint;
+  String get conicGeneralForm;
+  String get conicFoci;
+  String get conicFocus;
+  String get conicVertices;
+  String get conicVertex;
+  String get conicDirectrix;
+  String get conicAsymptotes;
+  String get conicLines;
+  String get conicSinglePoint;
+  String get conicNoPoints;
+  String get conicPlotLabel;
+  String get planeHint;
+  String get planeParametricForm;
+  String get planeParallelDirections;
+  String get planeViewLabel;
   String get conicEquationHeading;
   String conicType(String kind);
   String conicRotationAngle(String radians, String degrees);
   String conicCenter(String x, String y);
-  String get conicParabolaAxisNote;
   String conicSemiTransverseAxis(String value);
   String conicSemiConjugateAxis(String value);
   String conicSemiMajorAxis(String value);
@@ -1171,7 +1229,6 @@ abstract class AppLocalizations {
   String planeUnitNormal(String vector);
   String planeHessianNormalForm(String value);
   String planeSignedDistance(String value);
-  String planePointOnPlane(String point);
   String get planeAxisIntercepts;
   String planeAxisIntercept(String axis, String point);
   String planeAxisParallel(String axis);
@@ -1197,19 +1254,31 @@ abstract class AppLocalizations {
   String get valueTableCsvCopied;
   String get valueTableCopyCsv;
   String get matrixEdTitle;
-  String get matrixEdUseInCalculator;
-  String get matrixEdValues;
-  String get matrixEdQuickOperations;
   String get matrixEdRows;
   String get matrixEdColumns;
+  String get matrixEdInsert;
+  String get matrixEdInsertAs;
+  String get matrixEdDeterminant;
+  String get matrixEdInverse;
+  String get matrixEdTranspose;
+  String get matrixEdRowReduced;
+  String get matrixEdEigenvalues;
+  String get matrixEdEigenvectors;
+  String get matrixEdNeedsSquare;
+  String get matrixEdFewerRows;
+  String get matrixEdMoreRows;
+  String get matrixEdFewerColumns;
+  String get matrixEdMoreColumns;
+  String matrixEdCell(int row, int column);
+
+  /// The name of a rule in a step-by-step solution.
+  String stepRule(String rule);
   String get scene3DQuadricCustom;
   String get scene3DShortCone;
   String get scene3DShortCylinder;
   String get scene3DShortParaboloid;
   String get scene3DShortHyperboloid1;
   String get scene3DShortHyperboloid2;
-  String scene3DParamSteps(String param);
-  String get scene3DCurveSteps;
   String constraintsMagicSolveFailed(String error);
   String constraintsPackingHeader(int width, int height);
   String constraintsSubcircuitHeader(int count);

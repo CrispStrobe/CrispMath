@@ -71,8 +71,10 @@ void main() {
 
     test('integrate() of a non-elementary integrand still errors cleanly', () {
       if (engine.isNativeAvailable) return;
-      // exp(x^2) has no elementary antiderivative — no rule matches.
-      expect(engine.integrate('exp(x^2)', 'x'), startsWith('Error'));
+      // x^x has no antiderivative even with the usual special functions.
+      expect(engine.integrate('x^x', 'x'), startsWith('Error'));
+      // exp(x^2) has one with erfi.
+      expect(engine.integrate('exp(x^2)', 'x'), contains('erfi(x)'));
     });
   });
 
@@ -94,5 +96,25 @@ void main() {
         expect((number - 2.71828182845904).abs(), lessThan(0.001));
       }
     });
+  });
+
+  test('a value that does not exist is no typing mistake', () {
+    final engine = CalculatorEngine();
+    for (final f in ['ln(0)', 'log(0)', 'ln(0)+1']) {
+      expect(engine.evaluate(f), 'Error: argument is outside the domain',
+          reason: f);
+    }
+    expect(engine.evaluate('1/0'), contains('division by zero'));
+    expect(engine.evaluate('ln(2'), isNot(contains('domain')));
+    expect(engine.evaluate('ln(1)'), '0');
+  });
+
+  test('infinity is no symbol that cancels', () {
+    final engine = CalculatorEngine();
+    expect(engine.evaluate('∞+1'), '∞');
+    expect(engine.evaluate('-∞*2'), '-∞');
+    expect(engine.evaluate('1/oo'), '0');
+    expect(engine.evaluate('∞-∞'), startsWith('Error'));
+    expect(engine.evaluate('foo+1'), isNot(contains('∞')));
   });
 }

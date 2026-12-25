@@ -40,6 +40,8 @@
 // something untrue.
 
 import 'numeric_fallback.dart';
+import 'polynomial.dart';
+import 'symbolic_calculus.dart';
 import 'symbolic_expr.dart';
 
 /// Sample points for the numeric cross-check. Deliberately awkward
@@ -60,9 +62,27 @@ const double _tolerance = 1e-9;
 /// synonym for `^`.
 String canonicalizeCasResult(String raw) {
   final trimmed = raw.trim();
+  // The constant of integration comes last.
+  if (trimmed.endsWith(' + C')) {
+    return '${canonicalizeCasResult(trimmed.substring(0, trimmed.length - 4))} + C';
+  }
+  if (_powerOfI.hasMatch(trimmed) && !_decimal.hasMatch(trimmed)) {
+    if (_withoutPowersOfI(trimmed) case final String shorter) {
+      return canonicalizeCasResult(shorter);
+    }
+  }
+  if (_solutions.firstMatch(trimmed) case final m?) {
+    return _tidySolutions(m) ?? raw;
+  }
+  if (_isSurd(trimmed)) return _tidyNumber(trimmed) ?? raw;
   if (!_isReformattable(trimmed)) return raw;
 
-  final source = trimmed.replaceAll('**', '^');
+  // A bare `log` of the engine is the natural logarithm, but the calculator
+  // reads it to base 10: a result that is used again must say `ln`.
+  final source = trimmed
+      .replaceAll('**', '^')
+      .replaceAll('·', '*')
+      .replaceAll(RegExp(r'(?<![\w])log\((?![^()]*,)'), 'ln(');
 
   final parsed = SymbolicExpressionEvaluator.tryParse(source);
   if (parsed == null) return raw;
@@ -73,8 +93,14 @@ String canonicalizeCasResult(String raw) {
   final symbols = _freeSymbols(source);
   if (symbols.isEmpty) return raw;
 
+  // sin² + cos² = 1, √(x²) = |x|; checked numerically like the rest.
+  if (_identities(parsed) case final SymExpr shorter) {
+    final text = renderSymExpr(shorter);
+    if (_agreesNumerically(source, text, symbols)) return text;
+  }
+
   final rendered = renderSymExpr(parsed);
-  if (rendered == source) return raw; // nothing to do
+  if (rendered == source) return source; // nothing to do
 
   // Guard 2: the rewrite must parse back to the same canonical tree.
   final reparsed = SymbolicExpressionEvaluator.tryParse(rendered);
@@ -84,6 +110,186 @@ String canonicalizeCasResult(String raw) {
   if (!_agreesNumerically(source, rendered, symbols)) return raw;
 
   return rendered;
+}
+
+final _powerOfI = RegExp(r'(?<![A-Za-z_\d])I\s*(?:\*\*|\^)\s*\d');
+final _decimal = RegExp(r'\d\.\d');
+
+/// `I**2 + x` as `x - 1`; null for what is no expression.
+String? _withoutPowersOfI(String text) {
+  final tree = SymbolicCalculus.read(text);
+  if (tree == null) return null;
+  const i = SymSym('I');
+  final minus = SymNum(Rational.fromInt(-1));
+  final out = mapTree(tree, (part) {
+    if (part
+        case SymPow(base: SymSym(name: 'I'), exponent: SymNum(:final value))
+        when value.isInteger) {
+      return switch ((value.numerator % BigInt.from(4)).toInt()) {
+        0 => SymNum(Rational.one),
+        1 => i,
+        2 => minus,
+        _ => SymMul([minus, i]),
+      };
+    }
+    return part;
+  }).simplify();
+  final shown = SymbolicCalculus.show(out);
+  return _powerOfI.hasMatch(shown) ? null : shown;
+}
+
+/// [e] with the identities everybody knows applied, or null if none fits.
+SymExpr? _identities(SymExpr e) {
+  var changed = false;
+  final out = mapTree(e, (part) {
+    final half = Rational(BigInt.one, BigInt.two);
+    final under = switch (part) {
+      SymPow(:final base, exponent: SymNum(:final value)) when value == half =>
+        base,
+      SymCall(name: 'sqrt', args: [final u]) => u,
+      _ => null,
+    };
+    if (under
+        case SymPow(base: final SymSym x, exponent: SymNum(:final value))
+        when value == Rational.fromInt(2)) {
+      changed = true;
+      return SymCall('abs', [x]);
+    }
+    if (part case SymAdd(:final terms)) {
+      final left = [...terms];
+      for (var i = 0; i < left.length; i++) {
+        final a = _squareOf(left[i], 'sin');
+        if (a == null) continue;
+        final j = left.indexWhere((t) {
+          final b = _squareOf(t, 'cos');
+          return b != null && b.$1 == a.$1 && b.$2.key == a.$2.key;
+        });
+        if (j < 0) continue;
+        left[i] = a.$2;
+        left.removeAt(j);
+        changed = true;
+        i = -1;
+      }
+      if (left.length < terms.length) {
+        return left.length == 1 ? left.single : SymAdd(left);
+      }
+    }
+    return part;
+  });
+  return changed ? out.simplify() : null;
+}
+
+/// The angle and the factor of `3*sin(x)^2`.
+(String, SymExpr)? _squareOf(SymExpr term, String name) {
+  final factors = term is SymMul ? term.factors : [term];
+  for (final f in factors) {
+    if (f
+        case SymPow(
+          base: SymCall(name: final n, args: [final u]),
+          exponent: SymNum(:final value)
+        ) when n == name && value == Rational.fromInt(2)) {
+      final others = [for (final g in factors) if (g != f) g];
+      return (
+        u.key,
+        others.isEmpty
+            ? SymNum(Rational.one)
+            : others.length == 1
+                ? others.single
+                : SymMul(others)
+      );
+    }
+  }
+  return null;
+}
+
+/// `x = {a, b}` or `x = a`.
+final _solutions = RegExp(r'^([A-Za-z]\w*) = (\{[^{}]*\}|[^{}=,]+)$');
+
+bool _isSurd(String s) =>
+    s.contains('sqrt(') && RegExp(r'^[\d\s+*/()\-sqrtI^]+$').hasMatch(s);
+
+/// Real solutions from left to right, then the complex ones, each in lowest
+/// form.
+String? _tidySolutions(RegExpMatch m) {
+  final list = m[2]!;
+  if (!list.startsWith('{')) {
+    if (!RegExp('[A-Za-z]').hasMatch(list)) return null;
+    final one = _tidyNumber(list);
+    return one == null ? null : '${m[1]} = $one';
+  }
+  final parts = <String>[];
+  var depth = 0, from = 1;
+  for (var i = 1; i < list.length; i++) {
+    if (list[i] == '(') depth++;
+    if (list[i] == ')') depth--;
+    if (depth == 0 && list[i] == ',' || i == list.length - 1) {
+      parts.add(list.substring(from, i).trim());
+      from = i + 1;
+    }
+  }
+  final placed = <(double, int, String)>[];
+  for (final (i, part) in parts.indexed) {
+    if (part == '…') return null;
+    final value = NumericFallbackEvaluator.evalNumeric(
+        part.replaceAll('**', '^'), const {'n': 0});
+    placed.add((
+      value == null || !value.isFinite ? double.infinity : value,
+      i,
+      _tidyNumber(part) ?? part
+    ));
+  }
+  placed.sort((a, b) =>
+      a.$1 == b.$1 ? a.$2.compareTo(b.$2) : a.$1.compareTo(b.$1));
+  return '${m[1]} = {${placed.map((p) => p.$3).join(', ')}}';
+}
+
+/// `5/4 + 1/4*sqrt(17)` as `(5 + sqrt(17))/4`, `1/2*I*sqrt(12)` as
+/// `I*sqrt(3)`; null for what is no such number.
+String? _tidyNumber(String text) {
+  // `pi/6 + 2*pi*n` has its turns at the end.
+  if (RegExp(r'\*[nkm]$').hasMatch(text)) return text;
+  if (RegExp(r'\d\.\d|[^\w\s+*/()\-^]').hasMatch(text)) return null;
+  final tree = SymbolicCalculus.read(text);
+  if (tree == null) return null;
+  final hasI = containsSymbol(tree, 'I');
+  if (hasI &&
+      partsOf(tree).any((p) =>
+          p is SymPow && containsSymbol(p, 'I') ||
+          p is SymCall && containsSymbol(p, 'I'))) {
+    return null;
+  }
+  var shown = SymbolicCalculus.show(tree);
+  if (tree case SymAdd(terms: [final a, final b])) {
+    final (number, other) = a is SymNum ? (a, b) : (b, a);
+    final factors = other is SymMul ? other.factors : [other];
+    final others = [for (final f in factors) if (f is! SymNum) f];
+    if (number is SymNum &&
+        others.isNotEmpty &&
+        others.every((f) =>
+            f is SymSym && f.name == 'I' ||
+            f is SymPow && f.base is SymNum && f.exponent is SymNum)) {
+      final size = factors.whereType<SymNum>().firstOrNull?.value ?? Rational.one;
+      final r = number.value;
+      final under = r.denominator *
+          size.denominator ~/
+          r.denominator.gcd(size.denominator);
+      final whole = Rational(under, BigInt.one);
+      final root = SymbolicCalculus.show(SymMul(
+          [SymNum((size * whole).abs), ...others]).simplify());
+      final top = '${r * whole} ${size.sign < 0 ? '-' : '+'} $root';
+      shown = under == BigInt.one ? top : '($top)/$under';
+    }
+  }
+  // The rewrite must have the same value.
+  for (final at in [0.7, -1.9]) {
+    final vars = {'I': at, 'n': 3.0};
+    final before = NumericFallbackEvaluator.evalNumeric(
+        text.replaceAll('**', '^'), vars);
+    final after = NumericFallbackEvaluator.evalNumeric(shown, vars);
+    if (before == null || after == null) return null;
+    if ((before - after).abs() > _tolerance * (1 + before.abs())) return null;
+  }
+  return shown;
 }
 
 /// Whether [s] is the kind of string this module is willing to touch.

@@ -114,14 +114,16 @@ void main() {
       '2(3)',
       '(2)(3)',
       '(2)3',
-      '1 2+3',
       'sin(2)',
       '1+',
       List.filled(41, '1').join('+'),
     ]) {
       expect(await dispatcher.evaluate(source), '123456', reason: source);
     }
-    expect(routed, hasLength(12));
+    // Gluing these together, 12+3, would be a silent mistake.
+    expect(await dispatcher.evaluate('1 2+3'),
+        'Error: no operator between 1 and 2');
+    expect(routed, hasLength(11));
   });
   test(
       'exact literals and precision calls bypass the worker and retain formatting',

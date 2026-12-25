@@ -9,6 +9,8 @@ import 'package:flutter/services.dart';
 import 'latex_conversion_utils.dart';
 import 'math_display_utils.dart';
 
+export 'line_note.dart';
+
 const Map<String, String> _closing = {'(': ')', '[': ']'};
 
 /// The brackets [text] leaves open, innermost first, as the closing ones to
@@ -24,15 +26,6 @@ String? missingBrackets(String text) {
     }
   }
   return open.reversed.join();
-}
-
-/// `2+3 # note` as `2+3` and ` # note`. A line that is only a note stays whole.
-(String, String) splitNote(String text) {
-  final at = RegExp(r'\s+\\?#').firstMatch(text)?.start ?? 0;
-  final code = text.substring(0, at);
-  return code.trim().isEmpty || code.contains('"')
-      ? (text, '')
-      : (code, text.substring(at));
 }
 
 /// `(2+3` as `(2+3)`. Anything else that is wrong with the brackets stays.

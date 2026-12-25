@@ -8,11 +8,45 @@
 import 'package:flutter/foundation.dart';
 
 import '../engine/app_state.dart';
+import '../engine/graph_expression.dart';
 import '../engine/cas_result_format.dart';
 import '../engine/vector_math.dart';
+import 'logarithms.dart';
 
 class MissingAnsException extends StateError {
   MissingAnsException() : super('No Ans in memory');
+}
+
+/// `subst(f, x, a)` in [source] as f with (a) for x, from the inside out. The
+/// algebra library of the browser has no function by that name.
+String expandSubstitutions(String source) {
+  var s = source;
+  for (var round = 0; round < 20; round++) {
+    final start = s.lastIndexOf(RegExp(r'(?<![A-Za-z_\d])subst\('));
+    if (start < 0) return s;
+    final args = <String>[];
+    var depth = 0, from = start + 6, end = -1;
+    for (var i = start + 5; i < s.length; i++) {
+      if ('([{'.contains(s[i])) depth++;
+      if (')]}'.contains(s[i]) && --depth == 0) {
+        end = i;
+        break;
+      }
+      if (s[i] == ',' && depth == 1) {
+        args.add(s.substring(from, i).trim());
+        from = i + 1;
+      }
+    }
+    if (end < 0) return s;
+    args.add(s.substring(from, end).trim());
+    if (args.length != 3 || !RegExp(r'^[A-Za-z]\w*$').hasMatch(args[1])) return s;
+    final value = args[2].startsWith('(') ? args[2] : '(${args[2]})';
+    final f = args[0].replaceAllMapped(
+        RegExp('(\\d?)(?<![A-Za-z_]\\d*)${args[1]}(?![A-Za-z_\\d(])'),
+        (m) => m[1]!.isEmpty ? value : '${m[1]}*$value');
+    s = '${s.substring(0, start)}($f)${s.substring(end + 1)}';
+  }
+  return s;
 }
 
 class ExpressionPreprocessingUtils {
@@ -42,6 +76,9 @@ class ExpressionPreprocessingUtils {
     'atanh',
     'ln',
     'log',
+    'log2',
+    'log10',
+    'lg',
     'exp',
     'sqrt',
     'abs',
@@ -724,6 +761,16 @@ class ExpressionPreprocessingUtils {
     if (match != null && !match.group(1)!.contains(',')) {
       return match.group(1)!.trim();
     }
+    // One exact or rounded solution: `x = ln(3)`, `x ≈ 0.739`. Not the many
+    // of `x = pi*n`.
+    final one = RegExp(r'^\s*[a-zA-Z]\w*\s*[=≈]\s*([^=≈{}…]+)$')
+        .firstMatch(solveResult)?[1]
+        ?.trim();
+    if (one != null &&
+        !one.startsWith('(no ') &&
+        !RegExp(r'\*[nkm]$').hasMatch(one)) {
+      return one;
+    }
     return solveResult;
   }
 
@@ -745,7 +792,8 @@ class ExpressionPreprocessingUtils {
       if (out == before) break;
       remaining--;
     }
-    return out;
+    // Bodies are kept as they were typed.
+    return readLogarithms(out);
   }
 
   /// Single-pass inline of named [UserFunction] references. Caller
@@ -853,7 +901,7 @@ class ExpressionPreprocessingUtils {
         if (funcIndex < 0 || funcIndex >= appState.graphFunctions.length) {
           return match.group(0)!;
         }
-        final funcBody = appState.graphFunctions[funcIndex];
+        final funcBody = GraphExpression.bodyOf(appState.graphFunctions[funcIndex]) ?? '';
         if (funcBody.isEmpty) return match.group(0)!;
         final variable = detectVariable(funcBody);
         final substitutedBody = funcBody.replaceAll(variable, '($argValue)');
@@ -870,7 +918,7 @@ class ExpressionPreprocessingUtils {
         if (funcIndex < 0 || funcIndex >= appState.graphFunctions.length) {
           return match.group(0)!;
         }
-        final funcBody = appState.graphFunctions[funcIndex];
+        final funcBody = GraphExpression.bodyOf(appState.graphFunctions[funcIndex]) ?? '';
         if (funcBody.isEmpty) return match.group(0)!;
         return '($funcBody)';
       } catch (_) {
@@ -996,10 +1044,42 @@ class ExpressionPreprocessingUtils {
   static final _reMultZeroI = RegExp(r'\s*\+\s*0\.0\s*\*\s*I\s*\*\s*\d+');
   static final _reBareZeroI = RegExp(r'^\s*0(\.0*)?\s*\*\s*I\s*$');
 
+  static final _reDecimalComplex = RegExp(
+      r'^(-?\d+(?:\.\d+)?)\s*([+-])\s*(-?)(\d+(?:\.\d+)?)\s*\*\s*I$');
+
+  /// `0.0 + 2.0*I` as `2*I`: without the zeros that a decimal number brings.
+  static String _shortComplex(String text) =>
+      text.replaceFirstMapped(_reDecimalComplex, (m) {
+        String short(String digits) => digits.contains('.')
+            ? digits.replaceFirst(RegExp(r'\.?0+$'), '')
+            : digits;
+        final re = short(m[1]!), size = short(m[4]!);
+        if (size == '0') return re;
+        final minus = (m[2] == '-') != (m[3] == '-');
+        final im = size == '1' ? 'I' : '$size*I';
+        return re == '0' || re == '-0'
+            ? '${minus ? '-' : ''}$im'
+            : '$re ${minus ? '-' : '+'} $im';
+      });
+
+  static final _reNoisyComplex = RegExp(
+      r'^(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)\s*([+-])\s*(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)\s*\*\s*I$');
+
+  /// `-1.0 + 1.2246e-16*I` as `-1.0`: what rounding leaves of a zero.
+  static String _withoutNoise(String text) {
+    if (!text.contains('e-')) return text;
+    final m = _reNoisyComplex.firstMatch(text);
+    if (m == null) return text;
+    final re = double.parse(m[1]!), im = double.parse(m[3]!);
+    if (im.abs() < 4e-16 * re.abs()) return m[1]!;
+    if (re.abs() < 4e-16 * im.abs()) return '0.0 ${m[2]} ${m[3]}*I';
+    return text;
+  }
+
   static String normalizeComplexResult(String result) {
     if (result.isEmpty) return result;
 
-    var normalized = result.trim();
+    var normalized = _shortComplex(_withoutNoise(result.trim()));
 
     // Drop zero imaginary parts.
     normalized = normalized

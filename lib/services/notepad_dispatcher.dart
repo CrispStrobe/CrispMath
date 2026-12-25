@@ -1,3 +1,6 @@
+import '../engine/calc/calc_convert.dart' show hasMeaning, mixesTimes;
+import '../utils/spoken_math.dart';
+import '../utils/logarithms.dart';
 import '../engine/result_evidence.dart';
 import 'package:dart_csp/dart_csp.dart';
 import '../engine/calc/calc_evaluator.dart';
@@ -7,11 +10,13 @@ import '../engine/date_time_evaluator.dart';
 import '../engine/notepad_evaluator.dart';
 import '../engine/numeric_fallback.dart';
 import '../engine/unit_expression.dart';
+import '../engine/usual_units.dart';
 import '../utils/expression_preprocessing_utils.dart';
 import '../utils/latex_conversion_utils.dart';
 import '../utils/number_separators.dart';
 import 'engine_service.dart';
 import 'integral_arguments.dart';
+import 'linear_system_arguments.dart';
 
 /// Shared routing/formatting for document evaluation, independent of screen UI.
 /// Worker callbacks are injectable so CAS routing is testable without native FFI.
@@ -132,7 +137,7 @@ class NotepadDispatcher {
                 ResultAccuracy.unknown, ComputationMethod.calendar));
       }
     }
-    final preNative = ifFolded == null ? normalized : _normalize(ifFolded);
+    var preNative = ifFolded == null ? normalized : _normalize(ifFolded);
 
     // Round 91 (P6): precision-arc top-level calls — `pi(100)`,
     // `factorint(360)`, `isprime(2027)`, etc. Runs before the unit
@@ -173,8 +178,10 @@ class NotepadDispatcher {
     // `(8 km) in miles` would otherwise fail. Stripping all parens
     // is safe for the unit fallback since unit expressions don't
     // use parens for grouping in V1.
-    var unitResult = UnitExpressionEvaluator.tryEvaluate(preNative);
-    if (unitResult == null && preNative.contains('(')) {
+    final times = mixesTimes(preNative);
+    var unitResult =
+        times ? null : UnitExpressionEvaluator.tryEvaluate(preNative);
+    if (unitResult == null && !times && preNative.contains('(')) {
       final stripped = preNative.replaceAll('(', '').replaceAll(')', '');
       unitResult = UnitExpressionEvaluator.tryEvaluate(stripped);
     }
@@ -190,10 +197,25 @@ class NotepadDispatcher {
     }
     if (unitResult != null) {
       return ComputedResult(
-          formatNumber(unitResult),
+          formatNumber(inUsualUnit(preNative, unitResult)),
           const ResultEvidence(
               ResultAccuracy.unknown, ComputationMethod.unitConversion));
     }
+
+    final strange = unknownWords(
+        preNative, (w) => hasMeaning(w) || kReservedNotepadNames.contains(w));
+    if (strange.isNotEmpty) {
+      return ComputedResult('Error: unknown words: ${strange.join(', ')}', null);
+    }
+    if (numbersSideBySide(preNative) case (final a, final b)) {
+      return ComputedResult('Error: no operator between $a and $b', null);
+    }
+    // A line that ends in a sign is still being typed.
+    if (operatorProblem(preNative) case final problem?
+        when !problem.startsWith('nothing after')) {
+      return ComputedResult('Error: $problem', null);
+    }
+    preNative = readImaginary(preNative);
 
     // CAS function calls — route to the dedicated specialized
     // handlers in the worker isolate (engine_service.dart's
@@ -252,7 +274,7 @@ class NotepadDispatcher {
 
   static String _normalize(String source) =>
       ExpressionPreprocessingUtils.preprocessLogicalOperators(
-          LatexConversionUtils.fromLatex(source).replaceAllMapped(
+          readLogarithms(LatexConversionUtils.fromLatex(source)).replaceAllMapped(
               RegExp(r'\b([a-zA-Z/]+)\s+\('), (m) => '${m[1]}('));
 
   /// Reuse the numeric parser only where IEEE doubles are provably exact.
@@ -303,7 +325,8 @@ class NotepadDispatcher {
       if (args == null) {
         return const ComputedResult('Error: invalid differentiation arguments', null);
       }
-      op = EngineOp('differentiate', _native(args[0]), args[1].trim());
+      op = EngineOp('differentiate', _native(args[0]), args[1].trim(),
+          args.length > 2 ? args[2] : null);
     } else if (_isCasCall(trimmed, 'integrate')) {
       final args = parseIntegralArguments(trimmed);
       if (args == null) {
@@ -360,6 +383,17 @@ class NotepadDispatcher {
       final args = _splitCasArgs(trimmed);
       if (args.length != 1) return null;
       op = EngineOp('factor', _native(args[0]));
+    } else if (_isCasCall(trimmed, 'apart')) {
+      final args = _splitCasArgs(trimmed);
+      if (args.isEmpty || args.length > 2) return null;
+      op = EngineOp(
+          'apart',
+          _native(args[0]),
+          args.length == 2
+              ? args[1].trim()
+              : ExpressionPreprocessingUtils.detectVariable(args[0]));
+    } else if (_isCasCall(trimmed, 'dsolve')) {
+      op = EngineOp('dsolve', trimmed.substring(7, trimmed.length - 1));
     } else if (_isCasCall(trimmed, 'expand')) {
       final args = _splitCasArgs(trimmed);
       if (args.length != 1) return null;
@@ -368,6 +402,28 @@ class NotepadDispatcher {
       final args = _splitCasArgs(trimmed);
       if (args.length != 1) return null;
       op = EngineOp('simplify', _native(args[0]));
+    }
+
+    if (_isCasCall(trimmed, 'subst')) {
+      final args = _splitCasArgs(trimmed);
+      if (args.length != 3) return null;
+      final inner = await _maybeDispatchCas(args[0]);
+      if (inner != null && inner.value.startsWith('Error')) return inner;
+      op = EngineOp(
+          'simplify',
+          _native(expandSubstitutions(
+              'subst(${inner?.value ?? args[0]}, ${args[1]}, ${args[2]})')));
+    }
+
+    if (_isCasCall(trimmed, 'linsolve')) {
+      final args = parseLinearSystemArguments(trimmed);
+      if (args == null) {
+        return const ComputedResult(
+            'Error: linsolve([eq1,eq2],[x,y]) or linsolve(eq1;eq2,x,y) expected',
+            null);
+      }
+      op = EngineOp('linsolve', args.equations.map(_native).join('; '),
+          args.symbols.join(', '));
     }
 
     if (op == null) return null;

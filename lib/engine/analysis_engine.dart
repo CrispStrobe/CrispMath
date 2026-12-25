@@ -6,9 +6,11 @@
 // Expressions are calculated with exactly as the engine returned them;
 // formatting is left to whoever shows them.
 
+import '../utils/logarithms.dart';
 import 'dart:math' as math;
 
 import 'calculator_engine.dart';
+import 'scene_3d/equation_object.dart' show explicitProducts;
 import 'numeric_fallback.dart';
 
 enum CurvePointKind { root, minimum, maximum, saddle, critical, inflection }
@@ -107,7 +109,7 @@ class AnalysisEngine {
   static final _noValue = RegExp(r'zoo|nan|\boo\b|inf', caseSensitive: false);
 
   AnalysisResult analyze(String input) {
-    final function = input.trim();
+    final function = readLogarithms(input.trim());
     final invalid = AnalysisResult(originalFunction: input, isValid: false);
     if (!_hasX.hasMatch(function)) return invalid;
     final f = _compile(function);
@@ -210,7 +212,7 @@ class AnalysisEngine {
   }
 
   static String _substitute(String expression, String value) =>
-      expression.replaceAll(_hasX, '($value)');
+      explicitProducts(expression).replaceAll(_hasX, '($value)');
 
   /// f at [zero], exactly if the engine knows it and agrees with the number.
   String? _valueAt(String function, _Function? f, _Zero zero) {
@@ -299,7 +301,9 @@ class AnalysisEngine {
     final match = RegExp(r'^x\s*=\s*(.+)$').firstMatch(text);
     if (match == null) return null;
     text = match[1]!;
-    if (text == '(no solutions)') return const [];
+    if (text == '(no solutions)' || text == '(no real solutions)') {
+      return const [];
+    }
     if ((text.startsWith('{') && text.endsWith('}')) ||
         (text.startsWith('[') && text.endsWith(']'))) {
       text = text.substring(1, text.length - 1);

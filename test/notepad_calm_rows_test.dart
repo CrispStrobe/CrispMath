@@ -124,11 +124,11 @@ void main() {
       (tester) async {
     final doc = await open(tester, const Size(1280, 800),
         [NotepadLine(id: 'only', source: '')]);
-    await tester.tap(find.byKey(const ValueKey('example:rent = 950')));
+    await tester.tap(find.byKey(const ValueKey('example:Rent: 950 €')));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    expect([for (final l in doc.lines) l.source], ['rent = 950', '']);
-    expect(find.byKey(const ValueKey('example:rent = 950')), findsNothing);
+    expect([for (final l in doc.lines) l.source], ['Rent: 950 €', '']);
+    expect(find.byKey(const ValueKey('example:Rent: 950 €')), findsNothing);
     tester.testTextInput.enterText('rent*12');
     await tester.pump(const Duration(seconds: 1));
     expect(doc.lines.last.source, 'rent*12');

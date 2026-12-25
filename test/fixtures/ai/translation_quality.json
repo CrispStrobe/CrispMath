@@ -10,7 +10,7 @@
   {"id":"square-root","input":"Find the square root of eighty-one.","reference":"sqrt(81)","expected":9},
   {"id":"absolute-value","input":"Find the absolute value of negative seven.","reference":"abs(-7)","expected":7},
   {"id":"sine-radians","input":"Find the sine of pi divided by two, in radians.","reference":"sin(pi/2)","expected":1},
-  {"id":"natural-logarithm","input":"Find the natural logarithm of e squared.","reference":"log(e^2)","expected":2},
+  {"id":"natural-logarithm","input":"Find the natural logarithm of e squared.","reference":"ln(e^2)","expected":2},
   {"id":"missing-radius","input":"Find the area of the circle.","clarification":true},
   {"id":"missing-values","input":"Calculate the average.","clarification":true}
 ]

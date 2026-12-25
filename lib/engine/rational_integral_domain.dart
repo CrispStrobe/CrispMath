@@ -53,6 +53,19 @@ class RationalIntegralDomain {
     return poles;
   }
 
+  /// A whole number beyond every root of the denominator, by Cauchy's bound.
+  static int? beyondRoots(String source, String variable) {
+    final quotient = _reducedQuotient(source, variable);
+    if (quotient == null || quotient.denominator.degree == 0) return null;
+    final monic = quotient.denominator.monic();
+    var largest = BigInt.zero;
+    for (final c in monic.coeffs) {
+      final up = (c.numerator.abs() ~/ c.denominator) + BigInt.one;
+      if (up > largest) largest = up;
+    }
+    return largest.bitLength > 40 ? null : largest.toInt() + 1;
+  }
+
   /// Continuous extension through exactly cancelled rational holes.
   /// Only definite integration may use this after checking genuine poles;
   /// the original expression still defines its own excluded input points.

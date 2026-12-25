@@ -69,7 +69,7 @@ SymEngine-backed bridge (native) or its WASM build (web).
 - **Boolean and constraint DSL** — `and`, `or`, `among`, `at_least`,
   `at_most`, `all_different`, `at_most_in_a_row`.
 
-The full function reference (<!-- AUTO:function_entry_count -->130<!-- /AUTO:function_entry_count --> entries
+The full function reference (<!-- AUTO:function_entry_count -->131<!-- /AUTO:function_entry_count --> entries
 with signatures, examples, expected results and cross-links) is available
 inside the app.
 
@@ -95,16 +95,19 @@ groups and decimal comma. A click on a past calculation reuses it. German, Frenc
 
 ### Statistics
 
-Descriptive statistics with preset column layouts, linear, polynomial and
-exponential regression, normal and binomial distributions, and nine hypothesis
-tests: one/two-sample and paired t-tests, one-way ANOVA, chi-square
+Descriptive statistics with a histogram and box plot, linear, polynomial and
+exponential regression with a scatter plot, normal, Student t and binomial
+distributions whose charts can be dragged, and nine hypothesis tests: one/two-sample and paired t-tests, one-way ANOVA, chi-square
 goodness-of-fit and independence, Fisher's exact test, sign test and Wilcoxon
-rank-sum. Data can be pasted from the clipboard.
+rank-sum. Data can be pasted from the clipboard, two spreadsheet columns
+included.
 
 ### Graphing
 
-- **2D plots** — `Y1…Y10` function slots, parametric `(x(t), y(t))`, polar
-  `r(θ)`, implicit `F(x, y) = 0` via marching squares, and vector fields.
+- **2D plots** — one input for functions, equations (`x^2 + y^2 = 25`, `x = 3`), areas
+  (`y > x`), points (`(3, 4)`), polar (`r = 2cos(t)`) and parametric curves
+  (`(cos(t), sin(t))`), each with an optional range (`x^2 {0 < x < 3}`), together in ten
+  slots; vector fields from the menu.
 - **Interaction** — pan, pinch/scroll zoom, drag or arrow-key tracing,
   root/extrema annotations, parameter sliders, and a 20-change undo history.
 - **Analysis** — editable axis bounds, reading values off a curve, exporting a
@@ -112,8 +115,11 @@ rank-sum. Data can be pasted from the clipboard.
   of samples is trimmed so isolated poles do not dominate the range.
 - **Curve sketching** — a Kurvendiskussion pipeline that reports zeros,
   extrema, inflection points and symmetry.
-- **3D** — `z = f(x, y)` as a rotated wireframe over a cached sample grid.
-- **Geometry modules** — plane and conic-section analysis in the Analysis hub.
+- **3D** — `z = f(x, y)` as a rotated wireframe over a cached sample grid, and a scene of
+  planes, spheres, quadrics, lines and parametric objects with their intersections. Surfaces
+  are typed as equations.
+- **Geometry modules** — conic sections and planes from their equation, drawn with foci,
+  asymptotes and intercepts, in the Analysis hub.
 - **Links to documents** — a graph slot can be bound to a notepad expression and
   follows the document's variables.
 
@@ -345,7 +351,7 @@ docs/                # audits, findings and per-release evidence
 
 The repository treats behaviour, not compilation, as the deliverable:
 
-- **<!-- AUTO:test_file_count -->305<!-- /AUTO:test_file_count --> test files** across unit, widget, integration and native suites.
+- **<!-- AUTO:test_file_count -->343<!-- /AUTO:test_file_count --> test files** across unit, widget, integration and native suites.
 - **789 accumulated math cases** audited independently across native Linux,
   WebAssembly and packaged macOS, plus 52 round-eleven references exercised
   through real desktop and phone UI checks — see `docs/round11-math-audit-52.md`.

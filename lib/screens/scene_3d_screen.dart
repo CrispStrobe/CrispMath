@@ -3,8 +3,8 @@
 // User-facing entry point for the new 3D Scene module described in
 // PLAN P9. V1 shows the (single global) [Scene3D] from AppState in
 // a rotatable viewport, with an object-list panel for editing.
-// A2 ships the Plane object only; A3 wires line + sphere; A4 adds
-// pairwise intersections; A5 quadrics; A6 parametrics.
+// Surfaces are typed as equations; lines, spheres and the like can be put
+// together in dialogs as well.
 
 import 'dart:math' as math;
 
@@ -13,14 +13,17 @@ import 'package:flutter/material.dart';
 
 import '../engine/app_state.dart';
 import '../engine/plane_math.dart' show Vector3;
+import '../engine/scene_3d/equation_object.dart';
 import '../engine/scene_3d/intersections.dart';
 import '../engine/scene_3d/scene_object.dart';
 import '../localization/app_localizations.dart';
 import '../widgets/module_help_dialog.dart';
+import '../widgets/module_page.dart';
 import '../widgets/scene_3d_intersections_panel.dart';
 import '../widgets/scene_3d_object_dialogs.dart';
 import '../widgets/scene_3d_painter.dart';
 import '../widgets/start_examples.dart';
+import '../widgets/view_3d.dart';
 
 class Scene3DScreen extends StatefulWidget {
   const Scene3DScreen({super.key});
@@ -31,6 +34,12 @@ class Scene3DScreen extends StatefulWidget {
 
 class _Scene3DScreenState extends State<Scene3DScreen> {
   final AppState _appState = AppState();
+  final _equation = TextEditingController();
+
+  /// Whether what is typed was to be added and is no surface.
+  bool _unreadable = false;
+
+  int get _color => nextSceneColor(_appState.scene3D.objects);
 
   @override
   void initState() {
@@ -41,6 +50,7 @@ class _Scene3DScreenState extends State<Scene3DScreen> {
   @override
   void dispose() {
     _appState.sceneChanges.removeListener(_onStateChange);
+    _equation.dispose();
     super.dispose();
   }
 
@@ -48,98 +58,93 @@ class _Scene3DScreenState extends State<Scene3DScreen> {
     if (mounted) setState(() {});
   }
 
+  /// Adds what [text] describes; [text] is also its name.
+  bool _addEquation(String text) {
+    final object = readSceneEquation(text,
+        id: generateSceneObjectId(), label: text.trim(), color: _color);
+    if (object != null) _appState.addOrUpdateSceneObject(object);
+    return object != null;
+  }
+
+  void _submitEquation() {
+    if (_equation.text.trim().isEmpty) return;
+    final added = _addEquation(_equation.text);
+    setState(() {
+      _unreadable = !added;
+      if (added) _equation.clear();
+    });
+  }
+
   Future<void> _showAddSheet() async {
     final t = AppLocalizations.of(context);
-    await showModalBottomSheet<void>(
+    final add = await showModalBottomSheet<Future<SceneObject?> Function()>(
       context: context,
       builder: (sheetCtx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.view_in_ar),
-              title: Text(t.scene3DAddPlane),
-              onTap: () async {
-                Navigator.of(sheetCtx).pop();
-                final p = await showPlaneEditorDialog(context);
-                if (p != null) _appState.addOrUpdateSceneObject(p);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.timeline),
-              title: Text(t.scene3DAddLine),
-              onTap: () async {
-                Navigator.of(sheetCtx).pop();
-                final l = await showLineEditorDialog(context);
-                if (l != null) _appState.addOrUpdateSceneObject(l);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.circle_outlined),
-              title: Text(t.scene3DAddSphere),
-              onTap: () async {
-                Navigator.of(sheetCtx).pop();
-                final s = await showSphereEditorDialog(context);
-                if (s != null) _appState.addOrUpdateSceneObject(s);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.bubble_chart_outlined),
-              title: Text(t.scene3DAddQuadric),
-              onTap: () async {
-                Navigator.of(sheetCtx).pop();
-                final q = await showQuadricEditorDialog(context);
-                if (q != null) _appState.addOrUpdateSceneObject(q);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.layers_outlined),
-              title: Text(t.scene3DAddParametricSurface),
-              onTap: () async {
-                Navigator.of(sheetCtx).pop();
-                final s = await showParametricSurfaceEditorDialog(context);
-                if (s != null) _appState.addOrUpdateSceneObject(s);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.show_chart),
-              title: Text(t.scene3DAddParametricCurve),
-              onTap: () async {
-                Navigator.of(sheetCtx).pop();
-                final c = await showParametricCurveEditorDialog(context);
-                if (c != null) _appState.addOrUpdateSceneObject(c);
-              },
-            ),
-          ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final (icon, name, dialog) in [
+                (
+                  Icons.timeline,
+                  t.scene3DAddLine,
+                  () => showLineEditorDialog(context, color: _color)
+                ),
+                (
+                  Icons.circle_outlined,
+                  t.scene3DAddSphere,
+                  () => showSphereEditorDialog(context, color: _color)
+                ),
+                (
+                  Icons.bubble_chart_outlined,
+                  t.scene3DAddQuadric,
+                  () => showQuadricEditorDialog(context, color: _color)
+                ),
+                (
+                  Icons.layers_outlined,
+                  t.scene3DAddParametricSurface,
+                  () => showParametricSurfaceEditorDialog(context,
+                      color: _color)
+                ),
+                (
+                  Icons.show_chart,
+                  t.scene3DAddParametricCurve,
+                  () => showParametricCurveEditorDialog(context, color: _color)
+                ),
+              ])
+                ListTile(
+                  leading: Icon(icon),
+                  title: Text(name),
+                  onTap: () => Navigator.of(sheetCtx).pop(dialog),
+                ),
+            ],
+          ),
         ),
       ),
     );
+    final object = mounted ? await add?.call() : null;
+    if (object != null) _appState.addOrUpdateSceneObject(object);
   }
 
   Future<void> _editObject(SceneObject obj) async {
-    switch (obj) {
-      case PlaneObject p:
-        final updated = await showPlaneEditorDialog(context, existing: p);
-        if (updated != null) _appState.addOrUpdateSceneObject(updated);
-      case LineObject l:
-        final updated = await showLineEditorDialog(context, existing: l);
-        if (updated != null) _appState.addOrUpdateSceneObject(updated);
-      case SphereObject s:
-        final updated = await showSphereEditorDialog(context, existing: s);
-        if (updated != null) _appState.addOrUpdateSceneObject(updated);
-      case QuadricObject q:
-        final updated = await showQuadricEditorDialog(context, existing: q);
-        if (updated != null) _appState.addOrUpdateSceneObject(updated);
-      case ParametricSurfaceObject ps:
-        final updated =
-            await showParametricSurfaceEditorDialog(context, existing: ps);
-        if (updated != null) _appState.addOrUpdateSceneObject(updated);
-      case ParametricCurveObject pc:
-        final updated =
-            await showParametricCurveEditorDialog(context, existing: pc);
-        if (updated != null) _appState.addOrUpdateSceneObject(updated);
-    }
+    final color = obj.color;
+    final updated = await switch (obj) {
+      LineObject l => showLineEditorDialog(context, existing: l, color: color),
+      SphereObject s =>
+        showSphereEditorDialog(context, existing: s, color: color),
+      QuadricObject q when q.preset != null && !_isEquation(q) =>
+        showQuadricEditorDialog(context, existing: q, color: color),
+      ParametricSurfaceObject ps when !isHeightGraph(ps) =>
+        showParametricSurfaceEditorDialog(context, existing: ps, color: color),
+      ParametricCurveObject pc =>
+        showParametricCurveEditorDialog(context, existing: pc, color: color),
+      _ => showEquationEditorDialog(context, existing: obj, color: color),
+    };
+    if (updated != null) _appState.addOrUpdateSceneObject(updated);
   }
+
+  /// Whether [object] was typed, and has its equation as its name.
+  static bool _isEquation(SceneObject object) => object.label.contains('=');
 
   void _toggleVisibility(SceneObject obj) {
     final visible = !obj.visible;
@@ -257,7 +262,11 @@ class _Scene3DScreenState extends State<Scene3DScreen> {
     final empty = scene.objects.isEmpty;
     final view = _buildViewport(context, t, intersectionResults);
     final sidePanel = CustomScrollView(slivers: [
-      const SliverPadding(padding: EdgeInsets.only(top: 8)),
+      SliverToBoxAdapter(
+          child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 14, 12, 4),
+        child: _equationField(t),
+      )),
       _buildObjectList(t, scene.objects),
       SliverToBoxAdapter(child: _addButton(t)),
       SliverToBoxAdapter(
@@ -284,12 +293,25 @@ class _Scene3DScreenState extends State<Scene3DScreen> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
                   child: Column(children: [
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 480),
+                      child: _equationField(t),
+                    ),
+                    const SizedBox(height: 16),
                     StartExamples(
                       alignment: WrapAlignment.center,
                       crossAlignment: CrossAxisAlignment.center,
-                      examples: _examples(t).keys.toList(),
-                      onExample: (name) =>
-                          _examples(t)[name]!.forEach(_appState.addOrUpdateSceneObject),
+                      examples: [
+                        ..._examples(t).keys,
+                        'z = x^2 - y^2',
+                        'x^2 + y^2 = z^2 + 1',
+                      ],
+                      onExample: (name) {
+                        final objects = _examples(t)[name];
+                        objects == null
+                            ? _addEquation(name)
+                            : objects.forEach(_appState.addOrUpdateSceneObject);
+                      },
                     ),
                     _addButton(t),
                   ]),
@@ -313,6 +335,32 @@ class _Scene3DScreenState extends State<Scene3DScreen> {
                 ),
     );
   }
+
+  Widget _equationField(AppLocalizations t) => TextField(
+        controller: _equation,
+        autocorrect: false,
+        enableSuggestions: false,
+        textInputAction: TextInputAction.done,
+        onChanged: (_) => setState(() => _unreadable = false),
+        onSubmitted: (_) => _submitEquation(),
+        // The next one can follow at once.
+        onEditingComplete: () {},
+        decoration: InputDecoration(
+          labelText: t.scene3DEquation,
+          hintText: 'x + y + 2z = 2',
+          floatingLabelBehavior: FloatingLabelBehavior.always,
+          border: const OutlineInputBorder(),
+          errorText: _unreadable ? t.scene3DEquationHint : null,
+          errorMaxLines: 4,
+          suffixIcon: _equation.text.trim().isEmpty
+              ? null
+              : IconButton(
+                  icon: const Icon(Icons.add),
+                  tooltip: t.scene3DAdd,
+                  onPressed: _submitEquation,
+                ),
+        ),
+      );
 
   Widget _addButton(AppLocalizations t) => Align(
         alignment: _appState.scene3D.objects.isEmpty
@@ -389,9 +437,8 @@ class _Scene3DScreenState extends State<Scene3DScreen> {
         behavior: HitTestBehavior.opaque,
         onScaleStart: (_) => _zoomBefore = scene.zoom,
         onScaleUpdate: (d) => _appState.updateSceneViewport(
-          azimuth: scene.azimuth - d.focalPointDelta.dx * 0.01,
-          elevation: (scene.elevation + d.focalPointDelta.dy * 0.01)
-              .clamp(-math.pi / 2 + 0.01, math.pi / 2 - 0.01),
+          azimuth: draggedAzimuth(scene.azimuth, d.focalPointDelta),
+          elevation: draggedElevation(scene.elevation, d.focalPointDelta),
           // The scale counts from the start of the pinch.
           zoom: (_zoomBefore * d.scale).clamp(0.2, 5.0),
         ),
@@ -442,12 +489,15 @@ class _Scene3DScreenState extends State<Scene3DScreen> {
             ),
           ),
           title: Text(obj.label),
-          subtitle: Text(
-            _subtitleFor(obj),
-            style: const TextStyle(fontSize: 13),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
+          subtitle: switch (_subtitleFor(obj)) {
+            null => null,
+            final text when text.replaceAll(' ', '') ==
+                obj.label.replaceAll(' ', '') => null,
+            final text => Text(text,
+                style: const TextStyle(fontSize: 13),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis),
+          },
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -472,31 +522,34 @@ class _Scene3DScreenState extends State<Scene3DScreen> {
     );
   }
 
-  String _subtitleFor(SceneObject obj) {
+  /// Null when the name of [obj] says it already.
+  String? _subtitleFor(SceneObject obj) {
     switch (obj) {
+      case PlaneObject() when _isEquation(obj):
+      case ParametricSurfaceObject() when _isEquation(obj):
+      case QuadricObject(preset: null) when _isEquation(obj):
+        return null;
       case PlaneObject p:
-        final parts = <String>[];
-        void add(double v, String letter) {
-          if (v == 0) return;
-          final sign =
-              parts.isEmpty ? (v < 0 ? '-' : '') : (v < 0 ? ' - ' : ' + ');
-          final abs = v.abs();
-          final coef = (abs == 1 && letter.isNotEmpty) ? '' : _fmt(abs);
-          parts.add('$sign$coef$letter');
-        }
-        add(p.a, 'x');
-        add(p.b, 'y');
-        add(p.c, 'z');
-        return '${parts.isEmpty ? '0' : parts.join('')} = ${_fmt(p.d)}';
+        return '${formatModuleTerms([
+              (p.a, 'x'),
+              (p.b, 'y'),
+              (p.c, 'z')
+            ])} = ${_fmt(p.d)}';
       case LineObject l:
         return '${_pt(l.point)} + t·${_pt(l.direction)}';
       case SphereObject s:
-        return '|x − ${_pt(s.center)}| = ${_fmt(s.radius)}';
+        String square(String name, double at) => at == 0
+            ? '$name²'
+            : '($name ${at < 0 ? '+' : '-'} ${_fmt(at.abs())})²';
+        return '${square('x', s.center.x)} + ${square('y', s.center.y)}'
+            ' + ${square('z', s.center.z)} = ${_fmt(s.radius * s.radius)}';
       case QuadricObject q:
         final p = q.preset;
         final t = AppLocalizations.of(context);
-        if (p == null) return t.scene3DQuadricCustom;
+        if (p == null) return equationOfSceneObject(q) ?? t.scene3DQuadricCustom;
         return '${_kindShortName(t, p.kind)} a=${_fmt(p.a)}, b=${_fmt(p.b)}, c=${_fmt(p.c)}';
+      case ParametricSurfaceObject ps when isHeightGraph(ps):
+        return equationOfSceneObject(ps)!;
       case ParametricSurfaceObject ps:
         return 'r(u,v) = (${_short(ps.exprX)}, ${_short(ps.exprY)}, ${_short(ps.exprZ)})';
       case ParametricCurveObject pc:
@@ -532,12 +585,5 @@ class _Scene3DScreenState extends State<Scene3DScreen> {
     }
   }
 
-  static String _fmt(double v) {
-    if ((v - v.roundToDouble()).abs() < 1e-9) return v.round().toString();
-    final text = v.toStringAsPrecision(6);
-    // The zeros of 100000 are no decimals.
-    return text.contains('.') && !text.contains('e')
-        ? text.replaceAll(RegExp(r'\.?0+$'), '')
-        : text;
-  }
+  static String _fmt(double v) => formatModuleNumber(v);
 }

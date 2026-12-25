@@ -79,11 +79,11 @@ void main() {
     String result() => tester
         .widget<SelectableText>(find.byKey(const ValueKey('unit-result')))
         .data!;
-    expect(result(), '0.001');
+    expect(double.parse(result()), closeTo(0.621371, 1e-6));
     for (final (input, expected) in [
-      ('1500', '1.5'),
-      ('0,5', '0.0005'),
-      ('1/4', '0.00025'),
+      ('1.609344', '1'),
+      ('0,804672', '0.5'),
+      ('1.609344/4', '0.25'),
       // No number, so no result either.
       ('1 2', '–'),
       ('abc', '–'),
@@ -96,7 +96,19 @@ void main() {
     await tester.enterText(find.byType(TextField), '2');
     await tester.tap(find.byIcon(Icons.swap_vert));
     await tester.pump();
-    expect(result(), '2000');
+    expect(result(), '3.218688');
+
+    // Every kind starts with a pair people ask for.
+    for (final (kind, expected) in [
+      ('Temperature', '35.6'),
+      ('Time', '120'),
+      ('Velocity', '1.242742'),
+    ]) {
+      await tester.tap(find.text(kind));
+      await tester.pumpAndSettle();
+      expect(double.parse(result()), closeTo(double.parse(expected), 1e-6),
+          reason: kind);
+    }
   });
 
   testWidgets('constants show every digit and copy with a tap',

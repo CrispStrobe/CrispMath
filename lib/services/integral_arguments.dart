@@ -62,8 +62,10 @@ List<String>? parseDifferentiationArguments(String source) {
           : null;
   if (prefix == null || !call.endsWith(')')) return null;
   final args = _split(call.substring(prefix.length, call.length - 1));
-  if (args == null || args.length != 2 ||
-      !RegExp(r'^[A-Za-z_][A-Za-z0-9_]*$').hasMatch(args[1])) {
+  if (args == null || args.length < 2 || args.length > 3 ||
+      !RegExp(r'^[A-Za-z_][A-Za-z0-9_]*$').hasMatch(args[1]) ||
+      // `diff(f, x, 2)` is the second derivative.
+      args.length == 3 && !RegExp(r'^(?:[1-9]|1\d|20)$').hasMatch(args[2])) {
     return null;
   }
   return args;

@@ -1,3 +1,5 @@
+import '../utils/spoken_math.dart';
+import '../engine/calc/calc_convert.dart' show hasMeaning;
 import '../widgets/calculator_input_bar.dart' show typesOnKeyboard;
 import '../widgets/result_evidence_badge.dart';
 // lib/screens/notepad_screen.dart
@@ -62,6 +64,7 @@ import 'package:image_picker/image_picker.dart';
 import '../engine/notepad_templates.dart';
 import '../engine/notepad_undo.dart' as undo;
 import '../localization/app_localizations.dart';
+import '../utils/result_latex.dart';
 import '../utils/result_style.dart';
 import '../utils/error_formatter.dart';
 import '../utils/expression_preprocessing_utils.dart';
@@ -2390,7 +2393,7 @@ class NotepadScreenState extends State<NotepadScreen> {
                 padding: EdgeInsets.fromLTRB(sideBySide ? 36 : 16, 16, 16, 0),
                 child: StartExamples(
                   examples: const [
-                    'rent = 950',
+                    'Rent: 950 €',
                     '3 km + 200 m',
                     'f(x) = x^2 - 4',
                     '19% of 250',

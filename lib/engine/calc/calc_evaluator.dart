@@ -12,7 +12,7 @@
 
 import 'dart:math' as math;
 
-import '../../utils/expression_editing.dart' show splitNote;
+import '../../utils/line_note.dart';
 import '../result_evidence.dart';
 import 'calc_constants.dart';
 import 'calc_convert.dart';
@@ -120,6 +120,25 @@ class ExtendedCalculator {
           : convertValue(env, value, program.target!, program.expression);
       final plain = shown is ShownValue ? shown.plain : null;
       onValue?.call(shown);
+      // `8:30 + 1:45` is a time as well, `1 h 20 min + 50 min` not 2.1666 h.
+      if (program.target == null && value is Quantity) {
+        final clock = program.features.contains(CalcFeature.clock);
+        if (clock || parser.timeUnits.length > 1) {
+          final time = formatDuration(value, clock: clock);
+          if (time != null) {
+            return CalcOutcome(time,
+                raw: formatValue(value), isExact: _exact(value));
+          }
+        }
+      }
+      // 1.5^30 has 31 digits, which nobody asked for.
+      if (shown is Quantity && shown.isPlain && !shown.n.isInteger) {
+        final full = formatValue(shown);
+        final short = formatNum(shown.n.isExact ? Num.real(shown.n.re) : shown.n);
+        if (shown.n.isExact && full.length > short.length + 3) {
+          return CalcOutcome(short, raw: full, isExact: true);
+        }
+      }
       return CalcOutcome(formatValue(shown),
           raw: plain == null ? null : formatValue(plain),
           isExact: _exact(shown.plain));
@@ -206,7 +225,7 @@ class ExtendedCalculator {
     final f = {...program.features};
     final entered = <String>{};
     var functions = false, names = false, numbers = false, trig = false;
-    var unitNames = false, quantities = false;
+    var unitNames = false, quantities = false, imaginary = false;
     void walk(CalcNode n, Set<String> bound) {
       switch (n) {
         case NumberNode():
@@ -227,6 +246,8 @@ class ExtendedCalculator {
           }
           if (isExtendedConstant(name)) {
             names = true;
+          } else if (name == 'i' || name == 'I') {
+            imaginary = true;
           } else if (name.length > 1 &&
               !mathConstants.containsKey(name) &&
               CalcUnits.byName(name) != null) {
@@ -283,7 +304,11 @@ class ExtendedCalculator {
         unitNames && numbers ||
         trig && scope.angleMode != CalcAngleMode.radians;
     return (
-      claims: certain || f.contains(CalcFeature.ambiguousQuantity),
+      // Names without a value leave the last two to the CAS.
+      claims: certain ||
+          f.contains(CalcFeature.ambiguousQuantity) ||
+          f.contains(CalcFeature.percentage) ||
+          imaginary,
       certain: certain,
       units: f.contains(CalcFeature.quantity) ||
           f.contains(CalcFeature.ambiguousQuantity) ||

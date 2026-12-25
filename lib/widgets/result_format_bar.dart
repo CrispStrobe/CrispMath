@@ -29,8 +29,16 @@ class ResultFormatBar extends StatefulWidget {
 class _ResultFormatBarState extends State<ResultFormatBar> {
   late List<ResultFormat> _formats = _find();
 
-  List<ResultFormat> _find() =>
-      resultFormats(widget.entry.ansValue, shown: widget.entry.result);
+  List<ResultFormat> _find() {
+    try {
+      return resultFormats(widget.entry.ansValue, shown: widget.entry.result);
+    } catch (e, s) {
+      // An extra must not take the whole history off the screen.
+      FlutterError.reportError(FlutterErrorDetails(
+          exception: e, stack: s, library: 'result formats'));
+      return const [];
+    }
+  }
 
   @override
   void didUpdateWidget(ResultFormatBar old) {

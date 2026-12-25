@@ -85,6 +85,14 @@ final List<CalcFunction> _dates = [
     final t = _date(env, a, 0, now: true).time;
     return plain(Num.int(t.hour * 3600 + t.minute * 60 + t.second) / Num.int(3600));
   }),
+  fn('timeofday', 'Dates', 'timeofday(hours[, 12])', 'Time of day, also past midnight; with 12 as am or pm.', 'timeofday(23:00 + 3 h)', '2:00', (env, a) {
+    final q = asQuantity(a[0]);
+    final hours = q.isPlain ? q.n.real : convertTo(q, _u('h')).n.real;
+    final minutes = (hours * 60).round() % 1440;
+    final h = minutes ~/ 60, m = '${minutes % 60}'.padLeft(2, '0');
+    final half = a.length > 1 && asInt(a[1]) == 12;
+    return ShownValue(q, half ? '${(h + 11) % 12 + 1}:$m ${h < 12 ? 'am' : 'pm'}' : '$h:$m');
+  }),
   fn('time', 'Dates', 'time()', 'Current time of day in hours.', 'time() < 24', 'true', (env, a) => plain(Num.int(env.now.hour * 3600 + env.now.minute * 60 + env.now.second) / Num.int(3600))),
   fn('timestamp', 'Dates', 'timestamp([date])', 'Unix timestamp; the clock time is taken as UTC.', 'timestamp(2026-01-01)', '1767225600', (env, a) => Quantity.int(_date(env, a, 0, now: true).time.millisecondsSinceEpoch ~/ 1000)),
   fn('stamptodate|unix2date', 'Dates', 'stamptodate(seconds)', 'UTC date of a Unix timestamp.', 'stamptodate(1767225600)', '2026-01-01T00:00:00', (env, a) {
@@ -188,6 +196,14 @@ final List<CalcFunction> _finance = [
   fn('pmt', 'Finance', 'pmt(rate, periods, present[, future, at_start])', 'Regular payment that settles a loan.', 'round(pmt(5%/12, 360, 200000), 2)', '-1073.64', (env, a) {
     final unit = _money(a.skip(2).take(2));
     return Quantity(Num.real(_payment(asReal(a[0]), asReal(a[1]), _amount(a[2], unit), a.length > 3 ? _amount(a[3], unit) : 0, flag(a, 4))), unit);
+  }),
+  fn('loan', 'Finance', 'loan(amount, rate, years)', 'Monthly payment for a loan at a yearly interest rate.', 'loan(200000, 4%, 30)', '954.83 per month', (env, a) {
+    final amount = asQuantity(a[0]);
+    final months = asReal(a[2]) * 12, rate = asReal(a[1]) / 12;
+    if (!(months > 0) || !months.isFinite) throw const CalcError('the loan needs a term in years');
+    final each = rate == 0 ? 1 / months : rate / (1 - math.pow(1 + rate, -months));
+    final paid = Quantity(real(amount.n.real * each).n, amount.unit);
+    return ShownValue(paid, '${paid.n.real.toStringAsFixed(2)}${amount.isPlain ? '' : ' ${amount.unit}'} per month');
   }),
   fn('ipmt', 'Finance', 'ipmt(rate, period, periods, present[, future, at_start])', 'Interest part of one payment.', 'round(ipmt(5%/12, 1, 360, 200000), 2)', '-833.33', (env, a) {
     final unit = _money(a.skip(3).take(2));

@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import '../utils/logarithms.dart';
 import '../utils/number_separators.dart';
 import 'result_evidence.dart';
 // lib/engine/calculator_engine.dart
@@ -11,11 +14,13 @@ import 'engine_signals_worker.dart'
     if (dart.library.ui) 'engine_signals_flutter.dart';
 import 'package:symbolic_math_bridge/symbolic_math_bridge.dart';
 
+import 'calc/high_precision.dart';
 import 'matrix_evaluator.dart';
 import 'linear_system_solver.dart';
 import 'rational_equation_solver.dart';
 import 'elementary_equation_solver.dart';
 import 'improper_exponential_integral.dart';
+import 'improper_integral.dart';
 import 'multivariate_poly.dart';
 import 'inequality_solver.dart';
 import 'rational_integrator.dart';
@@ -28,12 +33,19 @@ import 'complex_quadratic_solver.dart';
 import 'definite_antiderivative.dart';
 import 'function_reference.dart';
 import 'numeric_fallback.dart';
-import 'ode_solver.dart';
+import 'ode_question.dart';
 import 'numerical.dart';
 import 'polynomial.dart';
 import 'polynomial_mod.dart';
 import 'step_engine.dart';
+import 'comparison_evaluator.dart';
+import 'equation_isolation.dart';
+import 'equation_system_solver.dart';
+import 'polynomial_roots.dart';
+import 'scene_3d/equation_object.dart' show explicitProducts;
+import 'symbolic_calculus.dart';
 import 'symbolic_expr.dart';
+import 'symbolic_integral.dart';
 import 'symbolic_limit.dart';
 import 'symbolic_taylor.dart';
 import 'symbolic_web.dart';
@@ -189,7 +201,15 @@ class CalculatorEngine {
     }
   }
 
+  static final _reCall = RegExp(r'[A-Za-z_]\w*\(');
+
   String evaluate(String expression) {
+    expression = _plainSigns(expression);
+    final truth = ComparisonEvaluator.evaluate(expression);
+    if (truth != null) {
+      lastResultEvidence = null;
+      return '$truth';
+    }
     // Preserve arbitrary-size integer arithmetic before the bridge converts
     // numeric expressions to floating point. The bounded rational parser
     // preserves precedence and never labels a floating-point fallback exact.
@@ -203,6 +223,22 @@ class CalculatorEngine {
               : ComputationMethod.integerArithmetic);
       return exact;
     }
+    if (_atPole(expression)) {
+      lastResultEvidence = null;
+      return 'Error: argument is outside the domain';
+    }
+    // With infinity as a symbol, `oo - oo` would be 0.
+    if (!expression.contains('Matrix(') &&
+        RegExp(r'\boo\b').hasMatch(expression)) {
+      final value = NumericFallbackEvaluator.compile(expression)
+          ?.evaluate(const {'oo': double.infinity});
+      if (value != null) {
+        lastResultEvidence = null;
+        return value.isNaN
+            ? 'Error: argument is outside the domain'
+            : _formatLimit(value);
+      }
+    }
     final conjugated = ExactComplexConstant.conjugation(expression);
     if (conjugated != null) {
       lastResultEvidence = const ResultEvidence(
@@ -211,6 +247,10 @@ class CalculatorEngine {
     }
     final principal = ExactComplexConstant.principalPower(expression);
     if (principal != null) return evaluate(principal);
+    // The complex logarithm is known as `ln` alone.
+    if (RegExp(r'(?<![\w])I(?!\w)').hasMatch(expression)) {
+      expression = naturalLogarithms(expression);
+    }
     // Native evaluation can crash on composed logarithm/absolute-value
     // constants. Only this bounded, supported real grammar bypasses the CAS;
     // free symbols and complex expressions retain their normal routing.
@@ -245,9 +285,15 @@ class CalculatorEngine {
     // doesn't recognize `Matrix([[...]])` literals. Route them through the
     // dedicated matrix FFI bindings first; fall back to the scalar parser
     // when the expression doesn't look matrix-shaped.
-    if (isNativeAvailable && expression.contains('Matrix(')) {
+    if (expression.contains('Matrix(')) {
       final matrixResult = MatrixEvaluator.tryEvaluate(expression, this);
-      if (matrixResult != null) return matrixResult;
+      // Without the bridge some of it cannot be computed, which is no fault of
+      // the matrix.
+      if (matrixResult != null &&
+          (isNativeAvailable ||
+              !matrixResult.contains('invalid matrix literal'))) {
+        return matrixResult;
+      }
     }
     // No native bridge (notably the web build): SymEngine is unavailable,
     // so resolve the *numeric* subset in pure Dart instead of returning
@@ -265,7 +311,28 @@ class CalculatorEngine {
     }
     // The bridge writes some real numbers as `3.0769 + 0.0*I`.
     final result = _bridgeCall('evaluate', (b) => b.evaluate(expression))
-        .replaceFirstMapped(_reRealWithZeroI, (m) => m[1]!);
+        .replaceFirstMapped(_reRealWithZeroI, (m) => m[1]!)
+        .replaceFirstMapped(
+            RegExp(r'^(-?)(?:oo|inf|Infinity)$'), (m) => '${m[1]}∞');
+    if (result == 'zoo' || result == 'nan') {
+      lastResultEvidence = null;
+      const outside = 'Error: argument is outside the domain';
+      if (!expression.contains('/')) return outside;
+      final problem = SymbolicExpressionEvaluator.diagnose(expression);
+      return problem.problem == ExpressionProblem.divisionByZero
+          ? engineErrorForDiagnosis(problem)!
+          : outside;
+    }
+    // The bridge returns a function that it does not know, `log10(100)` or
+    // `cbrt(27)`, as it was written.
+    if (_reCall.hasMatch(result)) {
+      final numeric = NumericFallbackEvaluator.tryEvaluate(expression);
+      if (numeric != null) {
+        lastResultEvidence = const ResultEvidence(
+            ResultAccuracy.approximate, ComputationMethod.numericFallback);
+        return numeric;
+      }
+    }
     // If the WASM bridge crashed (RuntimeError / Aborted), try the
     // pure-Dart fallback before surfacing the error. Common on web
     // when the WASM module hits an assertion on certain inputs.
@@ -275,6 +342,11 @@ class CalculatorEngine {
         lastResultEvidence = const ResultEvidence(
             ResultAccuracy.approximate, ComputationMethod.numericFallback);
         return numeric;
+      }
+      // `ln(0)` is written correctly, it only has no value.
+      final value = NumericFallbackEvaluator.evalNumeric(expression);
+      if (value != null && !value.isFinite && !expression.contains('/')) {
+        return 'Error: argument is outside the domain';
       }
       // Try pure-Dart symbolic evaluation for polynomial expressions
       final symbolic = SymbolicWeb.expand(expression);
@@ -292,6 +364,27 @@ class CalculatorEngine {
       if (diagnosed != null) return diagnosed;
     }
     return result;
+  }
+
+  /// Whether a tangent and its like are asked where they have no value,
+  /// `tan(pi/2)`. With doubles that is a large number instead.
+  static bool _atPole(String expression) {
+    for (final m in RegExp(r'(?<![A-Za-z_])(tan|sec|cot|csc)\s*\(')
+        .allMatches(expression)) {
+      var depth = 1, i = m.end;
+      while (i < expression.length && depth > 0) {
+        if (expression[i] == '(') depth++;
+        if (expression[i] == ')') depth--;
+        i++;
+      }
+      if (depth > 0) return false;
+      final x = NumericFallbackEvaluator.evalNumeric(
+          expression.substring(m.end, i - 1));
+      if (x == null || !x.isFinite || x.abs() > 1e6) continue;
+      final divisor = m[1] == 'tan' || m[1] == 'sec' ? math.cos(x) : math.sin(x);
+      if (divisor.abs() < 1e-15 * math.max(1, x.abs())) return true;
+    }
+    return false;
   }
 
   /// Calculator-screen entry point. Tries the inline-unit evaluator on
@@ -381,6 +474,50 @@ class CalculatorEngine {
           ? '$symbol = ${polynomial.single}'
           : '$symbol = {${polynomial.join(', ')}}';
     }
+    final isolated = EquationIsolation.solve(candidates, symbol);
+    if (isolated != null) {
+      lastResultEvidence = const ResultEvidence(
+          ResultAccuracy.exact, ComputationMethod.symbolicEvaluation);
+      if (isolated.isEmpty) return '$symbol = (no real solutions)';
+      return isolated.length == 1
+          ? '$symbol = ${isolated.single}'
+          : '$symbol = {${isolated.join(', ')}}';
+    }
+    final exact = _solveOnBridge(candidates, symbol);
+    // Cardano's formula fills a page; nobody can read a value from it.
+    if (!exact.startsWith('Error') && exact.length < 200) return exact;
+    final all = PolynomialRoots.solve(candidates, symbol);
+    if (all != null) {
+      lastResultEvidence = ResultEvidence(
+          all.exact ? ResultAccuracy.exact : ResultAccuracy.approximate,
+          all.exact
+              ? ComputationMethod.symbolicEvaluation
+              : ComputationMethod.numericFallback);
+      final sign = all.exact ? '=' : '≈';
+      return all.roots.length == 1
+          ? '$symbol $sign ${all.roots.single}'
+          : '$symbol $sign {${all.roots.join(', ')}}';
+    }
+    return _searchRoots(candidates, symbol) ?? exact;
+  }
+
+  /// Roots found by sampling. Their digits are rounded, so `≈` stands before
+  /// them; `…` says that there are more.
+  String? _searchRoots(String equation, String symbol) {
+    final found = EquationIsolation.search(equation, symbol);
+    if (found == null) return null;
+    if (found.roots.isEmpty) return 'Error: no real solution found';
+    lastResultEvidence = ResultEvidence(
+        found.exact ? ResultAccuracy.exact : ResultAccuracy.approximate,
+        ComputationMethod.numericFallback);
+    final sign = found.exact ? '=' : '≈';
+    final list = [...found.roots, if (found.more) '…'];
+    return list.length == 1
+        ? '$symbol $sign ${list.single}'
+        : '$symbol $sign {${list.join(', ')}}';
+  }
+
+  String _solveOnBridge(String candidates, String symbol) {
     final bridge = _liveBridge;
     if (bridge == null) {
       // Web / native-less: solve linear & quadratic polynomials in pure
@@ -412,6 +549,8 @@ class CalculatorEngine {
   }
 
   String factor(String expression) {
+    final integer = _factorInteger(expression.trim());
+    if (integer != null) return integer;
     final multivariate = MultivariateFactoring.factor(expression);
     if (multivariate != null) return multivariate;
     // Native builds (bridge ≥ the FLINT-factor release) do COMPLETE
@@ -431,6 +570,24 @@ class CalculatorEngine {
     return _bridgeCall('factor', (b) => b.factor(expression));
   }
 
+  /// `360` as `2^3*3^2*5`. Null for what is no integer or takes too long.
+  static String? _factorInteger(String text) {
+    if (!RegExp(r'^\d{1,13}$').hasMatch(text)) return null;
+    var rest = int.parse(text);
+    if (rest < 2) return null;
+    final parts = <String>[];
+    for (var p = 2; p * p <= rest; p += p == 2 ? 1 : 2) {
+      var power = 0;
+      while (rest % p == 0) {
+        rest ~/= p;
+        power++;
+      }
+      if (power > 0) parts.add(power == 1 ? '$p' : '$p^$power');
+    }
+    if (rest > 1) parts.add('$rest');
+    return parts.join('*');
+  }
+
   String expand(String expression) {
     // Web / native-less: expand single-variable polynomials in pure Dart.
     if (!isNativeAvailable) {
@@ -441,6 +598,7 @@ class CalculatorEngine {
   }
 
   String simplify(String expression) {
+    expression = _plainSigns(expression);
     final cancelled = PolynomialQuotientCancellation.simplify(expression);
     if (cancelled != null) {
       lastResultEvidence = ResultEvidence(ResultAccuracy.symbolic,
@@ -464,12 +622,16 @@ class CalculatorEngine {
   }
 
   String differentiate(String expression, String variable) {
+    expression = _plainSigns(expression);
     // Web / native-less: differentiate polynomials in pure Dart;
     // transcendental input falls through to the native-only path.
     if (!isNativeAvailable) {
       final web = SymbolicWeb.differentiate(expression, variable);
       if (web != null) return web;
     }
+    // The bridge of the browser fails on quotients and roots.
+    final own = SymbolicCalculus.differentiate(expression, variable);
+    if (own != null) return own;
     return _bridgeCall(
       'differentiate',
       (b) => b.differentiate(expression, variable),
@@ -502,6 +664,8 @@ class CalculatorEngine {
         value.trim().isEmpty) {
       return 'Error: invalid substitution variable or value';
     }
+    // `2x` would become `2((3))`, which the bridge cannot read.
+    expression = explicitProducts(expression);
     final tokens = RegExp(
         r'[A-Za-z_][A-Za-z_0-9]*|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?');
     return expression.replaceAllMapped(tokens, (match) {
@@ -969,7 +1133,11 @@ class CalculatorEngine {
     if (decimalDigits < 1 || decimalDigits > 10000) {
       return 'Error: precision must be in 1..10000';
     }
-    return _bridgeCall('evalf', (b) => b.mpfrEvalf(expression, decimalDigits));
+    final result =
+        _bridgeCall('evalf', (b) => b.mpfrEvalf(expression, decimalDigits));
+    return result.startsWith('Error')
+        ? HighPrecision.evaluateText(expression, decimalDigits) ?? result
+        : result;
   }
 
   /// Group B: complex arbitrary-precision numeric evaluation of any
@@ -1313,7 +1481,19 @@ class CalculatorEngine {
   /// `solveOde("y'' + 3*y' + 2*y = 0")` -> `y = C1*exp(-x) + C2*exp(-2*x)`.
   /// Pure Dart, exact; polynomial/exp/trig right-hand sides via
   /// undetermined coefficients.
-  String solveOde(String equation) => OdeSolver.solve(this, equation);
+  /// `1/(x^2 - 1)` as `1/(2*(x - 1)) - 1/(2*(x + 1))`.
+  String partialFractions(String expression, String variable) {
+    lastResultEvidence = null;
+    final found = RationalIntegrator.partialFractions(this, expression, variable);
+    if (found == null) {
+      return 'Error: partial fractions need a quotient of polynomials';
+    }
+    lastResultEvidence = const ResultEvidence(
+        ResultAccuracy.symbolic, ComputationMethod.symbolicEvaluation);
+    return found;
+  }
+
+  String solveOde(String equation) => OdeQuestion.solve(this, equation);
 
   /// Polynomial inequality solving (roadmap C3):
   /// `solveInequality('x^2 - 4 > 0', 'x')` -> `x < -2 ∨ x > 2`.
@@ -1328,6 +1508,17 @@ class CalculatorEngine {
       {String point = '0', int order = 6}) {
     lastResultEvidence = null;
     if (order < 1 || order > 64) return 'Error: order must be in 1..64';
+    final natural = naturalLogarithms(expression);
+    if (natural != expression) {
+      expression = natural;
+      // The bridge stumbles over the constant `ln(10)`.
+      final own = SymbolicCalculus.taylor(expression, variable, point, order);
+      if (own != null) {
+        lastResultEvidence = const ResultEvidence(
+            ResultAccuracy.symbolic, ComputationMethod.symbolicEvaluation);
+        return own;
+      }
+    }
     // Taylor coefficients require derivatives at the center, not merely
     // symbolic derivative formulas whose domains may exclude that center.
     final cusp = RealCalculusProofs.cuspDerivative(
@@ -1381,6 +1572,16 @@ class CalculatorEngine {
     }
   }
 
+  /// The [times]-th derivative.
+  String differentiateTimes(String expression, String variable, int times) {
+    var result = expression;
+    for (var i = 0; i < times; i++) {
+      result = differentiate(result, variable);
+      if (result.startsWith('Error') || result.length > 4000) break;
+    }
+    return result.length > 4000 ? 'Error: the derivative is too long' : result;
+  }
+
   /// Symbolic linear-system solve (roadmap C2): SymEngine linsolve() via
   /// bridge >= 1.4.0. Returns "x = v1, y = v2" in [symbols] order, or an
   /// error for non-linear input / no unique solution. Older libraries and
@@ -1397,6 +1598,27 @@ class CalculatorEngine {
             ResultAccuracy.exact, ComputationMethod.symbolicEvaluation);
       }
       return exact;
+    }
+    final system = EquationSystemSolver.solve(equations, symbols, solve);
+    lastResultEvidence = null;
+    if (system != null) {
+      final (:solutions, exact: isExact) = system;
+      lastResultEvidence = ResultEvidence(
+          isExact ? ResultAccuracy.exact : ResultAccuracy.approximate,
+          isExact
+              ? ComputationMethod.symbolicEvaluation
+              : ComputationMethod.numericFallback);
+      final sign = isExact ? '=' : '≈';
+      if (solutions.length == 1) {
+        return [
+          for (var i = 0; i < symbols.length; i++)
+            '${symbols[i]} $sign ${solutions.single[i]}'
+        ].join(', ');
+      }
+      final names = '(${symbols.join(', ')})';
+      return solutions.isEmpty
+          ? '$names = (no real solutions)'
+          : '$names $sign {${solutions.map((v) => '(${v.join(', ')})').join(', ')}}';
     }
     // The bundled Linux bridge can dereference a null symbolic result for
     // rectangular input. A Dart exception handler cannot recover that crash.
@@ -1455,12 +1677,12 @@ class CalculatorEngine {
   ///
   /// Tier 1 (symbolic): direct substitution via the bridge.
   /// Tier 2 (symbolic): L'Hôpital's rule for 0/0 indeterminate forms.
-  /// Tier 3 (numerical): sampling fallback from [oneSidedLimit] /
-  ///   [limitAtInfinity].
+  /// Tier 3 (numerical): [limitFromAbove], from both sides of a point.
   ///
   /// Pass `oo` / `inf` / `\infty` for +∞; `-oo` / `-inf` for −∞.
   String limit(String expression, String variable, String point) {
     lastResultEvidence = null;
+    expression = naturalLogarithms(expression);
 
     final radical = RealCalculusProofs.quadraticRadicalLimit(expression, variable, point);
     if (radical != null) {
@@ -1488,7 +1710,8 @@ class CalculatorEngine {
         r'\b(?:Derivative|Subs|undefined|nan|zoo|Error)\b', caseSensitive: false)
         .hasMatch(symbolic.value) &&
         (!RegExp(r'\b(?:oo|inf|infinity)\b', caseSensitive: false).hasMatch(symbolic.value) ||
-            RegExp(r'^[+-]?(?:oo|inf|infinity)$', caseSensitive: false).hasMatch(symbolic.value.trim()))) {
+            RegExp(r'^[+-]?(?:oo|inf|infinity)$', caseSensitive: false).hasMatch(symbolic.value.trim())) &&
+        _agreesFarOut(expression, variable, point, symbolic.value)) {
       // Nested evaluations describe intermediate numerator/denominator
       // arithmetic. They are not the provenance of the completed limit.
       lastResultEvidence = const ResultEvidence(
@@ -1507,8 +1730,7 @@ class CalculatorEngine {
     double evalAt(double x) {
       try {
         if (compiled != null) {
-          final value = compiled.evaluate({variable: x});
-          return value != null && value.isFinite ? value : double.nan;
+          return compiled.evaluate({variable: x}) ?? double.nan;
         }
         final substituted =
             substitute(expression, variable, _formatReal(x));
@@ -1519,46 +1741,115 @@ class CalculatorEngine {
       }
     }
 
-    final pt = point.trim();
-    if (pt == 'oo' || pt == 'inf' || pt == 'infinity' || pt == r'\infty') {
-      final v = limitAtInfinity(evalAt);
-      if (v != null) {
-        lastResultEvidence = const ResultEvidence(
-            ResultAccuracy.approximate, ComputationMethod.numericFallback);
-      }
-      return v != null
-          ? _formatReal(v)
-          : 'Error: limit at infinity does not converge';
+    String found(double v) {
+      lastResultEvidence = const ResultEvidence(
+          ResultAccuracy.approximate, ComputationMethod.numericFallback);
+      return _formatLimit(v);
     }
-    if (pt == '-oo' || pt == '-inf') {
-      final v = limitAtInfinity((x) => evalAt(-x));
-      if (v != null) {
-        lastResultEvidence = const ResultEvidence(
-            ResultAccuracy.approximate, ComputationMethod.numericFallback);
-      }
-      return v != null
-          ? _formatReal(v)
-          : 'Error: limit at -infinity does not converge';
+
+    final pt = point.trim();
+    final sign = _infinitySign(pt);
+    if (sign != null) {
+      final v = _limitFarOut(expression, variable, sign, evalAt);
+      return v == null || v.isNaN
+          ? 'Error: no limit found: the values do not settle'
+          : found(v);
     }
 
     final pointValue = NumericFallbackEvaluator.evalNumeric(pt);
     if (pointValue == null) {
       return 'Error: limit point must be a real number or ±oo';
     }
-    final v = oneSidedLimit(evalAt, pointValue);
-    if (v == null) {
-      final l = evalAt(pointValue - 1e-7);
-      final r = evalAt(pointValue + 1e-7);
-      if (!l.isFinite || !r.isFinite) {
-        return 'Error: limit could not be computed (non-finite near $point)';
-      }
-      return 'Error: left and right limits differ '
-          '(left=${_formatReal(l)}, right=${_formatReal(r)})';
+    // As near as the digits of a double allow.
+    final unit = pointValue.abs() > 1 ? pointValue.abs() : 1.0;
+    final left = limitFromAbove((t) => evalAt(pointValue - t * unit));
+    final right = limitFromAbove((t) => evalAt(pointValue + t * unit));
+    if (left == null || right == null || (left.isNaN && right.isNaN)) {
+      return 'Error: no limit found: the values near $point do not settle';
     }
-    lastResultEvidence = const ResultEvidence(
-        ResultAccuracy.approximate, ComputationMethod.numericFallback);
-    return _formatReal(v);
+    // `x*ln(x)` is defined on one side of 0 only.
+    if (left.isNaN) return found(right);
+    if (right.isNaN) return found(left);
+    if (left.isInfinite || right.isInfinite
+        ? left != right
+        : (left - right).abs() / (1 + left.abs()) > 1e-6) {
+      return 'Error: left and right limits differ '
+          '(left=${_formatLimit(left)}, right=${_formatLimit(right)})';
+    }
+    return found(left.isInfinite ? left : (left + right) / 2);
   }
+
+  static const _infinite = {'oo', 'inf', 'infinity', r'\infty', '∞'};
+
+  /// The sign of an infinite [point], or null.
+  static int? _infinitySign(String point) {
+    final text = point.trim();
+    if (_infinite.contains(text)) return 1;
+    return text.startsWith('-') && _infinite.contains(text.substring(1).trim())
+        ? -1
+        : null;
+  }
+
+  /// The limit of [f], the values of [expression], at infinity times [sign].
+  static double? _limitFarOut(String expression, String variable, int sign,
+      double Function(double x) f) {
+    final value = limitFromAbove((t) => f(sign / t));
+    if (value != null && !value.isNaN) return value;
+    // `2^x/3^x`: both are too large for a number long before the quotient
+    // has a problem. What comes before that decides.
+    final ratio = SymbolicLimit.ratioOf(expression);
+    if (ratio == null) return value;
+    final over = NumericFallbackEvaluator.compile(ratio.numerator);
+    final under = NumericFallbackEvaluator.compile(ratio.denominator);
+    bool infinite(CompiledNumericExpression? e, double x) =>
+        e?.evaluate({variable: sign * x})?.isInfinite == true;
+    bool tooLarge(double x) => infinite(over, x) || infinite(under, x);
+    var low = 1.0, high = 1e9;
+    if (!infinite(over, high) || !infinite(under, high) || tooLarge(low)) {
+      return value;
+    }
+    while (high - low > 1e-3 * low) {
+      final middle = math.sqrt(low * high);
+      tooLarge(middle) ? high = middle : low = middle;
+    }
+    // Even steps out to there.
+    return limitFromAbove((t) {
+      final part = math.log(0.0617 / t) / math.ln2 / 35;
+      return f(sign * low * (0.03 + 0.96 * part));
+    });
+  }
+
+  /// Whether the values of [expression] go to [limit] at an infinite [point].
+  /// Infinity put into `(1 + 1/x)^x` gives 1, and into `sin(x)` anything.
+  static bool _agreesFarOut(
+      String expression, String variable, String point, String limit) {
+    final sign = _infinitySign(point);
+    final compiled =
+        sign == null ? null : NumericFallbackEvaluator.compile(expression);
+    if (compiled == null || compiled.evaluate({variable: sign! * 9.7}) == null) {
+      return true;
+    }
+    final expected = switch (limit.replaceFirst('+', '').trim()) {
+      '∞' || 'oo' || 'inf' => double.infinity,
+      '-∞' || '-oo' || '-inf' => double.negativeInfinity,
+      final text => NumericFallbackEvaluator.evalNumeric(text),
+    };
+    if (expected == null) return true;
+    final value = _limitFarOut(expression, variable, sign,
+        (x) => compiled.evaluate({variable: x}) ?? double.nan);
+    if (value == null || value.isNaN) return false;
+    return expected.isInfinite || value.isInfinite
+        ? expected == value
+        : (expected - value).abs() <= 1e-6 * (1 + value.abs());
+  }
+
+  /// The bridge reads neither `·`, which the steps of a solution are written
+  /// with, nor `∞`, which a limit may be.
+  static String _plainSigns(String expression) =>
+      expression.replaceAll('·', '*').replaceAll('∞', 'oo');
+
+  static String _formatLimit(double v) =>
+      v.isInfinite ? (v > 0 ? '∞' : '-∞') : _formatReal(v);
 
   /// Integration. Two paths:
   ///   - Indefinite (`lower == null && upper == null`): asks the native
@@ -1583,38 +1874,7 @@ class CalculatorEngine {
     // trig), which only needs differentiate/simplify/evaluate — all of
     // which work on native (bridge) and partially on web (SymbolicWeb).
 
-    if (indefinite) {
-      // 1. Exact polynomial antiderivative (consistent format, no engine
-      //    round-trips) — reliable on every platform.
-      final poly = SymbolicWeb.integrate(expression, variable);
-      if (poly != null) {
-        lastResultEvidence = const ResultEvidence(
-            ResultAccuracy.symbolic, ComputationMethod.polynomialIntegration);
-        return '$poly + C';
-      }
-      // 2. Complete rational-function integrator (roadmap C3): polynomial
-      //    part + Hermite-style power reduction + exact log/atan terms
-      //    over linear and quadratic irreducible factors. Pure Dart,
-      //    exact ℚ arithmetic; uses native FLINT factoring when loaded.
-      final rational = RationalIntegrator.integrate(this, expression, variable);
-      if (rational != null) {
-        lastResultEvidence = const ResultEvidence(
-            ResultAccuracy.symbolic, ComputationMethod.rationalIntegration);
-        return '$rational + C';
-      }
-      // 3. Broad textbook integrator (trig/exp/IBP/u-sub/partial fractions).
-      //    Resolves on native; on web it handles only what SymbolicWeb can
-      //    back its differentiate/simplify checks with.
-      final anti = StepEngine.antiderivative(expression, variable, this);
-      if (anti != null) {
-        lastResultEvidence = const ResultEvidence(
-            ResultAccuracy.symbolic, ComputationMethod.integrationRules);
-        return '$anti + C';
-      }
-      return bridge == null
-          ? 'Error: integrate requires native library'
-          : 'Error: could not integrate (no matching rule)';
-    }
+    if (indefinite) return _indefinite(expression, variable);
 
     // Definite integration.
     final improper = ImproperExponentialIntegral.definite(
@@ -1624,6 +1884,10 @@ class CalculatorEngine {
       lastResultEvidence = const ResultEvidence(
           ResultAccuracy.exact, ComputationMethod.fundamentalTheorem);
       return improper;
+    }
+    if (ImproperIntegral.infinity(lower) != 0 ||
+        ImproperIntegral.infinity(upper) != 0) {
+      return _improper(expression, variable, lower, upper);
     }
     // Endpoint subtraction is valid only across an interval without poles.
     // Cancel exact common factors first: removable holes may still have a
@@ -1685,6 +1949,93 @@ class CalculatorEngine {
       return _definiteNumerical(bridge, integrand, variable, lower, upper);
     }
     return 'Error: integrate requires native library';
+  }
+
+  /// An integral with an infinite bound.
+  String _improper(
+      String expression, String variable, String lower, String upper) {
+    // Beyond every root of the denominator nothing can happen.
+    final edge = RationalIntegralDomain.beyondRoots(expression, variable);
+    if (edge != null) {
+      String finite(String bound) => switch (ImproperIntegral.infinity(bound)) {
+            0 => bound,
+            final side => '${side * edge}',
+          };
+      final poles = RationalIntegralDomain.polesWithin(
+          expression, variable, finite(lower), finite(upper));
+      if (poles != null && poles.isNotEmpty) {
+        return 'Error: integration interval contains a divergent pole '
+            'at $variable = ${poles.join(', ')}';
+      }
+    }
+    final anti = _indefinite(expression, variable);
+    final found = ImproperIntegral.evaluate(expression, variable, lower, upper,
+        antiderivative: anti.startsWith('Error')
+            ? null
+            : anti.replaceFirst(RegExp(r' \+ C$'), ''));
+    lastResultEvidence = null;
+    if (found == null || found.error != null) {
+      return found?.error ?? ImproperIntegral.undecided;
+    }
+    lastResultEvidence = const ResultEvidence(
+        ResultAccuracy.approximate, ComputationMethod.numericFallback);
+    return _formatReal(found.value!);
+  }
+
+  /// An antiderivative in the raw form of the rules, `2*log(x) + C`, that the
+  /// solver of differential equations takes apart.
+  String integrateForOde(String expression, String variable) {
+    final raw = _indefinite(expression, variable, tidy: false);
+    return raw.startsWith('Error')
+        ? _indefinite(expression, variable).replaceAll('ln(', 'log(')
+        : raw;
+  }
+
+  String _indefinite(String expression, String variable, {bool tidy = true}) {
+    // 1. Exact polynomial antiderivative (consistent format, no engine
+    //    round-trips) — reliable on every platform.
+    final poly = SymbolicWeb.integrate(expression, variable);
+    if (poly != null) {
+      lastResultEvidence = const ResultEvidence(
+          ResultAccuracy.symbolic, ComputationMethod.polynomialIntegration);
+      return '$poly + C';
+    }
+    // 2. Complete rational-function integrator (roadmap C3): polynomial
+    //    part + Hermite-style power reduction + exact log/atan terms
+    //    over linear and quadratic irreducible factors. Pure Dart,
+    //    exact ℚ arithmetic; uses native FLINT factoring when loaded.
+    final rational = RationalIntegrator.integrate(this, expression, variable);
+    if (rational != null) {
+      lastResultEvidence = const ResultEvidence(
+          ResultAccuracy.symbolic, ComputationMethod.rationalIntegration);
+      final shown = tidy
+          ? SymbolicCalculus.tidyAntiderivative(rational, expression, variable)
+          : null;
+      return '${shown ?? rational} + C';
+    }
+    // Table, parts, substitution; each answer checked by its derivative.
+    final textbook = tidy
+        ? SymbolicIntegral.integrate(expression, variable,
+            rational: (source, x) =>
+                RationalIntegrator.integrate(this, source, x))
+        : null;
+    if (textbook != null) {
+      lastResultEvidence = const ResultEvidence(
+          ResultAccuracy.symbolic, ComputationMethod.integrationRules);
+      return '$textbook + C';
+    }
+    // 3. Broad textbook integrator (trig/exp/IBP/u-sub/partial fractions).
+    //    Resolves on native; on web it handles only what SymbolicWeb can
+    //    back its differentiate/simplify checks with.
+    final anti = StepEngine.antiderivative(expression, variable, this);
+    if (anti != null) {
+      lastResultEvidence = const ResultEvidence(
+          ResultAccuracy.symbolic, ComputationMethod.integrationRules);
+      return '$anti + C';
+    }
+    return _liveBridge == null
+        ? 'Error: integrate requires native library'
+        : 'Error: could not integrate (no matching rule)';
   }
 
   /// FTC for a known antiderivative string: finite real F(upper) − F(lower).

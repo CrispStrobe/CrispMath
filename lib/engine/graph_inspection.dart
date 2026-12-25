@@ -1,5 +1,5 @@
+import 'graph_expression.dart';
 import 'graph_sampling.dart';
-import 'numeric_fallback.dart';
 import 'plot_types.dart';
 
 /// A bounded, inclusive interval. Avoids cumulative floating-point drift.
@@ -23,15 +23,14 @@ List<double> graphTableCoordinates(double from, double to, double step) {
 
 List<List<double?>> sampleGraphValues(Map<String, dynamic> request,
     {GraphFallback? fallback}) {
-  final expression = request['expression'] as String;
+  final function = GraphExpression.read(request['expression'] as String);
   final xs = (request['xs'] as List).cast<num>();
   if (xs.length > 501) throw ArgumentError('Too many table rows');
-  final compiled = NumericFallbackEvaluator.compile(expression);
+  final f = function.isFunction
+      ? graphFunction(function.withValues(const {}), fallback: fallback)
+      : (double _) => null;
   return xs.map((x) {
-    final vars = {'x': x.toDouble()};
-    final y = compiled != null
-        ? compiled.evaluate(vars)
-        : fallback?.call(expression, vars);
+    final y = f(x.toDouble());
     return [x.toDouble(), y != null && y.isFinite ? y : null];
   }).toList();
 }

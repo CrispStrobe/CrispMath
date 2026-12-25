@@ -1,3 +1,4 @@
+import '../utils/logarithms.dart';
 import 'result_evidence_badge.dart';
 // lib/widgets/history_help_modal.dart
 //
@@ -15,12 +16,14 @@ import 'package:flutter/material.dart';
 import '../engine/app_state.dart';
 import '../engine/calculator_engine.dart';
 import '../engine/function_reference.dart';
-import '../engine/ode_solver.dart';
+import '../engine/ode_question.dart';
 import '../engine/ode_steps.dart';
 import '../engine/step_engine.dart';
 import '../localization/app_localizations.dart';
+import '../utils/input_notation.dart';
 import '../utils/expression_preprocessing_utils.dart';
 import '../utils/math_display_utils.dart';
+import '../utils/step_latex.dart';
 import 'crisp_assist_dialog.dart';
 import 'steps_dialog.dart';
 
@@ -60,7 +63,7 @@ class HistoryHelpInfo {
 /// `name(` token, with two extra forms handled specially: button-shape
 /// derivatives `(d)/(d?)(...)` and bare equations `... = ...`.
 HistoryHelpInfo detectHistoryHelp(String raw) {
-  final s = raw.trim();
+  final s = readNotation(raw).trim();
   if (s.isEmpty) return HistoryHelpInfo.direct;
 
   // --- Function-call form `name(args)` ----------------------------------
@@ -112,8 +115,9 @@ HistoryHelpInfo detectHistoryHelp(String raw) {
       engineLabel: 'SymEngine.diff',
       refId: 'diff',
       stepKind: HistoryStepKind.diff,
-      stepExpr: args == null || args.isEmpty ? null : args[0],
-      stepVar: args == null || args.length < 2 ? null : args[1].trim(),
+      // The steps are those of the first derivative.
+      stepExpr: args == null || args.isEmpty || args.length > 2 ? null : args[0],
+      stepVar: args == null || args.length != 2 ? null : args[1].trim(),
     );
   }
   if (s.startsWith('integrate(')) {
@@ -423,7 +427,9 @@ Future<void> runHistoryStepTrace({
   if (info.stepExpr == null || info.stepVar == null) return;
   final t = AppLocalizations.of(context);
   final preprocessed = ExpressionPreprocessingUtils.preprocessNativeExpression(
-    ExpressionPreprocessingUtils.preprocessExpression(info.stepExpr!, appState),
+    // The rules are those of `ln`.
+    naturalLogarithms(ExpressionPreprocessingUtils.preprocessExpression(
+        info.stepExpr!, appState)),
   );
   final variable = info.stepVar!;
   final List<MathStep> steps;
@@ -435,9 +441,8 @@ Future<void> runHistoryStepTrace({
       steps = StepEngine.solve(preprocessed, variable, engine);
       title = t.solveStepsTitle;
       subtitle = t.solveStepsHeader(variable);
-      headlineLatex = preprocessed.contains('=')
-          ? preprocessed.replaceAll('=', r' \,=\, ')
-          : '$preprocessed = 0';
+      headlineLatex = MathDisplayUtils.toHistoryDisplayLatex(
+          preprocessed.contains('=') ? preprocessed : '$preprocessed = 0');
       break;
     case HistoryStepKind.diff:
       steps = StepEngine.differentiate(preprocessed, variable, engine);
@@ -463,13 +468,13 @@ Future<void> runHistoryStepTrace({
               rule: t.stepsSolution,
               formula: '',
               before: info.stepExpr!,
-              after: OdeSolver.solve(engine, info.stepExpr!),
+              after: OdeQuestion.solve(engine, info.stepExpr!),
               note: t.stepsOdeFallbackNote,
             ),
           ];
       title = t.odeStepsTitle;
-      subtitle = t.odeStepsTitle;
-      headlineLatex = null;
+      subtitle = '';
+      headlineLatex = stepLatex(info.stepExpr!);
       break;
     case HistoryStepKind.none:
       return;

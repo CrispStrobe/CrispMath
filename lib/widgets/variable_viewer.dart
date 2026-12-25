@@ -1,773 +1,302 @@
 // lib/widgets/variable_viewer.dart
-// Displays a scrollable list of all user-defined variables, functions, and memory slots.
+//
+// What is stored: variables, the user's functions and the graph functions.
+// A tap puts one into the input.
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+
 import '../engine/app_state.dart';
 import '../localization/app_localizations.dart';
+import 'user_functions_dialog.dart';
 
 class VariableViewer extends StatelessWidget {
   const VariableViewer({
     super.key,
     required this.appState,
     required this.onVariableTap,
-    this.memory,
-    this.onMemoryAction,
+    this.onFunctionTap,
+    this.onStoreResult,
     this.onGoToGraphing,
     this.onGoToAnalysis,
-    this.onInsertExpression,
   });
 
   final AppState appState;
-  final void Function(String name) onVariableTap;
-  final Map<String, String>? memory;
-  final void Function(String action)? onMemoryAction;
 
-  /// Optional: switch the main nav to the graphing tab. When provided,
-  /// the function-tile context menu's "Show on graph" action calls it.
-  final VoidCallback? onGoToGraphing;
+  /// Inserts a name or an expression into the input.
+  final void Function(String text) onVariableTap;
 
-  /// Optional: switch the main nav to the analysis hub. Used by the
-  /// "Analyze" context menu action.
-  final VoidCallback? onGoToAnalysis;
+  /// Inserts a call of the function with this name.
+  final void Function(String name)? onFunctionTap;
 
-  /// Optional: insert a raw expression into the calculator input. Used
-  /// by the context menu's Differentiate / Integrate / Solve / Copy
-  /// actions. Falls back to the existing onVariableTap when absent.
-  final void Function(String expression)? onInsertExpression;
+  /// Stores the last result under a name.
+  final VoidCallback? onStoreResult;
+
+  /// Switches to the graph and to the analysis, for the graph functions.
+  final VoidCallback? onGoToGraphing, onGoToAnalysis;
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     return ListenableBuilder(
       listenable: appState,
-      builder: (context, child) {
-        final variableKeys = appState.userVariables.keys.toList();
-
-        // Get non-empty graph functions (Y1, Y2, etc.)
-        final graphFunctionEntries = appState.graphFunctions
-            .asMap()
-            .entries
-            .where((entry) => entry.value.isNotEmpty)
-            .toList();
-
-        final hasMemory = memory != null && onMemoryAction != null;
-        final hasAnyContent = variableKeys.isNotEmpty ||
-            graphFunctionEntries.isNotEmpty ||
-            (hasMemory && memory!.isNotEmpty);
-
-        // Single scroll container so the memory controls don't overflow on
-        // short viewports — previously they were pinned to the bottom and
-        // would clip when the side panel got compressed.
-        return SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (!hasAnyContent)
-                _buildEmptyState(t)
-              else
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // --- Variables Section ---
-                    if (variableKeys.isNotEmpty) ...[
-                      _SectionHeader(
-                        title: t.sectionVariables,
-                        icon: Icons.abc,
-                        onClear: () => _showClearDialog(
-                            context,
-                            t.sectionVariables,
-                            () => appState.clearAllVariables()),
-                      ),
-                      ...variableKeys.map((key) {
-                        return _VariableTile(
-                          name: key,
-                          value: appState.userVariables[key]!,
-                          onTap: () => onVariableTap(key),
-                          onDelete: () => appState.removeVariable(key),
-                        );
-                      }),
-                      const SizedBox(height: 16),
-                    ],
-
-                    // --- Graph Functions Section (Y1, Y2, etc.) ---
-                    if (graphFunctionEntries.isNotEmpty) ...[
-                      _SectionHeader(
-                        title: t.sectionGraphFunctions,
-                        icon: Icons.show_chart,
-                        onClear: () => _showClearDialog(
-                            context, t.sectionGraphFunctions, () {
-                          for (int i = 0;
-                              i < appState.graphFunctions.length;
-                              i++) {
-                            appState.clearFunction(i);
-                          }
-                        }),
-                      ),
-                      ...graphFunctionEntries.map((entry) {
-                        final funcName = 'Y${entry.key + 1}';
-                        return _FunctionTile(
-                          name: funcName,
-                          expression: entry.value,
-                          color: _getColorForGraphFunction(entry.key),
-                          onTap: () => onVariableTap(entry.value),
-                          onDelete: () => appState.clearFunction(entry.key),
-                          onShowOnGraph: onGoToGraphing,
-                          onAnalyze: onGoToAnalysis,
-                          onInsertExpression:
-                              onInsertExpression ?? onVariableTap,
-                        );
-                      }),
-                      const SizedBox(height: 16),
-                    ],
-
-                    // --- Memory Section ---
-                    if (hasMemory && memory!.isNotEmpty) ...[
-                      _SectionHeader(
-                        title: t.sectionMemorySlots,
-                        icon: Icons.memory,
-                        onClear: () => _showClearDialog(
-                            context,
-                            t.sectionMemorySlots,
-                            () => onMemoryAction!('CLEAR_ALL')),
-                      ),
-                      ...List.generate(9, (i) {
-                        final memKey = 'M$i';
-                        final memName = 'M${i + 1}';
-                        final memValue = memory![memKey];
-
-                        if (memValue != null) {
-                          return _MemoryTile(
-                            name: memName,
-                            value: memValue,
-                            onTap: () => onMemoryAction!(memName),
-                            onDelete: () => onMemoryAction!('DELETE_$memName'),
-                          );
-                        }
-                        return const SizedBox.shrink();
-                      }).where((widget) => widget is! SizedBox),
-                      const SizedBox(height: 16),
-                    ],
-
-                    const SizedBox(height: 8),
-                  ],
-                ),
-              if (hasMemory) _buildMemoryControls(context),
-            ],
-          ),
+      builder: (context, _) {
+        final variables = appState.userVariables.entries.toList();
+        final functions = appState.userFunctions.values.toList()
+          ..sort((a, b) => a.name.compareTo(b.name));
+        final graphs = [
+          for (final (i, body) in appState.graphFunctions.indexed)
+            if (body.isNotEmpty) (index: i, body: body)
+        ];
+        final store = onStoreResult;
+        return ListView(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          children: [
+            _Header(t.sectionVariables,
+                onClear: variables.length < 2
+                    ? null
+                    : () => _confirmClear(context, t.sectionVariables,
+                        appState.clearAllVariables)),
+            for (final v in variables)
+              _Entry(
+                '${v.key} = ${v.value}',
+                onTap: () => onVariableTap(v.key),
+                trailing: _DeleteButton(
+                    tooltip: '${t.varViewerDeleteVariable} ${v.key}',
+                    onPressed: () => appState.removeVariable(v.key)),
+              ),
+            if (variables.isEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+                child: Text(t.varViewerHint,
+                    style: TextStyle(
+                        fontSize: 13,
+                        color:
+                            Theme.of(context).colorScheme.onSurfaceVariant)),
+              ),
+            if (store != null)
+              _AddButton(t.storeAsVariable,
+                  onPressed: appState.history.isEmpty ? null : store),
+            _Header(t.userFunctionsTitle),
+            for (final f in functions)
+              _Entry(
+                '${f.name}(${f.params.join(', ')}) = ${f.body}',
+                onTap: () =>
+                    (onFunctionTap ?? (n) => onVariableTap('$n()'))(f.name),
+                trailing: _DeleteButton(
+                    tooltip: '${t.userFunctionsDelete} ${f.name}',
+                    onPressed: () => appState.removeUserFunction(f.name)),
+              ),
+            _AddButton(t.userFunctionsAddFunction,
+                onPressed: () => showDialog<void>(
+                    context: context,
+                    builder: (_) => const UserFunctionsDialog())),
+            if (graphs.isNotEmpty)
+              _Header(t.sectionGraphFunctions,
+                  onClear: graphs.length < 2
+                      ? null
+                      : () => _confirmClear(context, t.sectionGraphFunctions,
+                          appState.clearAllFunctions)),
+            for (final g in graphs)
+              _GraphFunction(
+                name: 'Y${g.index + 1}',
+                expression: g.body,
+                onInsert: onVariableTap,
+                onDelete: () => appState.clearFunction(g.index),
+                onShowOnGraph: onGoToGraphing,
+                onAnalyze: onGoToAnalysis,
+              ),
+          ],
         );
       },
     );
   }
 
-  Widget _buildEmptyState(AppLocalizations t) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+  static void _confirmClear(
+          BuildContext context, String section, VoidCallback clear) =>
+      showDialog<void>(
+        context: context,
+        builder: (context) {
+          final t = AppLocalizations.of(context);
+          return AlertDialog(
+            title: Text(t.varViewerClearAllTitle(section)),
+            content: Text(t.varViewerClearAllConfirm(section)),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text(t.cancel),
+              ),
+              FilledButton(
+                onPressed: () {
+                  clear();
+                  Navigator.of(context).pop();
+                },
+                child: Text(t.clearAll),
+              ),
+            ],
+          );
+        },
+      );
+}
+
+class _Header extends StatelessWidget {
+  final String title;
+  final VoidCallback? onClear;
+  const _Header(this.title, {this.onClear});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(left: 16, right: 8),
+      child: SizedBox(
+        height: 36,
+        child: Row(
           children: [
-            Icon(Icons.storage,
-                size: 48,
-                color: Colors.grey,
-                semanticLabel: t.varViewerStorageIcon),
-            const SizedBox(height: 16),
-            Text(
-              t.varViewerEmptyTitle,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                  color: Colors.grey,
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold),
+            Expanded(
+              child: Text(title,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context)
+                      .textTheme
+                      .labelMedium
+                      ?.copyWith(color: scheme.onSurfaceVariant)),
             ),
-            const SizedBox(height: 8),
-            Text(
-              t.varViewerEmptyBody,
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.grey, fontSize: 14),
-            ),
+            if (onClear != null)
+              IconButton(
+                onPressed: onClear,
+                visualDensity: VisualDensity.compact,
+                icon: Icon(Icons.clear_all,
+                    size: 20, color: scheme.onSurfaceVariant),
+                tooltip: AppLocalizations.of(context)
+                    .varViewerClearAllTooltip(title),
+              ),
           ],
         ),
       ),
     );
   }
-
-  Widget _buildMemoryControls(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        border: Border(
-          top: BorderSide(color: Colors.grey.shade300, width: 1),
-        ),
-      ),
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Memory action buttons
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              _MemoryActionButton(
-                label: 'STO',
-                icon: Icons.save,
-                color: Colors.green,
-                onPressed: () => onMemoryAction!('STO'),
-              ),
-              _MemoryActionButton(
-                label: 'DEL',
-                icon: Icons.delete,
-                color: Colors.red,
-                onPressed: () => onMemoryAction!('DEL'),
-              ),
-              _MemoryActionButton(
-                label: 'Ans',
-                icon: Icons.replay,
-                color: Colors.blue,
-                onPressed: () => onMemoryAction!('Ans'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-
-          // Memory slots — fixed-size tiles in a wrap so they never stretch
-          // to cover the parent's full width on wide screens (the old
-          // GridView blew the maxHeight when crossAxisCount didn't divide
-          // the width neatly).
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            alignment: WrapAlignment.center,
-            children: List.generate(9, (i) {
-              final memKey = 'M$i';
-              final memName = 'M${i + 1}';
-              final hasValue = memory!.containsKey(memKey);
-              return SizedBox(
-                width: 64,
-                height: 36,
-                child: _MemorySlotButton(
-                  name: memName,
-                  hasValue: hasValue,
-                  value: hasValue ? memory![memKey] : null,
-                  onPressed: () => onMemoryAction!(memName),
-                ),
-              );
-            }),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showClearDialog(
-      BuildContext context, String itemType, VoidCallback onConfirm) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        // The section names passed in are already title-cased per locale.
-        title: Text(AppLocalizations.of(context).varViewerClearAllTitle(itemType)),
-        content:
-            Text(AppLocalizations.of(context).varViewerClearAllConfirm(itemType)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(AppLocalizations.of(context).cancel),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              onConfirm();
-              Navigator.of(context).pop();
-            },
-            child: Text(AppLocalizations.of(context).clearAll),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Color _getColorForGraphFunction(int index) {
-    const colors = [
-      Colors.blue,
-      Colors.red,
-      Colors.green,
-      Colors.purple,
-      Colors.orange,
-      Colors.teal,
-      Colors.pink,
-      Colors.brown,
-      Colors.cyan,
-      Colors.indigo,
-    ];
-    return colors[index % colors.length];
-  }
 }
 
-class _SectionHeader extends StatelessWidget {
-  final String title;
-  final IconData icon;
-  final VoidCallback onClear;
-
-  const _SectionHeader({
-    required this.title,
-    required this.icon,
-    required this.onClear,
-  });
+class _Entry extends StatelessWidget {
+  final String text;
+  final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+  final Widget trailing;
+  const _Entry(this.text,
+      {required this.onTap, required this.trailing, this.onLongPress});
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      child: Row(
-        children: [
-          Icon(icon,
-              size: 20,
-              semanticLabel: title,
-              color: Theme.of(context).colorScheme.primary),
-          const SizedBox(width: 8),
-          Text(
-            title,
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-          ),
-          const Spacer(),
-          IconButton(
-            onPressed: onClear,
-            icon: Icon(Icons.clear_all,
-                size: 20,
-                semanticLabel: AppLocalizations.of(context).varViewerClearAllIcon),
-            tooltip: AppLocalizations.of(context).varViewerClearAllTooltip(title),
-            iconSize: 20,
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => ListTile(
+        dense: true,
+        visualDensity: VisualDensity.compact,
+        contentPadding: const EdgeInsets.only(left: 16, right: 8),
+        // The rest of a long value.
+        title: Tooltip(
+          message: text.length > 40 ? text : '',
+          child: Text(text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 15)),
+        ),
+        trailing: trailing,
+        onTap: onTap,
+        onLongPress: onLongPress,
+      );
 }
 
-class _VariableTile extends StatelessWidget {
-  final String name;
-  final String value;
-  final VoidCallback onTap;
-  final VoidCallback onDelete;
-
-  const _VariableTile({
-    required this.name,
-    required this.value,
-    required this.onTap,
-    required this.onDelete,
-  });
+class _DeleteButton extends StatelessWidget {
+  final String tooltip;
+  final VoidCallback onPressed;
+  const _DeleteButton({required this.tooltip, required this.onPressed});
 
   @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      leading: CircleAvatar(
-        backgroundColor: Colors.blueAccent.withValues(alpha: 0.2),
-        radius: 16,
-        child: Text(
-          name[0].toUpperCase(),
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 14,
-            color: Colors.blueAccent,
-          ),
-        ),
-      ),
-      title: Text(
-        name,
-        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-      ),
-      subtitle: Text(
-        value,
-        overflow: TextOverflow.ellipsis,
-        maxLines: 1,
-        style: TextStyle(color: Colors.grey[600]),
-      ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.keyboard_return,
-              size: 16,
-              color: Colors.grey,
-              semanticLabel: AppLocalizations.of(context).dialogInsert),
-          IconButton(
-            onPressed: onDelete,
-            icon: Icon(Icons.delete_outline,
-                size: 18,
-                semanticLabel: AppLocalizations.of(context).userFunctionsDelete),
-            iconSize: 18,
-            tooltip: AppLocalizations.of(context).varViewerDeleteVariable,
-          ),
-        ],
-      ),
-      onTap: onTap,
-    );
-  }
+  Widget build(BuildContext context) => IconButton(
+        onPressed: onPressed,
+        visualDensity: VisualDensity.compact,
+        icon: Icon(Icons.delete_outline,
+            size: 18, color: Theme.of(context).colorScheme.onSurfaceVariant),
+        tooltip: tooltip,
+      );
 }
 
-class _FunctionTile extends StatelessWidget {
-  final String name;
-  final String expression;
-  final Color color;
-  final VoidCallback onTap;
-  final VoidCallback onDelete;
-  final VoidCallback? onShowOnGraph;
-  final VoidCallback? onAnalyze;
-  final void Function(String expression)? onInsertExpression;
+class _AddButton extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPressed;
+  const _AddButton(this.label, {required this.onPressed});
 
-  const _FunctionTile({
+  @override
+  Widget build(BuildContext context) => Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Padding(
+          padding: const EdgeInsets.only(left: 4),
+          child: TextButton.icon(
+            onPressed: onPressed,
+            icon: const Icon(Icons.add, size: 18),
+            label: Text(label),
+          ),
+        ),
+      );
+}
+
+class _GraphFunction extends StatelessWidget {
+  final String name, expression;
+  final void Function(String expression) onInsert;
+  final VoidCallback onDelete;
+  final VoidCallback? onShowOnGraph, onAnalyze;
+  _GraphFunction({
     required this.name,
     required this.expression,
-    required this.color,
-    required this.onTap,
+    required this.onInsert,
     required this.onDelete,
-    this.onShowOnGraph,
-    this.onAnalyze,
-    this.onInsertExpression,
-  });
+    required this.onShowOnGraph,
+    required this.onAnalyze,
+  }) : super(key: ValueKey(name));
 
-  /// Show the long-press / right-click context menu next to the tile.
-  /// Items: Show on graph, Analyze, Differentiate, Integrate, Solve = 0,
-  /// Copy. Each is wired through the callbacks supplied to VariableViewer.
-  Future<void> _openContextMenu(BuildContext context, Offset globalPos) async {
-    final t = AppLocalizations.of(context);
-    final box = Overlay.of(context).context.findRenderObject() as RenderBox?;
-    if (box == null) return;
-    final selected = await showMenu<String>(
-      context: context,
-      position: RelativeRect.fromRect(
-        Rect.fromLTWH(globalPos.dx, globalPos.dy, 0, 0),
-        Offset.zero & box.size,
-      ),
-      items: [
-        if (onShowOnGraph != null)
-          PopupMenuItem(
-            value: 'graph',
-            child: Row(children: [
-              Icon(Icons.show_chart,
-                  size: 18, semanticLabel: t.funcCtxShowOnGraph),
-              const SizedBox(width: 8),
-              Text(t.funcCtxShowOnGraph),
-            ]),
-          ),
-        if (onAnalyze != null)
-          PopupMenuItem(
-            value: 'analyze',
-            child: Row(children: [
-              Icon(Icons.analytics,
-                  size: 18, semanticLabel: t.calcIconAnalyze),
-              const SizedBox(width: 8),
-              Text(t.funcCtxAnalyze),
-            ]),
-          ),
-        PopupMenuItem(
-          value: 'diff',
-          child: Row(children: [
-            Icon(Icons.trending_up,
-                size: 18, semanticLabel: t.funcCtxDifferentiate),
-            const SizedBox(width: 8),
-            Text(t.funcCtxDifferentiate),
-          ]),
-        ),
-        PopupMenuItem(
-          value: 'integrate',
-          child: Row(children: [
-            Icon(Icons.area_chart,
-                size: 18, semanticLabel: t.funcCtxIntegrate),
-            const SizedBox(width: 8),
-            Text(t.funcCtxIntegrate),
-          ]),
-        ),
-        PopupMenuItem(
-          value: 'solve',
-          child: Row(children: [
-            Icon(Icons.lightbulb_outline,
-                size: 18, semanticLabel: t.calcIconSolve),
-            const SizedBox(width: 8),
-            Text(t.funcCtxSolve),
-          ]),
-        ),
-        PopupMenuItem(
-          value: 'copy',
-          child: Row(children: [
-            Icon(Icons.copy, size: 18, semanticLabel: t.calcIconCopy),
-            const SizedBox(width: 8),
-            Text(t.funcCtxCopy),
-          ]),
-        ),
-      ],
-    );
-    if (selected == null) return;
-    switch (selected) {
-      case 'graph':
-        onShowOnGraph?.call();
-        break;
-      case 'analyze':
-        onAnalyze?.call();
-        break;
-      case 'diff':
-        onInsertExpression?.call('diff($expression, x)');
-        break;
-      case 'integrate':
-        onInsertExpression?.call('integrate($expression, x)');
-        break;
-      case 'solve':
-        onInsertExpression?.call('solve($expression = 0, x)');
-        break;
-      case 'copy':
-        await Clipboard.setData(ClipboardData(text: expression));
-        break;
-    }
-  }
+  final _menu = GlobalKey<PopupMenuButtonState<VoidCallback>>();
 
   @override
   Widget build(BuildContext context) {
+    final t = AppLocalizations.of(context);
+    PopupMenuItem<VoidCallback> item(
+            IconData icon, String label, VoidCallback run) =>
+        PopupMenuItem(
+          value: run,
+          child: Row(children: [
+            Icon(icon, size: 18),
+            const SizedBox(width: 12),
+            Text(label),
+          ]),
+        );
     return GestureDetector(
-      // Right-click (secondary tap) opens the context menu on desktop.
-      onSecondaryTapDown: (d) => _openContextMenu(context, d.globalPosition),
-      // Long-press opens it on touch.
-      onLongPressStart: (d) => _openContextMenu(context, d.globalPosition),
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: color.withValues(alpha: 0.2),
-          radius: 16,
-          child: Text(
-            name,
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 12,
-              color: color,
-            ),
-          ),
-        ),
-        title: Text(
-          name,
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 16,
-            color: color,
-          ),
-        ),
-        subtitle: Text(
-          expression,
-          overflow: TextOverflow.ellipsis,
-          maxLines: 1,
-          style: TextStyle(color: Colors.grey[600]),
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (onShowOnGraph != null)
-              IconButton(
-                onPressed: onShowOnGraph,
-                icon: Icon(Icons.show_chart,
-                    size: 18,
-                    semanticLabel:
-                        AppLocalizations.of(context).funcCtxShowOnGraph),
-                iconSize: 18,
-                tooltip: AppLocalizations.of(context).funcCtxShowOnGraph,
-              ),
-            IconButton(
-              onPressed: onDelete,
-              icon: Icon(Icons.delete_outline,
-                  size: 18,
-                  semanticLabel:
-                      AppLocalizations.of(context).userFunctionsDelete),
-              iconSize: 18,
-              tooltip: AppLocalizations.of(context).varViewerDeleteFunction,
-            ),
+      onSecondaryTap: () => _menu.currentState?.showButtonMenu(),
+      child: _Entry(
+        '$name = $expression',
+        onTap: () => onInsert(expression),
+        onLongPress: () => _menu.currentState?.showButtonMenu(),
+        trailing: PopupMenuButton<VoidCallback>(
+          key: _menu,
+          tooltip: '${MaterialLocalizations.of(context).showMenuTooltip} $name',
+          icon: Icon(Icons.more_vert,
+              size: 18, color: Theme.of(context).colorScheme.onSurfaceVariant),
+          style: const ButtonStyle(visualDensity: VisualDensity.compact),
+          onSelected: (run) => run(),
+          itemBuilder: (context) => [
+            if (onShowOnGraph case final show?)
+              item(Icons.show_chart, t.funcCtxShowOnGraph, show),
+            if (onAnalyze case final analyze?)
+              item(Icons.analytics_outlined, t.funcCtxAnalyze, analyze),
+            item(Icons.trending_up, t.funcCtxDifferentiate,
+                () => onInsert('diff($expression, x)')),
+            item(Icons.area_chart, t.funcCtxIntegrate,
+                () => onInsert('integrate($expression, x)')),
+            item(Icons.lightbulb_outline, t.funcCtxSolve,
+                () => onInsert('solve($expression = 0, x)')),
+            item(Icons.copy, t.funcCtxCopy,
+                () => Clipboard.setData(ClipboardData(text: expression))),
+            item(Icons.delete_outline, t.varViewerDeleteFunction, onDelete),
           ],
         ),
-        onTap: onTap,
       ),
     );
-  }
-}
-
-class _MemoryTile extends StatelessWidget {
-  final String name;
-  final String value;
-  final VoidCallback onTap;
-  final VoidCallback onDelete;
-
-  const _MemoryTile({
-    required this.name,
-    required this.value,
-    required this.onTap,
-    required this.onDelete,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return ListTile(
-      leading: CircleAvatar(
-        backgroundColor: Colors.orange.withValues(alpha: 0.2),
-        radius: 16,
-        child: Text(
-          name,
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 12,
-            color: Colors.orange,
-          ),
-        ),
-      ),
-      title: Text(
-        name,
-        style: const TextStyle(
-          fontWeight: FontWeight.bold,
-          fontSize: 16,
-          color: Colors.orange,
-        ),
-      ),
-      subtitle: Text(
-        value,
-        overflow: TextOverflow.ellipsis,
-        maxLines: 1,
-        style: TextStyle(color: Colors.grey[600]),
-      ),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.keyboard_return,
-              size: 16,
-              color: Colors.grey,
-              semanticLabel: AppLocalizations.of(context).dialogInsert),
-          IconButton(
-            onPressed: onDelete,
-            icon: Icon(Icons.delete_outline,
-                size: 18,
-                semanticLabel: AppLocalizations.of(context).userFunctionsDelete),
-            iconSize: 18,
-            tooltip: AppLocalizations.of(context).deleteMemorySlotTooltip,
-          ),
-        ],
-      ),
-      onTap: onTap,
-    );
-  }
-}
-
-class _MemoryActionButton extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final Color color;
-  final VoidCallback onPressed;
-
-  const _MemoryActionButton({
-    required this.label,
-    required this.icon,
-    required this.color,
-    required this.onPressed,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 70,
-      height: 36,
-      child: ElevatedButton(
-        onPressed: onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: color.withValues(alpha: 0.1),
-          foregroundColor: color,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
-            side: BorderSide(color: color.withValues(alpha: 0.3)),
-          ),
-        ),
-        // Scale down rather than overflow with larger text settings.
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 16, semanticLabel: label),
-              const SizedBox(width: 4),
-              Text(
-                label,
-                style:
-                    const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MemorySlotButton extends StatelessWidget {
-  final String name;
-  final bool hasValue;
-  final String? value;
-  final VoidCallback onPressed;
-
-  const _MemorySlotButton({
-    required this.name,
-    required this.hasValue,
-    this.value,
-    required this.onPressed,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final slot = Material(
-      color: hasValue
-          ? Colors.orange.withValues(alpha: 0.15)
-          : Colors.grey.withValues(alpha: 0.1),
-      borderRadius: BorderRadius.circular(8),
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: BorderRadius.circular(8),
-        child: Container(
-          // The slot is 64x36; two text lines only fit with slim padding.
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: hasValue
-                  ? Colors.orange.withValues(alpha: 0.4)
-                  : Colors.grey.withValues(alpha: 0.3),
-              width: 1,
-            ),
-          ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  name,
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 12,
-                    color: hasValue ? Colors.orange : Colors.grey[600],
-                  ),
-                ),
-                if (hasValue && value != null) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    value!.length > 8 ? '${value!.substring(0, 8)}…' : value!,
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: Colors.grey[500],
-                    ),
-                    maxLines: 1,
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-    // The slot can only show a few characters; hover reveals the value.
-    return hasValue && value != null
-        ? Tooltip(message: '$name = $value', child: slot)
-        : slot;
   }
 }

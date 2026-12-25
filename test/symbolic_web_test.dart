@@ -252,9 +252,12 @@ void main() {
 
     test('unsupported CAS input still reports the native requirement', () {
       if (engine.isNativeAvailable) return;
-      expect(engine.differentiate('sin(x)', 'x'),
+      expect(engine.differentiate('gamma(x)', 'x'),
           contains('requires native library'));
-      expect(engine.solve('x^3 - 1', 'x'), contains('requires native library'));
+      expect(engine.solve('gamma(x) - y', 'x'),
+          contains('requires native library'));
+      expect(engine.differentiate('sin(x)', 'x'), 'cos(x)');
+      expect(engine.solve('x^3 - 1', 'x'), contains('1'));
     });
   });
 

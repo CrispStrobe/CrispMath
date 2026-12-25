@@ -38,11 +38,11 @@ async def type_measured(page, editor, text, pause_ms):
         typed += ch
         start = await page.evaluate('performance.now()')
         await page.keyboard.type(ch)
-        await page.wait_for_function('''([sel, expected]) => {
-          const el = document.querySelector(sel);
-          return el && el.value === expected;
-        }''', arg=['input[aria-label="Expression"], textarea[aria-label="Expression"]', typed],
-            polling='raf')
+        # The editor has the focus; its name is not an aria-label in every build.
+        # It closes brackets itself, so the text may go on after the last key.
+        await page.wait_for_function(
+            'expected => document.activeElement?.value?.startsWith(expected)',
+            arg=typed, polling='raf')
         end = await page.evaluate(
             'new Promise(r => requestAnimationFrame(() => r(performance.now())))')
         latencies.append(end - start)

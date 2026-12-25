@@ -148,6 +148,14 @@ const Map<String, Set<int>> kKnownFunctions = {
   'min': {1, 2, 3, 4},
   'max': {1, 2, 3, 4},
   'gamma': {1},
+  'erf': {1},
+  'erfi': {1},
+  'Si': {1},
+  'Ci': {1},
+  'Ei': {1},
+  'li': {1},
+  'fresnels': {1},
+  'fresnelc': {1},
   'factorial': {1},
   'gcd': {2},
   'lcm': {2},
@@ -1147,6 +1155,11 @@ bool _singleLetterBase(SymExpr e) {
   return name != null && name.length == 1;
 }
 
+String? _letterOf(SymExpr e) => switch (e) {
+      SymSym(:final name) || SymPow(base: SymSym(:final name)) => name,
+      _ => null,
+    };
+
 /// True when [e] is a factor that reads correctly when juxtaposed
 /// directly against its neighbours (`x`, `x^2`) rather than needing an
 /// explicit `*` (`sin(x)`, `(x + 1)`).
@@ -1169,8 +1182,25 @@ bool _tightAtom(SymExpr e) => _juxtaposable(e) || e is SymCall;
 /// Juxtaposable factors run together (`2xy`); everything else is
 /// joined with an explicit `*` (`2x*sin(x)`).
 String _renderProduct(List<SymExpr> factors, BigInt lead) {
-  final sorted = factors.toList()..sort(_compareForDisplay);
-  final parts = [for (final f in sorted) _atom(f)];
+  // Letters, then sums in brackets, then functions: `x*(x + 1)*exp(x)`.
+  int group(SymExpr e) => switch (e) {
+        SymSym() || SymPow(base: SymSym()) => 0,
+        SymCall() || SymPow(base: SymCall()) => 2,
+        _ => 1,
+      };
+  final sorted = factors.toList()
+    ..sort((a, b) {
+      final order = group(a).compareTo(group(b));
+      if (order != 0) return order;
+      // Letters by the alphabet: `3a*b^2`, `a*x^3`.
+      final (nameA, nameB) = (_letterOf(a), _letterOf(b));
+      return nameA != null && nameB != null
+          ? nameA.compareTo(nameB)
+          : _compareForDisplay(a, b);
+    });
+  final parts = [
+    for (final f in sorted) _atom(f)
+  ];
 
   // A coefficient may be glued to a single *one-letter* factor (`2x`,
   // `2x^2`). Two symbols may NOT be glued: `x*y` written as `xy`
@@ -1221,13 +1251,22 @@ String _renderMul(SymMul m) {
   final needsParens = denom.isNotEmpty &&
       (denom.length > 1 ||
           magnitude.denominator != BigInt.one ||
-          !_tightAtom(denom.first));
+          // `_atom` has bracketed a sum already.
+          !(_tightAtom(denom.first) ||
+              denom.first is SymAdd ||
+              denom.first is SymPow));
   return '$sign$numText/${needsParens ? '($denText)' : denText}';
 }
 
 String _renderAdd(SymAdd a) {
   final buf = StringBuffer();
   final terms = a.terms.toList()..sort(_compareForDisplay);
+  // `1 - x^2` rather than `-x^2 + 1`.
+  if (terms.length == 2 &&
+      _splitCoefficient(terms[0]).$1.sign < 0 &&
+      _splitCoefficient(terms[1]).$1.sign > 0) {
+    terms.add(terms.removeAt(0));
+  }
   for (final t in terms) {
     final (coeff, rest) = _splitCoefficient(t);
     final negative = coeff.sign < 0;
@@ -1241,7 +1280,10 @@ String _renderAdd(SymAdd a) {
     } else {
       buf.write(negative ? ' - ' : ' + ');
     }
-    buf.write(renderSymExpr(magnitude));
+    // `a - (b + c)`: a sum that is subtracted keeps its brackets.
+    buf.write(negative && magnitude is SymAdd
+        ? '(${renderSymExpr(magnitude)})'
+        : renderSymExpr(magnitude));
   }
   return buf.toString();
 }

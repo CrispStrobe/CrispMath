@@ -3,6 +3,7 @@
 // What the analysis modules share: a centred page, groups of labelled values
 // and fields for numbers that say when they cannot be read.
 
+import '../utils/logarithms.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 
@@ -17,9 +18,36 @@ double? readModuleNumber(String text) {
   if (trimmed.isEmpty || RegExp(r'\d\s+\d').hasMatch(trimmed)) return null;
   final read = readNumbers(trimmed);
   if (read.problem != null) return null;
-  final value = NumericFallbackEvaluator.evalNumeric(read.text
-      .replaceAllMapped(RegExp(r'(\d),(\d)'), (m) => '${m[1]}.${m[2]}'));
+  final value = NumericFallbackEvaluator.evalNumeric(readLogarithms(
+      read.text.replaceAllMapped(
+          RegExp(r'(\d),(\d)'), (m) => '${m[1]}.${m[2]}')));
   return value != null && value.isFinite ? value : null;
+}
+
+/// [v] to six digits, without the zeros that say nothing.
+String formatModuleNumber(double v) {
+  if ((v - v.roundToDouble()).abs() < 1e-9 && v.abs() < 1e15) {
+    return v.round().toString();
+  }
+  final text = v.toStringAsPrecision(6);
+  final power = text.indexOf('e');
+  final digits = power < 0 ? text : text.substring(0, power);
+  if (!digits.contains('.')) return text;
+  return digits.replaceFirst(RegExp(r'\.?0+$'), '') +
+      (power < 0 ? '' : text.substring(power));
+}
+
+/// `2x² − 3x + 5`: coefficients with what they belong to.
+String formatModuleTerms(List<(double, String)> terms) {
+  final text = StringBuffer();
+  for (final (value, name) in terms) {
+    if (value == 0) continue;
+    text.write(
+        text.isEmpty ? (value < 0 ? '-' : '') : (value < 0 ? ' - ' : ' + '));
+    final size = formatModuleNumber(value.abs());
+    text.write(size == '1' && name.isNotEmpty ? name : '$size$name');
+  }
+  return text.isEmpty ? '0' : '$text';
 }
 
 class ModulePage extends StatelessWidget {
@@ -185,4 +213,46 @@ class ModuleNumberField extends StatelessWidget {
       ),
     );
   }
+}
+
+/// An equation as it is written, with [hint] below when it cannot be read.
+class ModuleEquationField extends StatelessWidget {
+  final TextEditingController controller;
+  final String label, hint;
+  final bool readable;
+  final VoidCallback onChanged;
+  const ModuleEquationField(this.controller,
+      {super.key,
+      required this.label,
+      required this.hint,
+      required this.readable,
+      required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) => TextField(
+        controller: controller,
+        keyboardType: TextInputType.text,
+        autocorrect: false,
+        enableSuggestions: false,
+        style: const TextStyle(fontSize: 18),
+        onChanged: (_) => onChanged(),
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+          helperText: controller.text.trim().isEmpty ? hint : null,
+          helperMaxLines: 3,
+          errorText: readable || controller.text.trim().isEmpty ? null : hint,
+          errorMaxLines: 3,
+          suffixIcon: controller.text.isEmpty
+              ? null
+              : IconButton(
+                  icon: const Icon(Icons.close, size: 20),
+                  tooltip: MaterialLocalizations.of(context).clearButtonTooltip,
+                  onPressed: () {
+                    controller.clear();
+                    onChanged();
+                  },
+                ),
+        ),
+      );
 }

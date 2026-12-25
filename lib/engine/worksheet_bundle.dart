@@ -1,3 +1,4 @@
+import '../utils/logarithms.dart';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -180,7 +181,7 @@ class WorksheetGraph {
   late final String svg;
   late final String curvePath;
   WorksheetGraph(this.expression) {
-    final compiled = NumericFallbackEvaluator.compile(expression);
+    final compiled = NumericFallbackEvaluator.compile(readLogarithms(expression));
     values = List.unmodifiable(List.generate(11, (i) {
       final x = i - 5.0;
       final y = compiled?.evaluate({'x': x});

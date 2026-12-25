@@ -3,6 +3,7 @@
 // Lists, matrices, loops over an index variable, numeric solving, logic and
 // text for the extended calculator language.
 
+import 'infinite_sum.dart';
 import 'dart:convert' show utf8;
 import 'dart:math' as math;
 
@@ -271,7 +272,13 @@ CalcValue _series(CalcEnv env, CallNode node, String op) {
     if (items.isEmpty) return op == '+' ? _zero : _one;
     return items.reduce((a, b) => env.binary(op, a, b).plain);
   }
-  final a = asNum(env.eval(low!)).toInt(), b = asNum(env.eval(high!)).toInt();
+  final last = asNum(env.eval(high!));
+  if (op == '+' && last.isReal && last.re == double.infinity) {
+    final first = asNum(env.eval(low!)).toInt();
+    return Quantity.real(infiniteSum(
+        (n) => asReal(env.evalWith(body!, {name!: Quantity.int(n)})), first));
+  }
+  final a = asNum(env.eval(low!)).toInt(), b = last.toInt();
   if (b - a > 100000) throw const CalcError('too many terms (limit 100000)');
   CalcValue? out;
   for (var i = a; i <= b; i++) {

@@ -13,6 +13,7 @@
 // JSON-encoded for the collection fields so they stay readable in a prefs
 // dump and don't need a separate format-version field today.
 
+import '../utils/logarithms.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -27,6 +28,8 @@ import 'calc/calc_hint.dart';
 import 'notepad.dart';
 import 'linked_graph.dart';
 import 'notepad_plot.dart';
+import 'currency_evaluator.dart';
+import 'graph_expression.dart';
 import 'graph_viewport.dart';
 import 'result_evidence.dart';
 import 'scene_3d/scene_object.dart';
@@ -242,6 +245,7 @@ class AppState extends ChangeNotifier {
 
   static const _kLocale = 'crisp.locale';
   static const _kNumberFormat = 'crisp.numberFormat';
+  static const _kExchangeRates = 'crisp.exchangeRates';
   static const _kDecimalPlaces = 'crisp.decimalPlaces';
   static const _kResultNotation = 'crisp.resultNotation';
   static const _kResultDigits = 'crisp.resultDigits';
@@ -259,6 +263,7 @@ class AppState extends ChangeNotifier {
   static const _kCalculatorKeypad = 'crisp.calculatorKeypad';
   static const _kLibraryRecents = 'crisp.libraryRecents';
   static const _kOnboardingDismissed = 'crisp.onboardingDismissed';
+  static const _kLogBaseKnown = 'crisp.logBase10Known';
   static const _kAutoBindSolve = 'crisp.autoBindSolve';
   static const _kUserFunctions = 'crisp.userFunctions';
   static const _kNotepadDocs = 'crisp.notepadDocs'; // legacy migration source
@@ -365,6 +370,28 @@ class AppState extends ChangeNotifier {
   bool _onboardingDismissed = false;
   bool get onboardingDismissed => _onboardingDismissed;
 
+  /// Saved work written when `log` was still the natural logarithm: names of
+  /// notes, functions and graphs. Empty once the notice was closed.
+  List<String> _worksWithLog = const [];
+  List<String> get worksWithLog => _worksWithLog;
+
+  void setLogBaseKnown() {
+    _worksWithLog = const [];
+    _prefs?.setBool(_kLogBaseKnown, true);
+  }
+
+  List<String> _findWorksWithLog() {
+    bool uses(String text) => readLogarithms(text) != text;
+    return [
+      for (final doc in notepadDocuments.values)
+        if (doc.lines.any((l) => uses(l.source))) doc.name,
+      for (final f in userFunctions.values)
+        if (uses(f.body)) f.name,
+      for (final g in graphFunctions)
+        if (uses(g)) 'y = $g',
+    ];
+  }
+
   /// When true, `solve(eq, x)` in the calculator/notepad also stores
   /// the solution into `AppState.userVariables` (variable `x`), so a
   /// subsequent `x + 1`-style expression resolves with that value.
@@ -423,6 +450,7 @@ class AppState extends ChangeNotifier {
     _calculatorKeypad = false;
     _libraryRecents = const [];
     _onboardingDismissed = false;
+    _worksWithLog = const [];
     _textScale = 1.0;
     _highContrast = false;
     _autoBindSolve = false;
@@ -450,6 +478,16 @@ class AppState extends ChangeNotifier {
 
     try {
       _prefs = await SharedPreferences.getInstance();
+      CurrencyEvaluator.current = null;
+      if (_prefs!.getString(_kExchangeRates) case final String stored) {
+        try {
+          final json = jsonDecode(stored) as Map;
+          CurrencyEvaluator.current = ExchangeRates.read(
+              json, DateTime.parse('${json['since']}'));
+        } catch (_) {
+          // The bundled rates are always there.
+        }
+      }
       final lang = _prefs!.getString(_kLocale);
       if (lang != null && const {'en', 'de', 'fr', 'es'}.contains(lang)) {
         _locale = Locale(lang);
@@ -655,6 +693,11 @@ class AppState extends ChangeNotifier {
       } catch (e) {
         debugPrint('STATE: failed to restore graph links: $e');
       }
+    }
+    if (_prefs?.getBool(_kLogBaseKnown) != true) {
+      _worksWithLog = _findWorksWithLog();
+      // New work already means base 10
+      if (_worksWithLog.isEmpty) setLogBaseKnown();
     }
     // First-launch seed (decision #7): empty `Untitled` + the static
     // `Welcome` sample. Runs whenever there are zero notepad docs,
@@ -1337,7 +1380,10 @@ class AppState extends ChangeNotifier {
     ResultEvidence? resultEvidence,
     String? ansValue,
   }) {
-    final formatted = formatNumber(result);
+    // `2/3 to 4 decimals` has the form that was asked for.
+    final formatted = ansValue != null && num.tryParse(result) != null
+        ? result
+        : formatNumber(result);
     final entry = CalculationEntry(
       expression: expression,
       result: formatted,
@@ -1557,11 +1603,13 @@ class AppState extends ChangeNotifier {
     return params.putIfAbsent(name, () => 1.0);
   }
 
-  void setParameter(int slot, String name, double value) {
+  /// While a value runs by itself, it is stored only at its end.
+  void setParameter(int slot, String name, double value,
+      {bool persist = true}) {
     final params = functionParameters.putIfAbsent(slot, () => {});
-    if (params[name] == value) return;
+    if (params[name] == value && !persist) return;
     params[name] = value;
-    _persistParameters();
+    if (persist) _persistParameters();
     _notify({AppStateDomain.graphs});
   }
 
@@ -1679,6 +1727,49 @@ class AppState extends ChangeNotifier {
     return slot;
   }
 
+  void setExchangeRates(ExchangeRates rates) {
+    CurrencyEvaluator.current = rates;
+    _prefs?.setString(_kExchangeRates, jsonEncode(rates.toJson()));
+    _notify({AppStateDomain.settings});
+  }
+
+  /// Draws [plots] in free slots and opens the graph there. False without
+  /// enough of them. A plot that is there already is not drawn twice.
+  bool openInGraph(List<String> plots,
+      {double? from, double? to, Map<String, double> values = const {}}) {
+    final slots = <int>[];
+    for (final plot in plots) {
+      final there = graphFunctions.indexOf(plot);
+      final slot = there >= 0
+          ? there
+          : [
+              for (final (i, f) in graphFunctions.indexed)
+                if (f.isEmpty && !slots.contains(i)) i
+            ].firstOrNull;
+      if (slot == null) return false;
+      slots.add(slot);
+    }
+    for (final (i, slot) in slots.indexed) {
+      if (graphFunctions[slot] != plots[i]) updateFunction(slot, plots[i]);
+      for (final name in GraphExpression.read(plots[i]).parameters) {
+        if (values[name] case final double value) {
+          setParameter(slot, name, value);
+        }
+      }
+    }
+    final expression = GraphExpression.bodyOf(plots.first);
+    _requestedGraph = (
+      slot: slots.first,
+      plot: from == null || to == null || expression == null
+          ? null
+          : PlotSpec(expression: expression, variable: 'x', lo: from, hi: to)
+    );
+    _notify({AppStateDomain.graphs});
+    _requestedTab = 2;
+    _notify({AppStateDomain.navigation});
+    return true;
+  }
+
   /// Bring an independent graph into a fresh document with its current slider
   /// values. The document becomes the source of the existing slot, so edits
   /// remain connected and cannot overwrite another worksheet's definitions.
@@ -1700,13 +1791,13 @@ class AppState extends ChangeNotifier {
     }
     // Match the finite interval limits accepted by the graph view.
     GraphBounds(xMin, xMax, -1, 1);
-    final expression = LatexConversionUtils.fromLatex(graphFunctions[slot])
-        .trim()
-        .replaceFirst(RegExp(r'^y\s*=\s*'), '');
+    final expression = GraphExpression.bodyOf(
+            LatexConversionUtils.fromLatex(graphFunctions[slot])) ??
+        '';
     if (expression.isEmpty) throw StateError('Choose a nonempty graph.');
     final document = NotepadDocument.fresh(name: name)..lines.clear();
     for (final parameter
-        in ExpressionPreprocessingUtils.detectParameters(expression, 'x')) {
+        in GraphExpression.read(expression).parameters) {
       final value = functionParameters[slot]?[parameter] ?? 1.0;
       if (!value.isFinite) {
         throw StateError('Use a finite value for $parameter.');

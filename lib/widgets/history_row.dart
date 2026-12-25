@@ -3,15 +3,20 @@
 // One past calculation. A click on the expression or on the result puts it at
 // the cursor; the mouse also shows buttons to copy, edit and delete.
 
+import '../engine/currency_evaluator.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_math_fork/flutter_math.dart';
 
 import '../engine/app_state.dart';
 import '../engine/calc/calc_evaluator.dart';
 import '../localization/app_localizations.dart';
+import '../services/exchange_rates.dart';
 import '../utils/error_formatter.dart';
 import '../utils/exact_integer.dart';
+import '../utils/math_display_utils.dart';
+import '../utils/result_latex.dart';
 import '../utils/result_style.dart';
 import 'angle_mode_button.dart';
 import 'boolean_chip.dart';
@@ -105,7 +110,8 @@ class _HistoryRowState extends State<HistoryRow> {
     if (wanted != _secondFor) {
       _secondFor = wanted;
       _second = secondResult(_entry.ansValue, widget.secondForm,
-          style: widget.style, shown: _entry.result);
+              style: widget.style, shown: _entry.result) ??
+          approximateLine(_entry.result, widget.style);
     }
     return _second;
   }
@@ -131,13 +137,66 @@ class _HistoryRowState extends State<HistoryRow> {
                   child: child),
             );
 
+  /// A matrix with its rows below each other. A wide one scrolls.
+  Widget _matrix(
+          List<List<String>> cells, String shown, ColorScheme scheme) =>
+      SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Math.tex(
+            '= ${matrixLatex(cells, show: widget.style.show)}',
+            textStyle: TextStyle(fontSize: 20, color: scheme.onSurface),
+            onErrorFallback: (_) => Text('= $shown',
+                style: TextStyle(fontSize: 18, color: scheme.onSurface)),
+          ),
+        ),
+      );
+
+  /// A formula, in several lines if it is long.
+  Widget _formula(String latex, String shown, ColorScheme scheme) =>
+      LayoutBuilder(builder: (context, constraints) {
+        final size = widget.atStart ? 22.0 : 24.0;
+        final wide = MediaQuery.textScalerOf(context).scale(size) * 0.52;
+        final fits = latexWidth(latex) * wide <= constraints.maxWidth;
+        final lines = fits
+            ? [latex]
+            : latexLines(latex, constraints.maxWidth ~/ (wide * 0.9));
+        return Column(
+          crossAxisAlignment: widget.atStart
+              ? CrossAxisAlignment.start
+              : CrossAxisAlignment.end,
+          children: [
+            for (final line in lines)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 2),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Math.tex(
+                    line,
+                    textStyle: TextStyle(
+                        fontSize: fits ? size : size * 0.9,
+                        color: scheme.onSurface),
+                    onErrorFallback: (_) => Text(
+                        lines.length == 1 ? shown : line,
+                        style:
+                            TextStyle(fontSize: 18, color: scheme.onSurface)),
+                  ),
+                ),
+              ),
+          ],
+        );
+      });
+
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     final result = _entry.result;
     final isError = EngineErrorFormatter.isError(result);
-    final isValue = !isError && !EngineErrorFormatter.isStatus(result);
+    final isValue = !isError &&
+        !EngineErrorFormatter.isStatus(result) &&
+        !EngineErrorFormatter.isWithoutSolution(result);
     // Arbitrary-precision integers (100! has 158 digits) are shortened in the
     // middle, explained by a tooltip, and copied in full by a click.
     final digitCount = isError ? 0 : ExactInteger.digitCount(result);
@@ -150,16 +209,47 @@ class _HistoryRowState extends State<HistoryRow> {
     final shown = isValue
         ? widget.style.show(isBigInt ? ExactInteger.abbreviate(result) : result)
         : EngineErrorFormatter.format(result, t);
-    final second = isValue ? _secondLine() : null;
+    final dates = MaterialLocalizations.of(context);
+    final rateDay =
+        isValue && CurrencyEvaluator.isConverted(_entry.expression, result)
+            ? CurrencyEvaluator.dayOf(
+                _entry.expression, result, _entry.lastModified)
+            : null;
+    final second = isValue
+        ? _secondLine() ??
+            (rateDay == null
+                ? null
+                : t.currencyRateNote(rateDay == CurrencyEvaluator.ratesOf
+                    ? dates.formatMonthYear(rateDay)
+                    : dates.formatMediumDate(rateDay)))
+        : null;
+    // Old rates can be renewed right where they are used.
+    final renew = rateDay != null &&
+        DateTime.now().difference(rateDay).inDays > 7 &&
+        (CurrencyEvaluator.current == null ||
+            rateDay != CurrencyEvaluator.ratesOf);
     final angle = _entry.angleMode;
     final angleHint = angle == null
         ? null
         : '${t.settingsAngleMode}: ${_angleName(angle, t)}';
 
+    final matrix = isValue ? matrixResultCells(result) : null;
+    final latex = isValue && matrix == null
+        ? resultLatex(result,
+            show: (text) => widget.style.show(widget.style.format(text)))
+        : null;
+    // `x = 2` says it all; `= x = 2` only repeats a sign.
+    final equation = RegExp(
+            r'^[A-Za-zλ]\w* [=≈<>≤≥≠∈] |^\S+ [<≤] [A-Za-z] [<≤] |^\(\w+(?:, \w+)+\) [=≈] ')
+        .hasMatch(result);
     Widget value = flag != null
         ? BooleanChip(value: flag)
+        : matrix != null
+            ? _matrix(matrix, shown, scheme)
+        : latex != null
+            ? _formula(equation ? latex : '=$latex', '= $shown', scheme)
         : FittedResultText(
-            isValue ? '= $shown' : shown,
+            isValue && !equation ? '= $shown' : shown,
             sizes: isError
                 ? const [16]
                 : isBigInt
@@ -241,6 +331,14 @@ class _HistoryRowState extends State<HistoryRow> {
                 textAlign:
                     widget.atStart ? TextAlign.left : TextAlign.right,
                 style: TextStyle(fontSize: 15, color: scheme.onSurfaceVariant)),
+          if (renew)
+            TextButton(
+                style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    minimumSize: const Size(0, 36),
+                    padding: EdgeInsets.zero),
+                onPressed: () => ExchangeRateService.update(context),
+                child: Text(t.ratesUpdate)),
         ],
       ),
     );

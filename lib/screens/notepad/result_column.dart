@@ -144,6 +144,8 @@ class _NotepadResultColumn extends StatelessWidget {
       ? line.cachedResult ?? shown
       : shown;
 
+  static final _amount = RegExp(r'^-?\d+(?:\.\d+)?(?:\s+[^\d\s=+*/^(-][^=+*^(]*)?$');
+
   Widget _buildResult(BuildContext context, String res, TextAlign textAlign) {
     final scheme = Theme.of(context).colorScheme;
     // Inline plot: the evaluator stores a `__plot__:` sentinel.
@@ -175,12 +177,18 @@ class _NotepadResultColumn extends StatelessWidget {
     }
     final color = scheme.primary;
     final style = TextStyle(fontSize: 16, color: color);
-    final latex = MathDisplayUtils.toHistoryDisplayLatex(res);
     final shown = AppState().showResult(res);
+    // Algebra as in a book, the same as in the calculator.
+    final cells = matrixResultCells(res);
+    final drawn = cells != null
+        ? matrixLatex(cells, show: AppState().showResult)
+        : resultLatex(res, show: AppState().showResult);
+    final latex = drawn ?? MathDisplayUtils.toHistoryDisplayLatex(res);
     Widget body;
     try {
-      // Digit groups and `× 10⁶` are typeset already.
-      body = shown != res
+      // Digit groups and `× 10⁶` are typeset already, and an amount such as
+      // `900 EUR` is no formula.
+      body = drawn == null && (shown != res || _amount.hasMatch(res))
           ? Text(shown, style: style, textAlign: textAlign)
           : Math.tex(
               latex,

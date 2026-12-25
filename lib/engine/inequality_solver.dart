@@ -15,7 +15,10 @@
 // ≤ / ≥ / ≠ / ∈ ℝ / ∈ ∅ as appropriate.
 
 import 'calculator_engine.dart';
+import 'equation_isolation.dart';
 import 'numeric_fallback.dart';
+import 'symbolic_calculus.dart';
+import 'symbolic_expr.dart';
 import 'symbolic_web.dart';
 
 class InequalitySolver {
@@ -41,10 +44,16 @@ class InequalitySolver {
     // --- Exact real roots of f(x) = 0 ---
     final roots = _realRoots(engine, expr, variable);
     if (roots == null) {
-      return 'Error: could not solve the inequality (only polynomial '
-          'inequalities are supported)';
+      return 'Error: could not solve the inequality';
     }
-    roots.sort((a, b) => a.value.compareTo(b.value));
+    final cuts = _cuts(expr, variable);
+    if (cuts == null) return 'Error: could not solve the inequality';
+    roots.addAll(cuts);
+    // Of two at the same place, the zero counts.
+    roots.sort((a, b) => (a.value - b.value).abs() > 1e-10
+        ? a.value.compareTo(b.value)
+        : (a.isZero ? 0 : a.isOpen ? 1 : 2)
+            .compareTo(b.isZero ? 0 : b.isOpen ? 1 : 2));
     // Merge numerically-equal roots (double roots reported twice).
     final unique = <_Root>[];
     for (final r in roots) {
@@ -71,9 +80,24 @@ class InequalitySolver {
     final positive = <bool>[];
     for (final p in samplePoints) {
       final v = f(p);
-      if (v.isNaN) return 'Error: could not evaluate the inequality';
+      if (v.isNaN && cuts.isEmpty) {
+        return 'Error: could not evaluate the inequality';
+      }
       positive.add(v > 0);
     }
+
+    // A zero belongs to `≥`. At the edge of the domain the value decides:
+    // `√x + 1 > 0` holds for 0, `ln(x) < 0` does not.
+    final included = [
+      for (final r in unique)
+        if (r.isZero)
+          !strict
+        else if (r.isOpen)
+          false
+        else
+          [f(r.value), f(r.value + 1e-13), f(r.value - 1e-13)].any((v) =>
+              v.isFinite && v.abs() < 1e6 && (strict ? v > 0 : v >= 0))
+    ];
 
     // --- Compose the solution set ---
     // Intervals are (root[i-1], root[i]) with ±∞ at the ends. A root
@@ -84,13 +108,14 @@ class InequalitySolver {
       if (!positive[i]) continue;
       final lo = i == 0 ? null : unique[i - 1];
       final hi = i == n ? null : unique[i];
-      segments.add(_Segment(lo, hi, !strict, !strict));
+      segments.add(_Segment(lo, hi, lo != null && included[i - 1],
+          hi != null && included[i]));
     }
-    if (!strict) {
+    if (included.contains(true)) {
       // Isolated solutions: roots whose neighbours are both negative
       // (e.g. (x-1)^2 <= 0 -> x = 1).
       for (var i = 0; i < n; i++) {
-        if (!positive[i] && !positive[i + 1]) {
+        if (included[i] && !positive[i] && !positive[i + 1]) {
           segments.add(_Segment(unique[i], unique[i], true, true));
         }
       }
@@ -99,7 +124,10 @@ class InequalitySolver {
       // Merge segments sharing an endpoint ([a,b] ∪ [b,c] -> [a,c]).
       for (var i = 0; i + 1 < segments.length;) {
         final cur = segments[i], next = segments[i + 1];
-        if (cur.hi != null && next.lo != null && identical(cur.hi, next.lo)) {
+        if (cur.hi != null &&
+            identical(cur.hi, next.lo) &&
+            cur.hiIncl &&
+            next.loIncl) {
           segments[i] = _Segment(cur.lo, next.hi, cur.loIncl, next.hiIncl);
           segments.removeAt(i + 1);
         } else {
@@ -143,7 +171,8 @@ class InequalitySolver {
       final out = engine.solve(expr, variable);
       if (!out.startsWith('Error')) rootStrings = _parseSolveOutput(out);
     }
-    rootStrings ??= SymbolicWeb.solveList(expr, variable);
+    rootStrings ??= SymbolicWeb.solveList(expr, variable) ??
+        EquationIsolation.solve(expr, variable);
     if (rootStrings == null) return null;
 
     final roots = <_Root>[];
@@ -158,11 +187,68 @@ class InequalitySolver {
     return roots;
   }
 
+  /// Where the function begins, ends or has a pole; null if that cannot be
+  /// told exactly.
+  static List<_Root>? _cuts(String expr, String variable) {
+    if (SymbolicWeb.expand(expr) != null) return const [];
+    final tree = SymbolicCalculus.read(expr);
+    if (tree == null) return null;
+    // Whether the function has a value at the edge itself.
+    final edges = <(SymExpr, bool)>[];
+    for (final part in partsOf(tree)) {
+      if (!containsSymbol(part, variable)) continue;
+      switch (part) {
+        case SymPow(:final base, exponent: SymNum(:final value))
+            when value.sign < 0 || value.denominator.isEven:
+          edges.add((base, value.sign > 0));
+        case SymPow(exponent: SymNum()):
+          break;
+        case SymPow(:final base) when containsSymbol(base, variable):
+          edges.add((base, false));
+        case SymCall(name: 'ln', args: [final u]):
+          edges.add((u, false));
+        case SymCall(
+              name: ('asin' || 'acos' || 'atanh') && final name,
+              args: [final u]
+            ):
+          for (final end in [1, -1]) {
+            edges.add((symAdd([u, symInt(end)]), name != 'atanh'));
+          }
+        case SymCall(name: 'acosh', args: [final u]):
+          edges.add((symAdd([u, symInt(-1)]), true));
+        case SymCall(
+              name: 'sin' || 'cos' || 'sinh' || 'cosh' || 'tanh' || 'atan' ||
+                  'abs' || 'cbrt' || 'asinh'
+            ):
+          break;
+        case SymCall():
+          return null;
+        default:
+          break;
+      }
+    }
+    final out = <_Root>[];
+    for (final (edge, closed) in edges) {
+      if (!containsSymbol(edge, variable)) continue;
+      final text = SymbolicCalculus.show(edge);
+      final at = SymbolicWeb.solveList(text, variable) ??
+          EquationIsolation.solve(text, variable);
+      if (at == null) return null;
+      for (final s in at) {
+        if (RegExp(r'(?<![a-zA-Z])[iI](?![a-zA-Z])').hasMatch(s)) continue;
+        final v = NumericFallbackEvaluator.evalNumeric(s.replaceAll(' ', ''));
+        if (v == null || !v.isFinite) return null;
+        out.add(_Root(s.trim(), v, isZero: false, isOpen: !closed));
+      }
+    }
+    return out;
+  }
+
   static List<String>? _parseSolveOutput(String out) {
     final eq = out.indexOf('=');
     if (eq < 0) return null;
     var rhs = out.substring(eq + 1).trim();
-    if (rhs == '(no solutions)') return [];
+    if (rhs == '(no solutions)' || rhs == '(no real solutions)') return [];
     if (rhs.startsWith('{') && rhs.endsWith('}')) {
       rhs = rhs.substring(1, rhs.length - 1);
       final parts = <String>[];
@@ -191,10 +277,10 @@ class InequalitySolver {
       return '$v ∈ ℝ';
     }
     // Full line minus isolated points: (-∞,a) ∪ (a,b) ∪ (b,∞) -> x ≠ a ∧ x ≠ b
-    if (strict &&
-        segments.first.lo == null &&
+    if (segments.first.lo == null &&
         segments.last.hi == null &&
-        segments.length == roots.length + 1) {
+        segments.length == roots.length + 1 &&
+        !segments.any((s) => s.loIncl || s.hiIncl)) {
       var chain = true;
       for (var i = 0; i + 1 < segments.length; i++) {
         if (!identical(segments[i].hi, segments[i + 1].lo)) chain = false;
@@ -210,7 +296,13 @@ class InequalitySolver {
 class _Root {
   final String text;
   final double value;
-  _Root(this.text, this.value);
+
+  /// Not a zero of the function, but an edge of its domain or a pole.
+  final bool isZero;
+
+  /// Without a value there.
+  final bool isOpen;
+  _Root(this.text, this.value, {this.isZero = true, this.isOpen = false});
 }
 
 class _Segment {

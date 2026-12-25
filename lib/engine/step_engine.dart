@@ -19,7 +19,11 @@
 // solving get their own engines (PLAN P5 "Recommended next").
 
 import 'calculator_engine.dart';
+import 'numeric_fallback.dart';
 import 'polynomial.dart';
+import 'rational_integrator.dart';
+import 'symbolic_integral.dart';
+import 'scene_3d/equation_object.dart' show explicitProducts;
 
 /// A single step in a derivation. Each piece is plain text that the
 /// renderer wraps in LaTeX as needed.
@@ -76,6 +80,7 @@ class StepEngine {
   /// `after` field.
   static List<MathStep> differentiate(
       String expression, String variable, CalculatorEngine engine) {
+    expression = explicitProducts(expression);
     final steps = <MathStep>[];
     _trace(expression, variable, engine, steps);
 
@@ -102,6 +107,7 @@ class StepEngine {
   /// SymEngine's `solve()` result — still useful, just un-elaborated.
   static List<MathStep> solve(
       String input, String variable, CalculatorEngine engine) {
+    input = explicitProducts(input);
     final steps = <MathStep>[];
 
     // 1. Normalize to `lhs - rhs = 0`.
@@ -191,7 +197,7 @@ class StepEngine {
 
     steps.add(MathStep(
       rule: 'Identify coefficients',
-      formula: r"a\,$variable + b = 0",
+      formula: 'a\\,$variable + b = 0',
       before: '$body = 0',
       after: 'a = $a,  b = $b',
       note: 'Pick off the leading coefficient and the constant term — '
@@ -203,7 +209,7 @@ class StepEngine {
     final negB = engine.simplify('-($b)');
     steps.add(MathStep(
       rule: 'Subtract the constant',
-      formula: r"a\,$variable = -b",
+      formula: 'a\\,$variable = -b',
       before: '$a·$variable + ($b) = 0',
       after: '$a·$variable = $negB',
       note: 'Move the constant to the other side.',
@@ -214,7 +220,7 @@ class StepEngine {
     final solution = engine.simplify('-($b)/($a)');
     steps.add(MathStep(
       rule: 'Divide by the coefficient',
-      formula: r"$variable = -\dfrac{b}{a}",
+      formula: '$variable = -\\dfrac{b}{a}',
       before: '$a·$variable = $negB',
       after: '$variable = $solution',
       note: 'Divide both sides by the leading coefficient to isolate '
@@ -301,7 +307,8 @@ class StepEngine {
     // engine generates internally.
     final pattern =
         RegExp('(?<![a-zA-Z_])${RegExp.escape(variable)}(?![a-zA-Z_0-9])');
-    return expr.replaceAll(pattern, '($value)');
+    // A derivative may read `2x`, and the bridge knows no `2(3)`.
+    return explicitProducts(expr).replaceAll(pattern, '($value)');
   }
 
   static bool _looksLikeZero(String s) {
@@ -330,27 +337,82 @@ class StepEngine {
   /// cosh}; and the special case ∫ln(x)dx = x·ln(x) − x.
   static List<MathStep> integrate(
       String expr, String variable, CalculatorEngine engine) {
+    expr = explicitProducts(expr);
     final steps = <MathStep>[];
-    final antideriv = _traceIntegrate(expr, variable, engine, steps);
+    var antideriv = _traceIntegrate(expr, variable, engine, steps);
+    if (antideriv == null) {
+      final way = <IntegralStep>[];
+      final found = SymbolicIntegral.integrate(expr, variable,
+          rational: (source, x) => RationalIntegrator.integrate(engine, source, x),
+          steps: way);
+      if (found != null) {
+        antideriv = found;
+        steps
+          ..clear()
+          ..addAll([
+            for (final s in way) ..._asSteps(s, engine)
+          ]);
+      }
+    }
 
     // Append the assembled antiderivative as the final Result step.
-    // When the rule walker fully elaborated the trace we have an
-    // accurate Dart-computed answer; only when nothing matched do we
-    // fall back to whatever SymEngine returned in the last step's
-    // `after` field (which on a bridge that lacks integrate() will be
-    // an error string — but at least the trace itself is honest).
+    // Without one the integral stays as it was asked for.
     steps.add(MathStep(
       rule: 'Result',
       formula: '',
       before: '∫ $expr d$variable',
-      after: antideriv != null
-          ? '$antideriv + C'
-          : steps.isNotEmpty
-              ? steps.last.after
-              : 'Unable to integrate',
+      // The last step may have been about one part of a sum only.
+      after:
+          antideriv != null
+              ? '${_shorter(antideriv, engine)} + C'
+              : '∫ $expr d$variable',
     ));
 
     return steps;
+  }
+
+  static Iterable<MathStep> _asSteps(IntegralStep s, CalculatorEngine engine) sync* {
+    var before = s.before;
+    final fraction = RegExp(r'^∫ (.+) d([A-Za-z]\w*)$').firstMatch(before);
+    if (s.rule == 'Integrate the fraction' && fraction != null) {
+      final sum = RationalIntegrator.partialFractions(
+          engine, fraction[1]!, fraction[2]!);
+      var depth = 0, several = false;
+      for (var i = 1; sum != null && i < sum.length; i++) {
+        if (sum[i] == '(') depth++;
+        if (sum[i] == ')') depth--;
+        if (depth == 0 && (sum[i] == '+' || sum[i] == '-')) several = true;
+      }
+      if (sum != null && several && sum != fraction[1]) {
+        before = '∫ ($sum) d${fraction[2]}';
+        yield MathStep(
+          rule: 'Partial fraction decomposition',
+          formula: '',
+          before: s.before,
+          after: before,
+        );
+      }
+    }
+    yield MathStep(
+      rule: s.rule,
+      formula: s.note == 'ibpGeneral' ? r"\int u \, dv = u v - \int v \, du" : '',
+      before: before,
+      after: s.after,
+      noteI18n: s.note == null ? null : StepNote(s.note!, s.values),
+    );
+  }
+
+  /// [antiderivative] without the brackets and factors that the rules leave,
+  /// such as `3·(x^3/3)`.
+  static String _shorter(String antiderivative, CalculatorEngine engine) {
+    // The bridge reads no `ln|x|`.
+    if (!engine.isNativeAvailable || antiderivative.contains('|')) {
+      return antiderivative;
+    }
+    final simple = engine.simplify(antiderivative);
+    return simple.startsWith('Error') || simple.length > antiderivative.length
+        ? antiderivative
+        : simple;
   }
 
   /// Authoritative antiderivative: runs the rule walker and returns the
@@ -361,7 +423,8 @@ class StepEngine {
   /// safe: the walker never calls `engine.integrate`.
   static String? antiderivative(
       String expr, String variable, CalculatorEngine engine) {
-    return _traceIntegrate(expr, variable, engine, <MathStep>[]);
+    return _traceIntegrate(
+        explicitProducts(expr), variable, engine, <MathStep>[]);
   }
 
   /// Recursive walker. Returns the assembled antiderivative string
@@ -1040,6 +1103,8 @@ class StepEngine {
         }
         final a = engine.simplify('($numAtR) / ($dDenAtR)');
         if (a.startsWith('Error')) return null;
+        // The factor is in the numerator too.
+        if (_looksLikeZero(a)) continue;
 
         decompositionParts.add('($a)/($factorStr)');
         if (a == '1') {
@@ -1104,6 +1169,11 @@ class StepEngine {
     if (decompositionParts.isEmpty) return null;
 
     final decomposition = decompositionParts.join(' + ');
+    // Roots that are no small integers, a factor without real roots or a
+    // numerator of high degree are not in it.
+    if (!_agree(decomposition, '($numStripped)/($denStripped)', variable)) {
+      return null;
+    }
     final result = resultParts.join(' + ');
     final rootList = rootMultiplicity.entries
         .map((e) => e.value > 1 ? '${e.key} (×${e.value})' : '${e.key}')
@@ -1138,6 +1208,18 @@ class StepEngine {
       noteI18n: const StepNote('partialFractionsIntegrate'),
     ));
     return result;
+  }
+
+  /// Whether [a] and [b] have the same values wherever both can be computed.
+  static bool _agree(String a, String b, String variable) {
+    final left = NumericFallbackEvaluator.compile(a);
+    final right = NumericFallbackEvaluator.compile(b);
+    for (final x in const [0.371, -1.617, 2.713, -3.293, 7.519]) {
+      final p = left?.evaluate({variable: x}), q = right?.evaluate({variable: x});
+      if (p == null || q == null || !p.isFinite || !q.isFinite) continue;
+      if ((p - q).abs() > 1e-7 * (1 + q.abs())) return false;
+    }
+    return true;
   }
 
   /// V5: trig substitution for integrands that are `sqrt(a² − x²)`,

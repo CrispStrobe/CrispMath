@@ -1,3 +1,6 @@
+import '../engine/calc/calc_convert.dart' show hasMeaning, mixesTimes;
+import '../utils/spoken_math.dart';
+import '../utils/logarithms.dart';
 import '../engine/result_evidence.dart';
 import '../engine/calc/calc_hint.dart';
 import '../engine/calc/calc_library.dart';
@@ -18,7 +21,11 @@ import 'package:flutter_math_fork/flutter_math.dart';
 
 // Engine imports
 import '../engine/app_state.dart';
+import '../engine/currency_evaluator.dart';
+import '../engine/graph_expression.dart';
+import '../engine/plot_request.dart';
 import '../engine/calculator_engine.dart';
+import '../engine/ode_question.dart';
 import '../widgets/native_bridge_status_listenable.dart';
 import '../engine/function_reference.dart';
 import '../engine/inequality_solver.dart';
@@ -36,7 +43,7 @@ import '../widgets/history_help_modal.dart';
 import '../widgets/history_row.dart';
 import '../widgets/number_format_settings.dart';
 import '../widgets/calculator_input_bar.dart';
-import '../widgets/memory_dialogs.dart';
+import '../widgets/formula_form_dialog.dart';
 import '../widgets/function_picker_dialogs.dart';
 import '../widgets/progress_overlay.dart';
 import '../widgets/steps_dialog.dart';
@@ -48,17 +55,21 @@ import '../engine/step_engine.dart';
 import '../engine/calc/calc_completion.dart';
 import '../engine/calc/calc_evaluator.dart';
 import '../engine/unit_expression.dart';
+import '../engine/usual_units.dart';
 
 // Utils imports
 import '../services/engine_service.dart';
 import '../services/calculator_history_file.dart';
+import '../utils/input_notation.dart';
 import '../utils/browser_focus.dart'
     if (dart.library.js_interop) '../utils/browser_focus_web.dart';
 import '../utils/expression_editing.dart';
 import '../utils/keyboard_input_handler.dart';
 import '../utils/latex_conversion_utils.dart';
+import '../utils/user_function_definition.dart';
 import '../utils/number_separators.dart';
 import '../utils/error_formatter.dart';
+import '../utils/everyday_questions.dart' show readNumberList;
 import '../utils/expression_preprocessing_utils.dart';
 import '../utils/math_display_utils.dart';
 import '../utils/share_link.dart';
@@ -130,7 +141,6 @@ class CalculatorScreenState extends State<CalculatorScreen>
   static bool _historyImportInProgress = false;
   final AppState _appState = AppState();
   final CalculatorEngine _engine = CalculatorEngine();
-  final Map<String, String> _memory = {};
 
   late TabController _tabController;
   final GlobalKey<CalculatorInputBarState> _inputBar = GlobalKey();
@@ -750,26 +760,31 @@ class CalculatorScreenState extends State<CalculatorScreen>
         );
     final (input, _) = splitNote(of ?? _latexController.text);
     if (input.isEmpty) return nothing;
-    final numbers = readNumbers(input);
+    final numbers = _numbersOf(input);
     if (numbers.problem case final String problem) {
       return wrong('Error: $problem', ours: true);
     }
-    final text = closeBrackets(numbers.text);
+    if (_plotRequest(numbers.text) != null) return nothing;
+    final text = _readNotation(closeBrackets(numbers.text));
     // `5 km to` still waits for its unit and is no product with a name "to".
     if (RegExp(r'(?:\s(?:to|as)|->|→)\s*$').hasMatch(text)) return nothing;
     try {
       // Same LaTeX → engine syntax conversion as _calculate; the raw field
       // text (`2\cdot 3`, `\frac{1}{2}`) does not parse, so without it the
       // preview stayed empty for nearly every expression.
-      final expr = LatexConversionUtils.fromLatex(text);
+      final expr = readLogarithms(LatexConversionUtils.fromLatex(text));
       // Assignments / definitions (`x = 3`, `f(x) = …`) only make sense on
       // submit; previewing them printed a misleading parse error.
       if (RegExp(r'(?<![<>=!])=(?!=)').hasMatch(expr)) return nothing;
       final source =
           ExpressionPreprocessingUtils.substituteAns(expr, _appState);
       if (_engine.tryEvaluatePrecisionCall(source) == null) {
-        final unit = UnitExpressionEvaluator.tryEvaluate(source);
-        if (unit != null && !unit.startsWith('Error')) return shown(unit);
+        final unit = mixesTimes(source)
+            ? null
+            : UnitExpressionEvaluator.tryEvaluate(source);
+        if (unit != null && !unit.startsWith('Error')) {
+          return shown(inUsualUnit(source, unit));
+        }
         // A random draw would differ from the submitted one.
         if (text.contains('rand')) return nothing;
         final extended = _evaluateExtended(text, maxSteps: 20000);
@@ -783,10 +798,15 @@ class CalculatorScreenState extends State<CalculatorScreen>
       // submit path would offload (integrate, factor, matrices, long
       // input, big factorials) would freeze typing here, so it is only
       // computed on submit.
-      if (EngineService.shouldRunAsync(source)) return nothing;
+      if (EngineService.shouldRunAsync(source) ||
+          numbersSideBySide(text) != null ||
+          _unknownWords(text).isNotEmpty) {
+        return nothing;
+      }
       final result = ExpressionPreprocessingUtils.normalizeBooleanResult(
           ExpressionPreprocessingUtils.normalizeComplexResult(
-              _engine.evaluate(source)));
+              _engine.evaluate(readImaginary(source,
+                  known: _appState.userVariables.keys.toSet()))));
       // A half-typed expression (`2*`) is normal while typing: show nothing
       // rather than "= Error: …" under the field.
       return result.startsWith('Error')
@@ -956,6 +976,23 @@ class CalculatorScreenState extends State<CalculatorScreen>
   /// by the browser.
   KeyEvent? _consumedEvent;
 
+  /// Leaving the editor and coming back makes Flutter fetch the browser's
+  /// focus again, but only if a frame is drawn in between. Releasing a key
+  /// that was only tapped comes before that frame.
+  bool _fetchingFocus = false;
+
+  void _fetchBrowserFocus() {
+    if (_fetchingFocus) return;
+    _fetchingFocus = true;
+    _calculatorFocusNode.requestFocus();
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        _fetchingFocus = false;
+        if (mounted && _calculatorFocusNode.hasPrimaryFocus) _focusInput();
+      })
+      ..ensureVisualUpdate();
+  }
+
   bool _handleKeyboardInput(KeyEvent event) {
     KeyboardInputHandler.debugKeyboardInput(event);
 
@@ -990,7 +1027,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
       // The first key arrives here. Consumed, or the browser would type it
       // into the editor a second time.
       _wakeEditor();
-      _focusInput();
+      if (!_fetchingFocus) _focusInput();
       final used = _editMathField(event);
       if (used) _consumedEvent = event;
       return used;
@@ -1063,21 +1100,25 @@ class CalculatorScreenState extends State<CalculatorScreen>
     );
   }
 
-  void _handleMemoryAction(String action) {
-    if (action.startsWith('DELETE_')) {
-      final memName = action.substring(7); // Remove 'DELETE_' prefix
-      final memIndex = int.parse(memName.substring(1)) - 1; // M1 -> 0
-      setState(() {
-        _memory.remove('M$memIndex');
-      });
-    } else if (action == 'CLEAR_ALL') {
-      setState(() {
-        _memory.clear();
-      });
-    } else {
-      // Regular button press, delegate to existing handler
-      _onButtonPressed(action);
+  /// What a dialog has put together, or null if it was cancelled.
+  void _insertFormula(String? latex) {
+    if (latex != null) {
+      _latexController.insert(_latexController.plainText
+          ? latex
+          : FunctionPickerDialogs.withBraces(latex));
     }
+    _focusInput();
+  }
+
+  /// Stores the newest result, unrounded, as a variable.
+  Future<void> _storeLastResult() async {
+    if (_appState.history.isEmpty) return;
+    final saved = await StoreResultDialogs.promptStoreAsVariable(
+        context: context, value: _appState.history.first.ansValue);
+    if (saved != null && mounted) {
+      _toast(context, AppLocalizations.of(context).storeSavedAs(saved));
+    }
+    _focusInput();
   }
 
   void _onButtonPressed(String value) async {
@@ -1112,38 +1153,6 @@ class CalculatorScreenState extends State<CalculatorScreen>
 
       case '▶':
         _latexController.moveCursor(1);
-        break;
-
-      // -- Storage --
-      case 'STO':
-        MemoryDialogs.showStoreDialog(context, _appState, _memory);
-        break;
-
-      // Memory buttons M1-M9:
-      case 'M1':
-      case 'M2':
-      case 'M3':
-      case 'M4':
-      case 'M5':
-      case 'M6':
-      case 'M7':
-      case 'M8':
-      case 'M9':
-        final memIndex = int.parse(value.substring(1)) - 1;
-        if (_memory.containsKey('M$memIndex')) {
-          _latexController.insert(_memory['M$memIndex']!);
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-                content: Text(AppLocalizations.of(context)
-                    .calcMemoryEmpty(memIndex + 1))),
-          );
-        }
-        break;
-
-      case 'DEL':
-        MemoryDialogs.showDeleteMemoryDialog(
-            context, _memory, () => setState(() {}));
         break;
 
       // --- LaTeX Template Insertions ---
@@ -1234,8 +1243,6 @@ class CalculatorScreenState extends State<CalculatorScreen>
 
       case 'solve':
         _latexController.insert('solve()', cursorOffsetFromEnd: -1);
-        FunctionPickerDialogs.showSolveFunctionPicker(
-            context, _appState, (text) => _latexController.insert(text));
         break;
 
       case 'solve⌄':
@@ -1279,12 +1286,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
         break;
 
       case '∫':
-        final result = await FunctionPickerDialogs.showIntegralDialog(context);
-        if (result != null) {
-          _latexController.insert(result);
-          // Force refresh after dialog insertion
-          setState(() {});
-        }
+        _insertFormula(await FunctionPickerDialogs.showIntegralDialog(context));
         break;
 
       case '∫⌄':
@@ -1292,33 +1294,32 @@ class CalculatorScreenState extends State<CalculatorScreen>
         break;
 
       case 'ⁿ√x':
-        final result = await FunctionPickerDialogs.showNthRootDialog(context);
-        if (result != null) {
-          _latexController.insert(result);
-          // Force refresh after dialog insertion
-          setState(() {});
-        }
+        _insertFormula(await FunctionPickerDialogs.showNthRootDialog(context));
         break;
 
       case 'lim':
-        final result = await FunctionPickerDialogs.showLimitDialog(context);
-        if (result != null) {
-          _latexController.insert(result);
-          // Force refresh after dialog insertion
-          setState(() {});
-        }
+        _insertFormula(await FunctionPickerDialogs.showLimitDialog(context));
         break;
 
       case 'matrix':
+        // A matrix that is all there is gets edited, not a second one added.
+        final cells = parseMatrixText(_latexController.text);
         final result = await Navigator.of(context).push<String>(
-          MaterialPageRoute(builder: (context) => const MatrixEditorScreen()),
+          MaterialPageRoute(
+              builder: (context) => MatrixEditorScreen(initial: cells)),
         );
-        if (result != null) _latexController.insert(result);
+        if (result != null) {
+          if (cells != null) _latexController.clear();
+          _latexController.insert(result);
+        }
+        _focusInput();
         break;
 
       case 'f(x)':
-        FunctionPickerDialogs.showFunctionPicker(
-            context, _appState, (text) => _latexController.insert(text));
+        final call =
+            await FunctionPickerDialogs.showFunctionPicker(context, _appState);
+        if (call != null) _insertSnippet(call);
+        _focusInput();
         break;
 
       case 'Ans':
@@ -1518,12 +1519,8 @@ class CalculatorScreenState extends State<CalculatorScreen>
         break;
 
       case 'subst':
-        final substResult = await FunctionPickerDialogs.showSubstituteDialog(
-            context, _appState);
-        if (substResult != null) {
-          _latexController.insert(substResult);
-          setState(() {});
-        }
+        _insertFormula(await FunctionPickerDialogs.showSubstituteDialog(
+            context, _appState));
         break;
 
       case 'dot':
@@ -1595,7 +1592,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
 
   // Helper method to check if a value is an operator
   bool _isOperator(String value) {
-    return ['+', '-', '*', '/', '^', '%', '=', r'\cdot', r'\times', r'\div']
+    return ['+', '-', '*', '/', '^', '%', r'\cdot', r'\times', r'\div']
         .contains(value);
   }
 
@@ -1609,15 +1606,53 @@ class CalculatorScreenState extends State<CalculatorScreen>
       return;
     }
     if (clearPreview) _resultPreview.value = _previewOf.value = '';
+    final failure = _appState.history.firstOrNull?.result ?? '';
+    if (EngineErrorFormatter.isError(failure) && _latexController.text.trim().isNotEmpty) {
+      _keepFailedInput(failure);
+      return;
+    }
     if (justCalculated) _justCalculated = true;
     _latexController.clear();
   }
 
+  /// What failed stays to be corrected. It is selected, so that the next input
+  /// replaces it, unless only its end is missing.
+  void _keepFailedInput(String failure) {
+    final text = _latexController.text;
+    final open = failure.startsWith('Error: nothing after') ||
+        failure == 'Error: unbalanced parenthesis';
+    _latexController.setEditingValue(TextEditingValue(
+        text: text,
+        selection: open
+            ? TextSelection.collapsed(offset: text.length)
+            : TextSelection(baseOffset: 0, extentOffset: text.length)));
+    _livePreviewDebounce?.cancel();
+    _resultPreview.value = _previewOf.value = '';
+  }
+
   /// Adds a result of the submitted input, with the note that was typed.
   void _record(String expression, String result,
-          {ResultEvidence? resultEvidence, String? ansValue}) =>
-      _appState.addHistoryEntry('$expression$_submittedNote', result,
-          resultEvidence: resultEvidence, ansValue: ansValue);
+      {ResultEvidence? resultEvidence, String? ansValue}) {
+    final typed = '$expression$_submittedNote';
+    // The same mistake again is no news, and `2 + 3` completes `2 +`.
+    final last = _appState.history.firstOrNull;
+    if (last != null &&
+        typed.startsWith(last.expression) &&
+        EngineErrorFormatter.isError(last.result)) {
+      _appState.removeHistoryEntry(last);
+    }
+    _appState.addHistoryEntry(typed, result,
+        resultEvidence: resultEvidence, ansValue: ansValue);
+  }
+
+  /// The numbers of [input], where those after the name of a function are a
+  /// list if they cannot be read otherwise.
+  static NumberReading _numbersOf(String input) {
+    final numbers = readNumbers(input);
+    if (numbers.problem == null) return numbers;
+    final list = readNumberList(input);
+    return list == null ? numbers : readNumbers(list);
+  }
 
   Future<void> _calculate(String expression) async {
     _traceInput('calculate-called', expression: expression);
@@ -1638,7 +1673,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
     try {
       final (code, note) = splitNote(expression);
       _submittedNote = note;
-      final numbers = readNumbers(code);
+      final numbers = _numbersOf(code);
       if (numbers.problem case final String problem) {
         setState(() {
           _record(
@@ -1649,7 +1684,10 @@ class CalculatorScreenState extends State<CalculatorScreen>
       }
       // The history then shows how the numbers were read.
       expression = closeBrackets(numbers.text);
-      final trimmed = expression.trim();
+      if (_plot(expression)) return;
+      // `d/dx x^2`, `x + y = 3, x - y = 1`: calculated in the notation of the
+      // app, shown as typed.
+      final trimmed = _readNotation(expression).trim();
 
       // `=(?!=)` keeps `name == value` out of the assignment route —
       // that's a relational predicate (round 110) and gets rewritten
@@ -1672,14 +1710,14 @@ class CalculatorScreenState extends State<CalculatorScreen>
       // Named user-function definition: `f(x) = …`, `dist(a, b) = …`.
       // Multi-letter name + comma-separated params. Must precede the
       // bare-equation route (which would try to solve the '=').
-      final udfMatch = RegExp(
-              r'^([a-zA-Z][a-zA-Z0-9]*)\s*\(([a-zA-Z][a-zA-Z0-9]*(?:\s*,\s*[a-zA-Z][a-zA-Z0-9]*)*)\)\s*=(?!=)\s*(.+)$')
-          .firstMatch(trimmed);
-      if (udfMatch != null && _tryDefineUserFunction(expression, udfMatch)) {
+      final defined = readUserFunction(trimmed).function;
+      if (defined != null) {
+        _defineUserFunction(expression, defined);
         return;
       }
 
-      final convertedExpression = LatexConversionUtils.fromLatex(expression);
+      final convertedExpression =
+          readLogarithms(LatexConversionUtils.fromLatex(trimmed));
       // Collapse whitespace between a function-name identifier and
       // its opening paren so `solve (x, y)` / `diff (x^3, x)` route
       // to the same handler as `solve(...)` / `diff(...)`. SymEngine
@@ -1701,7 +1739,9 @@ class CalculatorScreenState extends State<CalculatorScreen>
       if (_kVerboseCalc) {
         debugPrint('CALC: pre-inline-deriv converted="$converted"');
       }
-      converted = await _expandInlineDerivatives(converted);
+      if (!_isDerivativeCall(converted)) {
+        converted = expandSubstitutions(await _expandInlineDerivatives(converted));
+      }
       if (!mounted) return;
       if (_kVerboseCalc) {
         debugPrint('CALC: post-inline-deriv converted="$converted"');
@@ -1716,8 +1756,12 @@ class CalculatorScreenState extends State<CalculatorScreen>
       // `Or(...)`, `Xor(...)`, `Eq(...)`, `Lt(...)`, etc. Round 110's
       // `=(?!=)` tightening on the assignment regex above keeps
       // `name == value` out of the assignment route.
-      converted =
-          ExpressionPreprocessingUtils.preprocessLogicalOperators(converted);
+      // `x^2 - 4 > 0` asks for all x, unless x has a value.
+      final isInequality = _looksLikeOpenInequality(converted);
+      if (!isInequality && !_isFunctionCall(converted, 'solve')) {
+        converted =
+            ExpressionPreprocessingUtils.preprocessLogicalOperators(converted);
+      }
 
       // Round 111b (P7): fold `if(cond, then, else)` when the
       // condition evaluates to a known boolean. Symbolic
@@ -1783,12 +1827,14 @@ class CalculatorScreenState extends State<CalculatorScreen>
       // Inline unit arithmetic: `5 km + 3 m`, `100 km in mph`, etc.
       // Runs before the normal dispatcher so SymEngine never sees raw
       // unit symbols (which it would mis-parse as variables).
-      final unitResult = UnitExpressionEvaluator.tryEvaluate(converted);
+      final unitResult = mixesTimes(converted)
+          ? null
+          : UnitExpressionEvaluator.tryEvaluate(converted);
 
       // Number bases, constants with units, statistics, finance, dates,
       // `where` and `to` conversions. Declines anything symbolic.
       if (unitResult == null || unitResult.startsWith('Error')) {
-        final extended = _evaluateExtended(expression);
+        final extended = _evaluateExtended(trimmed);
         if (extended != null && (unitResult == null || !extended.isError)) {
           if (!mounted) return;
           setState(() {
@@ -1803,11 +1849,30 @@ class CalculatorScreenState extends State<CalculatorScreen>
       if (unitResult != null) {
         if (!mounted) return;
         setState(() {
-          _record(expression, unitResult);
+          _record(expression, inUsualUnit(converted, unitResult));
           _finishSubmittedInput(justCalculated: true);
         });
         return;
       }
+
+      final strange = _unknownWords(trimmed);
+      final apart = numbersSideBySide(trimmed);
+      final signs = operatorProblem(trimmed);
+      if (strange.isNotEmpty || apart != null || signs != null) {
+        setState(() {
+          _record(
+              expression,
+              strange.isNotEmpty
+                  ? 'Error: unknown words: ${strange.join(', ')}'
+                  : signs != null
+                      ? 'Error: $signs'
+                      : 'Error: no operator between ${apart!.$1} and ${apart.$2}');
+          _finishSubmittedInput();
+        });
+        return;
+      }
+      converted = readImaginary(converted,
+          known: _appState.userVariables.keys.toSet());
 
       String result;
       if (_isFunctionCall(converted, 'solve')) {
@@ -1820,6 +1885,8 @@ class CalculatorScreenState extends State<CalculatorScreen>
         result = await _handleDifferentiateFunction(converted);
       } else if (_isFunctionCall(converted, 'factor')) {
         result = await _handleFactorFunction(converted);
+      } else if (_isFunctionCall(converted, 'apart')) {
+        result = await _handleApartFunction(converted);
       } else if (_isFunctionCall(converted, 'expand')) {
         result = await _handleExpandFunction(converted);
       } else if (_isFunctionCall(converted, 'simplify')) {
@@ -1842,10 +1909,9 @@ class CalculatorScreenState extends State<CalculatorScreen>
         // NOTE: raw content — preprocessing would mangle the y'/y''
         // derivative ticks.
         final open = converted.indexOf('(');
-        result = _engine
-            .solveOde(converted.substring(open + 1, converted.length - 1));
-      } else if (InequalitySolver.looksLikeInequality(converted) &&
-          RegExp(r'[a-zA-Z]').hasMatch(converted)) {
+        result = OdeQuestion.tidy(_engine
+            .solveOde(converted.substring(open + 1, converted.length - 1)));
+      } else if (isInequality) {
         // `x^2 - 4 > 0` typed directly — route like bare equations are
         // auto-wrapped in solve(). Must run BEFORE the bare-equation
         // branch: `>=` contains `=` and would mis-split there.
@@ -1896,6 +1962,28 @@ class CalculatorScreenState extends State<CalculatorScreen>
         }
       }
 
+      // Lists, matrices and whole numbers that the algebra library is missing
+      // for or does not know
+      if (result.startsWith('Error')) {
+        final own = ExtendedCalculator.evaluate(
+            trimmed.replaceAllMapped(
+                RegExp(r'Matrix\((\[\[.*?\]\])\)'), (m) => m[1]!),
+            scope: _appState.calcScope);
+        if (!own.isError) {
+          result = own.text;
+          _resultEvidence = own.evidence;
+        }
+      }
+
+      // One way of writing algebra, whichever solver it came from.
+      if (!result.startsWith('Error') &&
+          (RegExp(r'^(?:solve|d/dx|diff|factor|apart|expand|simplify|integrate|limit|'
+                      r'taylor|series|linsolve|solvesys|dsolve)\(')
+                  .hasMatch(converted) ||
+              _looksLikeBareEquation(converted)) &&
+          !RegExp('[<>≤≥≠∈]').hasMatch(result)) {
+        result = ExpressionPreprocessingUtils.normalizeComplexResult(result);
+      }
       if (!mounted) return;
       _traceInput('calculate-result',
           expression: expression, resultIsFour: result == '4');
@@ -1941,6 +2029,32 @@ class CalculatorScreenState extends State<CalculatorScreen>
       'pending': _calculationPending != null,
       'mounted': mounted,
     });
+  }
+
+  bool _looksLikeOpenInequality(String text) =>
+      InequalitySolver.looksLikeInequality(text) &&
+      !RegExp(r'<<|>>|&|\||\b(?:and|or|not|xor|if|piecewise|solve|where|mod)\b',
+              caseSensitive: false)
+          .hasMatch(text) &&
+      RegExp(r'(?<![A-Za-z_\d])[A-Za-z](?![A-Za-z_\d(])').allMatches(text).any(
+          (m) =>
+              !_kReservedLetters.contains(m[0]) &&
+              !_appState.userVariables.containsKey(m[0]));
+
+  /// `diff(…)` alone, not `diff(…) + diff(…)`.
+  static bool _isDerivativeCall(String s) {
+    final open = s.startsWith('d/dx(')
+        ? 4
+        : s.startsWith('diff(')
+            ? 4
+            : -1;
+    if (open < 0) return false;
+    var depth = 0;
+    for (var i = open; i < s.length; i++) {
+      if (s[i] == '(') depth++;
+      if (s[i] == ')' && --depth == 0) return i == s.length - 1;
+    }
+    return false;
   }
 
   bool _isFunctionCall(String s, String name) {
@@ -2015,6 +2129,77 @@ class CalculatorScreenState extends State<CalculatorScreen>
     return _engine.solve(preprocessed, variable);
   }
 
+  List<String> _unknownWords(String text) {
+    if (text.contains(r'\')) return const [];
+    final words = unknownWords(
+        text,
+        (word) =>
+            hasMeaning(word) ||
+            _appState.userVariables.containsKey(word) ||
+            _appState.userFunctions.containsKey(word));
+    // `1 btc to usd`: only one of the two is the problem.
+    final strange = [
+      for (final word in words)
+        if (!CurrencyEvaluator.knownCodes.contains(word.toUpperCase())) word
+    ];
+    return strange.isEmpty ? words : strange;
+  }
+
+  PlotRequest? _plotRequest(String text) {
+    final name = RegExp(r'^\s*[A-Za-z]+').firstMatch(text)?[0]?.trim();
+    if (name == null || _appState.userVariables.containsKey(name)) return null;
+    return readPlotRequest(LatexConversionUtils.fromLatex(text), body: (name) {
+      final function = _appState.userFunctions[name.toLowerCase()];
+      return function == null || function.arity != 1
+          ? null
+          : function.body.replaceAll(
+              RegExp('(?<![A-Za-z_])${function.paramVar}(?![A-Za-z_\\d(])'),
+              'x');
+    });
+  }
+
+  /// `plot x^2` opens the graph.
+  bool _plot(String text) {
+    final request = _plotRequest(text);
+    if (request == null) return false;
+    final t = AppLocalizations.of(context);
+    String? problem;
+    for (final plot in request.plots) {
+      final read = GraphExpression.read(plot);
+      problem ??= switch (read.problem) {
+        null => null,
+        GraphProblem.unknownWords => t.errorUnknownWords(read.words.join(', ')),
+        GraphProblem.noVariable => t.graphErrorNoVariable,
+        GraphProblem.unreadable => t.graphErrorUnreadable,
+      };
+    }
+    if (problem == null &&
+        !_appState.openInGraph(
+            [for (final p in request.plots) GraphExpression.stored(p)],
+            from: request.from,
+            to: request.to,
+            values: {
+              for (final MapEntry(:key, :value)
+                  in _appState.userVariables.entries)
+                if (double.tryParse(value) case final double v
+                    when v.isFinite)
+                  key: v
+            })) {
+      problem = t.allSlotsFull;
+    }
+    setState(() {
+      if (problem != null) {
+        _record(LatexConversionUtils.latexToReadable(text), 'Error: $problem');
+      }
+      _finishSubmittedInput(clearPreview: true);
+    });
+    return true;
+  }
+
+  String _readNotation(String text) => readNotation(text,
+      known: _appState.userVariables.keys.toSet(),
+      functions: _appState.userFunctions.keys.toSet());
+
   CalcOutcome? _evaluateExtended(String source, {int? maxSteps}) {
     final scope = _appState.calcScope;
     return ExtendedCalculator.tryEvaluate(
@@ -2046,7 +2231,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
       }
       final convertedValue = LatexConversionUtils.fromLatex(valueExpression);
       final substitutedValue = ExpressionPreprocessingUtils.substituteVariables(
-          convertedValue, _appState);
+          readLogarithms(convertedValue), _appState);
 
       // Heuristic: if the RHS still has a free variable after substitution,
       // the user meant "define a function", not "store a value". Route it
@@ -2090,32 +2275,14 @@ class CalculatorScreenState extends State<CalculatorScreen>
     }
   }
 
-  /// Define a named user function from typed `name(params) = body`.
-  /// Returns false (so dispatch falls through) when the name collides
-  /// with a built-in — otherwise it would shadow `sin`, `gcd`, etc.
-  bool _tryDefineUserFunction(String originalExpression, RegExpMatch m) {
-    final name = m.group(1)!.toLowerCase();
-    if (ExpressionPreprocessingUtils.isReservedName(name) ||
-        RegExp(r'^[FY]\d+$').hasMatch(m.group(1)!)) {
-      return false;
-    }
-    final params = m
-        .group(2)!
-        .split(',')
-        .map((p) => p.trim())
-        .where((p) => p.isNotEmpty)
-        .toList();
-    // Duplicate parameter names would make substitution ambiguous.
-    if (params.toSet().length != params.length) return false;
-    final body = LatexConversionUtils.fromLatex(m.group(3)!.trim());
-    _appState
-        .setUserFunction(UserFunction(name: name, params: params, body: body));
+  /// Keeps a function typed as `name(params) = body`.
+  void _defineUserFunction(String originalExpression, UserFunction function) {
+    _appState.setUserFunction(function);
     setState(() {
-      _record(
-          originalExpression, 'Defined $name(${params.join(', ')})');
+      _record(originalExpression,
+          'Defined ${function.name}(${function.params.join(', ')})');
       _finishSubmittedInput(justCalculated: true);
     });
-    return true;
   }
 
   Future<void> _handleFunctionDefinition(
@@ -2337,7 +2504,8 @@ class CalculatorScreenState extends State<CalculatorScreen>
       final prefix = expression.startsWith('d/dx(') ? 'd/dx(' : 'diff(';
       final content =
           expression.substring(prefix.length, expression.length - 1).trim();
-      final parts = content.split(',');
+      final parts = parseDifferentiationArguments(expression) ??
+          content.split(',');
 
       String expr = parts[0].trim();
       String variable = parts.length > 1
@@ -2348,9 +2516,12 @@ class CalculatorScreenState extends State<CalculatorScreen>
           ExpressionPreprocessingUtils.preprocessNativeExpression(
               ExpressionPreprocessingUtils.preprocessExpression(
                   expr, _appState));
+      final order = parts.length > 2 ? parts[2].trim() : null;
       return _runEngineOpMaybeAsync('differentiate', preprocessed,
           arg2: variable,
-          fallback: () => _engine.differentiate(preprocessed, variable));
+          arg3: order,
+          fallback: () => _engine.differentiateTimes(
+              preprocessed, variable, int.tryParse(order ?? '1') ?? 1));
     } catch (e) {
       return 'Error: Invalid d/dx() syntax';
     }
@@ -2368,6 +2539,20 @@ class CalculatorScreenState extends State<CalculatorScreen>
     } catch (e) {
       return 'Error: Invalid factor() syntax';
     }
+  }
+
+  Future<String> _handleApartFunction(String expression) async {
+    final parts = expression.substring(6, expression.length - 1).split(',');
+    if (parts.length > 2) return 'Error: apart(expr, var) expected';
+    final body = ExpressionPreprocessingUtils.preprocessNativeExpression(
+        ExpressionPreprocessingUtils.preprocessExpression(
+            parts[0].trim(), _appState));
+    final variable = parts.length == 2
+        ? parts[1].trim()
+        : ExpressionPreprocessingUtils.detectVariable(parts[0]);
+    return _runEngineOpMaybeAsync('apart', body,
+        arg2: variable,
+        fallback: () => _engine.partialFractions(body, variable));
   }
 
   Future<String> _handleExpandFunction(String expression) async {
@@ -2541,55 +2726,18 @@ class CalculatorScreenState extends State<CalculatorScreen>
         expr.isEmpty ? 'x*sin(x)' : LatexConversionUtils.fromLatex(expr);
     final defaultVar = ExpressionPreprocessingUtils.detectVariable(defaultExpr);
 
-    final exprCtl = TextEditingController(text: defaultExpr);
-    final varCtl = TextEditingController(text: defaultVar);
-
-    final go = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(t.differentiationStepsTitle),
-        content: SizedBox(
-          width: 360,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: exprCtl,
-                decoration: InputDecoration(
-                  labelText: t.dialogExpression,
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: varCtl,
-                decoration: InputDecoration(
-                  labelText: t.dialogVariable,
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(t.cancel),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(t.dialogShowSteps),
-          ),
-        ],
-      ),
+    final asked = await showFormulaForm(
+      context,
+      title: t.differentiationStepsTitle,
+      action: t.dialogShowSteps,
+      rows: [
+        [FormulaBlank(t.dialogExpression, initial: defaultExpr, flex: 3)],
+        [FormulaBlank(t.dialogVariable, initial: defaultVar)],
+      ],
+      draw: (v) => '\\frac{d}{d${v[1]}} \\left(${v[0]}\\right)',
     );
-
-    final exprText = exprCtl.text.trim();
-    final varText = varCtl.text.trim();
-    exprCtl.dispose();
-    varCtl.dispose();
-
-    if (go != true || exprText.isEmpty || varText.isEmpty) return;
+    if (asked == null) return;
+    final [exprText, varText] = asked;
 
     final preprocessed =
         ExpressionPreprocessingUtils.preprocessNativeExpression(
@@ -2620,56 +2768,18 @@ class CalculatorScreenState extends State<CalculatorScreen>
         raw.isEmpty ? '2x + 3 = 7' : LatexConversionUtils.fromLatex(raw);
     final defaultVar = ExpressionPreprocessingUtils.detectVariable(defaultExpr);
 
-    final exprCtl = TextEditingController(text: defaultExpr);
-    final varCtl = TextEditingController(text: defaultVar);
-
-    final go = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(t.solveStepsTitle),
-        content: SizedBox(
-          width: 360,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: exprCtl,
-                decoration: InputDecoration(
-                  labelText: t.solveStepsEquationLabel,
-                  hintText: t.solveStepsHint,
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: varCtl,
-                decoration: InputDecoration(
-                  labelText: t.solveStepsSolveFor,
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(t.cancel),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(t.dialogShowSteps),
-          ),
-        ],
-      ),
+    final asked = await showFormulaForm(
+      context,
+      title: t.solveStepsTitle,
+      action: t.dialogShowSteps,
+      rows: [
+        [FormulaBlank(t.solveStepsEquationLabel, initial: defaultExpr, flex: 3)],
+        [FormulaBlank(t.solveStepsSolveFor, initial: defaultVar)],
+      ],
+      draw: (v) => v[0].contains('=') ? v[0] : '${v[0]} = 0',
     );
-
-    final exprText = exprCtl.text.trim();
-    final varText = varCtl.text.trim();
-    exprCtl.dispose();
-    varCtl.dispose();
-
-    if (go != true || exprText.isEmpty || varText.isEmpty) return;
+    if (asked == null) return;
+    final [exprText, varText] = asked;
 
     // Run the input through the same preprocessor as a normal evaluate
     // call so `2x` becomes `2*x`, German commas become dots, etc.
@@ -2688,9 +2798,8 @@ class CalculatorScreenState extends State<CalculatorScreen>
         variable: varText,
         steps: steps,
         subtitle: t.solveStepsHeader(varText),
-        headlineLatex: preprocessed.contains('=')
-            ? preprocessed.replaceAll('=', r' \,=\, ')
-            : '$preprocessed = 0',
+        headlineLatex: _toLatex(
+            preprocessed.contains('=') ? preprocessed : '$preprocessed = 0'),
       ),
     );
   }
@@ -2705,56 +2814,18 @@ class CalculatorScreenState extends State<CalculatorScreen>
         raw.isEmpty ? 'x^2' : LatexConversionUtils.fromLatex(raw);
     final defaultVar = ExpressionPreprocessingUtils.detectVariable(defaultExpr);
 
-    final exprCtl = TextEditingController(text: defaultExpr);
-    final varCtl = TextEditingController(text: defaultVar);
-
-    final go = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(t.integrationStepsTitle),
-        content: SizedBox(
-          width: 360,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: exprCtl,
-                decoration: InputDecoration(
-                  labelText: t.integrationStepsIntegrandLabel,
-                  hintText: t.integrationStepsHint,
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: varCtl,
-                decoration: InputDecoration(
-                  labelText: t.integrationStepsWrt,
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(t.cancel),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(t.dialogShowSteps),
-          ),
-        ],
-      ),
+    final asked = await showFormulaForm(
+      context,
+      title: t.integrationStepsTitle,
+      action: t.dialogShowSteps,
+      rows: [
+        [FormulaBlank(t.integrationStepsIntegrandLabel, initial: defaultExpr, flex: 3)],
+        [FormulaBlank(t.integrationStepsWrt, initial: defaultVar)],
+      ],
+      draw: (v) => '\\int ${v[0]} \\, d${v[1]}',
     );
-
-    final exprText = exprCtl.text.trim();
-    final varText = varCtl.text.trim();
-    exprCtl.dispose();
-    varCtl.dispose();
-
-    if (go != true || exprText.isEmpty || varText.isEmpty) return;
+    if (asked == null) return;
+    final [exprText, varText] = asked;
 
     final preprocessed =
         ExpressionPreprocessingUtils.preprocessNativeExpression(
@@ -3296,8 +3367,8 @@ class CalculatorScreenState extends State<CalculatorScreen>
         localizations: AppLocalizations.of(context),
         appState: _appState,
         onVariableTap: (name) => _latexController.insert(name),
-        memory: _memory,
-        onMemoryAction: _handleMemoryAction,
+        onFunctionTap: (name) => _insertSnippet('$name(|)'),
+        onStoreResult: _storeLastResult,
         onGoToGraphing: widget.onGoToGraphing,
         onGoToAnalysis: widget.onGoToAnalysis,
         extendedKeys: true,
@@ -3628,9 +3699,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
                       onRecall: _recall,
                       onStrayKey: (event) {
                         if (!_editMathField(event)) return false;
-                        // Leaving the editor and coming back with the next key
-                        // makes Flutter fetch the browser's focus again.
-                        _calculatorFocusNode.requestFocus();
+                        _fetchBrowserFocus();
                         return true;
                       },
                       suggestionKeys: _suggestionKeys,

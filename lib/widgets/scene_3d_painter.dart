@@ -4,21 +4,23 @@
 // plane rendering only; later rounds add line (A3), sphere (A3),
 // quadric (A5), parametric surface / curve (A6).
 //
-// Projection: hand-rolled rotation matrix + orthographic projection,
-// same shape as Graphing3DScreen's _Surface3DPainter (rounds 33+).
-// Factoring out a shared helper is on the table once A3 has landed
-// and we've seen the rendering APIs settle.
+// Projection: view_3d.dart, the same as of the 3D graph.
 
+import '../utils/logarithms.dart';
 import 'dart:math' as math;
+import 'dart:ui' show PointMode;
 
 import 'package:flutter/material.dart';
 
 import '../engine/calculator_engine.dart';
 import '../engine/plane_math.dart' show Vector3;
+import '../engine/scene_3d/equation_object.dart';
 import '../engine/scene_3d/intersections.dart';
+import '../engine/scene_3d/quadric_wireframe.dart';
 import '../engine/scene_3d/scene_object.dart';
 import '../engine/scene_3d/scene_state.dart';
 import '../utils/expression_preprocessing_utils.dart';
+import 'view_3d.dart';
 
 /// Color used for the intersection highlight overlay. Cyan reads
 /// well against every palette color used for objects themselves.
@@ -52,20 +54,12 @@ class Scene3DPainter extends CustomPainter {
     final range = scene.range;
     final scale = math.min(w, h) * 0.4 * scene.zoom / range;
 
-    final cosA = math.cos(scene.azimuth);
-    final sinA = math.sin(scene.azimuth);
-    final cosE = math.cos(scene.elevation);
-    final sinE = math.sin(scene.elevation);
-
-    // World (x, y, z) → screen offset. Orthographic — depth is
-    // dropped, so back-to-front sorting would be a future enhancement
-    // (A3 / A4 will need it for proper occlusion).
-    Offset project(double x, double y, double z) {
-      final x1 = x * cosA - y * sinA;
-      final y1 = x * sinA + y * cosA;
-      final y2 = y1 * cosE - z * sinE;
-      return Offset(cx + x1 * scale, cy - y2 * scale);
-    }
+    // Back-to-front sorting would be a future enhancement.
+    final project = projection3D(
+        azimuth: scene.azimuth,
+        elevation: scene.elevation,
+        center: Offset(cx, cy),
+        scale: scale);
 
     _drawAxes(canvas, project, range);
 
@@ -79,9 +73,9 @@ class Scene3DPainter extends CustomPainter {
         case SphereObject s:
           _drawSphere(canvas, s, project);
         case QuadricObject q:
-          _drawQuadric(canvas, q, project);
+          _drawQuadric(canvas, q, project, range);
         case ParametricSurfaceObject ps:
-          _drawParametricSurface(canvas, ps, project);
+          _drawParametricSurface(canvas, ps, project, range);
         case ParametricCurveObject pc:
           _drawParametricCurve(canvas, pc, project);
       }
@@ -125,6 +119,10 @@ class Scene3DPainter extends CustomPainter {
     canvas.drawLine(project(0, -r, 0), project(0, r, 0), paint);
     paint.color = Colors.blue;
     canvas.drawLine(project(0, 0, -r), project(0, 0, r), paint);
+    final origin = project(0, 0, 0);
+    paintAxisName(canvas, 'x', origin, project(r, 0, 0), ink);
+    paintAxisName(canvas, 'y', origin, project(0, r, 0), ink);
+    paintAxisName(canvas, 'z', origin, project(0, 0, r), ink);
   }
 
   // ----------------------------------------------------------------
@@ -355,12 +353,10 @@ class Scene3DPainter extends CustomPainter {
     final cosE = math.cos(scene.elevation);
     final sinE = math.sin(scene.elevation);
     double depthAt(double x, double y, double z) {
-      // The view axis (the dropped coordinate in our ortho
-      // projection) is: rotate around z by azimuth, then around x'
-      // by elevation; the depth direction is the post-rotation
-      // y2 = y1*sinE + z*cosE. Positive = farther from viewer.
-      final y1 = x * sinA + y * cosA;
-      return y1 * sinE + z * cosE;
+      // The coordinate that projection3D drops. Positive = farther from the
+      // viewer, who is in front (−y) and above.
+      final back = x * sinA + y * cosA;
+      return back * cosE - z * sinE;
     }
 
     Paint paintFor(double depth, double maxDepth) {
@@ -421,51 +417,65 @@ class Scene3DPainter extends CustomPainter {
       }
     }
 
+    // The outline, which the lines above do not have.
+    final middle = project(c.x, c.y, c.z);
+    canvas.drawCircle(
+        middle,
+        (project(c.x + r * cosA, c.y - r * sinA, c.z) - middle).distance,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.2
+          ..color = color);
+
     // Center dot so coincident / nested spheres remain
     // distinguishable.
-    canvas.drawCircle(project(c.x, c.y, c.z), 3.0, Paint()..color = color);
+    canvas.drawCircle(middle, 3.0, Paint()..color = color);
   }
 
   // ----------------------------------------------------------------
-  // P9-A5: quadric rendering. Each preset kind has an
-  // axis-aligned parametric form r(u, v) that we sample on a
-  // grid and draw as a wireframe. Quadrics without a preset
-  // (raw-coefficient input — not yet wired in V1) are skipped;
-  // a marching-cubes-style isosurface extractor is the
-  // upgrade path.
+  // P9-A5: quadrics. An ellipsoid is drawn whole, along its latitudes and
+  // longitudes; what has no end by its sections (quadric_wireframe.dart).
   // ----------------------------------------------------------------
 
   void _drawQuadric(
     Canvas canvas,
     QuadricObject q,
     Offset Function(double, double, double) project,
+    double range,
   ) {
     final preset = q.preset;
-    if (preset == null) return;
     final color = Color(q.color);
+    if (preset == null || preset.kind != QuadricKind.ellipsoid) {
+      // Has no end: what is inside the box of the axes.
+      final lines = Paint()
+        ..strokeWidth = 1
+        ..color = color.withValues(alpha: 0.7);
+      canvas.drawPoints(
+          PointMode.lines,
+          [
+            for (final (a, b) in quadricWireframe(q, range)) ...[
+              project(a.x, a.y, a.z),
+              project(b.x, b.y, b.z)
+            ]
+          ],
+          lines);
+      return;
+    }
 
-    Vector3 r(double u, double v) => _quadricSample(preset, u, v);
-
-    // Per-kind (u, v) range. Use enough samples to keep curves
-    // smooth at the typical zoom level — performance is fine for
-    // a handful of objects.
+    // Use enough samples to keep curves smooth at the typical zoom level.
     const int uSteps = 24;
     const int vSteps = 24;
-    final ranges = _quadricParametricRange(preset);
-    final uMin = ranges.uMin;
-    final uMax = ranges.uMax;
-    final vMin = ranges.vMin;
-    final vMax = ranges.vMax;
-    final closedU = ranges.closedU;
-    final closedV = ranges.closedV;
-
-    // Sample the grid into a flat array of Offsets.
     final pts = List<List<Offset>>.generate(uSteps + 1, (i) {
-      final u = uMin + (uMax - uMin) * i / uSteps;
+      final latitude = -math.pi / 2 + math.pi * i / uSteps;
       return List<Offset>.generate(vSteps + 1, (j) {
-        final v = vMin + (vMax - vMin) * j / vSteps;
-        final p = r(u, v);
-        return project(p.x, p.y, p.z);
+        final longitude = 2 * math.pi * j / vSteps;
+        return project(
+          preset.center.x +
+              preset.a * math.cos(latitude) * math.cos(longitude),
+          preset.center.y +
+              preset.b * math.cos(latitude) * math.sin(longitude),
+          preset.center.z + preset.c * math.sin(latitude),
+        );
       });
     });
 
@@ -473,152 +483,16 @@ class Scene3DPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 0.9
       ..color = color.withValues(alpha: 0.75);
-
-    // u-direction curves (constant v).
     for (var j = 0; j <= vSteps; j++) {
-      for (var i = 0; i < uSteps; i++) {
-        canvas.drawLine(pts[i][j], pts[i + 1][j], stroke);
-      }
-      if (closedU) {
-        canvas.drawLine(pts[uSteps][j], pts[0][j], stroke);
-      }
-    }
-    // v-direction curves (constant u).
-    for (var i = 0; i <= uSteps; i++) {
-      for (var j = 0; j < vSteps; j++) {
-        canvas.drawLine(pts[i][j], pts[i][j + 1], stroke);
-      }
-      if (closedV) {
-        canvas.drawLine(pts[i][vSteps], pts[i][0], stroke);
+      for (var i = 0; i <= uSteps; i++) {
+        if (i < uSteps) canvas.drawLine(pts[i][j], pts[i + 1][j], stroke);
+        if (j < vSteps) canvas.drawLine(pts[i][j], pts[i][j + 1], stroke);
       }
     }
 
     // Center dot for orientation.
     final cp = project(preset.center.x, preset.center.y, preset.center.z);
     canvas.drawCircle(cp, 2.5, Paint()..color = color);
-  }
-
-  /// (u, v) parametric range + whether each parameter wraps. The
-  /// painter draws closing segments when the range wraps so e.g.
-  /// the ellipsoid forms a continuous mesh around the longitude.
-  _QuadricGridSpec _quadricParametricRange(QuadricPreset preset) {
-    final t = preset.tExtent;
-    switch (preset.kind) {
-      case QuadricKind.ellipsoid:
-        return const _QuadricGridSpec(
-          uMin: -math.pi / 2, uMax: math.pi / 2, // latitude
-          vMin: 0, vMax: 2 * math.pi, // longitude
-          closedU: false, closedV: true,
-        );
-      case QuadricKind.ellipticCone:
-        return _QuadricGridSpec(
-          uMin: -t, uMax: t, // axis t (cone has two nappes)
-          vMin: 0, vMax: 2 * math.pi, // around-axis
-          closedU: false, closedV: true,
-        );
-      case QuadricKind.ellipticCylinder:
-        return _QuadricGridSpec(
-          uMin: -t, uMax: t, // along z
-          vMin: 0, vMax: 2 * math.pi, // around-axis
-          closedU: false, closedV: true,
-        );
-      case QuadricKind.ellipticParaboloid:
-        return _QuadricGridSpec(
-          uMin: 0, uMax: t, // radial coord (z = c·u²)
-          vMin: 0, vMax: 2 * math.pi,
-          closedU: false, closedV: true,
-        );
-      case QuadricKind.hyperboloid1Sheet:
-        return _QuadricGridSpec(
-          uMin: -t, uMax: t, // sinh parameter
-          vMin: 0, vMax: 2 * math.pi,
-          closedU: false, closedV: true,
-        );
-      case QuadricKind.hyperboloid2Sheets:
-        // Drawn as two sheets — sample u from 0 to t, but flip the
-        // z sign on alternate halves. We do a single grid and use
-        // the trick that the parametric form gives both sheets by
-        // sweeping u over [-t, t] with a discontinuity at 0.
-        return _QuadricGridSpec(
-          uMin: -t,
-          uMax: t,
-          vMin: 0,
-          vMax: 2 * math.pi,
-          closedU: false,
-          closedV: true,
-        );
-    }
-  }
-
-  /// Parametric sample for a quadric preset. Coordinates are
-  /// pre-translated by `preset.center` so the wireframe sits
-  /// at the right world location.
-  Vector3 _quadricSample(QuadricPreset preset, double u, double v) {
-    final cx = preset.center.x;
-    final cy = preset.center.y;
-    final cz = preset.center.z;
-    final a = preset.a;
-    final b = preset.b;
-    final c = preset.c;
-    switch (preset.kind) {
-      case QuadricKind.ellipsoid:
-        // u = latitude (-π/2..π/2), v = longitude (0..2π).
-        final cosU = math.cos(u);
-        return Vector3(
-          cx + a * cosU * math.cos(v),
-          cy + b * cosU * math.sin(v),
-          cz + c * math.sin(u),
-        );
-      case QuadricKind.ellipticCone:
-        // u = axis parameter (-t..t), v = around-axis (0..2π).
-        return Vector3(
-          cx + a * u * math.cos(v),
-          cy + b * u * math.sin(v),
-          cz + c * u,
-        );
-      case QuadricKind.ellipticCylinder:
-        // u = along z (-t..t), v = around (0..2π).
-        return Vector3(
-          cx + a * math.cos(v),
-          cy + b * math.sin(v),
-          cz + u,
-        );
-      case QuadricKind.ellipticParaboloid:
-        // u = radial (0..t), v = around (0..2π).
-        // z/c = (x/a)² + (y/b)²  →  pick x = a·u·cos v, y = b·u·sin v,
-        // z = c·u².
-        return Vector3(
-          cx + a * u * math.cos(v),
-          cy + b * u * math.sin(v),
-          cz + c * u * u,
-        );
-      case QuadricKind.hyperboloid1Sheet:
-        // (x/a)² + (y/b)² − (z/c)² = 1
-        // Parametrise as x = a·cosh(u)·cos(v), y = b·cosh(u)·sin(v),
-        // z = c·sinh(u). u over (-t..t) gives the whole sheet.
-        final coshU = (math.exp(u) + math.exp(-u)) / 2;
-        final sinhU = (math.exp(u) - math.exp(-u)) / 2;
-        return Vector3(
-          cx + a * coshU * math.cos(v),
-          cy + b * coshU * math.sin(v),
-          cz + c * sinhU,
-        );
-      case QuadricKind.hyperboloid2Sheets:
-        // (z/c)² − (x/a)² − (y/b)² = 1
-        // Parametrise as x = a·sinh(u)·cos(v), y = b·sinh(u)·sin(v),
-        // z = ±c·cosh(u). Sweep u from -t..t and pick the sign by
-        // sign(u) — the two sheets connect at the discontinuity.
-        // Visual artifact at u=0 is acceptable for V1; cleanup is
-        // an A5 polish item.
-        final abs = u.abs();
-        final coshU = (math.exp(abs) + math.exp(-abs)) / 2;
-        final sinhU = (math.exp(abs) - math.exp(-abs)) / 2;
-        return Vector3(
-          cx + a * sinhU * math.cos(v),
-          cy + b * sinhU * math.sin(v),
-          cz + c * coshU * (u < 0 ? -1 : 1),
-        );
-    }
   }
 
   // ----------------------------------------------------------------
@@ -859,22 +733,6 @@ class Scene3DPainter extends CustomPainter {
       old.scene.range != scene.range;
 }
 
-/// (u, v) grid descriptor for a parametric quadric. `closedU` /
-/// `closedV` say whether the parameter wraps so the painter can
-/// draw the closing segment.
-class _QuadricGridSpec {
-  final double uMin, uMax, vMin, vMax;
-  final bool closedU, closedV;
-  const _QuadricGridSpec({
-    required this.uMin,
-    required this.uMax,
-    required this.vMin,
-    required this.vMax,
-    required this.closedU,
-    required this.closedV,
-  });
-}
-
 // ----------------------------------------------------------------
 // P9-A6: parametric surface + curve rendering
 // ----------------------------------------------------------------
@@ -933,9 +791,10 @@ class _ParametricSampleCache {
     try {
       final us = u < 0 ? '($u)' : '$u';
       final vs = v < 0 ? '($v)' : '$v';
-      var sub = expr.replaceAll(RegExp(r'\bu\b'), us);
+      var sub = explicitProducts(expr).replaceAll(RegExp(r'\bu\b'), us);
       sub = sub.replaceAll(RegExp(r'\bv\b'), vs);
-      final pre = ExpressionPreprocessingUtils.preprocessNativeExpression(sub);
+      final pre = ExpressionPreprocessingUtils.preprocessNativeExpression(
+          readLogarithms(sub));
       final result = _engine.evaluateForGraphing(pre);
       if (result.startsWith('Error') || result.isEmpty) return double.nan;
       return double.tryParse(result) ?? double.nan;
@@ -947,8 +806,9 @@ class _ParametricSampleCache {
   static double _evalAt1(String expr, double t) {
     try {
       final ts = t < 0 ? '($t)' : '$t';
-      final sub = expr.replaceAll(RegExp(r'\bt\b'), ts);
-      final pre = ExpressionPreprocessingUtils.preprocessNativeExpression(sub);
+      final sub = explicitProducts(expr).replaceAll(RegExp(r'\bt\b'), ts);
+      final pre = ExpressionPreprocessingUtils.preprocessNativeExpression(
+          readLogarithms(sub));
       final result = _engine.evaluateForGraphing(pre);
       if (result.startsWith('Error') || result.isEmpty) return double.nan;
       return double.tryParse(result) ?? double.nan;
@@ -993,6 +853,7 @@ void _drawParametricSurface(
   Canvas canvas,
   ParametricSurfaceObject o,
   Offset Function(double, double, double) project,
+  double range,
 ) {
   final grid = _ParametricSampleCache.samplesFor(o);
   if (grid.isEmpty || grid.first.isEmpty) return;
@@ -1004,34 +865,42 @@ void _drawParametricSurface(
     ..strokeWidth = 0.9
     ..color = color.withValues(alpha: 0.75);
 
-  Offset? projectIfFinite(Vector3 p) {
-    if (!p.x.isFinite || !p.y.isFinite || !p.z.isFinite) return null;
-    return project(p.x, p.y, p.z);
+  // The graph of a function has no end; it stops at the box of the axes.
+  final top = isHeightGraph(o) ? range : double.infinity;
+  Vector3? cut(Vector3 p, Vector3 q) {
+    if (p.z.abs() <= top) return p;
+    final edge = p.z.sign * top;
+    if (q.z * p.z.sign >= top) return null;
+    final part = (edge - q.z) / (p.z - q.z);
+    return Vector3(
+        q.x + part * (p.x - q.x), q.y + part * (p.y - q.y), edge);
   }
 
-  // Pre-project once per cell corner.
-  final screen = List<List<Offset?>>.generate(
-    n + 1,
-    (i) => List<Offset?>.generate(m + 1, (j) => projectIfFinite(grid[i][j])),
-  );
-
-  // u-direction (constant v) curves.
-  for (var j = 0; j <= m; j++) {
-    for (var i = 0; i < n; i++) {
-      final a = screen[i][j];
-      final b = screen[i + 1][j];
-      if (a != null && b != null) canvas.drawLine(a, b, stroke);
-    }
+  void line(Vector3 p, Vector3 q) {
+    if (![p.x, p.y, p.z, q.x, q.y, q.z].every((v) => v.isFinite)) return;
+    final from = cut(p, q), to = cut(q, p);
+    if (from == null || to == null) return;
+    canvas.drawLine(project(from.x, from.y, from.z),
+        project(to.x, to.y, to.z), stroke);
   }
-  // v-direction (constant u) curves.
+
   for (var i = 0; i <= n; i++) {
-    for (var j = 0; j < m; j++) {
-      final a = screen[i][j];
-      final b = screen[i][j + 1];
-      if (a != null && b != null) canvas.drawLine(a, b, stroke);
+    for (var j = 0; j <= m; j++) {
+      if (i < n) line(grid[i][j], grid[i + 1][j]);
+      if (j < m) line(grid[i][j], grid[i][j + 1]);
     }
   }
 }
+
+/// Whether there is anything to draw: the expressions can be calculated
+/// somewhere.
+bool surfaceHasPoints(ParametricSurfaceObject surface) =>
+    _ParametricSampleCache.samplesFor(surface).any((row) => row
+        .any((p) => p.x.isFinite && p.y.isFinite && p.z.isFinite));
+
+bool curveHasPoints(ParametricCurveObject curve) =>
+    _ParametricSampleCache.samplesForCurve(curve)
+        .any((p) => p.x.isFinite && p.y.isFinite && p.z.isFinite);
 
 void _drawParametricCurve(
   Canvas canvas,

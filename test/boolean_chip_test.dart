@@ -26,7 +26,7 @@ void main() {
       expect(chip.backgroundColor, scheme.secondaryContainer);
     });
 
-    testWidgets('false renders "false" label with errorContainer palette',
+    testWidgets('false renders "false" label quietly, not as an error',
         (tester) async {
       await tester.pumpWidget(_wrap(const BooleanChip(value: false)));
       expect(find.text('false'), findsOneWidget);
@@ -34,7 +34,8 @@ void main() {
       final scheme =
           Theme.of(tester.element(find.byType(BooleanChip))).colorScheme;
       final chip = tester.widget<Chip>(find.byType(Chip));
-      expect(chip.backgroundColor, scheme.errorContainer);
+      expect(chip.backgroundColor, scheme.surfaceContainerHighest);
+      expect(chip.backgroundColor, isNot(scheme.errorContainer));
     });
 
     testWidgets('font size override applies to the label', (tester) async {

@@ -241,7 +241,7 @@ final List<_Function> _functions = () {
     }
   }
   for (final name in const [
-    'solve', 'expand', 'simplify', 'factor', 'diff', 'integrate', 'limit', //
+    'solve', 'expand', 'simplify', 'factor', 'apart', 'diff', 'integrate', 'limit', //
     'subst', 'factorial', 'fibonacci', 'log10', 'average', 'subtotal', //
   ]) {
     if (known.add(name)) {
@@ -527,6 +527,7 @@ List<ResultFormat> resultFormats(String value, {String? shown}) {
   }
 
   final n = v.n;
+  if (n.re.isInfinite || n.im.isInfinite) return out;
   if (!n.isReal) {
     offer('polar', 'polar form');
     offer('exponential', 'exponential form');

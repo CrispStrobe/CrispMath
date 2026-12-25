@@ -1,3 +1,282 @@
+## 25 December 2026 — Notes with labels and totals, and input that survives a mistake
+
+- `Rent: 900 €`, `Lunch 12.50 €` and `Hotel 3 nights * 120 $` are amounts with a name; before,
+  they were errors. A label of one word can be used in formulas, `Rent * 12`. Numbered lists,
+  check boxes and `3x beer 4 €` are read too.
+- `total` adds money in different currencies, lengths and times. It was `0` as soon as a line
+  had a unit. A number in a list of prices counts as money, `persons = 4` does not, and what
+  cannot be added, km and hours, says so.
+- `10% of total`, `total / 3` and `total in usd` use the total above, or add up the lines above.
+  `Summe`, `Durchschnitt`, `somme`, `promedio` and others work too. A name that the note
+  defines keeps its meaning.
+- With `tax = 19%`, `price + tax` is 19% more, as `price + 19%` was already.
+- The random identity in a reference to another line, `@{hpes26a10y_771fc143}`, is no longer
+  read as a formula. The rule for `1_000`, new in this series, broke about half of them.
+- `prev`, `ans`, `line 3` and a line that starts with `*` or `/` go on from other lines.
+- In the calculator, input that fails stays in the field, selected: typing replaces it, an arrow
+  key edits it. After `2 +` the cursor waits at the end.
+
+## 25 December 2026 — Functions without brackets, shapes, bills and three more languages
+
+About 300 inputs were typed into the app as a newcomer would, and the wrong answers sorted out
+first. `sin x = 0.5` was solved to `1/(2*sin)`, `log base 3 of 81` became a product of its
+words, `2 * * 3` was 8, `1..2` was 0.2, `infinity - infinity` was 0 and `=5+3` stored a value
+in `Ans`.
+
+- `sin x`, `cos 2x`, `ln x`, `log_2 8` and `log₂ 8` get the brackets that books leave out.
+  `derivative of ln(x) at 2`, `taylor sin(x)`, `∫ x² dx` and `solve 2x + 3 > 7` are calculated;
+  `subst` works in the browser. `3 x 4` is 12.
+- Bills (`split 86.40 by 4 with 15% tip`, `119 incl 19% VAT`), circles, spheres, boxes and
+  triangles by their sizes, `1+2+...+100`, `255 in hex`, `7th prime`, `1h 30m + 45m`.
+- `lib/utils/local_words.dart` reads units, currencies, functions and tasks in German, French
+  and Spanish: `180 cm in Fuß`, `Ableitung von x^3`, `100 euros en dollars`.
+- `60 km / 45 min` is 80 km/h and `70 W * 8 h` is 560 Wh. SI input keeps SI results.
+- Two signs side by side and a sign at the end say so. Lists and matrices that the algebra
+  library does not know are calculated by the app's own language.
+
+## 25 December 2026 — The graph measures, and questions get their answers
+
+Three rounds against what people expect from Desmos, GeoGebra, Wolfram and a phone's search
+box. Before, much of it was answered with nonsense: words became products.
+
+**Questions.** `lib/utils/everyday_questions.dart` reads tips, discounts, shares, dates, mixed
+numbers, number words and units as people write them, in four languages, and `pi to 50 digits`
+has fifty correct ones. What cannot be read names the word at fault. A line such as
+`3 4 + 5 *` is read as postfix; it ends with its operator, so it needs no setting. There is no
+RPN stack with keys of its own.
+
+**Calculus.** `y' = 2y`, `x'' = -9x` and `dN/dt = r*N*(1-N/K), N(0) = 1` are solved as
+written. Improper integrals are calculated or called divergent, and "undecided" is an answer
+of its own. `1/(1+x^4)`, `sec(x)^3`, `sin(x)/x` and others have antiderivatives, partial
+fractions have `apart`, and the worked steps end in the result that is shown above them.
+
+**Graph.** Where curves meet each other, the axes and their extremes there are small dots; a
+tap or the mouse names one. The trace has a tangent and an area: to the x-axis or to another
+curve, moved by its edges. Sliders play, take a typed value and grow with it. Points can be
+pasted from a table and get a line, parabola, exponential or power curve, ordered by the
+adjusted R². The plot is saved as an image with the names of its curves. `plot x^2 from 0 to 4`
+in the calculator opens the graph; in the pretty input a space now leaves an exponent.
+
+**Exchange rates** stay offline until somebody taps "Update rates". Then `frankfurter.dev`
+is asked for the table of the European Central Bank, without amounts or currencies; an
+implausible table is refused, and currencies the bank does not list keep the bundled rate and
+its date.
+
+Some tests changed what they expect, because integrals they called impossible are now solved.
+
+## 25 December 2026 — The packaged apps calculate what the browser does
+
+The suites run without the native library, so nothing had shown what the last rounds did in
+the apps that have it. The step self-test of the macOS build did. Every probe was then run
+with and without the library, and against `main`:
+
+- Derivatives read `2x`. A number put into them became `2(3)`, which the library cannot read,
+  and the steps of a quadratic equation showed "parse failed". `substitute` writes `2*(3)`.
+- `log10`, `lg`, `log2` and `cbrt` of a number came back as they were typed; `1/0` and `ln(0)`
+  were `zoo`.
+- `(1+1/x)^x` at infinity did not come back, or was 1 once infinity had been put into it. A
+  limit at infinity must now agree with the values far out, and a degree is no longer looked
+  for in derivatives that grow.
+- `x + sin(x)/x` was read as `(x + sin(x))/x`, with 2 as its limit at 0 instead of 1.
+- The steps of an integral with partial fractions left out what has no small integer root, so
+  `1/(x*(x^2+1))` ended in `ln|x|`. Such a decomposition is compared with the integrand first.
+
+On a phone the name of a function that was plotted or changed, with its sliders, scrolls into
+view. `*x`, `sin()` or `x..2` are explained at the input instead of drawing nothing, and
+`x**2` is `x^2`.
+
+`test/flutter_free_programs_test.dart` follows the imports of the workers and the command
+line, which had begun to need Flutter. The step self-test now fails for an error in any step,
+and it accepts the three integrals that the library writes in its own order.
+
+## 24 December 2026 — The graph reads what a textbook writes
+
+`y = 2x + 1`, `f(x) = x^3 - 3x`, `x²` and `sin x` used to draw nothing and add sliders named
+`y`, `r` or `t`; `(3, 4)` was the line y = 3.4, `square root of x` the line y = x.
+`lib/engine/graph_expression.dart` now decides what an input is: a function of x, an equation
+such as `x^2 + y^2 = 25` or `x = 3`, an area such as `y > x`, one or more points, `r = 2cos(t)`
+or `(cos(t), sin(t))`. They share the slots, the colours and the plot; a range in braces,
+`x^2 {0 < x < 3}`, limits any of them. Letters without a value still get a slider,
+`x^2 + y^2 = r^2` included. What it cannot read is explained at the input.
+
+`lib/engine/graph_shapes.dart` computes the lines and areas in the math worker. Cells in which
+an equation changes its sign are looked at again four times finer; a pole is not mistaken for
+a line. The tests compare lengths and areas with their exact values. An edge that solves an
+equation without changing sign, `(x - y)^2 = 0`, is not found.
+
+Trace, value table, curve analysis, worksheets and `Y1(x)` use the function in a slot and
+leave the other kinds out. Fit looks further out for a circle or a point that is not in view
+and keeps circles round. A plot with nothing in view has an empty ring instead of a dot.
+`max`, `min`, `mod`, `atan2`, `cot`, `sec` and `csc` are drawn; for a single value they
+stay with the exact engines.
+
+The names below the graph are typeset, the empty input shows examples, and the keypad of the
+graph has `y`, `=`, `<`, `>`, `,`, `r` and `t` where `Ans` and `%` were. The unit converter
+starts with pairs people ask for, such as km to mi and °C to °F. Two settings are described
+without jargon.
+
+## 24 December 2026 — Everyday input
+
+The app was used the way somebody new to it would, and what tripped them up is fixed.
+
+Phrases in the four languages are read: `15% off 80`, `half of 30`, `die Wurzel aus 2`,
+`average of 3, 4, 8`, `100 usd to eur`, `72 F to C` (`lib/utils/spoken_math.dart`). Words
+side by side that mean nothing are named instead of being multiplied:
+`square root of 2` used to be `2*of*root*square`. In the notepad a line of plain words is a
+note without a result.
+
+Percentages are decimal numbers, `80 + 19%` is 95.2 and not 476/5. `i` is the imaginary
+unit, unless it has a value or counts: `(3+4i)*(1-2i)` is 11 − 2i and not a polynomial in i.
+Clock times stay times (`17:15 - 8:30` is 8:45), mixed units of time give mixed units
+(2 h 10 min); calculating on with `Ans` uses the full value. Money is shown with cents, and
+a converted amount names the month of its built-in rate, June 2026. A fraction has its
+decimal value below it.
+
+`sum(1/n^2, n, 1, inf)` has a value if the terms shrink like a power of n or of a number,
+also with alternating signs (`lib/engine/calc/infinite_sum.dart`). The harmonic series and
+others without a finite value are refused; so are those that fit none of these kinds, such
+as sin(n)/n. sin² + cos² is 1 and √(x²) is |x|, both checked numerically like every other
+rewritten result.
+
+The calculator language now claims percentages and complex numbers. The language test that
+left `80 + 15%` to the algebra library was changed accordingly.
+
+After a button was clicked, a quickly tapped key did not always bring the browser's cursor
+back to the input. Nothing typed was lost, but it came back only with the next key: press and
+release fell into one frame, so Flutter saw no change of focus. A frame is drawn in between
+now. The browser check that found it failed in about half of its runs before and passed 20
+of 20 after, with a pause for the focus to settle after the click.
+
+Whoever has saved work with `log` is told once that it means base 10 now, and where it is
+used.
+
+## 24 December 2026 — `log` is base 10
+
+`log(x)` is the logarithm to base 10 everywhere, as on Casio, TI and HP calculators and as
+the function reference had promised. `ln(x)` is the natural one, `log(x, b)` has the base b.
+Before, `log(100)` was 4.605 on its own and 2 beside a unit or a hexadecimal number.
+
+This changes results: notes, functions and graphs that use `log` for the natural logarithm
+have to say `ln`. Text is kept as it was typed and read on its way to the engine
+(`lib/utils/logarithms.dart`), whose internal `log` is still the natural logarithm, as in
+the algebra library. The frozen reference tasks that call the engine directly are therefore
+unchanged. Two browser checks and one translation example that type `log` for the natural
+logarithm say `ln` now; their expected values are the same.
+
+Equations with several logarithms are solved exactly: `log(x) + log(x - 3) = 1` gives 5 and
+not −2, which has no logarithm.
+
+## 24 December 2026 — Reads what people type
+
+Notation from books, school and other programs is understood in the calculator, its preview
+and the notepad: `d/dx x^2`, `d²/dx² sin(x)`, `∫x^2 dx`, `∫_0^1 x^2 dx`, `lim(x→0, f)`,
+`solve x^2 = 4`, `factor x^2 - 1`, `10 choose 3`, `inverse([[2,1],[1,2]])`. Some of these
+used to give nonsense without a warning: `d/dx x^2` was `d·x²/dx`, `solve x^2=4` was
+`4/solve` and `10 choose 3` was `30·choose`. The history shows the input as it was typed,
+and own variables and functions of the same name win.
+
+Systems of equations are typed as they are written, `x + y = 3, x - y = 1`. Those that are
+not linear are solved by substitution where one equation gives an unknown, so
+`x² + y² = 25, x + y = 7` has the solutions (3, 4) and (4, 3). Every solution is tried in
+the original equations. "No solution" and "infinitely many solutions" are said in words.
+
+Eigenvectors are drawn beside their eigenvalues, in small whole numbers where possible, and
+exist for matrices larger than 2×2. Fractions in a matrix no longer touch, and the notepad
+draws matrices instead of writing `Matrix([[…]])`.
+
+## 24 December 2026 — Results that read like a textbook
+
+Algebraic results are drawn in the calculator and the notepad: fractions, roots, powers,
+`x₁ = …, x₂ = …`. They used to be a line of text such as `x = {5/4 + 1/4*sqrt(17), …}`.
+Exact irrational solutions have their decimals below them, a long sum takes several lines
+that begin with a sign, and solutions are in order and in lowest form.
+
+Much of this failed in the browser, whose algebra bridge cannot read quotients, roots or
+transcendental equations. Derivatives, antiderivatives by table, parts and substitution,
+and the isolation of an unknown run in the app itself now. Derivatives and antiderivatives
+are compared numerically with the function before they are shown. `solve(sin(x)=1/2, x)`
+gives both families of solutions, `cos(x) = x` a rounded one marked `≈`. The numeric search
+covers −1000 to 1000 and says "no real solution found" where it finds none. Equations of
+degree 3 and 4 list decimals where the exact formula would fill the screen.
+
+Inequalities respect the domain: `ln(x) < 0` is `0 < x < 1`, `1/x > 2` is `0 < x < 1/2`.
+They can be typed without `solve`. Comparisons such as `2 < 3`, `q == 5` or
+`1 < 2 and 3 < 2` had only worked with the native bridge. `false` is no longer red like an
+error.
+
+Messages say what is missing, "No real solution" or "No antiderivative found", in all four
+languages. Results write the natural logarithm as `ln`, because `log` is ambiguous: `log(100)`
+is 4.605 on its own but 2 beside a unit or a hexadecimal number, and the function reference
+promises base 10. The entry above settles that. `factor(360)` is `2³·3²·5`.
+
+## 24 December 2026 — Forms that work on a phone, steps that can be read
+
+The dialogs for integrals, limits, roots and substitutions only listened to a hardware
+keyboard, so that a phone could not fill them in. They have ordinary fields now, with the
+formula drawn above them as it is typed and buttons for ∞ and π. The bounds of an integral
+may stay empty.
+
+The Variables tab is one list: variables, own functions and the functions of the graph. A
+tap inserts one. The memory slots M1 to M9 are gone. They were lost when the app closed,
+variables are not. Storing a result takes one step and says when it replaces a value.
+
+Step-by-step solutions are numbered, name their rules in the language of the app and draw
+every formula; `d/dx[x]·sin(x)`, `ln|x|` and the coefficients used to be plain text, and
+one line showed a raw `$variable`. The result stays in view below the steps. The
+discriminant of a quadratic equation failed in the browser. An integral of which only one
+part could be solved gave that part's integral as the result, and `3x^2` without the
+multiplication sign was not integrated at all.
+
+The matrix editor moves from cell to cell with Return, Tab and the arrow keys, takes a
+pasted table, keeps its numbers when its size changes, and opens a matrix that is already
+typed. Matrix results are drawn as matrices. `2*A + B`, `A/2`, `det(A*B)` and powers up to
+100 work, where only two matrices at a time could be combined before.
+
+Numeric limits looked at two values very near the point, where rounding had eaten the
+digits. The limit of `(1 + 1/x)^x` did "not converge", that of `1/x²` at 0 was
+100000000000000, and `x·ln(x)` had none at 0. A series of values is extrapolated now, ∞ is
+an answer, and a function that is defined on one side only is followed there. A result of
+∞ no longer takes the history off the screen, `∞ − ∞` is not 0, `ln(0)` is no typing
+mistake, and `sqrt(-4)` is `2i` rather than `0.0 + 2.0i`.
+
+## 24 December 2026 — Equations as they are written, and 3D the right way up
+
+Conic Sections asked for six coefficients and showed no curve. It reads an equation now,
+such as `x²/9 + y²/4 = 1` or `y = x^2`, and draws it with its centre, foci, asymptotes or
+directrix. Vertices, foci and the lines of a degenerate conic are listed as well. A
+hyperbola that opens along the axis of the smaller eigenvalue, such as `y²/4 − x² = 1`,
+had no semi-axes before. Planes reads `x + 2y − 2z = 6` and shows the plane with its
+points on the axes. "Open in 3D Scene" is offered for circles and unrotated ellipses only;
+other conics used to open a surface that had nothing to do with them.
+
+Both 3D views were drawn with z pointing down, so that `z = x² + y²` opened downwards.
+They share one projection now, z is up and the axes have names. In the 3D Scene, planes,
+spheres, every surface of second degree and graphs of `z = f(x, y)` are added by typing
+their equation. The dialogs for the other objects show what they make while it is typed,
+accept `1/3` and `2*pi`, and each new object has a colour of its own.
+
+In the browser, a few hundred formulas in a row that the engine could not read crashed
+the page; one 3D graph of `foo(x)` was enough. The engine loader left the stack as it was
+when a call failed. It is restored now.
+
+User-defined functions are typed in one line, `f(x) = x^2 + 1`, in the dialog too.
+
+## 24 December 2026 — Statistics that can be seen
+
+The Statistics module had no charts. A sample now shows its histogram with a box plot, a
+regression its points and curve, and a distribution its probability as a shaded area.
+Dragging in the normal, Student t and binomial charts changes x, the bounds or k. A
+regression also predicts y for a given x.
+
+Values that could not be read were dropped without a word, so `1, 2, abc, 4` had a mean
+of three numbers; they are named below the field now, next to the number of values that
+were read. `1,5; 2,5` is read with decimal commas, a significance level of `0,2` is no
+longer taken for 0.05, and two columns pasted from a spreadsheet fill x and y. Lists of
+unequal length are explained instead of ending in an engine message or an empty page.
+
+A hypothesis test starts with its verdict and p-value. What was typed in a tab stays
+there when another one is opened; it used to be lost.
+
 ## 24 December 2026 — Cryptarithms that are solved, and module pages that lead with the answer
 
 `BASE + BALL = GAMES` was reported as having no solution; it is 7483 + 7455 = 14938. dart_csp

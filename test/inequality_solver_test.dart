@@ -64,7 +64,30 @@ void main() {
       expect(InequalitySolver.looksLikeInequality('x = 2'), isFalse);
     });
 
-    test('non-polynomial input errors cleanly', () {
+    test('roots, logarithms and quotients respect their domain', () {
+      const cases = {
+        'exp(x) > 3': 'x > ln(3)',
+        // Not `x < 1`: there is no logarithm of 0 and below.
+        'ln(x) < 0': '0 < x < 1',
+        // Not `x < 1/2`: the sign changes at the pole as well.
+        '1/x > 2': '0 < x < 1/2',
+        '1/x <= 2': 'x < 0 ∨ x ≥ 1/2',
+        '1/x^2 > 0': 'x ≠ 0',
+        '1/x >= 0': 'x > 0',
+        'sqrt(x) < 2': '0 ≤ x < 4',
+        'sqrt(x) + 1 > 0': 'x ≥ 0',
+        'sqrt(1-x) < 1': '0 < x ≤ 1',
+        'sqrt(x) <= -1': 'x ∈ ∅',
+        'abs(x-1) >= 3': 'x ≤ -2 ∨ x ≥ 4',
+        '(x-1)/(x+2) >= 0': 'x < -2 ∨ x ≥ 1',
+        '2^x >= 8': 'x ≥ 3',
+        'asin(x) >= 0': '0 ≤ x ≤ 1',
+      };
+      cases.forEach((source, set) => expect(solve(source), set, reason: source));
+    });
+
+    test('what cannot be solved exactly errors cleanly', () {
+      expect(solve('cos(x) > x'), startsWith('Error'));
       expect(solve('sin(x) > 0'), startsWith('Error'));
     });
   });

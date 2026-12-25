@@ -16,11 +16,15 @@ class FunctionTextField extends StatefulWidget {
       {super.key,
       required this.controller,
       required this.focusNode,
-      required this.onSubmitted});
+      required this.onSubmitted,
+      this.hint = ''});
 
   final LatexController controller;
   final FocusNode focusNode;
   final VoidCallback onSubmitted;
+
+  /// Shown while the field is empty.
+  final String hint;
 
   /// Uses a key that arrives while the screen has the keyboard and not the
   /// field. Consumed, or a browser would type it into the field once more.
@@ -107,7 +111,13 @@ class _FunctionTextFieldState extends State<FunctionTextField> {
           textInputAction: kIsWeb ? TextInputAction.none : TextInputAction.done,
           onEditingComplete: () {},
           onSubmitted: (_) => widget.onSubmitted(),
-          decoration: const InputDecoration.collapsed(hintText: ''),
+          decoration: InputDecoration.collapsed(
+              hintText: widget.hint,
+              hintStyle: TextStyle(
+                  color: Theme.of(context)
+                      .colorScheme
+                      .onSurfaceVariant
+                      .withValues(alpha: 0.6))),
         ),
       );
 }

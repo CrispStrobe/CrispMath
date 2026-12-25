@@ -83,6 +83,16 @@ NumberReading readNumbers(String source) {
             !_commandBefore.hasMatch(before))) {
       return number;
     }
+    // `24.12.2027` is a day.
+    if (RegExp(r'^(?:0?[1-9]|[12]\d|3[01])\.(?:0?[1-9]|1[0-2])\.\d{4}$')
+        .hasMatch(number)) {
+      return number;
+    }
+    // `$200,000`
+    if (RegExp(r'[$£]\s?$').hasMatch(before) &&
+        RegExp(r'^\d{1,3}(?:,\d{3})+$').hasMatch(number)) {
+      return number.replaceAll(',', '');
+    }
     final frame = at[m.start];
     if (frame.kind == '[' && !frame.decimalComma && number.contains(_gap)) {
       return number;

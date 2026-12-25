@@ -272,4 +272,18 @@ void main() {
         contains('nmi'),
         reason: 'English keeps working');
   });
+
+  test('infinity has no other forms, and asking for one is no crash', () {
+    for (final value in ['∞', '-∞', 'oo']) {
+      expect(resultFormats(value), isEmpty, reason: value);
+      for (final target in [
+        'sci', 'eng', 'fraction', 'hex', 'percent', 'factors', 'date', //
+        'time', 'dms', 'polar', 'base 7'
+      ]) {
+        expect(ExtendedCalculator.tryEvaluate('$value to $target'), isNotNull,
+            reason: '$value to $target');
+      }
+    }
+    expect(ExtendedCalculator.tryEvaluate('-∞ to sci')!.text, '-∞');
+  });
 }

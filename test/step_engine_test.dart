@@ -165,11 +165,9 @@ void main() {
     });
 
     test('falls through to "Unevaluated" for unrecognized shapes', () {
-      // sin(x^2) needs substitution but has no factor of 2x to detect
-      // it, so even V3's non-linear u-sub doesn't fire — falls through.
       // (Renamed from "Symbolic integration": the fall-through no longer
       // hands off to engine.integrate, which would now recurse.)
-      final rules = rulesFor('sin(x^2)', 'x');
+      final rules = rulesFor('sin(x)/(1+x^5)', 'x');
       expect(rules.first, equals('Unevaluated'));
     });
 
@@ -402,5 +400,22 @@ void main() {
       // antiderivative, so no rule matches.
       expect(StepEngine.antiderivative('exp(x^2)', 'x', engine), isNull);
     });
+  });
+
+  test('a product may be written without its sign', () {
+    final engine = CalculatorEngine();
+    String result(String f) =>
+        StepEngine.integrate(f, 'x', engine).last.after;
+    expect(result('3x^2'), result('3*x^2'));
+    expect(result('3x^2'), endsWith('+ C'));
+    expect(StepEngine.antiderivative('2x', 'x', engine), isNotNull);
+  });
+
+  test('a sum that is integrated in part only has no result', () {
+    final after = StepEngine.integrate(
+            'cos(x) + sin(x)/(1+x^5)', 'x', CalculatorEngine())
+        .last
+        .after;
+    expect(after, '∫ cos(x) + sin(x)/(1+x^5) dx');
   });
 }

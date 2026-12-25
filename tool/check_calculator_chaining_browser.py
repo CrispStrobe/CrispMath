@@ -47,9 +47,11 @@ async def check(args):
                         # Persisting and rendering the history row may finish
                         # before Flutter clears the text editor. Wait for the
                         # real field to settle before starting the next edit.
-                        await expect(editor).to_have_value('')
+                        # What failed stays, to be corrected.
+                        left = expression if result.startswith('Error') else ''
+                        await expect(editor).to_have_value(left)
                         await next_frames(page)
-                        await expect(editor).to_have_value('')
+                        await expect(editor).to_have_value(left)
                         # Subsequent fill/Enter must reach Flutter's active text
                         # client, not only a detached browser-side input.
                         await expect(editor).to_be_focused()
@@ -59,7 +61,7 @@ async def check(args):
                     await real_click(page, editor)
                     await page.keyboard.type('Ans/2', delay=20)
                     await submit('Ans/2', 'Error: No Ans in memory')
-                    await real_click(page, editor)
+                    # It is selected: typing replaces it.
                     await page.keyboard.type('24', delay=20)
                     await submit('24', '24')
                     for operator, expression, result in [

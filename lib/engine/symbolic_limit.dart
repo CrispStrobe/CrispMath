@@ -27,9 +27,8 @@
 // CalculatorEngine (which dispatches to either the native bridge or
 // the web WASM bridge).
 
-import 'package:meta/meta.dart' show visibleForTesting;
-
 import 'calculator_engine.dart';
+import 'numeric_fallback.dart';
 
 /// Result of a symbolic limit computation.
 class SymbolicLimitResult {
@@ -185,6 +184,8 @@ class SymbolicLimit {
       if (numPrime.startsWith('Error') || denPrime.startsWith('Error')) {
         return null;
       }
+      // Each step should leave less, not pages.
+      if (numPrime.length + denPrime.length > 1500) return null;
 
       // Evaluate the new ratio at the point.
       final numVal = _evalAt(engine, numPrime, variable, point);
@@ -365,6 +366,9 @@ class SymbolicLimit {
       _evalAt(engine, expr, variable, '0');
       final deriv = engine.differentiate(expr, variable);
       if (deriv.startsWith('Error')) return null;
+      // Those of a polynomial do not grow. Those of `x^x` do so many times
+      // over, and the tenth takes minutes.
+      if (deriv.length > 200 + 4 * expression.length) return null;
 
       // Check if the derivative is identically zero.
       final at0 = _evalAt(engine, deriv, variable, '0');
@@ -725,6 +729,8 @@ class SymbolicLimit {
       if (numPrime.startsWith('Error') || denPrime.startsWith('Error')) {
         return null;
       }
+      // Each step should leave less, not pages.
+      if (numPrime.length + denPrime.length > 1500) return null;
 
       // Try substituting infinity into the new ratio.
       final ratioExpr = '($numPrime)/($denPrime)';
@@ -805,6 +811,14 @@ class SymbolicLimit {
     String variable,
     String point,
   ) {
+    // A sample far out. Exactly, `(1 + 1/100000)^100000` has half a million
+    // digits, and the bridge does not come back.
+    final far = double.tryParse(point);
+    if (far != null && far.abs() >= 1000) {
+      final value =
+          NumericFallbackEvaluator.evalNumeric(expression, {variable: far});
+      if (value != null) return value.isNaN ? null : '$value';
+    }
     try {
       final substituted = engine.substitute(expression, variable, point);
       if (substituted.startsWith('Error')) return null;
@@ -845,9 +859,8 @@ class SymbolicLimit {
         : s;
   }
 
-  /// Test-visible ratio parser. Production code calls [_parseRatio].
-  @visibleForTesting
-  static ({String numerator, String denominator})? parseRatioForTest(
+  /// The top-level quotient that [expression] is as a whole, or null.
+  static ({String numerator, String denominator})? ratioOf(
     String expression,
   ) {
     final r = _parseRatio(expression);
@@ -873,6 +886,19 @@ class SymbolicLimit {
         if (i + 1 < expr.length && expr[i + 1] == '/') continue;
         if (slashPos != null) return null; // Multiple top-level slashes.
         slashPos = i;
+      } else if (c == '*' && depth == 0 && slashPos != null) {
+        // `a/b*c` is `(a*c)/b`; a power `b**2` belongs to the denominator.
+        if (i + 1 < expr.length && expr[i + 1] == '*') {
+          i++;
+        } else {
+          return null;
+        }
+      } else if ((c == '+' || c == '-') &&
+          depth == 0 &&
+          RegExp(r'[\w.)\]]\s*$').hasMatch(expr.substring(0, i)) &&
+          !RegExp(r'(?:^|[^\w.])(?:\d+\.?\d*|\.\d+)[eE]$')
+              .hasMatch(expr.substring(0, i))) {
+        return null; // `x + a/b` is a sum.
       }
     }
     if (slashPos == null) return null;

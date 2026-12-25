@@ -6,6 +6,7 @@ import 'package:flutter_math_fork/flutter_math.dart';
 import '../controllers/latex_controller.dart';
 
 import '../engine/app_state.dart';
+import '../engine/graph_expression.dart';
 
 import '../localization/app_localizations.dart';
 import '../localization/workflow_localizations.dart';
@@ -71,8 +72,8 @@ class FunctionEditorScreenState extends State<FunctionEditorScreen>
   }
 
   void _analyzeFunction(int index) {
-    final function = _appState.graphFunctions[index];
-    if (function.isNotEmpty) {
+    final function = GraphExpression.bodyOf(_appState.graphFunctions[index]);
+    if (function != null) {
       Navigator.of(context).push(
         MaterialPageRoute(
           builder: (context) =>
@@ -138,7 +139,9 @@ class FunctionEditorScreenState extends State<FunctionEditorScreen>
     final index = _activeFunctionIndex;
     if (index == null || _activeController.text == _opened) return;
     _appState.updateFunction(
-        index, LatexConversionUtils.fromLatex(_activeController.text.trim()));
+        index,
+        GraphExpression.stored(
+            LatexConversionUtils.fromLatex(_activeController.text.trim())));
   }
 
   /// The first free slot, or -1.
@@ -224,13 +227,12 @@ class FunctionEditorScreenState extends State<FunctionEditorScreen>
               final beside =
                   constraints.maxHeight < 480 && constraints.maxWidth >= 600;
               final keys = CalculatorKeypad(
+                graphKeys: true,
                 tabController: _tabController,
                 onButtonPressed: _onButtonPressed,
                 localizations: t,
                 appState: _appState,
                 onVariableTap: _insertVariable,
-                memory: null,
-                onMemoryAction: null,
               );
               return Flex(
                 direction: beside ? Axis.horizontal : Axis.vertical,
@@ -332,7 +334,8 @@ class FunctionEditorScreenState extends State<FunctionEditorScreen>
               ),
               action(Icons.show_chart, t.funcEditorGraphTooltip,
                   () => _graphFunction(index)),
-              action(Icons.analytics_outlined, t.funcEditorAnalyzeTooltip,
+              if (GraphExpression.bodyOf(function) != null)
+                action(Icons.analytics_outlined, t.funcEditorAnalyzeTooltip,
                   () => _analyzeFunction(index)),
               action(Icons.close, t.clearFunctionSlotTooltip,
                   () => _appState.clearFunction(index)),

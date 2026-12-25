@@ -30,6 +30,112 @@ class EigenResult {
     return '{${rows.join(', ')}}';
   }
 
+  /// `λ_1 = 3, v_1 = [1, 1]; λ_2 = 1, v_2 = [-1, 1]` for the matrix [a] of
+  /// these eigenvalues, or null if one is complex or a vector does not hold.
+  /// A matrix without a full set of eigenvectors has fewer pairs.
+  String? formatPairs(List<List<double>> a) {
+    if (eigenvalues.any((e) => e.imag.abs() > 1e-9)) return null;
+    final size = a.fold(
+        1.0, (m, row) => row.fold(m, (m, x) => x.abs() > m ? x.abs() : m));
+    // Repeated values come out slightly apart, `(1 ± 1e-8)`.
+    final values = <List<double>>[];
+    for (final e in eigenvalues) {
+      final group = values
+          .where((g) => (g.first - e.real).abs() < 1e-5 * size)
+          .firstOrNull;
+      group == null ? values.add([e.real]) : group.add(e.real);
+    }
+    final out = <String>[];
+    for (final group in values) {
+      var value = group.reduce((x, y) => x + y) / group.length;
+      if ((value - value.roundToDouble()).abs() < 1e-7 * size) {
+        value = value.roundToDouble();
+      }
+      final vectors = _nullSpace(a, value, size);
+      if (vectors.isEmpty) return null;
+      for (final v in vectors) {
+        for (final row in a.indexed) {
+          var sum = -value * v[row.$1];
+          for (final (i, x) in row.$2.indexed) {
+            sum += x * v[i];
+          }
+          if (sum.abs() > 1e-6 * size) return null;
+        }
+        final n = out.length + 1;
+        out.add('λ_$n = ${_fmt(value)}, '
+            'v_$n = [${_whole(v).map(_fmt).join(', ')}]');
+      }
+    }
+    return out.join('; ');
+  }
+
+  /// A basis of the vectors that [a] stretches by [value].
+  static List<List<double>> _nullSpace(
+      List<List<double>> a, double value, double size) {
+    final n = a.length;
+    final m = [
+      for (var r = 0; r < n; r++)
+        [for (var c = 0; c < n; c++) a[r][c] - (r == c ? value : 0)]
+    ];
+    final pivots = <int>[];
+    var row = 0;
+    for (var c = 0; c < n && row < n; c++) {
+      var best = row;
+      for (var r = row + 1; r < n; r++) {
+        if (m[r][c].abs() > m[best][c].abs()) best = r;
+      }
+      if (m[best][c].abs() <= 1e-7 * size) continue;
+      final swap = m[row];
+      m[row] = m[best];
+      m[best] = swap;
+      final p = m[row][c];
+      for (var k = 0; k < n; k++) {
+        m[row][k] /= p;
+      }
+      for (var r = 0; r < n; r++) {
+        if (r == row) continue;
+        final f = m[r][c];
+        for (var k = 0; k < n; k++) {
+          m[r][k] -= f * m[row][k];
+        }
+      }
+      pivots.add(c);
+      row++;
+    }
+    return [
+      for (var free = 0; free < n; free++)
+        if (!pivots.contains(free))
+          [
+            for (var c = 0; c < n; c++)
+              c == free
+                  ? 1.0
+                  : pivots.contains(c)
+                      ? -m[pivots.indexOf(c)][free]
+                      : 0.0
+          ]
+    ];
+  }
+
+  /// Any multiple of an eigenvector is one, so `[1, 1]` rather than
+  /// `[0.707107, 0.707107]` where small whole numbers do.
+  static List<double> _whole(List<double> v) {
+    final sizes = [for (final x in v) if (x.abs() > 1e-7) x.abs()];
+    if (sizes.isEmpty) return v;
+    final least = sizes.reduce((a, b) => a < b ? a : b);
+    for (var n = 1; n <= 12; n++) {
+      final scaled = [for (final x in v) x / least * n];
+      if (scaled.every((x) => (x - x.roundToDouble()).abs() < 1e-5 * n)) {
+        final flip = scaled.where((x) => x.round() < 0).length * 2 >
+                scaled.where((x) => x.round() != 0).length
+            ? -1.0
+            : 1.0;
+        return [for (final x in scaled) (x * flip).round() + 0.0];
+      }
+    }
+    final length = math.sqrt(v.fold(0.0, (sum, x) => sum + x * x));
+    return [for (final x in v) x / length];
+  }
+
   static String _fmt(double v) {
     if (v == v.roundToDouble() && v.abs() < 1e12) {
       return v.toInt().toString();
