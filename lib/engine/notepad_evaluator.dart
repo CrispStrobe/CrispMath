@@ -925,11 +925,12 @@ class NotepadEvaluator {
           preprocessed, (w) => scopeKeys.contains(w) || kReservedNotepadNames.contains(w));
       if (amount != null && line.source == dispatchedSource) {
         cancellation?.check();
-        final (value, how) = await compute(amount);
+        final read = readNotation(amount);
+        final (value, how) = await compute(read);
         if (!value.startsWith('Error') || result.contains('unknown words')) {
           (result, evidence) = (value, how);
           // `Lunch` is no variable.
-          final names = _unboundIdentifierWords(amount);
+          final names = _unboundIdentifierWords(read);
           freeVars.removeWhere((name) => !names.contains(name));
         }
       }

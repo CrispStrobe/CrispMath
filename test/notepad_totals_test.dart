@@ -55,6 +55,8 @@ void main() {
         'End 17:30': '17:30',
         'End - Start': '8:30',
         'median 3 5 8': '5',
+        'Call 9:30 delhi in tokyo': '13:00',
+        'Shirt 20% off 80 €': '64 EUR',
       }));
 
   test('lists', () => check({

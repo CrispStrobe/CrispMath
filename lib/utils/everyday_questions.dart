@@ -5,6 +5,7 @@
 // `80 is what percent of 200`, `prime factors of 360`. Each becomes a formula
 // of the calculator language, so the history shows how it was understood.
 
+import 'world_time.dart';
 import '../engine/calc/calc_constants.dart';
 import '../engine/calc/calc_functions.dart';
 import '../engine/calc/calc_units.dart';
@@ -44,7 +45,8 @@ String? readQuestion(String source,
       .replaceFirst(RegExp(r'\s*[?？]+$'), '')
       .replaceAll(RegExp(r'\s+'), ' ')
       .replaceAll('’', "'");
-  final read = _clock(s) ??
+  final read = readWorldTime(s, now) ??
+      _clock(s) ??
       _dates(s, now) ??
       _percentages(s) ??
       _money(s) ??

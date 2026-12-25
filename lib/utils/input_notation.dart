@@ -17,6 +17,9 @@ String readNotation(String source,
   if (source.trim().isEmpty || source.length > 2000) return source;
   if (_differential(source.trim()) case final equation?) return equation;
   if (readPostfix(source, names: known) case final infix?) return infix;
+  // `5:30 h`
+  source = source.replaceAll(
+      RegExp(r'(?<=(?<![\d:])\d{1,2}:\d\d)\s*(?:hrs?|hours?|h|Uhr|Stunden)(?![\w²³^/*])'), '');
   // `€ 45`
   source = source.replaceAll(RegExp(r'(?<=[€£¥$])[ \u00a0]+(?=\d)(?<!\d\s?[€£¥$][ \u00a0]+)'), '');
   if (!known.contains('avg') && !functions.contains('avg')) {

@@ -17,6 +17,9 @@
   key edits it. After `2 +` the cursor waits at the end.
 - A misspelled name gets a suggestion, `Did you mean sqrt(9)?` for `sqt(9)`. A tap calculates
   it; nothing is corrected without being asked. The notepad shows the suggestion as text.
+- `time in tokyo`, `3pm london in berlin`, `15:00 new york to tokyo` and `time difference
+  between new york and delhi` are answered from a table of cities and the rules for summer time
+  of 2026 (`lib/utils/world_time.dart`). Places with unsettled rules are left out.
 - 20,000 random formulas pass through the reading of everyday input unchanged.
 
 ## 25 December 2026 — Functions without brackets, shapes, bills and three more languages

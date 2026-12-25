@@ -75,6 +75,11 @@ class NotepadDispatcher {
   Future<ComputedResult> evaluateDetailed(String preprocessed) async {
     if (preprocessed.trim().isEmpty) return const ComputedResult('', null);
 
+    // `"5:00 (2026-12-26)"`, the time in another city tomorrow
+    if (RegExp(r'^\s*"([^"]*)"\s*$').firstMatch(preprocessed) case final text?) {
+      return ComputedResult(text[1]!, null);
+    }
+
     // Calendar operators depend on whitespace that LaTeX normalization
     // removes. Recognize them before interpreting digit/minus-only input.
     final calendar = DateTimeEvaluator.tryEvaluate(preprocessed);
