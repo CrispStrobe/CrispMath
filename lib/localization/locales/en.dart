@@ -1782,8 +1782,8 @@ class EnLocalizations implements AppLocalizations {
   String get onboardingFunctionsTitle => 'Pick a function';
   @override
   String get onboardingFunctionsBody =>
-      'The ∫⌄, d/dx⌄, and solve⌄ buttons open step-by-step pickers '
-      'that walk you through the answer one rule at a time.';
+      'The keys marked "steps" in the Algebra tab '
+      'walk you through the answer one rule at a time.';
   @override
   String get onboardingAnalysisTitle => 'Analysis hub';
   @override
@@ -1845,7 +1845,7 @@ class EnLocalizations implements AppLocalizations {
       'Type matrices with rows separated by `;` and cells by `,`:\n\n    [1, 2; 3, 4]\n\nThe calculator converts this to `Matrix([[1, 2], [3, 4]])` internally. Operations: det, inv, transpose, rref, +, -, *.';
   @override
   String get helpStepsBody =>
-      'Three keypad buttons in the Algebra tab open step-by-step traces:\n\n  • d/dx … for differentiation steps\n  • solve … for equation solving\n  • ∫ … for indefinite integration\n\nEach shows the rule applied at every step plus a final answer.';
+      'Three keys in the Algebra tab, marked "steps", show how the result is found:\n\n  • d/dx for differentiation steps\n  • solve for equation solving\n  • ∫ for indefinite integration\n\nEach shows the rule applied at every step plus a final answer.';
 
   @override
   String get constantsTitle => 'Constants reference';
@@ -1897,6 +1897,8 @@ class EnLocalizations implements AppLocalizations {
   String get keypadGroupSpecial => 'Special functions';
   @override
   String get keypadGroupDigits => 'Many digits';
+  @override
+  String get keypadStepsCaption => 'steps';
   @override
   String get tabVars => 'Variables';
   @override

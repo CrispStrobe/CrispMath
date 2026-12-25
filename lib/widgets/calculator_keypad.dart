@@ -262,22 +262,10 @@ class _CalculatorKeypadState extends State<CalculatorKeypad> {
     'cbrt',
   ];
   static const List<String> _casKeys = [
-    'solve',
-    'solve⌄',
-    'factor',
-    'expand',
-    'simplify',
-    'd/dx',
-    'd/dx⌄',
-    '∫',
-    '∫⌄',
-    'lim',
-    'subst',
-    'gcd',
-    'lcm',
-    '=',
-    ',',
-    'f(x)',
+    ...['solve', 'factor', 'expand', 'simplify'],
+    ...['d/dx', '∫', 'lim', 'subst'],
+    ...['gcd', 'lcm', '=', ','],
+    ...['solve⌄', 'd/dx⌄', '∫⌄', 'f(x)'],
   ];
   /// The keys of the last function tab by subject, the common ones first.
   List<({String title, List<String> keys})> get _advancedGroups {

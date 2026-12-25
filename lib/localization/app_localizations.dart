@@ -922,6 +922,7 @@ abstract class AppLocalizations {
   String get keypadGroupPolynomials;
   String get keypadGroupSpecial;
   String get keypadGroupDigits;
+  String get keypadStepsCaption;
   String get tabVars;
   String get tabBasic;
   String get tabSymbolic;

@@ -3299,8 +3299,8 @@ class EsLocalizations implements AppLocalizations {
   String get onboardingFunctionsTitle => 'Elegir una función';
   @override
   String get onboardingFunctionsBody =>
-      'Los botones ∫⌄, d/dx⌄ y solve⌄ abren selectores paso a paso '
-      'que explican la respuesta regla por regla.';
+      'Las teclas «pasos» de la pestaña Álgebra '
+      'explican la respuesta regla por regla.';
   @override
   String get onboardingAnalysisTitle => 'Centro de análisis';
   @override
@@ -3363,7 +3363,7 @@ class EsLocalizations implements AppLocalizations {
       'Escribe matrices con `;` para filas y `,` para celdas:\n\n    [1, 2; 3, 4]\n\nLa calculadora lo convierte internamente a `Matrix([[1, 2], [3, 4]])`. Operaciones: det, inv, transpose, rref, +, -, *.';
   @override
   String get helpStepsBody =>
-      'Tres botones de la pestaña Álgebra abren trazas paso a paso:\n\n  • d/dx … para pasos de derivación\n  • solve … para resolución de ecuaciones\n  • ∫ … para integración indefinida\n\nCada vista muestra la regla aplicada en cada paso más la respuesta final.';
+      'Tres teclas de la pestaña Álgebra, con la palabra «pasos», muestran el cálculo paso a paso:\n\n  • d/dx para pasos de derivación\n  • solve para resolución de ecuaciones\n  • ∫ para integración indefinida\n\nCada vista muestra la regla aplicada en cada paso más la respuesta final.';
 
   @override
   String get constantsTitle => 'Referencia de constantes';
@@ -3417,6 +3417,8 @@ class EsLocalizations implements AppLocalizations {
   String get keypadGroupSpecial => 'Funciones especiales';
   @override
   String get keypadGroupDigits => 'Muchas cifras';
+  @override
+  String get keypadStepsCaption => 'pasos';
   @override
   String get tabVars => 'Variables';
   @override

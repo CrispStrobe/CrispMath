@@ -100,12 +100,19 @@ class MathKeyRow extends StatelessWidget {
 /// Has a [MathKeyRow] below [child] on a touch device while a text field in
 /// it is edited. The keys go to that field as if they were typed.
 class MathKeys extends StatefulWidget {
-  const MathKeys({super.key, required this.child, this.equation = false});
+  const MathKeys({super.key, required this.child, this.equation = false})
+      : dialog = false;
+
+  /// Around a dialog. A dialog keeps itself above the keyboard; here it has to
+  /// be above the keys, and these above the keyboard.
+  const MathKeys.dialog({super.key, required this.child, this.equation = true})
+      : dialog = true;
 
   final Widget child;
 
   /// Whether `=` can be part of the input.
   final bool equation;
+  final bool dialog;
 
   @override
   State<MathKeys> createState() => _MathKeysState();
@@ -163,13 +170,20 @@ class _MathKeysState extends State<MathKeys> {
   }
 
   @override
-  Widget build(BuildContext context) => typesOnKeyboard
-      ? widget.child
-      : Column(children: [
-          Expanded(child: widget.child),
-          if (_editing)
-            MathKeyRow(
-                without: {':', 'to', '%', if (!widget.equation) '='},
-                onKey: _type),
-        ]);
+  Widget build(BuildContext context) {
+    if (typesOnKeyboard) return widget.child;
+    final page = Column(children: [
+      Expanded(child: widget.child),
+      if (_editing)
+        MathKeyRow(
+            without: {':', 'to', '%', if (!widget.equation) '='},
+            onKey: _type),
+    ]);
+    if (!widget.dialog) return page;
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: MediaQuery.removeViewInsets(
+          context: context, removeBottom: true, child: page),
+    );
+  }
 }

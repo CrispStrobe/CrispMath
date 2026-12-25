@@ -41,6 +41,9 @@
   keypad in their place while one is typed. It was a strip of 190 pixels.
 - On a tablet held upright the functions stand above the number pad, without changing tabs.
 - Names are drawn upright: `nCr(10, 3)` looked like n times C times r. So are units and `to`.
+- The keys that show how a result is found say "steps", under `solve`, `d/dx` and `∫`. They had
+  three dots.
+- The dialogs for own functions and for objects of the 3D scene have the row of signs on a phone.
 
 ## 25 December 2026 — Notes with labels and totals, and input that survives a mistake
 

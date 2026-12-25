@@ -1,7 +1,10 @@
 import 'package:crisp_math/engine/app_state.dart';
 import 'package:crisp_math/main.dart';
 import 'package:crisp_math/widgets/math_key_row.dart';
+import 'package:crisp_math/localization/app_localizations.dart';
+import 'package:crisp_math/widgets/user_functions_dialog.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -88,4 +91,44 @@ void main() {
     expect(find.byType(MathKeyRow), findsNothing);
     await tester.pumpWidget(const SizedBox());
   }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+
+  testWidgets('a dialog on a phone stands above the signs and the keyboard',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    addTearDown(tester.view.reset);
+    await AppState().load(force: true);
+    addTearDown(() => AppState().removeUserFunction('f'));
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: const [
+        AppLocalizationsDelegate(),
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      home: Builder(
+          builder: (context) => TextButton(
+              onPressed: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => const UserFunctionsDialog()),
+              child: const Text('open'))),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    final row = tester.getRect(find.byType(MathKeyRow));
+    expect(row.bottom, 844 - 300);
+    expect(tester.getRect(find.text('Close')).bottom, lessThan(row.top));
+    await tester.enterText(find.byType(TextField), 'f(x) = x');
+    await tester.tap(find.byKey(const ValueKey('math-key:^')));
+    tester.testTextInput.enterText('f(x) = x^2');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(AppState().userFunctions['f']?.body, 'x^2');
+    // A tap beside the dialog closes it, as before.
+    await tester.tapAt(const Offset(195, 20));
+    await tester.pumpAndSettle();
+    expect(find.byType(UserFunctionsDialog), findsNothing);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 }

@@ -3392,8 +3392,8 @@ class DeLocalizations implements AppLocalizations {
   String get onboardingFunctionsTitle => 'Funktion auswählen';
   @override
   String get onboardingFunctionsBody =>
-      'Die Tasten ∫⌄, d/dx⌄ und solve⌄ öffnen Schritt-für-Schritt-'
-      'Auswahlen, die das Ergebnis Regel für Regel erklären.';
+      'Die Tasten mit „Schritte“ im Reiter Algebra '
+      'erklären das Ergebnis Regel für Regel.';
   @override
   String get onboardingAnalysisTitle => 'Analyse-Hub';
   @override
@@ -3456,7 +3456,7 @@ class DeLocalizations implements AppLocalizations {
       'Matrizen mit `;` als Zeilen- und `,` als Spaltentrenner eingeben:\n\n    [1, 2; 3, 4]\n\nIntern wird das in `Matrix([[1, 2], [3, 4]])` umgewandelt. Operationen: det, inv, transpose, rref, +, -, *.';
   @override
   String get helpStepsBody =>
-      'Drei Tasten im Reiter Algebra öffnen Schritt-für-Schritt-Spuren:\n\n  • d/dx … für Ableitungsschritte\n  • solve … für Gleichungen lösen\n  • ∫ … für unbestimmte Integration\n\nJede zeigt die angewandte Regel pro Schritt plus das Endergebnis.';
+      'Drei Tasten im Reiter Algebra mit dem Wort „Schritte“ zeigen den Rechenweg:\n\n  • d/dx für Ableitungsschritte\n  • solve für das Lösen von Gleichungen\n  • ∫ für unbestimmte Integration\n\nJede zeigt die angewandte Regel pro Schritt plus das Endergebnis.';
 
   @override
   String get constantsTitle => 'Konstantenreferenz';
@@ -3509,6 +3509,8 @@ class DeLocalizations implements AppLocalizations {
   String get keypadGroupSpecial => 'Spezielle Funktionen';
   @override
   String get keypadGroupDigits => 'Viele Stellen';
+  @override
+  String get keypadStepsCaption => 'Schritte';
   @override
   String get tabVars => 'Variablen';
   @override

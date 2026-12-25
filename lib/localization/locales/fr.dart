@@ -3326,8 +3326,8 @@ class FrLocalizations implements AppLocalizations {
   String get onboardingFunctionsTitle => 'Choisir une fonction';
   @override
   String get onboardingFunctionsBody =>
-      'Les boutons ∫⌄, d/dx⌄ et solve⌄ ouvrent des sélecteurs pas-à-pas '
-      'qui détaillent la réponse règle par règle.';
+      'Les touches « étapes » de l\'onglet Algèbre '
+      'détaillent la réponse règle par règle.';
   @override
   String get onboardingAnalysisTitle => 'Hub d\'analyse';
   @override
@@ -3390,7 +3390,7 @@ class FrLocalizations implements AppLocalizations {
       'Saisissez des matrices avec `;` pour les lignes et `,` pour les cellules :\n\n    [1, 2; 3, 4]\n\nLa calculatrice convertit en `Matrix([[1, 2], [3, 4]])` en interne. Opérations : det, inv, transpose, rref, +, -, *.';
   @override
   String get helpStepsBody =>
-      'Trois boutons de l\'onglet Algèbre ouvrent des traces pas-à-pas :\n\n  • d/dx … pour les étapes de dérivation\n  • solve … pour la résolution d\'équations\n  • ∫ … pour l\'intégration indéfinie\n\nChaque vue montre la règle appliquée à chaque étape plus la réponse finale.';
+      'Trois touches de l\'onglet Algèbre, marquées « étapes », montrent le calcul pas à pas :\n\n  • d/dx pour les étapes de dérivation\n  • solve pour la résolution d\'équations\n  • ∫ pour l\'intégration indéfinie\n\nChaque vue montre la règle appliquée à chaque étape plus la réponse finale.';
 
   @override
   String get constantsTitle => 'Référence des constantes';
@@ -3444,6 +3444,8 @@ class FrLocalizations implements AppLocalizations {
   String get keypadGroupSpecial => 'Fonctions spéciales';
   @override
   String get keypadGroupDigits => 'Nombreuses décimales';
+  @override
+  String get keypadStepsCaption => 'étapes';
   @override
   String get tabVars => 'Variables';
   @override
