@@ -5,6 +5,7 @@
 // `80 is what percent of 200`, `prime factors of 360`. Each becomes a formula
 // of the calculator language, so the history shows how it was understood.
 
+import 'worded_questions.dart';
 import 'world_time.dart';
 import '../engine/calc/calc_constants.dart';
 import '../engine/calc/calc_functions.dart';
@@ -57,6 +58,7 @@ String? readQuestion(String source,
       _chance(s) ??
       _random(s) ??
       _units(s) ??
+      readWordedQuestion(s) ??
       _call(s);
   if (read != null) return read;
   final named = _constants(s);
@@ -616,7 +618,7 @@ List<(String, String)>? _lengths(String s) {
 }
 
 String? _shapes(String s) {
-  final long = _re('^(?:the\\s+)?(?:hypotenuse|hypoténuse|hipotenusa)\\s+(?:(?:of|von|de|with|mit|avec|con)\\s+)?'
+  final long = _re('^(?:the\\s+)?(?:hypotenuse|hypoténuse|hipotenusa|pythagoras|pythagore|pitágoras)\\s+(?:(?:of|von|de|with|mit|avec|con)\\s+)?'
           '(?:(?:an?\\s+)?(?:right\\s+)?triangle\\s+(?:with\\s+)?)?(.*\\d.*)\$')
       .firstMatch(s);
   if (long != null) {

@@ -35,6 +35,12 @@ CalcValue convertValue(
     }
     throw CalcError('cannot convert text to $text');
   }
+  // `5 km to mi to 2 decimals`
+  final rounded = RegExp(r'^(.+?) (?:to )?(\d{1,4} (?:decimals|digits))$').firstMatch(text);
+  if (rounded != null) {
+    return convertValue(
+        env, convertValue(env, value, rounded[1]!, source), rounded[2]!, source);
+  }
   final q = asQuantity(v);
 
   final based = RegExp(

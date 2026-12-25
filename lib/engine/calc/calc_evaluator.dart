@@ -300,7 +300,12 @@ class ExtendedCalculator {
     final certain = f.contains(CalcFeature.extendedSyntax) ||
         f.contains(CalcFeature.quantity) ||
         f.contains(CalcFeature.date) &&
-            (functions || program.expression is! DateNode) ||
+            (functions ||
+                switch (program.expression) {
+                  // A date with a time is not one of the calendar's.
+                  DateNode(:final text) => text.length > 10,
+                  _ => true,
+                }) ||
         functions ||
         names ||
         quantities ||

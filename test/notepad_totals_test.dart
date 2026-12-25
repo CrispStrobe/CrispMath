@@ -67,6 +67,9 @@ void main() {
         'sum k^2 from 1 to 10': '385',
         'product k from 1 to 4': '24',
         '17 / 5 with remainder': '3 R 2',
+        'molar mass of H2O': '18.015 g/mol',
+        '1 cup flour in grams': '125 g',
+        '2026-12-25T21:00 + 4 hours': '2026-12-26 01:00',
         '2026-12-25 + 3 days': '2026-12-28',
       }));
 

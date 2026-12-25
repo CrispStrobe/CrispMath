@@ -1,0 +1,355 @@
+// lib/utils/worded_questions.dart
+//
+// Questions that need a table or a formula: `molar mass of H2O`, `1 cup flour
+// in grams`, `line through (1,2) and (3,8)`, `gravity on mars`. Like those of
+// everyday_questions.dart they become input of the calculator language.
+
+import '../engine/calc/calc_datasets.dart';
+import '../engine/calc/calc_units.dart';
+import '../engine/polynomial.dart' show Rational;
+
+final _patterns = <String, RegExp>{};
+RegExp _re(String pattern) =>
+    _patterns[pattern] ??= RegExp(pattern, caseSensitive: false);
+
+const _number = r'(\d+(?:\.\d+)?)';
+
+/// [s], which has single spaces and no question mark, as a formula or null.
+String? readWordedQuestion(String s) =>
+    _substance(s) ??
+    _points(s) ??
+    _kitchen(s) ??
+    _spans(s) ??
+    _interest(s) ??
+    _counting(s) ??
+    _motion(s);
+
+// === Chemistry =============================================================
+
+const _substances = {
+  'H2O': 'water|wasser|eau|agua',
+  'NaCl': 'salt|table salt|sodium chloride|kochsalz|natriumchlorid|sel|sal',
+  'C6H12O6': 'glucose|glukose|traubenzucker|glucosa',
+  'C12H22O11': 'sucrose|sugar|zucker|saccharose|sucre|azúcar|sacarosa',
+  'CO2': 'carbon dioxide|kohlendioxid|kohlenstoffdioxid|dioxyde de carbone|dióxido de carbono',
+  'O2': 'oxygen|sauerstoff|oxygène|oxígeno',
+  'N2': 'nitrogen|stickstoff|azote|nitrógeno',
+  'H2': 'hydrogen|wasserstoff|hydrogène|hidrógeno',
+  'NH3': 'ammonia|ammoniak|ammoniac|amoníaco',
+  'CH4': 'methane|methan|méthane|metano',
+  'C2H5OH': 'ethanol|alcohol|alkohol|éthanol|etanol',
+  'H2SO4': 'sulfuric acid|sulphuric acid|schwefelsäure|acide sulfurique|ácido sulfúrico',
+  'HCl': 'hydrochloric acid|salzsäure|acide chlorhydrique|ácido clorhídrico',
+  'NaOH': 'sodium hydroxide|natronlauge|natriumhydroxid|soude|sosa',
+  'CaCO3': 'calcium carbonate|calciumcarbonat|kalk|calcaire|carbonato de calcio',
+};
+
+final _symbols = {for (final e in elements) e.$1};
+
+String? _substance(String s) {
+  final m = _re(r'^(?:the )?(?:molar mass|molecular (?:mass|weight)|formula weight|molmasse|'
+              r'molare masse|masse molaire|masa molar|peso molecular)(?: (?:of|von|de|du|del))? (.+)$')
+      .firstMatch(s);
+  if (m == null) return null;
+  var formula = m[1]!.trim();
+  for (final e in _substances.entries) {
+    if (e.value.split('|').contains(formula.toLowerCase())) formula = e.key;
+  }
+  final sum = _atoms(formula);
+  return sum == null ? null : '($sum) * 1 g/mol to 3 decimals';
+}
+
+/// `2*atom(H) + atom(O)` for `H2O`; null if a symbol is no element.
+String? _atoms(String formula) {
+  const low = '₀₁₂₃₄₅₆₇₈₉';
+  final text = formula.replaceAllMapped(
+      RegExp('[$low]'), (m) => '${low.indexOf(m[0]!)}');
+  final counts = <String, int>{};
+  final groups = [<String, int>{}];
+  final token = RegExp(r'([A-Z][a-z]?)(\d*)|([(\[])|[)\]](\d*)|([·*.])(\d*)');
+  var at = 0, times = 1;
+  void close(Map<String, int> into, Map<String, int> from, int n) =>
+      from.forEach((k, v) => into[k] = (into[k] ?? 0) + v * n);
+  while (at < text.length) {
+    final m = token.matchAsPrefix(text, at);
+    if (m == null) return null;
+    at = m.end;
+    if (m[1] != null) {
+      if (!_symbols.contains(m[1])) return null;
+      close(groups.last, {m[1]!: 1}, int.parse(m[2]!.isEmpty ? '1' : m[2]!));
+    } else if (m[3] != null) {
+      groups.add({});
+    } else if (m[5] != null) {
+      // `CuSO4·5H2O`
+      if (groups.length > 1) return null;
+      close(counts, groups.single, times);
+      groups.single.clear();
+      times = int.parse(m[6]!.isEmpty ? '1' : m[6]!);
+    } else {
+      if (groups.length < 2) return null;
+      final inner = groups.removeLast();
+      close(groups.last, inner, int.parse(m[4]!.isEmpty ? '1' : m[4]!));
+    }
+  }
+  if (groups.length > 1) return null;
+  close(counts, groups.single, times);
+  if (counts.isEmpty) return null;
+  return [
+    for (final e in counts.entries)
+      e.value == 1 ? 'atom(${e.key})' : '${e.value}*atom(${e.key})'
+  ].join(' + ');
+}
+
+// === Points and lines ======================================================
+
+String? _points(String s) {
+  const c = r'([-−]?\d+(?:\.\d+)?)';
+  const point = '(?:[A-Z]\\s?=?\\s?)?\\(\\s*$c\\s*[,;|]\\s*$c(?:\\s*[,;|]\\s*$c)?\\s*\\)';
+  final m = _re('^(?:the )?(?:equation of (?:the |a )?)?'
+              '(?:(distance|abstand|entfernung|distancia)|'
+              '(slope|gradient|steigung|pente|pendiente)|'
+              '(midpoint|mittelpunkt|milieu|punto medio)|'
+              '(line|gerade|geradengleichung|droite|recta))'
+              '(?: (?:of|between|through|from|von|zwischen|durch|entre|de|par|por|que pasa por|passant par))?'
+              '(?: (?:the |den |die |les |los )?(?:points?|punkten?|puntos?))? ?'
+              '$point(?:,| and| to| und| nach| et| à| y| a)? ?$point\$')
+      .firstMatch(s);
+  if (m == null) return null;
+  final all = [for (var i = 5; i < 11; i++) m[i]?.replaceFirst('−', '-')];
+  if ((all[2] == null) != (all[5] == null)) return null;
+  final flat = all[2] == null;
+  final a = [for (final v in all.sublist(0, 3)) if (v != null) v];
+  final b = [for (final v in all.sublist(3)) if (v != null) v];
+  String signed(String v) => v.startsWith('-') ? '($v)' : v;
+  String minus(int i) => '${b[i]} - ${signed(a[i])}';
+  if (m[1] != null) {
+    return 'sqrt(${[for (var i = 0; i < a.length; i++) '(${minus(i)})^2'].join(' + ')})';
+  }
+  if (m[3] != null) {
+    return '[${[for (var i = 0; i < a.length; i++) '(${a[i]} + ${signed(b[i])})/2'].join(', ')}]';
+  }
+  if (!flat) return null;
+  final p = [for (final v in a) _exact(v)], q = [for (final v in b) _exact(v)];
+  final run = q[0] - p[0];
+  if (m[2] != null) return '(${minus(1)})/(${minus(0)})';
+  if (run.isZero) return q[1] == p[1] ? null : '"x = ${p[0]}"';
+  final rise = (q[1] - p[1]) / run, start = p[1] - rise * p[0];
+  final lead = rise == Rational.one
+      ? 'x'
+      : rise == -Rational.one
+          ? '-x'
+          : rise.isInteger
+              ? '${rise}x'
+              : '${rise.numerator}x/${rise.denominator}'.replaceFirst(RegExp(r'^1x'), 'x').replaceFirst('-1x', '-x');
+  final rest = start.isZero ? '' : ' ${start.sign < 0 ? '-' : '+'} ${start.abs}';
+  return rise.isZero ? '"y = $start"' : '"y = $lead$rest"';
+}
+
+Rational _exact(String v) {
+  final digits = v.contains('.') ? v.length - v.indexOf('.') - 1 : 0;
+  return Rational(BigInt.parse(v.replaceFirst('.', '')), BigInt.from(10).pow(digits));
+}
+
+// === Kitchen ===============================================================
+
+/// Grams in a cup of 236.6 mL, as in the food tables of the USDA.
+const _cups = {
+  125: 'flour|all-purpose flour|plain flour|wheat flour|mehl|weizenmehl|farine|harina',
+  200: 'sugar|white sugar|granulated sugar|zucker|sucre|azúcar',
+  220: 'brown sugar|brauner zucker|sucre roux|azúcar moreno',
+  120: 'powdered sugar|icing sugar|puderzucker|sucre glace|azúcar glas',
+  227: 'butter|beurre|mantequilla',
+  339: 'honey|honig|miel',
+  244: 'milk|milch|lait|leche',
+  237: 'water|wasser|eau|agua',
+  218: 'oil|vegetable oil|olive oil|öl|olivenöl|huile|huile d\'olive|aceite|aceite de oliva',
+  185: 'rice|reis|riz|arroz',
+  81: 'oats|rolled oats|oatmeal|haferflocken|flocons d\'avoine|avena|copos de avena',
+  86: 'cocoa|cocoa powder|kakao|kakaopulver|cacao',
+  292: 'salt|table salt|salz|sel|sal',
+  238: 'cream|sahne|crème|crema|nata',
+  245: 'yogurt|yoghurt|joghurt|yaourt|yogur',
+};
+
+String? _kitchen(String s) {
+  final m = _re('^(\\d+(?:\\.\\d+)?|(?:\\d+ )?\\d+/\\d+|an?|eine?) ?([a-zé.]+)(?: of| de| d\'| von)? '
+              '(.+?)(?: (?:in|to|into|en|à|a) (?:the )?([a-zéü]+))?\$')
+      .firstMatch(s);
+  if (m == null) return null;
+  final food = m[3]!.toLowerCase();
+  int? grams;
+  for (final e in _cups.entries) {
+    if (e.value.split('|').contains(food)) grams = e.key;
+  }
+  if (grams == null) return null;
+  final from = _measure(m[2]!), to = m[4] == null ? null : _measure(m[4]!);
+  if (from == null || m[4] != null && to == null) return null;
+  final amount = RegExp(r'^\d').hasMatch(m[1]!) ? '(${m[1]!.replaceFirst(' ', ' + ')})' : '1';
+  final heavy = _weights.contains(from);
+  // `100 g flour in oz` needs no table.
+  if (to != null && _weights.contains(to) == heavy) return '$amount $from to $to';
+  // The table is no better than three digits.
+  return heavy
+      ? '$amount $from / ($grams g/cup) to ${to ?? 'cup'} to 3 digits'
+      : '$amount $from * $grams g/cup to ${to ?? 'g'} to 3 digits';
+}
+
+const _weights = {'g', 'kg', 'oz', 'lb'};
+
+String? _measure(String word) {
+  const names = {
+    'cup': 'cups?|tassen?|tasses?|tazas?',
+    'tbsp': 'tbsps?|tablespoons?|el|esslöffel|cs|cuillères?|cucharadas?',
+    'tsp': 'tsps?|teaspoons?|tl|teelöffel|cc|cucharaditas?',
+    'mL': 'ml|millilit(?:er|re)s?|mililitros?',
+    'L': 'l|lit(?:er|re)s?|litros?',
+    'fl_oz': 'floz',
+    'g': 'g|gr|grams?|grammes?|gramm|gramos?',
+    'kg': 'kg|kilos?|kilograms?|kilogramm',
+    'oz': 'oz|ounces?|unzen?|onces?|onzas?',
+    'lb': 'lbs?|pounds?|libras?',
+  };
+  for (final e in names.entries) {
+    if (_re('^(?:${e.value})\$').hasMatch(word.replaceAll('.', ''))) return e.key;
+  }
+  return null;
+}
+
+// === One unit in another ===================================================
+
+String? _spans(String s) {
+  // `seconds in a day`, `Sekunden in einem Tag`
+  final m = _re(r'^(?:how many |wie ?viele |combien (?:de |d.)|cuántos |cuántas )?'
+              r'([a-zäöüéíñ]+) (?:are |is )?(?:there )?(?:in|per|pro|dans|par|en|por|hat|hay en) '
+              r'(?:an? |one |the |einem |einer |eine? |une? |una? )([a-zäöüéíñ]+)$')
+      .firstMatch(s);
+  if (m == null) return null;
+  final small = _plainUnit(m[1]!), large = _plainUnit(m[2]!);
+  return small == null || large == null || small == large
+      ? null
+      : '${large == 'year' ? '365 days' : '1 $large'} to $small';
+}
+
+String? _plainUnit(String word) {
+  const times = {
+    's': 'sekunden?|secondes?|segundos?|seconds?',
+    'min': 'minuten?|minutos?|minutes?',
+    'h': 'stunden?|heures?|horas?|hours?',
+    'day': 'tage?n?|jours?|journée|días?|days?',
+    'week': 'wochen?|semaines?|semanas?|weeks?',
+    'month': 'monate?n?|mois|mes|meses|months?',
+    'year': 'jahre?n?|années?|ans?|años?|years?',
+  };
+  for (final e in times.entries) {
+    if (_re('^(?:${e.value})\$').hasMatch(word)) return e.key;
+  }
+  final w = word.toLowerCase();
+  if (w == 'feet' || w == 'foot') return 'ft';
+  if (w.length < 4) return null;
+  for (final name in [w, if (w.endsWith('es')) w.substring(0, w.length - 2), if (w.endsWith('s')) w.substring(0, w.length - 1)]) {
+    if (CalcUnits.byName(name) != null) return name;
+  }
+  return null;
+}
+
+// === Money =================================================================
+
+String? _interest(String s) {
+  const amount = r'([$€£]?\s?\d+(?:\.\d+)?(?:\s?(?:[$€£]|EUR|USD|GBP|CHF)(?![a-z]))?)';
+  const rate = '$_number ?(?:%|percent|prozent)';
+  const years = r'(\d+(?:\.\d+)?) ?(?:years?|yrs?|jahre?n?|ans|années|años)';
+  // The interest alone; `1000 at 5% for 10 years` is what it grows to.
+  final earned = _re('^(compound|simple) interest(?: (?:on|of|for))? $amount,?(?: at)? $rate,?'
+              '(?: (?:for|over))? $years\$')
+      .firstMatch(s);
+  if (earned != null) {
+    final [p, r, n] = [for (var i = 2; i < 5; i++) earned[i]!];
+    return earned[1]!.toLowerCase() == 'simple'
+        ? '$p * $r/100 * $n to 2 decimals'
+        : '$p * ((1 + $r/100)^$n - 1) to 2 decimals';
+  }
+  final monthly = _re('^(?:the )?(?:monthly )?(?:payments?|instal?lments?|rate) (?:on |for |of )?$amount,?'
+              '(?: at)? $rate,?(?: (?:for|over))? $years\$')
+      .firstMatch(s);
+  if (monthly != null) return 'loan(${monthly[1]}, ${monthly[2]}%, ${monthly[3]})';
+  final twice = _re('^(?:how long (?:does it take )?to |time to |years to )?double (?:$amount |money |your money )?(?:at|with) $rate\$')
+      .firstMatch(s);
+  if (twice != null) return '(ln(2)/ln(1 + ${twice[2]}/100)) years to 2 decimals';
+  return null;
+}
+
+// === Counting and chance ===================================================
+
+String? _counting(String s) {
+  final power = _re('^(?:the )?(square|cube) of $_number\$').firstMatch(s);
+  if (power != null) return '${power[2]}^${power[1]!.toLowerCase() == 'cube' ? 3 : 2}';
+  final ways = _re(r'^(?:the )?(?:number of )?(permutations?|combinations?) of (\d+)(?: (from|in|out of|taken|choose) (\d+)(?: at a time)?)?(?: (?:things|items|objects|elements))?$')
+      .firstMatch(s);
+  if (ways != null) {
+    final all = ways[1]!.toLowerCase().startsWith('p');
+    if (ways[4] == null) return all ? '${ways[2]}!' : null;
+    // `3 from 10`, but `10 taken 3 at a time`
+    final turned = const {'taken', 'choose'}.contains(ways[3]!.toLowerCase());
+    final n = ways[turned ? 2 : 4]!, k = ways[turned ? 4 : 2]!;
+    return '${all ? 'nPr' : 'nCr'}($n, $k)';
+  }
+  final coins = _re(r'^(?:(?:the )?(?:probability|chance|odds) of (?:getting )?)?(exactly |at least |at most )?(\d+) (?:heads|tails) in (\d+) (?:coin )?(?:flips|tosses|throws|coins)$')
+      .firstMatch(s);
+  if (coins != null) {
+    final k = int.parse(coins[2]!), n = int.parse(coins[3]!);
+    return switch (coins[1]?.trim().toLowerCase()) {
+      'at least' => k == 0 ? '1' : '1 - binomcdf(${k - 1}, $n, 1/2)',
+      'at most' => 'binomcdf($k, $n, 1/2)',
+      _ => 'binompmf($k, $n, 1/2)',
+    };
+  }
+  return null;
+}
+
+// === Motion and the sky ====================================================
+
+/// Gravity at the surface in m/s², from NASA's fact sheets.
+const _gravity = {
+  'moon|mond|lune|luna': '1.62',
+  'mercury|merkur|mercure|mercurio': '3.7',
+  'venus|vénus': '8.87',
+  'earth|erde|terre|tierra': '9.80665',
+  'mars|marte': '3.73',
+  'jupiter|júpiter': '24.79',
+  'saturn|saturne|saturno': '10.44',
+  'uranus|urano': '8.87',
+  'neptune|neptun|neptuno': '11.15',
+  'pluto|pluton|plutón': '0.62',
+  'sun|sonne|soleil|sol': '274',
+};
+
+String? _motion(String s) {
+  final where = _re(r"^(?:(?:the )?(?:gravity|schwerkraft|gravité|gravedad)|(?:the )?(?:weight|gewicht|poids|peso) (?:of |von |de )?(\d+(?:\.\d+)? ?(?:kg|lbs?|g)))"
+              r" (?:on|of|auf|sur|en) (?:the |dem |der |la |le |el )?([a-zéúó]+)$")
+      .firstMatch(s);
+  if (where != null) {
+    for (final e in _gravity.entries) {
+      if (e.key.split('|').contains(where[2]!.toLowerCase())) {
+        return where[1] == null
+            ? '${e.value} m/s^2'
+            : '${where[1]} * ${e.value} m/s^2 to N';
+      }
+    }
+    return null;
+  }
+  // `speed 150 km in 2 h`
+  final speed = _re('^(?:average )?(?:speed|geschwindigkeit|vitesse|velocidad)(?: of| for| von| de)? '
+              '$_number ?(km|m|miles?|mi) (?:in|en) $_number ?(h|hours?|min|minutes?|s|seconds?|stunden?|minuten?|sekunden?)\$')
+      .firstMatch(s);
+  if (speed != null) {
+    return '${speed[1]} ${speed[2]} / (${speed[3]} ${_plainUnit(speed[4]!) ?? speed[4]})';
+  }
+  // `6.5 l/100km for 450 km`
+  final fuel = _re('^$_number ?l ?/ ?100 ?km (?:for|over|für|auf|pour|para|sur) $_number ?km\$').firstMatch(s);
+  if (fuel != null) return '${fuel[1]} L/100 km * ${fuel[2]} km';
+  final steep = _re('^(?:the )?(?:angle|winkel)(?: of| von| for| bei)?(?: an?)? (?:slope|grade|gradient|steigung|gefälle)(?: of| von)? $_number ?%\$')
+          .firstMatch(s) ??
+      _re('^(?:slope|grade|steigung|gefälle) $_number ?% (?:in|to) (?:degrees|deg|°|grad)\$').firstMatch(s);
+  if (steep != null) return 'atan(${steep[1]}/100) to deg';
+  return null;
+}

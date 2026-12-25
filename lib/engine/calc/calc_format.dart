@@ -154,7 +154,8 @@ String formatDate(DateValue d) {
   final t = d.time;
   final date = '${t.year.toString().padLeft(4, '0')}-${two(t.month)}-${two(t.day)}';
   if (!d.hasTime) return date;
-  return '${date}T${two(t.hour)}:${two(t.minute)}:${two(t.second)}';
+  final seconds = t.second == 0 ? '' : ':${two(t.second)}';
+  return '$date ${two(t.hour)}:${two(t.minute)}$seconds';
 }
 
 String formatValue(CalcValue v) {
