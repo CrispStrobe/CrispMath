@@ -11,18 +11,21 @@ import 'spoken_math.dart';
 /// [source] in the notation of the app; the same text if nothing applies.
 ///
 /// [known] are the names that have a value, [functions] those the person has
-/// defined, which are never taken for something else.
+/// defined, which are never taken for something else. With [anyFunction]
+/// `f'(2)` is a derivative without knowing whether there is an f.
 String readNotation(String source,
-    {Set<String> known = const {}, Set<String> functions = const {}}) {
+    {Set<String> known = const {},
+    Set<String> functions = const {},
+    bool anyFunction = false}) {
   if (source.trim().isEmpty || source.length > 2000) return source;
   if (_differential(source.trim()) case final equation?) return equation;
   if (readPostfix(source, names: known) case final infix?) return infix;
   // `f'(x)` and `f''(2)` of a function that the person has defined
-  if (functions.isNotEmpty) {
+  if (functions.isNotEmpty || anyFunction && !source.contains('=')) {
     source = source.replaceAllMapped(
         RegExp(r"(?<!\w)([A-Za-z]\w*)(['′’]{1,3})\(([^()]*)\)"), (m) {
       final at = m[3]!.trim();
-      if (!functions.contains(m[1]) || at.isEmpty || at.contains(',')) return m[0]!;
+      if (!anyFunction && !functions.contains(m[1]) || at.isEmpty || at.contains(',')) return m[0]!;
       final n = m[2]!.length > 1 ? ', ${m[2]!.length}' : '';
       return RegExp(r'^[A-Za-z]$').hasMatch(at) && !known.contains(at)
           ? 'diff(${m[1]}($at), $at$n)'

@@ -128,6 +128,13 @@ void main() {
     expect(drawnFormula('3*5 km to mi'), r'3\cdot 5~\mathrm{km}~\mathrm{to}~\mathrm{mi}');
     expect(drawnFormula('2*50%'), r'2\cdot 50\%');
     expect(drawnFormula('2+3'), isNull);
+    expect(drawnFormula('int x^2 dx'), r'\int x^{2}\,dx');
+    expect(drawnFormula('sum 1/k^2 from k=1 to 100'),
+        r'\sum_{k=1}^{100} \frac{1}{k^{2}}');
+    expect(drawnFormula('limit sin(x)/x as x to 0'),
+        startsWith(r'\lim_{x \to 0} '));
+    // No index, no sigma.
+    expect(drawnFormula('sum(1, 2, 3, 4)') ?? '', isNot(contains(r'\sum')));
     expect(drawnFormula('5 km to mi'), isNull);
     expect(drawnFormula('gcd(12,18)'), isNull);
     expect(drawnFormula(''), isNull);

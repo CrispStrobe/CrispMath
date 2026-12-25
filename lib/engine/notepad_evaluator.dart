@@ -22,6 +22,7 @@ import 'unit_expression.dart';
 import 'symbolic_expr.dart';
 import '../services/linear_system_arguments.dart';
 import '../utils/input_notation.dart';
+import '../utils/spoken_math.dart' show spellOutPi;
 import '../services/integral_arguments.dart';
 
 part 'notepad_syntax.dart';

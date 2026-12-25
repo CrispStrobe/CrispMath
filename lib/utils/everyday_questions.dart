@@ -120,13 +120,18 @@ String? _clock(String s) {
   if (between != null) {
     final a = _time(between[1]!), b = _time(between[10]!);
     final minus = between[9] == '-' || between[9] == '–';
+    int minutes(String t) {
+      final p = t.split(':');
+      return int.parse(p[0]) * 60 + int.parse(p[1]);
+    }
+
+    // `9:00-17:30` in one piece is a time sheet, not a negative time.
+    if (a != null && b != null && minus && !s.contains(' ') &&
+        minutes(a.text) < minutes(b.text)) {
+      return '${b.text} - ${a.text}';
+    }
     // `17:00 - 9:00` is a sum as it stands.
     if (a != null && b != null && (a.spoken || b.spoken || !minus)) {
-      int minutes(String t) {
-        final p = t.split(':');
-        return int.parse(p[0]) * 60 + int.parse(p[1]);
-      }
-
       if (minutes(b.text) >= minutes(a.text)) return '${b.text} - ${a.text}';
       // `5 pm - 9 am` subtracts, `10 pm to 6 am` is a night.
       return minus
@@ -495,6 +500,11 @@ String? _money(String s) {
 
 /// Bills and taxes: `split 86.40 by 4 with 15% tip`, `119 incl 19% VAT`.
 String? _bill(String s) {
+  // `3 pizzas à 9 €`, `2 coffees at 3.50 each`
+  final each = _re('^(\\d+)\\s+(?:[$_l]{3,}\\s+)+(?:(?:à|@|at|je|zu\\s+je|a)\\s+$_amount(?:\\s+(?:each|apiece|a\\s+piece))?|'
+              '$_amount\\s+(?:each|apiece|a\\s+piece|pro\\s+stück|chacune?|cada\\s+un[oa]))\$')
+      .firstMatch(s);
+  if (each != null) return '${each[1]} * ${each[2] ?? each[3]}';
   const rate = '(\\d+(?:[.,]\\d+)?)\\s*$_pct';
   const extra = '(?:tip|trinkgeld|pourboire|propina)';
   const tax = '(?:vat|tax|sales\\s+tax|gst|mwst\\.?|ust\\.?|mehrwertsteuer|umsatzsteuer|'

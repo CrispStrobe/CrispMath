@@ -362,6 +362,16 @@ class _Parser {
             '\\int_{${args[2].bare}}^{${args[3].bare}} '
             '${_integrand(args[0])}\\,d${args[1].latex}',
             tall: true);
+      case ('sum' || 'product', 4)
+          when RegExp(r'^[A-Za-z]$').hasMatch(args[1].latex):
+        return _Part(
+            '\\${name == 'sum' ? 'sum' : 'prod'}_{${args[1].latex}=${args[2].bare}}'
+            '^{${args[3].bare}} ${_integrand(args[0])}',
+            tall: true);
+      case ('diff', 2) when RegExp(r'^[A-Za-z]$').hasMatch(args[1].latex):
+        return _Part(
+            '\\frac{d}{d${args[1].latex}}\\,${_bracketed(args[0].bare, args[0].tall)}',
+            tall: true);
       case ('limit' || 'lim', 3):
         return _Part(
             '\\lim_{${args[1].latex} \\to ${args[2].bare}} ${args[0].latex}',

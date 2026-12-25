@@ -197,5 +197,8 @@ void main() {
     expect(readNotation("f''(x) + 1", functions: f), 'diff(f(x), x, 2) + 1');
     expect(readNotation("f'(2)", functions: f), 'subst(diff(f(x), x), x, 2)');
     expect(readNotation("g'(x)", functions: f), "g'(x)");
+    // The notepad reads a line before it knows the functions above it.
+    expect(readNotation("g'(x)", anyFunction: true), 'diff(g(x), x)');
+    expect(readNotation("y'(0) = 1", anyFunction: true), "y'(0) = 1");
   });
 }

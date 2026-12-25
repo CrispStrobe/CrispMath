@@ -49,6 +49,11 @@
 - Read now: `sum k^2 from k=1 to 10`, `int x^2 dx`, `integral 0 to 1 of x^2`, `f'(x)` of an own
   function, `1/3 of 90`, `45 out of 60`, `80 + 19% VAT`, `round 3.14159 to 2`, `abs -5`, `0.333...`,
   `1'000`, `next friday`, `easter 2027`, `days in february 2028`, `week number`. `πr^2` has π in it.
+- `int x^2 dx`, `sum 1/k^2 from k=1 to 100` and `limit sin(x)/x as x to 0` are
+  drawn as the formula they are read as while they are typed.
+- In the notepad `f'(2)` of a function defined above and `πr^2` work, and the
+  index of a sum is no longer listed as a free variable.
+- `3 pizzas à 9 €` is 27 €, and `9:00-17:30` in one piece is the time between, 8:30.
 - `10k * 3` offers `10000 * 3` below its answer, since k can be an unknown as well.
 
 ## 25 December 2026 — Notes with labels and totals, and input that survives a mistake
