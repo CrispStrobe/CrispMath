@@ -452,7 +452,7 @@ class DeLocalizations implements AppLocalizations {
   String get moduleUnitConverterTitle => 'Einheitenumrechner';
   @override
   String get moduleUnitConverterSubtitle =>
-      'Länge, Masse, Temperatur und mehr';
+      'Währung, Länge, Energie und mehr';
   @override
   String get sectionVariables => 'Variablen';
   @override
@@ -3836,6 +3836,18 @@ class DeLocalizations implements AppLocalizations {
   String get unitConvDimArea => 'Fläche';
   @override
   String get unitConvDimVolume => 'Volumen';
+  @override
+  String get converterCurrency => 'Währung';
+  @override
+  String get converterData => 'Daten';
+  @override
+  String get converterEnergy => 'Energie';
+  @override
+  String get converterPower => 'Leistung';
+  @override
+  String get converterPressure => 'Druck';
+  @override
+  String get converterFuel => 'Verbrauch';
   @override
   String get userFunctionsAddFunction => 'Funktion hinzufügen';
   @override

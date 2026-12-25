@@ -447,7 +447,7 @@ class EnLocalizations implements AppLocalizations {
   String get moduleUnitConverterTitle => 'Unit Converter';
   @override
   String get moduleUnitConverterSubtitle =>
-      'Length, mass, temperature and more';
+      'Currency, length, energy and more';
   @override
   String get sectionVariables => 'Variables';
   @override
@@ -2218,6 +2218,18 @@ class EnLocalizations implements AppLocalizations {
   String get unitConvDimArea => 'Area';
   @override
   String get unitConvDimVolume => 'Volume';
+  @override
+  String get converterCurrency => 'Currency';
+  @override
+  String get converterData => 'Data';
+  @override
+  String get converterEnergy => 'Energy';
+  @override
+  String get converterPower => 'Power';
+  @override
+  String get converterPressure => 'Pressure';
+  @override
+  String get converterFuel => 'Fuel';
   @override
   String get userFunctionsAddFunction => 'Add function';
   @override

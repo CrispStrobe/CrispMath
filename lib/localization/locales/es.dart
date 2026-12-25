@@ -449,7 +449,7 @@ class EsLocalizations implements AppLocalizations {
   String get moduleUnitConverterTitle => 'Conversor de unidades';
   @override
   String get moduleUnitConverterSubtitle =>
-      'Longitud, masa, temperatura y más';
+      'Moneda, longitud, energía y más';
   @override
   String get sectionVariables => 'Variables';
   @override
@@ -3743,6 +3743,18 @@ class EsLocalizations implements AppLocalizations {
   String get unitConvDimArea => 'Área';
   @override
   String get unitConvDimVolume => 'Volumen';
+  @override
+  String get converterCurrency => 'Moneda';
+  @override
+  String get converterData => 'Datos';
+  @override
+  String get converterEnergy => 'Energía';
+  @override
+  String get converterPower => 'Potencia';
+  @override
+  String get converterPressure => 'Presión';
+  @override
+  String get converterFuel => 'Consumo';
   @override
   String get userFunctionsAddFunction => 'Añadir función';
   @override

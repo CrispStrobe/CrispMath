@@ -1011,6 +1011,12 @@ abstract class AppLocalizations {
   String get unitConvSwap;
   String get unitConvDimArea;
   String get unitConvDimVolume;
+  String get converterCurrency;
+  String get converterData;
+  String get converterEnergy;
+  String get converterPower;
+  String get converterPressure;
+  String get converterFuel;
   String get userFunctionsAddFunction;
   String get graphPlotType;
   String get graphModeParametric;

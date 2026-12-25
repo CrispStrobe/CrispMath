@@ -65,6 +65,49 @@ void main() {
         ),
       );
 
+  testWidgets('marked points get most of the height', (tester) async {
+    Future<GraphSamples> cubic(Map<String, dynamic> _) async =>
+        GraphSamples(curves: [
+          [
+            for (var x = -5.0; x <= 5; x += 0.25)
+              (x: x, y: x * x * x - 3 * x, ok: true)
+          ]
+        ]);
+    Widget plot(List<Offset> marks) => MaterialApp(
+          localizationsDelegates: const [AppLocalizationsDelegate()],
+          home: Center(
+            child: SizedBox(
+              width: 200,
+              child: MiniPlotWidget(
+                  key: ValueKey(marks.length),
+                  spec: spec(expression: 't^3 - 3*t', lo: -5, hi: 5),
+                  engine: engine,
+                  sampler: cubic,
+                  marks: marks),
+            ),
+          ),
+        );
+    PaintPatternPredicate dot(Offset at) => (method, arguments) =>
+        method == #drawCircle &&
+        ((arguments.first as Offset) - at).distance < 0.01;
+    final canvas = find.descendant(
+        of: find.byKey(const ValueKey('notepad-mini-plot-canvas')),
+        matching: find.byType(CustomPaint));
+    await tester.pumpWidget(plot(const [Offset(-1, 2), Offset(1, -2)]));
+    await tester.pumpAndSettle();
+    // 60 % of their distance above and below them, on a height of 96.
+    expect(
+        canvas,
+        paints
+          ..something(dot(const Offset(80, 96 * 2.4 / 8.8)))
+          ..something(dot(const Offset(120, 96 * 6.4 / 8.8))));
+
+    // A single point has no height of its own; the whole curve is shown.
+    await tester.pumpWidget(plot(const [Offset(0, 0)]));
+    await tester.pumpAndSettle();
+    expect(canvas, paints..something(dot(const Offset(100, 48))));
+  });
+
   testWidgets('sampling is asynchronous and unchanged rebuilds reuse geometry',
       (tester) async {
     final pending = Completer<GraphSamples>();

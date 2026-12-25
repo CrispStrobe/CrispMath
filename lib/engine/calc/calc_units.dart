@@ -379,6 +379,7 @@ const List<(String, String, String, String)> _definitions = [
   ('pdl|poundal|poundals', 'poundal', '1 lb ft/s^2', ''),
   ('Pa|pascal|pascals', 'pascal', '1 N/m^2', 'sl'),
   ('bar|bars', 'bar', '100000 Pa', 'l'),
+  ('mbar', 'millibar', '100 Pa', ''),
   ('atm|atmosphere|atmospheres', 'standard atmosphere', '101325 Pa', ''),
   ('at', 'technical atmosphere', '98066.5 Pa', ''),
   ('Ba|barye', 'barye', '1 dyn/cm^2', ''),

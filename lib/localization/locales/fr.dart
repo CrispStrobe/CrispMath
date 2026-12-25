@@ -453,7 +453,7 @@ class FrLocalizations implements AppLocalizations {
   String get moduleUnitConverterTitle => 'Convertisseur d\'unités';
   @override
   String get moduleUnitConverterSubtitle =>
-      'Longueur, masse, température, etc.';
+      'Devises, longueur, énergie et plus';
   @override
   String get sectionVariables => 'Variables';
   @override
@@ -3769,6 +3769,18 @@ class FrLocalizations implements AppLocalizations {
   String get unitConvDimArea => 'Aire';
   @override
   String get unitConvDimVolume => 'Volume';
+  @override
+  String get converterCurrency => 'Devise';
+  @override
+  String get converterData => 'Données';
+  @override
+  String get converterEnergy => 'Énergie';
+  @override
+  String get converterPower => 'Puissance';
+  @override
+  String get converterPressure => 'Pression';
+  @override
+  String get converterFuel => 'Carburant';
   @override
   String get userFunctionsAddFunction => 'Ajouter une fonction';
   @override

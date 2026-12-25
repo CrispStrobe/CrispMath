@@ -6,6 +6,11 @@
 - A tap on the coloured dot hides a curve and shows it again. Hidden curves are remembered; they
   are neither traced nor fitted, and changing one shows it.
 - The menu of a function offers its full analysis, with the numbers of its sliders.
+- The sketch in the curve analysis fits its height to the marked points. The extrema of
+  `x^3 - 3x` at ±2 were lost beside the ends of the curve at ±110.
+- The unit converter has currencies, data, energy, power, pressure and fuel, with the names of
+  its units in all four languages. The day of the exchange rates stands below an amount of
+  money, with the button that gets newer ones. The calculator knows `mbar`.
 
 ## 25 December 2026 — Notes with labels and totals, and input that survives a mistake
 
