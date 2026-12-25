@@ -11,6 +11,15 @@
 - The unit converter has currencies, data, energy, power, pressure and fuel, with the names of
   its units in all four languages. The day of the exchange rates stands below an amount of
   money, with the button that gets newer ones. The calculator knows `mbar`.
+- The Functions tab is gone; the list in the graph does all of it. Links that open a tab
+  (`&tab=4`) keep their meaning. After a tap on a function the input had the focus but no
+  keyboard, so what was typed got lost; now the field stays the same one. A function that is
+  confirmed unchanged stays linked to its notepad line.
+- Below a decimal stands the exact value, if it has a short one with roots or π: 5√2 for
+  `sqrt(50)`, √3/2 for `sin(60 deg)`, 7π/12 for `pi/4 + pi/3`. A click takes it into the input.
+  It is compared with the calculated number first, and left out where it only repeats the input
+  or decimals were typed.
+- On a phone past calculations are drawn as the input is. `x^{2-3x}` no longer shows its braces.
 
 ## 25 December 2026 — Notes with labels and totals, and input that survives a mistake
 

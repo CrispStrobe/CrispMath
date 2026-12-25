@@ -144,8 +144,6 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get navGraphing => 'Graphen';
   @override
-  String get navFunctions => 'Funktionen';
-  @override
   String get navAnalysis => 'Analyse';
   @override
   String get navSettings => 'Einstellungen';
@@ -478,15 +476,9 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get settingsGroupRecognition => 'Scannen und Assistent';
 
-  @override
-  String get funcEditorAdd => 'Funktion hinzufügen';
 
   @override
-  String get funcEditorDone => 'Fertig';
-  @override
   String get funcEditorAnalyzeTooltip => 'Diese Funktion analysieren';
-  @override
-  String get funcEditorGraphTooltip => 'Diese Funktion zeichnen';
   @override
   String get unitDimLength => 'Länge';
   @override
@@ -1547,8 +1539,6 @@ class DeLocalizations implements AppLocalizations {
 
   @override
   String get clearSearchTooltip => 'Suche leeren';
-  @override
-  String get clearFunctionSlotTooltip => 'Funktion löschen';
 
   @override
   String get helpModeEnableTooltip =>

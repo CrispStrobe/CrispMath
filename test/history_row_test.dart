@@ -17,6 +17,7 @@ import 'package:crisp_math/widgets/number_format_settings.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -252,6 +253,54 @@ void main() {
       await tester.pump();
       expect(tester.widget<Text>(angle).data, 'DEG');
       expect(tester.widget<Text>(angle).style!.fontWeight, FontWeight.bold);
+      await settle(tester);
+    }, variant: _computer);
+
+    testWidgets('the exact value stands below a decimal, and can be used',
+        (tester) async {
+      await open(tester);
+      s.setSecondResult(SecondResult.none);
+      s.addHistoryEntry('sqrt(50)', '7.0710678118654755');
+      s.addHistoryEntry('sqrt(2)', '1.4142135623730951');
+      s.addHistoryEntry('0.1*7', '0.7');
+      await tester.pump();
+      expect(find.byKey(const ValueKey('history-second')), findsOneWidget);
+      expect(find.text('= 5√2'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('history-exact')));
+      await tester.pump();
+      expect(input(tester), '5*sqrt(2)');
+      // Another form that was asked for comes first.
+      s.addHistoryEntry('sqrt(5000000)', '2236.06797749979');
+      await tester.pump();
+      expect(find.text('= 1000√5'), findsOneWidget);
+      s.setSecondResult(SecondResult.scientific);
+      await tester.pump();
+      expect(find.text('= 1000√5'), findsNothing);
+      s.setSecondResult(SecondResult.none);
+      await settle(tester);
+    }, variant: _computer);
+
+    testWidgets('a phone draws past input as it drew it', (tester) async {
+      await open(tester);
+      s.addHistoryEntry('x^{2-3x}', 'x^(2 - 3x)');
+      s.addHistoryEntry('5 km/h * 2 h', '10 km');
+      s.addHistoryEntry('3+4', '7');
+      await tester.pump();
+      final drawn = find.descendant(
+          of: find.byKey(const ValueKey('history-expression')),
+          matching: find.byType(Math));
+      expect(drawn, findsOneWidget);
+      expect(find.text('x^{2-3x}'), findsNothing);
+      expect(find.text('5 km/h * 2 h'), findsOneWidget);
+      expect(find.text('3+4'), findsOneWidget);
+      await settle(tester);
+    });
+
+    testWidgets('a computer shows it as text, without braces', (tester) async {
+      await open(tester);
+      s.addHistoryEntry('x^{2-3x}', 'x^(2 - 3x)');
+      await tester.pump();
+      expect(find.text('x^(2-3x)'), findsOneWidget);
       await settle(tester);
     }, variant: _computer);
 

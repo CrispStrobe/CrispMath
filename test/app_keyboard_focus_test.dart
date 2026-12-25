@@ -44,14 +44,6 @@ void main() {
     expect(activeInput(tester), '5');
   });
 
-  testWidgets('the function editor tab receives keys when opened',
-      (tester) async {
-    await tester.pumpWidget(const CrispMathApp());
-    await tester.pumpAndSettle();
-    await openTab(tester, 'Functions');
-    expect(FocusManager.instance.primaryFocus, isNot(isA<FocusScopeNode>()));
-  });
-
   testWidgets('a tooltip does not outlive its screen', (tester) async {
     await tester.pumpWidget(const CrispMathApp());
     await tester.pumpAndSettle();

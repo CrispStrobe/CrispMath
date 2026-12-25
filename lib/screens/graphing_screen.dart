@@ -70,6 +70,10 @@ class GraphingScreenState extends State<GraphingScreen>
   final FocusNode _screenFocusNode = FocusNode(); // For keyboard listener
   final _traceFocus = FocusNode();
   final _editorFocus = FocusNode();
+
+  /// The rows around the input change; a new field would have the focus but
+  /// not the keyboard.
+  final _editorKey = GlobalKey();
   late final TabController _tabController;
 
   // FIX: Start with input unfocused. Focus will be given by MainScreen on tab switch.
@@ -415,6 +419,7 @@ class GraphingScreenState extends State<GraphingScreen>
                       ]),
                     ),
                   Expanded(
+                    key: _editorKey,
                     child: typesOnKeyboard
                         ? FunctionTextField(
                             controller: _latexController,
@@ -690,8 +695,12 @@ class GraphingScreenState extends State<GraphingScreen>
 
     final editing = _editingSlot;
     if (editing != null) {
-      _recordGraph();
-      _appState.updateFunction(editing, GraphExpression.stored(textToAdd));
+      final stored = GraphExpression.stored(textToAdd);
+      // Unchanged, it stays linked to its notepad line.
+      if (stored != _appState.graphFunctions[editing]) {
+        _recordGraph();
+        _appState.updateFunction(editing, stored);
+      }
       _showChip(editing);
       _latexController.clear();
       setState(() {

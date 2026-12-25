@@ -685,8 +685,12 @@ class CalculatorScreenState extends State<CalculatorScreen>
     if (_showLatexHistory && expression.isNotEmpty) {
       return _renderCachedLatex(expression);
     }
+    // Where the input is drawn, what was entered keeps its look.
+    if (!typesOnKeyboard && MathDisplayUtils.isDrawnInput(expression)) {
+      return _renderCachedLatex(MathDisplayUtils.asText(expression));
+    }
     return Text(
-      expression,
+      MathDisplayUtils.asText(expression),
       style: _expressionStyle,
       textAlign: _atStart ? TextAlign.left : TextAlign.right,
     );
@@ -707,6 +711,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
         onUseResult: _valueOf(entry) == null
             ? null
             : () => _useOperand(_valueOf(entry)!),
+        onUseExact: _useOperand,
         onCopy: () => _copyResult(context, entry),
         onEdit: () => _editEntry(entry),
         onDelete: () => _deleteEntry(context, entry),

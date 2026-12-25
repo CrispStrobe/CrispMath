@@ -26,7 +26,6 @@ import 'localization/app_localizations.dart';
 import 'screens/about_screen.dart';
 import 'screens/analysis_hub_screen.dart';
 import 'screens/calculator_screen.dart';
-import 'screens/function_editor_screen.dart';
 import 'screens/graphing_screen.dart';
 import 'screens/help_screen.dart';
 import 'screens/notepad_screen.dart';
@@ -277,10 +276,9 @@ const double _railBreakpoint = 720;
 const int _kCalculator = 0;
 const int _kNotepad = 1;
 const int _kGraphing = 2;
-const int _kFunctionEditor = 3;
-const int _kAnalysis = 4;
+const int _kAnalysis = 3;
 // ignore: unused_element
-const int _kSettings = 5;
+const int _kSettings = 4;
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -297,7 +295,6 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   final GlobalKey<CalculatorScreenState> _calculatorKey = GlobalKey();
   final GlobalKey<GraphingScreenState> _graphingKey = GlobalKey();
   final GlobalKey<NotepadScreenState> _notepadKey = GlobalKey();
-  final GlobalKey<FunctionEditorScreenState> _functionEditorKey = GlobalKey();
 
   late final List<Widget> _screens;
 
@@ -315,10 +312,6 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       ),
       NotepadScreen(key: _notepadKey, onOpenCommands: _openCommands),
       GraphingScreen(key: _graphingKey),
-      FunctionEditorScreen(
-        key: _functionEditorKey,
-        onSwitchToGraphing: (_) => _select(_kGraphing),
-      ),
       const AnalysisHubScreen(),
       SettingsScreen(
         onWorkspaceRestored: _onWorkspaceRestored,
@@ -343,7 +336,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       // Shared link: auto-populate calculator from URL params on web.
       final share = ShareParams.fromCurrentUrl();
       if (share != null) {
-        if (share.tab != null && share.tab! >= 0 && share.tab! < 6) {
+        if (share.tab != null && share.tab! >= 0 && share.tab! < _screens.length) {
           _select(share.tab!);
         }
         if (share.expression != null) {
@@ -412,8 +405,6 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         _notepadKey.currentState?.requestFocus();
       case _kGraphing:
         _graphingKey.currentState?.requestFocus();
-      case _kFunctionEditor:
-        _functionEditorKey.currentState?.requestFocus();
     }
   }
 
@@ -489,8 +480,6 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
 
   void _select(int i) {
     if (i == _selectedIndex) return;
-    // The graph shows what was being typed.
-    _functionEditorKey.currentState?.finishEditing();
     // A hidden tab does not animate, so its open tooltip would stay on the
     // screen, and take the keyboard focus along at the next click. Let the
     // tab run until the tooltip has faded.
@@ -510,7 +499,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
-    // Ctrl/Cmd + 1-6 switch between tabs (accessibility / power-user).
+    // Ctrl/Cmd + 1-5 switch between tabs (accessibility / power-user).
     return DesktopMenuBar(
       actions: _menuActions,
       child: CallbackShortcuts(
@@ -529,8 +518,6 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             _select(3),
         const SingleActivator(LogicalKeyboardKey.digit5, control: true): () =>
             _select(4),
-        const SingleActivator(LogicalKeyboardKey.digit6, control: true): () =>
-            _select(5),
         const SingleActivator(LogicalKeyboardKey.digit1, meta: true): () =>
             _select(0),
         const SingleActivator(LogicalKeyboardKey.digit2, meta: true): () =>
@@ -541,8 +528,6 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             _select(3),
         const SingleActivator(LogicalKeyboardKey.digit5, meta: true): () =>
             _select(4),
-        const SingleActivator(LogicalKeyboardKey.digit6, meta: true): () =>
-            _select(5),
         const SingleActivator(LogicalKeyboardKey.keyP,
                 control: true, shift: true):
             () => setState(() => _showPerfOverlay = !_showPerfOverlay),
@@ -638,7 +623,6 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       (icon: Icons.calculate, label: t.navCalculator),
       (icon: Icons.notes, label: t.navNotepad),
       (icon: Icons.show_chart, label: t.navGraphing),
-      (icon: Icons.functions, label: t.navFunctions),
       (icon: Icons.donut_large, label: t.navAnalysis),
       (icon: Icons.settings, label: t.navSettings),
     ];

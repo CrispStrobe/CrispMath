@@ -31,7 +31,6 @@ abstract class AppLocalizations {
   String get navCalculator;
   String get navNotepad;
   String get navGraphing;
-  String get navFunctions;
   String get navAnalysis;
   String get navSettings;
 
@@ -241,14 +240,10 @@ abstract class AppLocalizations {
   String get funcCtxIntegrate;
   String get funcCtxSolve;
   String get funcCtxCopy;
-  // -- Function editor --
-  String get funcEditorDone;
   String get settingsGroupAppearance;
   String get settingsGroupData;
   String get settingsGroupRecognition;
-  String get funcEditorAdd;
   String get funcEditorAnalyzeTooltip;
-  String get funcEditorGraphTooltip;
   // -- Unit dimension labels (used in the Unit Converter dialog) --
   String get unitDimLength;
   String get unitDimTime;
@@ -726,7 +721,6 @@ abstract class AppLocalizations {
 
   // -- Accessibility tooltips (V1 a11y pass) --
   String get clearSearchTooltip;
-  String get clearFunctionSlotTooltip;
 
   // -- Help mode (Round 101 / P6) --
   /// Tooltip on the AppBar `(?)` toggle when help mode is off.

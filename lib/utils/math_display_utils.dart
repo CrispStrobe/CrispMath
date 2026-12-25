@@ -2,6 +2,7 @@
 // Shared utilities for mathematical expression formatting and display
 
 import 'formula_latex.dart';
+import 'latex_conversion_utils.dart';
 
 class MathDisplayUtils {
   /// Converts mathematical expressions to LaTeX format for better rendering
@@ -99,6 +100,27 @@ class MathDisplayUtils {
 
     return latex;
   }
+
+  static final _drawn = RegExp(r'[\^/{\\√]|sqrt');
+  static final _drawnWords = RegExp(
+      r'^(?:Ans|pi|exp|ln|log|abs|integrate|(?:sq|cb)rt|a?(?:sin|cos|tan)h?)$');
+
+  /// Whether [expression] has roots, powers or fractions, and no words, which
+  /// would stand among them like products of letters.
+  static bool isDrawnInput(String expression) {
+    if (!_drawn.hasMatch(expression)) return false;
+    final text = asText(expression);
+    return RegExp(r'[A-Za-z]{2,}')
+            .allMatches(text)
+            .every((m) => _drawnWords.hasMatch(m[0]!)) &&
+        formulaLatex(text) != null;
+  }
+
+  /// `x^{2}` and `\sqrt{2}` of the drawn input as they are typed elsewhere.
+  static String asText(String expression) =>
+      expression.contains(RegExp(r'\\|\^\{'))
+          ? LatexConversionUtils.fromLatex(expression)
+          : expression;
 
   /// Unified method for displaying expressions in history with proper LaTeX
   static String toHistoryDisplayLatex(String expression) {

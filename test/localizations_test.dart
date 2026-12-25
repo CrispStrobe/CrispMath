@@ -26,7 +26,6 @@ void main() {
         for (final s in [
           t.navCalculator,
           t.navGraphing,
-          t.navFunctions,
           t.navAnalysis,
           t.navSettings,
           t.historyHere,
@@ -80,10 +79,7 @@ void main() {
           t.funcCtxIntegrate,
           t.funcCtxSolve,
           t.funcCtxCopy,
-          t.funcEditorDone,
-          t.funcEditorAdd,
           t.funcEditorAnalyzeTooltip,
-          t.funcEditorGraphTooltip,
           t.unitDimLength,
           t.unitDimTime,
           t.unitDimMass,
@@ -249,7 +245,6 @@ void main() {
       test('accessibility tooltip strings are present', () {
         for (final s in [
           t.clearSearchTooltip,
-          t.clearFunctionSlotTooltip,
         ]) {
           expect(s.trim(), isNotEmpty);
         }

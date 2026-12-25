@@ -141,8 +141,6 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get navGraphing => 'Graphing';
   @override
-  String get navFunctions => 'Functions';
-  @override
   String get navAnalysis => 'Analysis';
   @override
   String get navSettings => 'Settings';
@@ -473,15 +471,9 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get settingsGroupRecognition => 'Scanning and assistant';
 
-  @override
-  String get funcEditorAdd => 'Add function';
 
   @override
-  String get funcEditorDone => 'Done';
-  @override
   String get funcEditorAnalyzeTooltip => 'Analyze this function';
-  @override
-  String get funcEditorGraphTooltip => 'Graph this function';
   @override
   String get unitDimLength => 'Length';
   @override
@@ -1523,8 +1515,6 @@ class EnLocalizations implements AppLocalizations {
 
   @override
   String get clearSearchTooltip => 'Clear search';
-  @override
-  String get clearFunctionSlotTooltip => 'Clear function slot';
 
   @override
   String get helpModeEnableTooltip =>

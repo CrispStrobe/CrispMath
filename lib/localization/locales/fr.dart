@@ -145,8 +145,6 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get navGraphing => 'Graphes';
   @override
-  String get navFunctions => 'Fonctions';
-  @override
   String get navAnalysis => 'Analyse';
   @override
   String get navSettings => 'Paramètres';
@@ -479,15 +477,9 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get settingsGroupRecognition => 'Numérisation et assistant';
 
-  @override
-  String get funcEditorAdd => 'Ajouter une fonction';
 
   @override
-  String get funcEditorDone => 'Terminé';
-  @override
   String get funcEditorAnalyzeTooltip => 'Analyser cette fonction';
-  @override
-  String get funcEditorGraphTooltip => 'Tracer cette fonction';
   @override
   String get unitDimLength => 'Longueur';
   @override
@@ -1550,8 +1542,6 @@ class FrLocalizations implements AppLocalizations {
 
   @override
   String get clearSearchTooltip => 'Effacer la recherche';
-  @override
-  String get clearFunctionSlotTooltip => 'Effacer l\'emplacement de fonction';
 
   @override
   String get helpModeEnableTooltip =>

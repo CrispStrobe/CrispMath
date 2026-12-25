@@ -142,8 +142,6 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get navGraphing => 'Gráficos';
   @override
-  String get navFunctions => 'Funciones';
-  @override
   String get navAnalysis => 'Análisis';
   @override
   String get navSettings => 'Ajustes';
@@ -475,15 +473,9 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get settingsGroupRecognition => 'Escaneo y asistente';
 
-  @override
-  String get funcEditorAdd => 'Añadir función';
 
   @override
-  String get funcEditorDone => 'Listo';
-  @override
   String get funcEditorAnalyzeTooltip => 'Analizar esta función';
-  @override
-  String get funcEditorGraphTooltip => 'Representar esta función';
   @override
   String get unitDimLength => 'Longitud';
   @override
@@ -1543,8 +1535,6 @@ class EsLocalizations implements AppLocalizations {
 
   @override
   String get clearSearchTooltip => 'Borrar búsqueda';
-  @override
-  String get clearFunctionSlotTooltip => 'Borrar función';
 
   @override
   String get helpModeEnableTooltip =>
