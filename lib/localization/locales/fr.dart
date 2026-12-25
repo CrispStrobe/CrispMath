@@ -195,6 +195,10 @@ class FrLocalizations implements AppLocalizations {
   String get graphNoRealValues =>
       'Aucune valeur réelle dans cet intervalle. Vérifiez l’expression ou essayez un autre intervalle.';
   @override
+  String graphShow(String name) => 'Afficher $name';
+  @override
+  String graphHide(String name) => 'Masquer $name';
+  @override
   String get graphRetry => 'Réessayer';
   @override
   String get functionActions => 'Actions de la fonction';

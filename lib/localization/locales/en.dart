@@ -191,6 +191,10 @@ class EnLocalizations implements AppLocalizations {
   String get graphNoRealValues =>
       'No real values in this range. Check the expression or try another range.';
   @override
+  String graphShow(String name) => 'Show $name';
+  @override
+  String graphHide(String name) => 'Hide $name';
+  @override
   String get graphRetry => 'Retry';
   @override
   String get functionActions => 'Function actions';

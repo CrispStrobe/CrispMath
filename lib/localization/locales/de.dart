@@ -195,6 +195,10 @@ class DeLocalizations implements AppLocalizations {
   String get graphNoRealValues =>
       'Keine reellen Werte in diesem Bereich. Prüfe den Ausdruck oder wähle einen anderen Bereich.';
   @override
+  String graphShow(String name) => '$name zeigen';
+  @override
+  String graphHide(String name) => '$name ausblenden';
+  @override
   String get graphRetry => 'Erneut versuchen';
   @override
   String get functionActions => 'Funktionsaktionen';

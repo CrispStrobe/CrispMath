@@ -124,6 +124,8 @@ abstract class AppLocalizations {
   String get graphSampling;
   String get graphSamplingFailed;
   String get graphNoRealValues;
+  String graphShow(String name);
+  String graphHide(String name);
   String get graphRetry;
   String get functionActions;
   String get functionEdit;

@@ -1,3 +1,12 @@
+## 25 December 2026 — The functions beside their graph
+
+- In a wide window the functions stand in a list beside the plot, each with its sliders below it
+  and the input after the last one; the plot has the whole height. Narrow windows and phones keep
+  the names below the plot.
+- A tap on the coloured dot hides a curve and shows it again. Hidden curves are remembered; they
+  are neither traced nor fitted, and changing one shows it.
+- The menu of a function offers its full analysis, with the numbers of its sliders.
+
 ## 25 December 2026 — Notes with labels and totals, and input that survives a mistake
 
 - `Rent: 900 €`, `Lunch 12.50 €` and `Hotel 3 nights * 120 $` are amounts with a name; before,

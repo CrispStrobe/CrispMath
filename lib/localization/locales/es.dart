@@ -192,6 +192,10 @@ class EsLocalizations implements AppLocalizations {
   String get graphNoRealValues =>
       'No hay valores reales en este intervalo. Revisa la expresión o prueba otro intervalo.';
   @override
+  String graphShow(String name) => 'Mostrar $name';
+  @override
+  String graphHide(String name) => 'Ocultar $name';
+  @override
   String get graphRetry => 'Reintentar';
   @override
   String get functionActions => 'Acciones de la función';
