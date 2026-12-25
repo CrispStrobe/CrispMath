@@ -1,7 +1,9 @@
 import 'package:crisp_math/engine/app_state.dart';
 import 'package:crisp_math/localization/app_localizations.dart';
+import 'package:crisp_math/main.dart';
 import 'package:crisp_math/screens/graphing_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -204,6 +206,43 @@ void main() {
     await tester.pumpAndSettle();
     expect(AppState().graphFunctions[1], '2*x + 1');
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('no tap action covers the plot for a screen reader',
+      (tester) async {
+    final handle = tester.ensureSemantics();
+    // Only the whole app has the node that the action went to.
+    SharedPreferences.setMockInitialValues(
+        {'crisp.onboardingDismissed': true});
+    await AppState().load(force: true);
+    AppState().clearAllFunctions();
+    AppState().updateFunction(0, 'x^2');
+    await tester.pumpWidget(const CrispMathApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Graphing').last);
+    await tester.pumpAndSettle();
+    for (final tracing in [false, true]) {
+      if (tracing) {
+        await tester.tap(find.byTooltip('Trace curve'));
+        await tester.pump();
+      }
+      final area = tester.getRect(plot);
+      void look(SemanticsNode node) {
+        if (node.getSemanticsData().hasAction(SemanticsAction.tap)) {
+          expect(node.rect.height, lessThan(area.height),
+              reason: node.toStringShort());
+        }
+        node.visitChildren((child) {
+          look(child);
+          return true;
+        });
+      }
+
+      look(tester.binding.renderViews.first.debugSemantics!);
+    }
+    handle.dispose();
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
   });
 
   testWidgets('functions have no fit', (tester) async {

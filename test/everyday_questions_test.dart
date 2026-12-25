@@ -241,13 +241,13 @@ void main() {
     const cases = {
       'bmi 70 kg 1.75 m': 'bmi(70 kg, 1.75 m)',
       'bmi 127 lb 5 ft 4 in': 'bmi(127 lb, 5 ft 4 in)',
-      'gcd of 12 and 18': 'gcd(12, 18)',
+      'gcd 12 and 18': 'gcd(12, 18)',
       'mean 1 2 3': 'mean(1, 2, 3)',
       'round 3.14159, 2': 'round(3.14159, 2)',
     };
     cases.forEach((typed, formula) =>
         expect(readQuestion(typed), formula, reason: typed));
-    for (final typed in ['foo 1 2', 'mean 3', 'max 3 foo', 'min 3 5', 'sqrt 16']) {
+    for (final typed in ['sum of 3 and 4', 'foo 1 2', 'mean 3', 'max 3 foo', 'min 3 5', 'sqrt 16']) {
       expect(readQuestion(typed), isNull, reason: typed);
     }
   });

@@ -478,10 +478,10 @@ String? _units(String s) {
   return null;
 }
 
-/// `gcd 12 18`, `mean of 1, 2 and 3`, `bmi 70 kg 1.75 m`: the name of a
+/// `gcd 12 18`, `mean 1, 2 and 3`, `bmi 70 kg 1.75 m`: the name of a
 /// function and its values, without brackets.
 String? _call(String s) {
-  final m = _re(r'^([a-z]\w{2,})\s+(?:of\s+|von\s+|de\s+)?((?:[-−]?\d|\.\d).*)$')
+  final m = _re(r'^([a-z]\w{2,})\s+((?:[-−]?\d|\.\d).*)$')
       .firstMatch(s);
   final name = m?[1]!.toLowerCase();
   if (name == null ||
@@ -514,7 +514,7 @@ String? _call(String s) {
   }
   return values.length < 2
       ? null
-      : '${name == 'average' ? 'mean' : name}(${values.join(', ')})';
+      : '$name(${values.join(', ')})';
 }
 
 const _planetNames = {

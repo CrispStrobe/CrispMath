@@ -369,7 +369,11 @@ class GraphingScreenState extends State<GraphingScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          GestureDetector(
+          // Its tap would otherwise belong to the whole page, and a browser with
+          // accessibility on would keep the plot from hearing of a touch.
+          Semantics(
+            container: true,
+            child: GestureDetector(
             onTap: () {
               setState(() {
                 _isInputFocused = true;
@@ -457,6 +461,7 @@ class GraphingScreenState extends State<GraphingScreen>
                 ],
               ),
             ),
+          ),
           ),
           if (_inputError case final error?)
             Padding(
