@@ -357,6 +357,33 @@ void main() {
     }
   });
 
+  testWidgets('on a phone a result stays in its place while its line is edited',
+      (tester) async {
+    await _bootApp(tester, size: const Size(390, 844));
+    await _gotoNotepad(tester);
+    await tester.enterText(find.byType(TextField).first, '5+4');
+    await tester.pump(const Duration(milliseconds: 350));
+    await tester.pumpAndSettle();
+    final state = AppState();
+    final id = state.notepadDocuments[state.currentNotepadDocId]!.lines.first.id;
+    final result = find.byKey(ValueKey('notepad-result:$id'));
+    final edited = tester.getRect(result);
+    expect(edited.right, greaterThan(360));
+    final delete = _deleteLineButtons(tester);
+    expect(tester.getRect(delete.first).top, greaterThan(edited.bottom - 8));
+    final width = tester.getSize(_editorWithSource('5+4')).width;
+    expect(width, greaterThan(340));
+
+    // Another line is edited now.
+    await tester.tap(find.byIcon(Icons.add));
+    await tester.pumpAndSettle();
+    expect(
+        tester.widget<TextField>(_editorWithSource('5+4')).focusNode!.hasFocus,
+        isFalse);
+    expect(tester.getRect(result), edited);
+    expect(tester.getSize(_editorWithSource('5+4')).width, width);
+  });
+
   testWidgets('phone Undo preserves a reference after hovering the surviving Delete action',
       (tester) async {
     final semantics = tester.ensureSemantics();
@@ -405,14 +432,13 @@ void main() {
       expect(doc.lines.single.cachedError, contains('missing'));
       expect(find.text('Missing result'), findsOneWidget);
 
-      // Narrow rows top-align Delete, so the stationary pointer now hovers the
-      // surviving row's control. Keep its accessible action available without
-      // a floating portal that could be grafted during Undo. A line that has an
-      // error offers no graph.
+      // The pointer hovers the surviving row's control. Keep its accessible
+      // action available without a floating portal that could be grafted during
+      // Undo. A line that has an error offers no graph.
       final remainingDelete = _deleteLineButtons(tester);
       expect(remainingDelete, findsOneWidget);
-      expect(tester.getRect(remainingDelete)
-          .contains(deletePosition), isTrue);
+      await mouse.moveTo(tester.getCenter(remainingDelete));
+      await tester.pumpAndSettle();
       expect(find.text('Delete line', findRichText: true), findsNothing);
       for (final (label, count) in [
         ('Delete line', 1),

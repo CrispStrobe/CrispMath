@@ -22,6 +22,10 @@
 - `sin(30)` in radians offers `sin(30°)`, and `1,000 + 5` offers `1000 + 5` (`1.000 + 5` with a
   decimal comma), both with one tap.
 - On a phone past calculations are drawn as the input is. `x^{2-3x}` no longer shows its braces.
+- In the notepad on a phone a result stays at the right edge while its line is edited; it used to
+  jump to the left. The buttons of the line are below it, and the text has the whole width.
+- The library, the function reference, the constants and the worked examples take the whole
+  screen of a phone.
 
 ## 25 December 2026 — Notes with labels and totals, and input that survives a mistake
 

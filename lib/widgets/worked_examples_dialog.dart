@@ -6,6 +6,7 @@
 // scrollable list with per-row Copy icon.
 
 import 'package:flutter/material.dart';
+import 'list_dialog.dart';
 import 'package:flutter/services.dart';
 
 import '../engine/app_state.dart';
@@ -134,12 +135,9 @@ class _WorkedExamplesDialogState extends State<WorkedExamplesDialog> {
           e.id.toLowerCase().contains(query);
     }).toList();
 
-    return AlertDialog(
-      title: Text(t.workedExamplesTitle),
-      content: SizedBox(
-        width: 560,
-        height: 480,
-        child: Column(
+    return ListDialog(
+      title: t.workedExamplesTitle,
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             TextField(
@@ -239,13 +237,6 @@ class _WorkedExamplesDialogState extends State<WorkedExamplesDialog> {
             ),
           ],
         ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(t.dialogClose),
-        ),
-      ],
     );
   }
 

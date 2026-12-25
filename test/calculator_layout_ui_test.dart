@@ -11,6 +11,7 @@ import 'package:crisp_math/widgets/calculator_input_bar.dart';
 import 'package:crisp_math/widgets/calculator_keypad.dart';
 import 'package:crisp_math/widgets/fitted_result_text.dart';
 import 'package:crisp_math/widgets/start_examples.dart';
+import 'package:crisp_math/widgets/list_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -132,7 +133,7 @@ void main() {
       expect(find.text('Search history'), findsOneWidget);
       await tester.tap(find.text('Worked examples'));
       await tester.pumpAndSettle();
-      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.byType(ListDialog), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
     }
@@ -289,12 +290,12 @@ void main() {
     }
     expect(bar(tester).controller.text, '5±1');
     await press(tester, 'units');
-    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.byType(ListDialog), findsOneWidget);
     await tester.enterText(find.byType(TextField).last, 'kilometer');
     await tester.pumpAndSettle();
     await tester.tap(find
         .descendant(
-            of: find.byType(AlertDialog), matching: find.byType(ListTile))
+            of: find.byType(ListDialog), matching: find.byType(ListTile))
         .first);
     await tester.pumpAndSettle();
     final withUnit = bar(tester).controller.text;

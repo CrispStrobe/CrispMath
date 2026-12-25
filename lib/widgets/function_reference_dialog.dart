@@ -12,6 +12,7 @@
 // narrow breakpoint. Mobile-first; desktop just gets a wider list.
 
 import 'package:flutter/material.dart';
+import 'list_dialog.dart';
 import 'package:flutter/services.dart';
 
 import '../engine/app_state.dart';
@@ -97,12 +98,22 @@ class _FunctionReferenceDialogState extends State<FunctionReferenceDialog> {
               localizedDesc.toLowerCase().contains(query));
     }).toList();
 
-    return AlertDialog(
-      title: Text(t.functionRefTitle),
-      content: SizedBox(
-        width: 560,
-        height: 480,
-        child: Column(
+    return ListDialog(
+      title: t.functionRefTitle,
+      actions: [
+        TextButton(
+          onPressed: () {
+            final navigator = Navigator.of(context);
+            final root = navigator.context;
+            navigator.pop();
+            showDialog<void>(
+                context: root,
+                builder: (_) => const CalculatorLibraryDialog());
+          },
+          child: Text(t.libraryTitle),
+        ),
+      ],
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             TextField(
@@ -162,24 +173,6 @@ class _FunctionReferenceDialogState extends State<FunctionReferenceDialog> {
             ),
           ],
         ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () {
-            final navigator = Navigator.of(context);
-            final root = navigator.context;
-            navigator.pop();
-            showDialog<void>(
-                context: root,
-                builder: (_) => const CalculatorLibraryDialog());
-          },
-          child: Text(t.libraryTitle),
-        ),
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(t.dialogClose),
-        ),
-      ],
     );
   }
 }
