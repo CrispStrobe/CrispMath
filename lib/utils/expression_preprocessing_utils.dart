@@ -17,6 +17,38 @@ class MissingAnsException extends StateError {
   MissingAnsException() : super('No Ans in memory');
 }
 
+/// `subst(f, x, a)` in [source] as f with (a) for x, from the inside out. The
+/// algebra library of the browser has no function by that name.
+String expandSubstitutions(String source) {
+  var s = source;
+  for (var round = 0; round < 20; round++) {
+    final start = s.lastIndexOf(RegExp(r'(?<![A-Za-z_\d])subst\('));
+    if (start < 0) return s;
+    final args = <String>[];
+    var depth = 0, from = start + 6, end = -1;
+    for (var i = start + 5; i < s.length; i++) {
+      if ('([{'.contains(s[i])) depth++;
+      if (')]}'.contains(s[i]) && --depth == 0) {
+        end = i;
+        break;
+      }
+      if (s[i] == ',' && depth == 1) {
+        args.add(s.substring(from, i).trim());
+        from = i + 1;
+      }
+    }
+    if (end < 0) return s;
+    args.add(s.substring(from, end).trim());
+    if (args.length != 3 || !RegExp(r'^[A-Za-z]\w*$').hasMatch(args[1])) return s;
+    final value = args[2].startsWith('(') ? args[2] : '(${args[2]})';
+    final f = args[0].replaceAllMapped(
+        RegExp('(\\d?)(?<![A-Za-z_]\\d*)${args[1]}(?![A-Za-z_\\d(])'),
+        (m) => m[1]!.isEmpty ? value : '${m[1]}*$value');
+    s = '${s.substring(0, start)}($f)${s.substring(end + 1)}';
+  }
+  return s;
+}
+
 class ExpressionPreprocessingUtils {
   // Names that look like single-letter variables but are really constants or
   // function names. Compared case-sensitively (SymEngine cares).

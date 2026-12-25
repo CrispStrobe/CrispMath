@@ -806,6 +806,10 @@ class FrLocalizations implements AppLocalizations {
   @override
   String errorNumbersSideBySide(String a, String b) => 'Il manque un opérateur entre $a et $b.';
   @override
+  String errorSignsSideBySide(String a, String b) => 'Il manque un nombre entre $a et $b.';
+  @override
+  String errorNothingAfter(String sign) => 'Il manque quelque chose après $sign.';
+  @override
   String currencyRateNote(String month) => 'Taux approximatif de $month';
   @override
   String get ratesUpdate => 'Actualiser les taux';

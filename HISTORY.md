@@ -1,3 +1,21 @@
+## 25 December 2026 — Functions without brackets, shapes, bills and three more languages
+
+About 300 inputs were typed into the app as a newcomer would, and the wrong answers sorted out
+first. `sin x = 0.5` was solved to `1/(2*sin)`, `log base 3 of 81` became a product of its
+words, `2 * * 3` was 8, `1..2` was 0.2, `infinity - infinity` was 0 and `=5+3` stored a value
+in `Ans`.
+
+- `sin x`, `cos 2x`, `ln x`, `log_2 8` and `log₂ 8` get the brackets that books leave out.
+  `derivative of ln(x) at 2`, `taylor sin(x)`, `∫ x² dx` and `solve 2x + 3 > 7` are calculated;
+  `subst` works in the browser. `3 x 4` is 12.
+- Bills (`split 86.40 by 4 with 15% tip`, `119 incl 19% VAT`), circles, spheres, boxes and
+  triangles by their sizes, `1+2+...+100`, `255 in hex`, `7th prime`, `1h 30m + 45m`.
+- `lib/utils/local_words.dart` reads units, currencies, functions and tasks in German, French
+  and Spanish: `180 cm in Fuß`, `Ableitung von x^3`, `100 euros en dollars`.
+- `60 km / 45 min` is 80 km/h and `70 W * 8 h` is 560 Wh. SI input keeps SI results.
+- Two signs side by side and a sign at the end say so. Lists and matrices that the algebra
+  library does not know are calculated by the app's own language.
+
 ## 25 December 2026 — The graph measures, and questions get their answers
 
 Three rounds against what people expect from Desmos, GeoGebra, Wolfram and a phone's search

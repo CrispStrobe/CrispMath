@@ -146,6 +146,13 @@ final _functions = <String, double Function(double)>{
   'gamma': _gamma,
 };
 
+/// The logarithm to [base], whole where [x] is a power of it.
+double _logTo(double base, double x) {
+  if (base <= 0 || base == 1) return double.nan;
+  final y = math.log(x) / math.log(base), whole = y.roundToDouble();
+  return (y - whole).abs() < 1e-9 && math.pow(base, whole) == x ? whole : y;
+}
+
 /// Only along a curve, where there are variables. A single value such as
 /// `mod(10^20 + 1, 7)` is exact elsewhere and is not to be rounded here.
 final _alongCurves = <String, double Function(List<double>)>{
@@ -401,6 +408,14 @@ class _Parser {
       _pos++; // consume '('
       final arg = _parseExpr();
       _skipWs();
+      if (name == 'log' && _peek() == ',') {
+        _pos++;
+        final base = _parseExpr();
+        _skipWs();
+        if (_peek() != ')') throw _EvalException('expected ) after $name(');
+        _pos++;
+        return (vars) => _logTo(base(vars), arg(vars));
+      }
       // Reject multi-arg calls — this evaluator only does unary funcs.
       if (_peek() == ',') throw _EvalException('multi-arg "$name"');
       if (_peek() != ')') throw _EvalException('expected ) after $name(');

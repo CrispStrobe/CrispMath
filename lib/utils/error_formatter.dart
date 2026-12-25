@@ -118,6 +118,10 @@ class EngineErrorFormatter {
     }
     final apart = RegExp(r'^no operator between (\S+) and (\S+)$').firstMatch(message);
     if (apart != null) return t.errorNumbersSideBySide(apart[1]!, apart[2]!);
+    final signs = RegExp(r'^nothing between (\S) and (\S)$').firstMatch(message);
+    if (signs != null) return t.errorSignsSideBySide(signs[1]!, signs[2]!);
+    final open = RegExp(r'^nothing after (\S)$').firstMatch(message);
+    if (open != null) return t.errorNothingAfter(open[1]!);
     if (message == 'the integral does not converge' ||
         message.startsWith('integration interval contains a divergent pole')) {
       return t.errorIntegralDiverges;

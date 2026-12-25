@@ -10,6 +10,7 @@ import '../engine/date_time_evaluator.dart';
 import '../engine/notepad_evaluator.dart';
 import '../engine/numeric_fallback.dart';
 import '../engine/unit_expression.dart';
+import '../engine/usual_units.dart';
 import '../utils/expression_preprocessing_utils.dart';
 import '../utils/latex_conversion_utils.dart';
 import '../utils/number_separators.dart';
@@ -196,7 +197,7 @@ class NotepadDispatcher {
     }
     if (unitResult != null) {
       return ComputedResult(
-          formatNumber(unitResult),
+          formatNumber(inUsualUnit(preNative, unitResult)),
           const ResultEvidence(
               ResultAccuracy.unknown, ComputationMethod.unitConversion));
     }
@@ -208,6 +209,11 @@ class NotepadDispatcher {
     }
     if (numbersSideBySide(preNative) case (final a, final b)) {
       return ComputedResult('Error: no operator between $a and $b', null);
+    }
+    // A line that ends in a sign is still being typed.
+    if (operatorProblem(preNative) case final problem?
+        when !problem.startsWith('nothing after')) {
+      return ComputedResult('Error: $problem', null);
     }
     preNative = readImaginary(preNative);
 
@@ -396,6 +402,17 @@ class NotepadDispatcher {
       final args = _splitCasArgs(trimmed);
       if (args.length != 1) return null;
       op = EngineOp('simplify', _native(args[0]));
+    }
+
+    if (_isCasCall(trimmed, 'subst')) {
+      final args = _splitCasArgs(trimmed);
+      if (args.length != 3) return null;
+      final inner = await _maybeDispatchCas(args[0]);
+      if (inner != null && inner.value.startsWith('Error')) return inner;
+      op = EngineOp(
+          'simplify',
+          _native(expandSubstitutions(
+              'subst(${inner?.value ?? args[0]}, ${args[1]}, ${args[2]})')));
     }
 
     if (_isCasCall(trimmed, 'linsolve')) {

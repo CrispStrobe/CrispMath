@@ -19,6 +19,24 @@ String readNotation(String source,
   if (readPostfix(source, names: known) case final infix?) return infix;
   final said = readPhrases(source, known: {...known, ...functions});
   if (said != source) source = said;
+  // `3 x 4` and `3x4` are products as on paper; nobody means 3·x·4.
+  if (!known.contains('x')) {
+    source = source.replaceAll(
+        RegExp(r'(?<=\d)(?<!(?<![\w.])0)(?:\s+[xX]\s+|[xX])(?=\d)(?!\d+\s*[a-fA-F(])'),
+        ' * ');
+  }
+  // `3:4 = x:12`
+  final ratio = RegExp(r'^\s*(\w+(?:\.\d+)?)\s*:\s*(\w+(?:\.\d+)?)\s*=\s*(\w+(?:\.\d+)?)\s*:\s*(\w+(?:\.\d+)?)\s*$')
+      .firstMatch(source);
+  if (ratio != null) {
+    final parts = [for (var i = 1; i < 5; i++) ratio[i]!];
+    final numbers = parts.where((p) => RegExp(r'^\d+(?:\.\d+)?$').hasMatch(p)).length;
+    if (numbers == 3 && parts.any((p) => RegExp(r'^[A-Za-z]$').hasMatch(p))) {
+      return '${parts[0]}/${parts[1]} = ${parts[2]}/${parts[3]}';
+    }
+  }
+  if (source.contains('[')) source = _matrices(source, functions);
+  source = _bareCalls(source, {...known, ...functions});
   final text = source.trim();
   // Most input has none of it, and this runs with every key.
   if (!_worthReading.hasMatch(text)) return source;
@@ -32,6 +50,83 @@ String readNotation(String source,
           ? reader.whole(text)
           : '${definition[1]}${reader.whole(definition[2]!)}');
   return read == text ? source : read;
+}
+
+final _anyBare = RegExp(r'(?:sin|cos|tan|cot|sec|csc|ln|log|lg|sqrt|cbrt|exp|abs)');
+const _bareNames = 'arcsin|arccos|arctan|asin|acos|atan|sinh|cosh|tanh|sin|cos|tan|'
+    'cot|sec|csc|ln|log|lg|sqrt|cbrt|exp|abs';
+const _factor = r'(?:\d+(?:\.\d+)?|[A-Za-zπθα](?![A-Za-z(])|pi(?![A-Za-z(]))';
+
+/// `sin 2x`, a factor or several without a gap, with its power.
+final _bare = RegExp('(?<![A-Za-z_\\\\\\d])($_bareNames)(?: +|(?=x(?![\\w(])))'
+    '((?:$_factor)+(?:(?:\\^(?:-?\\d+|\\{-?\\d+\\})|[²³]))?)'
+    r'(?![\w(.])');
+final _baseOf = RegExp(
+    r'(?<![A-Za-z_\\\d])log_?\s*(?:to\s+)?(?:the\s+)?base\s+(\d+|e|[a-z](?![a-z]))\s+(?:of\s+)?'
+    r'(\([^()]*\)|\d+(?:[.,]\d+)?|[A-Za-z]\w*)|'
+    r'(?<![A-Za-z_\\\d])log\s*(\([^()]*\)|\d+(?:\.\d+)?|[A-Za-z](?!\w))\s+(?:to\s+)?(?:the\s+)?base\s+(\d+|e|[a-z](?!\w))|'
+    r'(?<![A-Za-z_\\\d])log(?:_\{?(\d+|[a-z])\}?|([₀-₉]+))\s*(\([^()]*\)|\d+(?:\.\d+)?|[A-Za-z](?!\w))',
+    caseSensitive: false);
+
+/// `[1 2; 3 4]` with commas, and `det [[1, 2], [3, 4]]` as a call.
+String _matrices(String s, Set<String> functions) {
+  s = s.replaceAllMapped(RegExp(r'\[([^\[\],]*;[^\[\],]*)\]'), (m) {
+    final rows = [for (final r in m[1]!.split(';')) r.trim().split(RegExp(r'\s+'))];
+    return rows.every((r) => r.length == rows.first.length && r.first.isNotEmpty)
+        ? '[${rows.map((r) => r.join(', ')).join('; ')}]'
+        : m[0]!;
+  });
+  final m = RegExp(r'^\s*([A-Za-z]\w{2,})\s+(?:(?:of|von|de)\s+)?(\[.*\])\s*$').firstMatch(s);
+  if (m == null || functions.contains(m[1])) return s;
+  final word = m[1]!.toLowerCase();
+  final name = switch (word) {
+    'determinant' || 'determinante' || 'déterminant' => 'det',
+    'inverse' || 'invert' || 'inversa' => 'inv',
+    _ => word,
+  };
+  const calls = {
+    'det', 'inv', 'transpose', 'trace', 'rank', 'rref', 'norm', 'mean', //
+    'median', 'sum', 'min', 'max', 'sort', 'stdev', 'var', 'eigenvalues',
+    'eigenvectors', 'length', 'mode', 'total',
+  };
+  return calls.contains(name) ? '$name(${m[2]})' : s;
+}
+
+/// Functions by the names they have elsewhere.
+const _ours = {
+  'arcsin': 'asin', 'arccos': 'acos', 'arctan': 'atan', 'arccot': 'acot', //
+  'arsinh': 'asinh', 'arcosh': 'acosh', 'artanh': 'atanh',
+  'arcsinh': 'asinh', 'arccosh': 'acosh', 'arctanh': 'atanh',
+  'sen': 'sin', 'tg': 'tan', 'ctg': 'cot', 'arctg': 'atan', 'arcsen': 'asin',
+};
+final _otherNames = RegExp('(?<![A-Za-z_\\\\])(?:${_ours.keys.join('|')})(?=\\s*\\(|\\s+[\\dA-Za-z])');
+
+/// `sin x`, `cos 2x` and `ln x` with the brackets that books leave out, and
+/// `log_3 81` or `log base 3 of 81` with the base as an argument. Without
+/// this the name would be read as a letter times x.
+String _bareCalls(String s, Set<String> taken) {
+  s = s.replaceAllMapped(
+      _otherNames, (m) => taken.contains(m[0]) ? m[0]! : _ours[m[0]!]!);
+  if (!_anyBare.hasMatch(s)) return s;
+  if (s.contains('log') && !taken.contains('log')) {
+    s = s.replaceAllMapped(_baseOf, (m) {
+      final base = m[1] ??
+          m[4] ??
+          m[5] ??
+          String.fromCharCodes(m[6]!.codeUnits.map((c) => c - 0x2080 + 0x30));
+      return 'log(${_Reader._unwrapped(m[2] ?? m[3] ?? m[7]!)}, $base)';
+    });
+  }
+  return s.replaceAllMapped(_bare, (m) {
+    final operand = m[2]!;
+    // Plain numbers have units and more after them; the calculator reads them.
+    if (taken.contains(m[1]) ||
+        taken.contains('${m[1]}$operand') ||
+        !RegExp('[A-Za-zθα]').hasMatch(operand)) {
+      return m[0]!;
+    }
+    return '${m[1]}($operand)';
+  });
 }
 
 /// `y'' = -y` and `dy/dt = 2y, y(0) = 3` without `dsolve(…)`
@@ -53,7 +148,7 @@ final _tick = RegExp('(?<![A-Za-z])(?:[A-Za-z][\'’′″"]'
 final _worthReading = RegExp(
     r'∫|[a-z]\s*(?:\^\s*[({]?\s*-?\s*\d+\s*[)}]?|[⁻¹²³⁴]+)\s*\(|(?:sin|cos|tan|cot|sec|csc|sinh|cosh|tanh|log|ln)\s*(?:\^|[⁻¹²³⁴])|[d∂]\S*\s*/\s*[d∂]|=.*(?:[,;]|\band\b|&&).*=|\[\[|'
     r'\b(?:nCr|nPr|choose|lim|limit|int|integr|antideriv|diff|deriv|solve|'
-    r'factor|primefactors|partial|fracciones|d[ée]composition|descomposici|expand|simpl|inverse|invert|det|eig)',
+    r'factor|primefactors|partial|taylor|maclaurin|series|s[ée]rie|slope|ableitung|steigung|dérivée|derivada|fracciones|d[ée]composition|descomposici|expand|simpl|inverse|invert|det|eig)',
     caseSensitive: false);
 
 const _renamed = {
@@ -92,12 +187,26 @@ class _Reader {
 
   String whole(String text) {
     text = _powers(text);
-    final done = _derivative(text) ??
+    final done = _slope(text) ??
+        _derivative(text) ??
         _integral(text) ??
         _limit(text) ??
+        _series(text) ??
         _command(text) ??
         text;
-    return _calls(_between(done));
+    final read = _calls(_between(done));
+    // The rules of algebra know `x^2` and not `x²`.
+    return RegExp(r'^(?:integrate|diff|limit|solve|factor|expand|simplify|taylor|apart|subst)\(')
+            .hasMatch(read)
+        ? read.replaceAllMapped(
+            RegExp('[⁻⁰¹²³⁴-⁹]+'),
+            (m) => '^${_superscript(m[0]!)}')
+        : read;
+  }
+
+  static String _superscript(String s) {
+    final n = s.split('').map((c) => '⁰¹²³⁴⁵⁶⁷⁸⁹⁻'.indexOf(c)).map((i) => i == 10 ? '-' : '$i').join();
+    return n.startsWith('-') ? '($n)' : n;
   }
 
   static const _angular =
@@ -158,6 +267,40 @@ class _Reader {
     return order == 1 ? 'diff($body, ${m[2]})' : 'diff($body, ${m[2]}, $order)';
   }
 
+  /// `derivative of ln(x) at 2`, `diff x^2 at x = 3`
+  String? _slope(String text) {
+    final m = RegExp(
+            r'^(?:(?:derivative|slope|diff|differentiate|ableitung|steigung|'
+            r'dérivée|derivada)\s+(?:(?:of|von|de)\s+)?(\S.*?)|([d∂]\s*/\s*[d∂]\s*[A-Za-z][\s(].*?))'
+            r'\s+(?:at|bei|en|an der stelle)\s+(?:([A-Za-z])\s*=\s*)?([-−]?[\w.()/]+)$',
+            caseSensitive: false)
+        .firstMatch(text);
+    if (m == null || known.contains('at')) return null;
+    final by = m[2] == null ? null : _derivative(m[2]!);
+    final body = by == null ? _unwrapped(m[1] ?? '') : null;
+    if (by == null && body!.isEmpty) return null;
+    final x = m[3] ??
+        (by == null
+            ? _variable(body!)
+            : RegExp(r', ([A-Za-z])(?:, \d+)?\)$').firstMatch(by)![1]!);
+    return 'subst(${by ?? 'diff($body, $x)'}, $x, ${m[4]})';
+  }
+
+  /// `taylor sin(x)`, `series of e^x at 0 to order 6`
+  String? _series(String text) {
+    final m = RegExp(
+            r'^(?:(?:taylor|maclaurin)(?:\s*(?:series|expansion|reihe|polynomial|polynom))?|'
+            r'taylorreihe|series(?:\s+expansion)?|s[ée]rie\s+de\s+taylor|serie\s+de\s+taylor)'
+            r'\s+(?:(?:of|for|von|de)\s+)?(\S.*?)'
+            r'(?:\s+(?:at|around|about|um|bei|en)\s+(?:[A-Za-z]\s*=\s*)?([-−]?[\w./]+))?'
+            r'(?:,?\s+(?:to\s+)?(?:order|degree|grad|ordnung|ordre|orden)\s+(\d+))?$',
+            caseSensitive: false)
+        .firstMatch(text);
+    if (m == null || RegExp(r'^[=*/^+,)]').hasMatch(m[1]!)) return null;
+    final f = _unwrapped(m[1]!);
+    return 'taylor($f, ${_variable(f)}, ${m[2] ?? 0}, ${m[3] ?? 5})';
+  }
+
   /// `∫x^2 dx`, `∫_0^1 x^2 dx`, `integral of x^2 from 0 to 1`
   String? _integral(String text) {
     final sign = RegExp(r'^∫\s*').firstMatch(text);
@@ -213,9 +356,10 @@ class _Reader {
                 .firstMatch(body) ??
             RegExp('^[{(]\\s*([A-Za-z]\\w*)$_to([^\\s(){}]+)\\s*[})]\\s*(.+)\$')
                 .firstMatch(body);
-    return before == null
-        ? null
-        : 'limit(${before[3]}, ${before[1]}, ${before[2]})';
+    if (before != null) return 'limit(${before[3]}, ${before[1]}, ${before[2]})';
+    // `limit 1/x x->0`
+    final last = RegExp('^(.+?),?\\s+([A-Za-z]\\w*)$_to([^\\s(){}]+)\$').firstMatch(body);
+    return last == null ? null : 'limit(${last[1]}, ${last[2]}, ${last[3]})';
   }
 
   /// `solve x^2 = 4 for x`, `factor x^2 - 1`, `derivative of x^3`
@@ -367,6 +511,8 @@ class _Reader {
       case 'integrate'
           when args.length == 3 && !_isName(args[1]) && !args[1].startsWith('('):
         return of(name, [args[0], _variable(args[0]), args[1], args[2]]);
+      case 'taylor' || 'series' when args.length == 1 && _names(args[0]).isNotEmpty:
+        return of('taylor', [args[0], _variable(args[0]), '0', '5']);
       // `int(x)` cuts off the decimals.
       case 'int' when args.length > 1:
         return of('integrate', args);

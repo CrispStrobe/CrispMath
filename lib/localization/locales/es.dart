@@ -801,6 +801,10 @@ class EsLocalizations implements AppLocalizations {
   @override
   String errorNumbersSideBySide(String a, String b) => 'Falta un operador entre $a y $b.';
   @override
+  String errorSignsSideBySide(String a, String b) => 'Falta un número entre $a y $b.';
+  @override
+  String errorNothingAfter(String sign) => 'Falta algo después de $sign.';
+  @override
   String currencyRateNote(String month) => 'Cambio aproximado de $month';
   @override
   String get ratesUpdate => 'Actualizar los tipos';

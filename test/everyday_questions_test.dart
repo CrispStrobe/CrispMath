@@ -247,8 +247,104 @@ void main() {
     };
     cases.forEach((typed, formula) =>
         expect(readQuestion(typed), formula, reason: typed));
-    for (final typed in ['sum of 3 and 4', 'foo 1 2', 'mean 3', 'max 3 foo', 'min 3 5', 'sqrt 16']) {
+    for (final typed in ['sum of 3 and 4', 'foo 1 2', 'min 3', 'max 3 foo', 'sqrt 16']) {
       expect(readQuestion(typed), isNull, reason: typed);
     }
+  });
+
+  test('bills and taxes', () {
+    answers({
+      'percent change 40 to 50': '25%',
+      'split 86.40 by 4 with 15% tip': '24.84',
+      'split 90 between 3 people': '30',
+      'net of 119 with 19% vat': '100.00',
+      '119 incl 19% vat': '100.00',
+      '119 without 19% vat': '100.00',
+      'netto 119 mit 19% MwSt': '100.00',
+      '100 plus 19% vat': '119',
+      'brutto 100 mit 19% mwst': '119',
+      '12 eur + 19%': '14.28 EUR',
+      '8.5 h * 25 eur/h': '212.5 EUR',
+    });
+  });
+
+  test('shapes', () {
+    answers({
+      'area of circle radius 3': '28.2743338823081',
+      'area of a circle with diameter 6': '28.2743338823081',
+      'circumference of a circle d = 10 cm': '31.4159265359 cm',
+      'Volumen einer Kugel mit Radius 2 cm': '33.5103216383 cm³',
+      'volume of cylinder r=3 h=5': '141.371669411541',
+      'volume of cylinder height 5 radius 3': '141.371669411541',
+      'volume of cone radius 3 height 5': '47.1238898038469',
+      'area of triangle base 4 height 5': '10',
+      'area of triangle 3 4 5': '6',
+      'area of rectangle 3 x 4 m': '12 m²',
+      'perimeter of rectangle 3 by 4': '14',
+      'volume of box 2 x 3 x 4 cm': '24 cm³',
+      "aire d'un cercle de rayon 3": '28.2743338823081',
+      'hypotenuse of 3 and 4': '5',
+    });
+    // Too little or too much to know which size is meant
+    expect(readQuestion('volume of cylinder radius 3'), isNull);
+    expect(readQuestion('area of circle radius 3 height 4'), isNull);
+    expect(readQuestion('area of circle height 4'), isNull);
+    expect(readQuestion('area of circle radius 3 bananas'), isNull);
+  });
+
+  test('rows, spreads and forms', () {
+    answers({
+      '1+2+...+100': '5050',
+      '1+3+5+…+99': '2500',
+      '2+4+...+20': '110',
+      'std dev 3 5 8': '2.51661147842358',
+      'variance of 3, 5, 8': '6.33333333333333',
+      '255 in hex': '0xFF',
+      'binary of 10': '0b1010',
+      '2026 in roman numerals': 'MMXXVI',
+      'asin 0.5 in deg': '30°',
+      '0.25 in %': '25%',
+      '0.125 as a fraction': '1/8',
+      '7th prime': '17',
+      'min 3 7 5': '3',
+      '10th fibonacci number': '55',
+      'floor 3.7': '3',
+      '12 in in cm': '30.48 cm',
+    });
+    // No even steps from the first to the last
+    expect(readQuestion('1+3+...+10'), isNull);
+    expect(readQuestion('1+3+6+...+99'), isNull);
+    expect(readNumberList('median 3 5 8 100'), 'median(3, 5, 8, 100)');
+    expect(readNumberList('foo 3 5 8 100'), isNull);
+    expect(readNumberList('1 000 000'), isNull);
+  });
+
+  test('units as people write them', () {
+    answers({
+      '1h 30m + 45m': '2 h 15 min',
+      '2m 30s * 4': '10 min',
+        '5 m + 30 cm': '5.3 m',
+      '1 light year in km': '9460730472580.8 km',
+      '1 gib to mb': '1073.741824 MB',
+      '60 bpm to hz': '1 Hz',
+      '0 K in C': '-273.15 °C',
+      'mass of the electron': '9.1093837139e-31 kg',
+      'gravity': '9.80665 m/s²',
+      'age 1990-03-10': '36 years',
+    });
+  });
+
+  test('the clock and the calendar', () {
+    answers({
+      'what time is it': '14:30',
+      'wie spät ist es?': '14:30',
+      'now': '14:30',
+      'today': '2026-03-10',
+      'quelle heure est-il': '14:30',
+      '1920:1080': '16:9',
+      '3:45 + 2:30': '6:15',
+    });
+    expect(readQuestion('Date', today: day), isNull);
+    expect(readQuestion('time flies', today: day), isNull);
   });
 }

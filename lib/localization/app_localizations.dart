@@ -421,6 +421,8 @@ abstract class AppLocalizations {
   String get errorInfiniteSum;
   String errorUnknownWords(String words);
   String errorNumbersSideBySide(String a, String b);
+  String errorSignsSideBySide(String a, String b);
+  String errorNothingAfter(String sign);
   String currencyRateNote(String month);
   String get ratesUpdate;
   String get ratesTitle;

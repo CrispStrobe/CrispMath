@@ -1,3 +1,4 @@
+import 'package:crisp_math/utils/expression_preprocessing_utils.dart';
 import 'package:crisp_math/utils/input_notation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -106,5 +107,57 @@ void main() {
     // Own definitions win.
     expect(readNotation('lim(3)', functions: {'lim'}), 'lim(3)');
     expect(readNotation('d/dx', known: {'d', 'dx'}), 'd/dx');
+  });
+
+  test('functions without brackets, and bases', () {
+    for (final (typed, read) in const [
+      ('sin x = 0.5', 'sin(x) = 0.5'),
+      ('cos 2x = 1', 'cos(2x) = 1'),
+      ('ln x^2 + 1', 'ln(x^2) + 1'),
+      ('sinx', 'sin(x)'),
+      ('sin x cos x', 'sin(x) cos(x)'),
+      ('log_2 8', 'log(8, 2)'),
+      ('log₂ 32', 'log(32, 2)'),
+      ('log_2(x+1)', 'log(x+1, 2)'),
+      ('log base 3 of 81', 'log(81, 3)'),
+      ('log 81 base 3', 'log(81, 3)'),
+      ('arctan(1)', 'atan(1)'),
+      ('derivative of ln(x) at 2', 'subst(diff(ln(x), x), x, 2)'),
+      ('d/dx x^3 at x = 2', 'subst(diff(x^3, x), x, 2)'),
+      ('taylor sin(x)', 'taylor(sin(x), x, 0, 5)'),
+      ('taylor e^x at 0 order 3', 'taylor(e^x, x, 0, 3)'),
+      ('limit 1/x x->0', 'limit(1/x, x, 0)'),
+      ('∫ x² dx', 'integrate(x^2, x)'),
+      ('derivative of 3x⁻¹⁰', 'diff(3x^(-10), x)'),
+      ('3 x 4 x 5', '3 * 4 * 5'),
+      ('3x4', '3 * 4'),
+      ('x := 7', 'x = 7'),
+      ('1_000 * 2', '1000 * 2'),
+    ]) {
+      expect(readNotation(typed), read, reason: typed);
+    }
+    // Names, units and numbers that only look like it
+    for (final typed in const [
+      'sin 45°', 'sqrt 2 * sqrt 8', '0x3f', '0x10 + 1', '3x + 4', 'x_1', //
+      'cosine x', 'login x', 'sinh(x)', '2x 3',
+    ]) {
+      expect(readNotation(typed), typed, reason: typed);
+    }
+    expect(readNotation('3 x 4', known: {'x'}), '3 x 4');
+    expect(readNotation('sinx', known: {'sinx'}), 'sinx');
+    expect(readNotation('sen(x)', functions: {'sen'}), 'sen(x)');
+  });
+
+  test('values put into a formula', () {
+    const cases = {
+      'subst(2x^2 + sin(x), x, 3)': '(2*(3)^2 + sin((3)))',
+      'subst(exp(x) + x1 + ax, x, y+1)': '(exp((y+1)) + x1 + ax)',
+      'subst(subst(x + y, y, 2), x, 1)': '(((1) + (2)))',
+      '1 + subst(x, x, 2)': '1 + ((2))',
+      'subst(x, 3)': 'subst(x, 3)',
+      'mysubst(x, x, 2)': 'mysubst(x, x, 2)',
+    };
+    cases.forEach((source, read) =>
+        expect(expandSubstitutions(source), read, reason: source));
   });
 }

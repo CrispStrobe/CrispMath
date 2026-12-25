@@ -23,12 +23,22 @@ RegExp _re(String pattern) => _patterns[pattern] ??=
 /// with a value, which are never taken for words.
 String? readQuestion(String source,
     {DateTime? today, Set<String> known = const {}}) {
-  if (source.length > 200 || !_word.hasMatch(source)) return null;
+  if (source.length > 200 ||
+      !_word.hasMatch(source) && !_worthARead.hasMatch(source)) {
+    return null;
+  }
   if (known.isNotEmpty &&
       _word.allMatches(source).any((m) => known.contains(m[0]))) {
     return null;
   }
   final now = today ?? DateTime.now();
+  final asked = source.trim();
+  // `Date` is the head of a column in the notepad.
+  if (RegExp(r'^(?:Date|Time|Datum|Uhrzeit)$').hasMatch(asked)) return null;
+  if (_whatTime.hasMatch(asked)) {
+    return '${now.hour}:${'${now.minute}'.padLeft(2, '0')}';
+  }
+  if (_whatDate.hasMatch(asked)) return 'today + 0 days';
   final s = source
       .trim()
       .replaceFirst(RegExp(r'\s*[?？]+$'), '')
@@ -38,6 +48,8 @@ String? readQuestion(String source,
       _dates(s, now) ??
       _percentages(s) ??
       _money(s) ??
+      _bill(s) ??
+      _shapes(s) ??
       _digits(s) ??
       _numbers(s) ??
       _random(s) ??
@@ -48,7 +60,16 @@ String? readQuestion(String source,
   return named == s ? null : named;
 }
 
+/// No word, and still something to read: `1+2+...+9`, `1h 30m`.
+final _worthARead = RegExp(r'\+\s*(?:\.{2,3}|…)|\d\s*[hm]\s*\d|:\s*\d{3}');
 final _word = RegExp("[$_l]{2,}|\\d['′]\\s*\\d");
+
+final _whatTime = _re("^(?:(?:the\\s+)?(?:current\\s+)?time(?:\\s+now)?|now|jetzt|uhrzeit|"
+    "what(?:'s|\\s+is)?\\s+(?:the\\s+)?time(?:\\s+is\\s+it)?|wie\\s+spät(?:\\s+ist\\s+es)?|maintenant|ahora|"
+    "quelle\\s+heure(?:\\s+est[- ]il)?|qué\\s+hora(?:\\s+es)?)(?:\\s+now)?\\s*\\??\$");
+final _whatDate = _re("^(?:today(?:'s\\s+date)?|heute|aujourd'hui|hoy|(?:the\\s+)?(?:current\\s+)?date|datum|"
+    "what(?:'s|\\s+is)\\s+(?:the\\s+|today's\\s+)?date(?:\\s+today)?|welches\\s+datum(?:\\s+(?:ist|haben\\s+wir)\\s+heute)?)"
+    "\\s*\\??\$");
 
 // === Times of day ==========================================================
 
@@ -250,6 +271,10 @@ String? _dates(String s, DateTime now) {
   if (between != null) {
     return '(${between[3]} - ${between[2]}) to ${_unit(between[1]!)}';
   }
+  final age = _re('^(?:age|alter|âge|edad|how\\s+old(?:\\s+(?:is|am\\s+i))?|born|geboren|né|née|nacido)\\s*'
+              "(?:,?\\s*(?:of|from|if|born|geboren|von|de|né|when|on|am|le|el|i|was|someone|vom)\\s+)*$_day\$")
+      .firstMatch(_written(s, now, past: true));
+  if (age != null) return '(today - ${age[1]}) to years';
   final ago = _re('^$_spanOfDays\\s+ago\$').firstMatch(w) ??
       _re("^(?:vor|il\\s+y\\s+a|hace)\\s+$_spanOfDays\$").firstMatch(w);
   if (ago != null) return 'today - ${_count(ago[1]!)} ${_unit(ago[2]!)}';
@@ -326,6 +351,8 @@ String? _percentages(String s) {
           .firstMatch(s) ??
       _re('^(?:from\\s+|von\\s+|de\\s+)?$_amount\\s+(?:to|auf|à|a)\\s+$_amount\\s+(?:in|as|en)\\s+$_pct\$')
           .firstMatch(s) ??
+      _re('^$_pct\\s+(?:change|increase|decrease|difference|growth)\\s+$_amount\\s+(?:to|and)\\s+$_amount\$')
+          .firstMatch(s) ??
       _re('^(?:from\\s+)?$_amount\\s+to\\s+$_amount\\s+$_pct\\s+(?:change|increase|decrease)\$')
           .firstMatch(s);
   if (change != null) {
@@ -372,6 +399,167 @@ String? _money(String s) {
       : '${savings[1]} * (1 + ${savings[2]}/100)^(${term(savings, 3, 4)}) to 2 decimals';
 }
 
+/// Bills and taxes: `split 86.40 by 4 with 15% tip`, `119 incl 19% VAT`.
+String? _bill(String s) {
+  const rate = '(\\d+(?:[.,]\\d+)?)\\s*$_pct';
+  const extra = '(?:tip|trinkgeld|pourboire|propina)';
+  const tax = '(?:vat|tax|sales\\s+tax|gst|mwst\\.?|ust\\.?|mehrwertsteuer|umsatzsteuer|'
+      'tva|iva)';
+  const people = '(?:\\s+(?:people|persons|ways|friends|personen|leute|personnes|personas))?';
+  final split = _re('^(?:split|divide|teile|partager|dividir)\\s+$_amount\\s+'
+              '(?:by|between|among|into|durch|unter|zwischen|par|entre|en)\\s+(\\d+)$people'
+              '(?:,?\\s+(?:with|plus|incl(?:uding|\\.)?|mit|avec|con)?\\s*$rate(?:\\s+$extra)?)?\$')
+      .firstMatch(s);
+  if (split != null) {
+    return split[3] == null
+        ? '${split[1]} / ${split[2]}'
+        : '(${split[1]} + ${split[3]}%) / ${split[2]}';
+  }
+  final tip = _re('^(?:tip|trinkgeld|pourboire|propina)\\s+(?:of\\s+|von\\s+|de\\s+)?$rate\\s+'
+              '(?:on|for|of|auf|für|sur|sobre|de)\\s+$_amount\$')
+          .firstMatch(s);
+  if (tip != null) return '${tip[1]}% of ${tip[2]}';
+  // The price holds the tax already.
+  final net = _re('^(?:net(?:\\s+price)?|netto(?:preis)?|hors\\s+taxe|neto|remove\\s+$tax\\s+from)'
+              '\\s+(?:of\\s+|from\\s+|von\\s+|aus\\s+|de\\s+)?$_amount,?\\s+'
+              '(?:with|at|incl(?:uding|\\.)?|mit|bei|inkl\\.?|avec|à|con|al)?\\s*$rate(?:\\s+$tax)?\$')
+          .firstMatch(s) ??
+      _re('^$_amount\\s+(?:without|excluding|excl\\.?|less|minus|before|ohne|abzüglich|sans|sin|incl(?:uding|usive|\\.)?(?:\\s+of)?|inkl\\.?|inklusive)'
+              '\\s+$rate\\s+$tax\$')
+          .firstMatch(s);
+  if (net != null) return '${net[1]} / (1 + ${net[2]}/100) to 2 decimals';
+  final gross = _re('^(?:gross(?:\\s+price)?|brutto(?:preis)?)\\s+(?:of\\s+|von\\s+)?$_amount,?\\s+'
+              '(?:with|at|mit|bei)?\\s*$rate(?:\\s+$tax)?\$')
+          .firstMatch(s) ??
+      _re('^$_amount\\s+(?:plus|with|mit|zuzüglich|zzgl\\.?|avec|con|más)\\s+$rate\\s+$tax\$')
+          .firstMatch(s);
+  return gross == null ? null : '${gross[1]} + ${gross[2]}%';
+}
+
+// === Shapes ================================================================
+
+const _sizes = {
+  'r': 'radius|radii|rayon|radio',
+  'd': 'diameter|durchmesser|diamètre|diámetro',
+  'h': 'height|höhe|hauteur|altura|tall|high|hoch',
+  'a': 'side|sides|edge|seite|seitenlänge|kante|kantenlänge|côté|arête|lado|arista|base|'
+      'grundseite|width|breite|largeur|ancho|length|länge|longueur|largo|wide|long',
+};
+final _shape = _re('^(?:the\\s+)?(area|surface(?:\\s+area)?|volume|circumference|perimeter|'
+    'diagonal|fläche|flächeninhalt|oberfläche|volumen|umfang|aire|périmètre|circonférence|'
+    'diagonale|área|superficie|perímetro|circunferencia)\\s+'
+    "(?:(?:of|von|vom|eines?r?|des|de|du|del|d)(?:\\s+|')|d')*(?:(?:an?|einem|einer|the|une?|una?|la|le|l|el)\\s+)?"
+    '(circle|sphere|ball|square|rectangle|triangle|cube|box|cuboid|cylinder|cone|'
+    'kreis(?:es)?|kugel|quadrats?|rechtecks?|dreiecks?|würfels?|quaders?|zylinders?|kegels?|'
+    'cercle|sphère|carré|triangle|pavé|cylindre|cône|'
+    'círculo|esfera|cuadrado|rectángulo|triángulo|cubo|caja|cilindro|cono)'
+    '\\s*,?\\s*(.*\\d.*)\$');
+const _shapeOf = {
+  'circle': 'circle|kreis|kreises|cercle|círculo',
+  'sphere': 'sphere|ball|kugel|sphère|esfera',
+  'square': 'square|quadrat|quadrats|carré|cuadrado',
+  'rectangle': 'rectangle|rechteck|rechtecks|rectángulo',
+  'triangle': 'triangle|dreieck|dreiecks|triángulo',
+  'cube': 'cube|würfel|würfels|cubo',
+  'box': 'box|cuboid|quader|quaders|pavé|caja',
+  'cylinder': 'cylinder|zylinder|zylinders|cylindre|cilindro',
+  'cone': 'cone|kegel|kegels|cône|cono',
+};
+
+/// The lengths in `radius 3 cm and height 5 cm` or `3 x 4 m` with what they
+/// are. Null if anything else stands there.
+List<(String, String)>? _lengths(String s) {
+  final out = <(String, String)>[];
+  final names = [
+    for (final e in _sizes.entries) for (final w in e.value.split('|')) (w, e.key)
+  ];
+  final word = names.map((n) => n.$1).join('|');
+  const value = '(\\d+(?:[.,]\\d+)?|\\d+/\\d+)(?:\\s*(km|cm|mm|dm|m|in|ft|yd|mi|inch(?:es)?|feet|foot))?'
+      '(?![$_l\\d])';
+  // `radius 3`, or `3 wide`
+  final item = _re('\\s*(?:,|and|und|et|y|x|×|by|mal|par|por|with|mit|avec|con|of|von|de|a|an|'
+      'the|sides)?\\s*(?:(r|d|h|$word)\\s*(?:=|of|von|de|is)?\\s*$value|'
+      '$value(?:\\s+($word)(?![$_l]))?)');
+  var end = 0;
+  while (end < s.length) {
+    final m = item.matchAsPrefix(s, end);
+    if (m == null || m.end == end) return null;
+    end = m.end;
+    final name = (m[1] ?? m[6] ?? '').toLowerCase();
+    final n = m[2] ?? m[4], unit = m[3] ?? m[5];
+    final role = name.length == 1
+        ? name
+        : names.where((n) => n.$1 == name).firstOrNull?.$2 ?? '';
+    out.add((role, unit == null ? n! : '($n $unit)'));
+  }
+  // `3 x 4 m` gives the unit once.
+  final unit = RegExp(r' [a-z]+\)$').stringMatch(out.last.$2);
+  return [
+    for (final (role, v) in out)
+      (role, unit != null && !v.startsWith('(') ? '($v$unit' : v)
+  ];
+}
+
+String? _shapes(String s) {
+  final long = _re('^(?:the\\s+)?(?:hypotenuse|hypoténuse|hipotenusa)\\s+(?:(?:of|von|de|with|mit|avec|con)\\s+)?'
+          '(?:(?:an?\\s+)?(?:right\\s+)?triangle\\s+(?:with\\s+)?)?(.*\\d.*)\$')
+      .firstMatch(s);
+  if (long != null) {
+    final v = _lengths(long[1]!);
+    return v == null || v.length != 2 ? null : 'sqrt(${v[0].$2}^2 + ${v[1].$2}^2)';
+  }
+  final m = _shape.firstMatch(s);
+  if (m == null) return null;
+  final v = _lengths(m[3]!);
+  if (v == null) return null;
+  final what = m[1]!.toLowerCase();
+  final shape = _shapeOf.entries
+      .firstWhere((e) => e.value.split('|').contains(m[2]!.toLowerCase()))
+      .key;
+  final volume = what.startsWith('vol');
+  final around = _re('^(?:circ|peri|péri|perí|umf)').hasMatch(what);
+  final diagonal = what.startsWith('diag');
+  final area = !volume && !around && !diagonal;
+  String? named(String role) => v.where((e) => e.$1 == role).firstOrNull?.$2;
+  final all = [for (final e in v) e.$2];
+  final a = all[0], b = all.length > 1 ? all[1] : null;
+  final round = named('r') ??
+      (named('d') != null ? '(${named('d')}/2)' : v[0].$1.isEmpty ? a : null);
+  final tall = named('h') ?? (v.length > 1 && v[1].$1.isEmpty ? b : null);
+  return switch ((shape, all.length)) {
+    ('circle', 1) when round != null && area => 'pi*$round^2',
+    ('circle', 1) when round != null && around => '2*pi*$round',
+    ('sphere', 1) when round != null && volume => '4/3*pi*$round^3',
+    ('sphere', 1) when round != null && area => '4*pi*$round^2',
+    ('square', 1) when area => '$a^2',
+    ('square', 1) when around => '4*$a',
+    ('square', 1) when diagonal => 'sqrt(2)*$a',
+    ('rectangle', 2) when area => '$a*$b',
+    ('rectangle', 2) when around => '2*($a + $b)',
+    ('rectangle', 2) when diagonal => 'sqrt($a^2 + $b^2)',
+    ('triangle', 2) when area => '1/2*$a*$b',
+    ('triangle', 3) when around => '$a + $b + ${all[2]}',
+    // Heron
+    ('triangle', 3) when area =>
+      'sqrt(($a+$b+${all[2]})*(-$a+$b+${all[2]})*($a-$b+${all[2]})*($a+$b-${all[2]}))/4',
+    ('cube', 1) when volume => '$a^3',
+    ('cube', 1) when area => '6*$a^2',
+    ('cube', 1) when diagonal => 'sqrt(3)*$a',
+    ('box', 3) when volume => '$a*$b*${all[2]}',
+    ('box', 3) when area => '2*($a*$b + $a*${all[2]} + $b*${all[2]})',
+    ('box', 3) when diagonal => 'sqrt($a^2 + $b^2 + ${all[2]}^2)',
+    ('cylinder', 2) when round != null && tall != null && volume =>
+      'pi*$round^2*$tall',
+    ('cylinder', 2) when round != null && tall != null && area =>
+      '2*pi*$round*($round + $tall)',
+    ('cone', 2) when round != null && tall != null && volume =>
+      'pi*$round^2*$tall/3',
+    ('cone', 2) when round != null && tall != null && area =>
+      'pi*$round*($round + sqrt($round^2 + $tall^2))',
+    _ => null,
+  };
+}
+
 // === Digits ================================================================
 
 String? _digits(String s) {
@@ -401,6 +589,14 @@ final _known = <(RegExp, String)>[
   ])
     (_re('^(?:the\\s+)?(?:$words)\\s+(\\d+)\$'), form),
   (_re('^is\\s+(\\d+)\\s+(?:a\\s+)?prime(?:\\s+number)?\$'), 'isprime(#)'),
+  (_re('^prime\\s+(\\d+)\$'), 'isprime(#)'),
+  (_re('^(?:the\\s+)?(\\d+)(?:st|nd|rd|th|\\.|e|er|ème)?\\s*(?:prime(?:\\s+number)?|primzahl|nombre\\s+premier|'
+      'número\\s+primo)\$'), 'nthprime(#)'),
+  (_re('^(?:the\\s+)?(\\d+)(?:st|nd|rd|th|\\.|e|er|ème)?\\s*(?:fibonacci(?:\\s*-?\\s*(?:number|zahl))?|'
+      'nombre\\s+de\\s+fibonacci|número\\s+de\\s+fibonacci)\$'), 'fib(#)'),
+  (_re('^(?:binary|binär|bin)\\s+(?:(?:of|von|de)\\s+)?(\\d+)\$'), '# to bin'),
+  (_re('^(?:hex|hexadecimal|hexadezimal)\\s+(?:(?:of|von|de)\\s+)?(\\d+)\$'), '# to hex'),
+  (_re('^roman\\s+(\\d+)\$'), '# to roman'),
   (_re('^ist\\s+(\\d+)\\s+(?:eine\\s+)?primzahl\$'), 'isprime(#)'),
   (_re('^(\\d+)\\s+est(?:-il|\\s+un\\s+nombre)?\\s+premier\$'), 'isprime(#)'),
   (_re('^es\\s+(\\d+)\\s+(?:un\\s+número\\s+)?primo\$'), 'isprime(#)'),
@@ -416,6 +612,42 @@ String? _numbers(String s) {
   for (final (pattern, form) in _known) {
     final m = pattern.firstMatch(s);
     if (m != null) return form.replaceAll('#', m[1]!);
+  }
+  // `255 in hex`, `asin 0.5 in deg`, `2026 in roman numerals`: a form and no unit
+  // inch.
+  final form = _re('^(?:convert\\s+)?(.*[\\d)a-z°])\\s+(?:in|as|en|to|als|comme|como|into)\\s+(?:'
+              '(hex(?:adecimal|adezimal|adécimal)?)|(bin(?:ary|är|aire|ario)?)|(oct(?:al)?|oktal)|(roman(?:\\s+numerals?)?|römisch|'
+              'römischen?\\s+zahlen|chiffres\\s+romains|números\\s+romanos)|'
+              '((?:scientific|sci)(?:\\s+notation)?|wissenschaftlich)|(deg(?:rees?)?|grad)|(rad(?:ians?)?|bogenmaß)|'
+              '(decimal|dezimal|décimal)|($_pct))\$')
+      .firstMatch(s);
+  if (form != null) {
+    const names = ['hex', 'bin', 'oct', 'roman', 'scientific', 'deg', 'rad', 'decimal', '%'];
+    for (var i = 0; i < names.length; i++) {
+      if (form[i + 2] == null) continue;
+      final read = '${readQuestion(form[1]!) ?? form[1]} to ${names[i]}';
+      return read == s ? null : read;
+    }
+  }
+  // `1 + 2 + ... + 100`, `2+4+…+20`
+  final row = RegExp(r'^(\d{1,6})\s*\+\s*(\d{1,6})\s*\+(?:\s*(\d{1,6})\s*\+)?\s*(?:\.{2,3}|…)\s*\+\s*(\d{1,9})$')
+      .firstMatch(s);
+  if (row != null) {
+    final a = int.parse(row[1]!), step = int.parse(row[2]!) - a, z = int.parse(row[4]!);
+    final third = row[3] == null ? null : int.parse(row[3]!);
+    if (step > 0 && z > a && (z - a) % step == 0 && (third == null || third == a + 2 * step)) {
+      return 'sum(${step == 1 ? '' : '$step*'}k${a - step == 0 ? '' : ' + ${a - step}'}, k, 1, ${(z - a) ~/ step + 1})';
+    }
+  }
+  final spread = _re('^(?:the\\s+)?(?:(standard\\s+deviation|std\\.?\\s*(?:dev(?:iation)?)?\\.?|stdev|stddev|'
+              'standardabweichung|écart[- ]type|desviación\\s+(?:estándar|típica))|'
+              'variance|varianz|varianza)\\s+(?:(?:of|von|de)\\s+)?([-\\d].*)\$')
+      .firstMatch(s);
+  if (spread != null) {
+    final items = spread[2]!.split(_re(r'\s*[,;]\s*(?:(?:and|und|et|y)\s+)?|\s+(?:(?:and|und|et|y)\s+)?'));
+    if (items.length > 1 && items.every((i) => RegExp(r'^-?\d+(?:\.\d+)?$').hasMatch(i))) {
+      return '${spread[1] != null ? 'stdev' : 'var'}(${items.join(', ')})';
+    }
   }
   final pair = _re('^(?:the\\s+)?(?:(gcd|gcf|hcf|greatest\\s+common\\s+(?:divisor|factor)|'
               'highest\\s+common\\s+factor|ggt|größter\\s+gemeinsamer\\s+teiler|pgcd|mcd)|'
@@ -441,6 +673,12 @@ String? _random(String s) {
       .hasMatch(s)) {
     return 'rand()';
   }
+  // `1920:1080` is no time of day.
+  final ratio = RegExp(r'^(\d{1,6})\s*:\s*(\d{1,6})$').firstMatch(s);
+  if (ratio != null) {
+    final a = int.parse(ratio[1]!), b = int.parse(ratio[2]!), g = a.gcd(b);
+    if (b > 59) return '"${a ~/ g}:${b ~/ g}"';
+  }
   final dice = _re('^(?:roll\\s+|throw\\s+)?(?:(an?|\\d{1,2})\\s*)?(?:dice|die|d6)\$')
           .firstMatch(s) ??
       _re('^(?:(\\d{1,2})\\s*)?(?:würfeln?|dés?|dados?)\$').firstMatch(s);
@@ -457,6 +695,16 @@ String? _random(String s) {
 // === Units and the world ===================================================
 
 String? _units(String s) {
+  // `1h 30m + 45m`: beside hours and seconds `m` is a minute and no metre.
+  if (_spans.hasMatch(s) && RegExp(r'\dh|\d\s*h\s*\d+\s*m|\d\s*m\s*\d+\s*s').hasMatch(s) &&
+      RegExp(r'\d\s*m(?![a-z])').hasMatch(s)) {
+    return s
+        .replaceAllMapped(RegExp(r'(\d)\s*m(?![a-z])'), (m) => '${m[1]} min')
+        .replaceAllMapped(RegExp(r'(\d)\s*([hs])(?![a-z])'), (m) => '${m[1]} ${m[2]}')
+        .replaceAllMapped(RegExp(r'((?:\d[\d.]* (?:h|min|s)\s*){2,})'),
+            (m) => '(${m[1]!.trim()}) ')
+        .trim();
+  }
   // `5'11"`
   final feet = RegExp(r'''^(\d+)\s*['′]\s*(\d+(?:\.\d+)?)\s*(?:["″]|'')?(\s.*)?$''')
       .firstMatch(s);
@@ -471,12 +719,37 @@ String? _units(String s) {
   }
   final convert = _re('^convert\\s+(.+\\s(?:to|into|in)\\s.+)\$').firstMatch(s);
   if (convert != null) return convert[1]!.replaceFirst(_re(r'\sinto\s'), ' to ');
+  // `1 light year in km`, `1 gib to mb`, `60 bpm to hz`
+  final spaced = s
+      .replaceAllMapped(_re('(?<![$_l])(light|licht)[ -]?(years?|minutes?|seconds?|hours?|jahre?|minuten?|'
+              'sekunden?|stunden?)(?![$_l])'),
+          (m) => 'light_${switch (m[2]!.toLowerCase()[0]) { 'y' || 'j' => 'year', 'h' => 'hour', 'm' => 'minute', _ => m[2]!.toLowerCase().startsWith('st') ? 'hour' : 'second' }}')
+      .replaceAllMapped(_re('(?<![$_l])ann[ée]es?[ -]lumière|años?\\s+luz(?![$_l])'),
+          (_) => 'light_year')
+      .replaceAllMapped(RegExp(r'(?<=\d\s?|\b(?:to|in|as|en|nach|à|a)\s)([kmgtp])i(b)(?![\w])', caseSensitive: false),
+          (m) => '${m[1]!.toUpperCase()}iB')
+      .replaceAllMapped(RegExp(r'^(\d[\d.]*\s*)([kmgtp]i?b)(\s+(?:to|in|as|en|nach|à|a)\s+)([kmgtp]i?b)$', caseSensitive: false),
+          (m) => '${m[1]}${_bytes(m[2]!)}${m[3]}${_bytes(m[4]!)}')
+      .replaceAllMapped(RegExp(r'(?<=\d\s?)bpm(?!\w)', caseSensitive: false), (_) => '/min')
+      .replaceAllMapped(RegExp(r'(?<=\b(?:to|in|as)\s)bpm(?!\w)', caseSensitive: false), (_) => '1/min')
+      .replaceAllMapped(RegExp(r'(?<=\d\s?|\b(?:to|in|as)\s)([kmg]?)hz(?!\w)', caseSensitive: false),
+          (m) => '${m[1]!.isEmpty ? '' : m[1]!.toLowerCase() == 'k' ? 'k' : m[1]!.toUpperCase()}Hz');
+  if (spaced != s) return spaced;
   // `20 kg to lbs and oz`
   final parts = _re('^(\\d.*\\s(?:to|in)\\s+)([$_l]+)\\s+(?:and|und|et|y)\\s+([$_l]+)\$')
       .firstMatch(s);
   if (parts != null) return '${parts[1]}${parts[2]} + ${parts[3]}';
   return null;
 }
+
+/// `mb` as `MB`. Capitals and small letters stay as they are otherwise, since
+/// `Mb` is a megabit.
+String _bytes(String s) => s != s.toLowerCase()
+    ? s
+    : '${s == 'kb' ? 'k' : s[0].toUpperCase()}${s.length == 3 ? 'i' : ''}B';
+
+final _spans = RegExp(
+    r'^\d[\d.]*\s*(?:h|m|min|s)(?:\s*[-+]?\s*\d[\d.]*\s*(?:h|m|min|s))*(?:\s*[*/×÷]\s*\d[\d.]*)?$');
 
 /// `gcd 12 18`, `mean 1, 2 and 3`, `bmi 70 kg 1.75 m`: the name of a
 /// function and its values, without brackets.
@@ -485,7 +758,7 @@ String? _call(String s) {
       .firstMatch(s);
   final name = m?[1]!.toLowerCase();
   if (name == null ||
-      CalcUnits.byName(m![1]!) != null ||
+      name != 'min' && CalcUnits.byName(m![1]!) != null ||
       !(calcFunctions.containsKey(name) || kKnownFunctions.containsKey(name))) {
     return null;
   }
@@ -493,7 +766,7 @@ String? _call(String s) {
       '\\s*(?:[,;]|\\b(?:and|und|et|y)\\b)?');
   final values = <String>[];
   var end = 0;
-  final text = m[2]!;
+  final text = m![2]!;
   while (end < text.length) {
     final next = item.matchAsPrefix(text, end);
     if (next == null || next.end == end) return null;
@@ -512,9 +785,21 @@ String? _call(String s) {
       values.add(value);
     }
   }
-  return values.length < 2
-      ? null
-      : '$name(${values.join(', ')})';
+  // One value is a call as well: `floor 3.7`, `fib 10`.
+  if (values.length == 1 && (name == 'min' || _prefix.hasMatch(name))) return null;
+  return values.isEmpty ? null : '$name(${values.join(', ')})';
+}
+
+/// The calculator reads these with a number behind them itself.
+final _prefix = RegExp(
+    r'^(?:(?:a|arc)?(?:sin|cos|tan|cot|sec|csc)h?|ln|log|lg|sqrt|cbrt|exp|abs)$');
+
+/// `median 3 5 8 100` as a call. Its `8 100` could be a number with a gap, so
+/// this is only asked where the numbers alone cannot be read.
+String? readNumberList(String source) {
+  final m = RegExp(r'^\s*([A-Za-z]\w{2,})\s+(-?\d+(?:\.\d+)?(?:\s+-?\d+(?:\.\d+)?)+)\s*$')
+      .firstMatch(source);
+  return m == null ? null : _call('${m[1]!} ${m[2]!.split(RegExp(r'\s+')).join(', ')}');
 }
 
 const _planetNames = {
@@ -531,6 +816,10 @@ final _ofPlanet = _re('(?<![$_l])(?:the\\s+)?(mass|radius|gravity|density|'
     'masse|gravitation|schwerkraft|dichte|gravité|densité|masa|radio|gravedad|densidad)'
     "\\s+(?:of|on|der|des|von|vom|auf\\s+der|auf|de|du|en)\\s+(?:the\\s+|der\\s+|la\\s+|l')?"
     '(${_planet.keys.join('|')})(?![$_l])');
+/// `mass of the electron`, `mass of a proton`
+final _ofParticle = _re('(?<![$_l])(?:the\\s+)?(?:rest\\s+)?(?:mass|masse|masa)\\s+(?:of|von|vom|de|del|du|des|der|eines)\\s+'
+    "(?:the\\s+|an?\\s+|der\\s+|la\\s+|une?\\s+|l'\\s*|l\\s+)?(ele[ck]?trone?s?|électron|electrón|protone?s?|protón|"
+    'neutrone?s?|neutrón)(?![$_l])');
 final _ofElement = _re('(?<![$_l])(density|atomic\\s+(?:mass|weight|number)|dichte|'
     'atommasse|ordnungszahl|densité|densidad)\\s+(?:of|von|de)\\s+'
     '(${[for (final e in elements) e.$2].join('|')})(?![$_l])');
@@ -582,10 +871,16 @@ String _constants(String s) {
                 ? 'density'
                 : 'gravity';
     return 'planet(${_planet[m[2]!.toLowerCase()]}, $property)';
+  }).replaceAllMapped(_ofParticle, (m) {
+    final what = m[1]!.toLowerCase();
+    return what.startsWith('p') ? 'm_p' : what.startsWith('n') ? 'm_n' : 'm_e';
   }).replaceAllMapped(_ofElement, (m) {
     final what = m[1]!.toLowerCase();
     return 'atom(${m[2]!.toLowerCase()}, ${what.startsWith('d') ? 'density' : what.contains('number') || what.startsWith('ord') ? 'number' : 'weight'})';
   });
+  if (_re('^(?:standard\\s+)?(?:gravity|earth\\s+gravity|erdbeschleunigung|fallbeschleunigung)\$').hasMatch(s)) {
+    return '1 g0 to m/s^2';
+  }
   if (out == s && !s.contains(' ') && !_re('^(?:licht|gravitationsk)').hasMatch(s)) {
     return s;
   }

@@ -5,8 +5,10 @@
 // ordinary input; everything else stays as it is.
 
 import '../engine/calc/calc_convert.dart' show hasMeaning;
+import '../engine/calc/calc_units.dart';
 import '../engine/currency_evaluator.dart';
 import 'everyday_questions.dart';
+import 'local_words.dart';
 
 const _l = 'A-Za-zÀ-ÖØ-öø-ÿ';
 RegExp _word(String words) =>
@@ -24,7 +26,7 @@ final _worth = _word(
 final _money = RegExp(
     r'^(.*[\d.)]\s*)([A-Za-z]{3})(\s+(?:to|in|as|nach|en|à|a)\s+|\s*(?:->|→)\s*)([A-Za-z]{3})$');
 final _warmth = RegExp(
-    r'^\s*([-−+]?\d+(?:[.,]\d+)?)\s*°?\s*([FCfc])(\s+(?:to|in|as|nach|en|à|a)\s+|\s*(?:->|→)\s*)°?\s*([FCKfck])\s*$');
+    r'^\s*([-−+]?\d+(?:[.,]\d+)?)\s*°?\s*([FCKfck])(\s+(?:to|in|as|nach|en|à|a)\s+|\s*(?:->|→)\s*)°?\s*([FCKfck])\s*$');
 
 const _operand = r'(\d+(?:[.,]\d+)*%?|[A-Za-z]\w*|\([^()]*\))';
 const _of = r'(?:of|von|vom|aus|der|de|del|du|des)';
@@ -35,10 +37,25 @@ String _to(String word) => word.trim() == 'in' ? 'in' : 'to';
 /// are never taken for words.
 String readPhrases(String source, {Set<String> known = const {}}) {
   if (source.length > 300) return source;
+  // `1_000`, `x := 7`, `5 + 3 =`, `=5+3`
+  // `y =` is a definition that is not finished.
+  source = source
+      .replaceFirst(
+          RegExp(r'(?<!^\s*[A-Za-z]\w*(?:\([^()]*\))?)(?<=[\w)%!²³°])\s*=\s*$'), '')
+      .replaceFirst(RegExp(r'^\s*=(?=\s*[\w(.√-])'), '')
+      .replaceAll(RegExp(r'(?<=\d)_(?=\d{3}(?!\d))'), '')
+      .replaceFirst(RegExp(r'(?<=^\s*[A-Za-z]\w*(?:\([^()]*\))?\s*):='), '=');
+  source = readLocalWords(source, known: known);
   final question = readQuestion(source, known: known);
   if (question != null) source = question;
   source = _mixedNumbers(source);
   if (_numberWord.hasMatch(source)) source = _countedWords(source, known);
+  source = _smallCodes(source, known);
+  // `0.125 as a fraction`
+  source = source.replaceFirstMapped(
+      RegExp(r'\s+(?:to|in|as|als|en|comme|como)\s+(?:an?\s+|une?\s+|einen?\s+|una?\s+)?'
+          r'(?:fractions?|bruch|fracción|fraccion)\s*$', caseSensitive: false),
+      (_) => ' to fraction');
   // `100 usd to eur`
   final money = _money.firstMatch(source);
   if (money != null) {
@@ -184,9 +201,32 @@ String readPhrases(String source, {Set<String> known = const {}}) {
   between('times|multiplied\\s+by|mal|fois|multiplicado\\s+por|por', '*');
   between('plus|más', '+');
   between('minus|moins|menos', '-');
+  s = s.replaceFirstMapped(
+      RegExp(r'(?<=[\w)%])\s+(plus|más|minus|moins|menos|times|mal|fois)\s*$', caseSensitive: false),
+      (m) => switch (m[1]!.toLowerCase()) {
+            'plus' || 'más' => ' +',
+            'times' || 'mal' || 'fois' => ' *',
+            _ => ' -',
+          });
   say('minus|moins|menos', '-');
   return s.replaceAll(RegExp(r'(?<=^|[(+*/-]\s?)-\s+(?=\d)'), '-');
 }
+
+final _smallCode = RegExp(
+    r'(?<=\d\s?|\b(?:to|in|as|nach|en|à)\s)([a-z]{3})(?=\s*(?:[-+*/^)%,]|$|to\b|in\b))');
+
+/// `12 eur + 19%` with the code as it is written, where a number or `in`
+/// stands before it.
+String _smallCodes(String s, Set<String> known) =>
+    s.replaceAllMapped(_smallCode, (m) {
+      final code = m[1]!.toUpperCase();
+      return known.contains(m[1]) ||
+              CalcUnits.byName(m[1]!) != null &&
+                  CalcUnits.byName(m[1]!) != CalcUnits.byName(code) ||
+              !CurrencyEvaluator.ratesPerUsd.containsKey(code)
+          ? m[0]!
+          : code;
+    });
 
 /// `3 1/2` is three and a half. Any other reading would be silent nonsense.
 String _mixedNumbers(String s) => s.replaceAllMapped(
@@ -284,6 +324,23 @@ List<String> unknownWords(String source, bool Function(String) isKnown) {
   final m = RegExp(r'(?<![\w.])(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)(?![\w.])')
       .firstMatch(source);
   return m == null ? null : (m[1]!, m[2]!);
+}
+
+/// What is wrong with the signs of [source] in the words of an error message:
+/// `5 +* 3`, `2 +` and `1..2`. Null if nothing is.
+String? operatorProblem(String source) {
+  if (source.contains('"')) return null;
+  final dots = RegExp(r'\d+(?:\.\d*)?\.\.+\d+').firstMatch(source);
+  if (dots != null) return '${dots[0]} is not a number: check its separators';
+  final s = source.replaceAll(r'\cdot', '*').replaceAll(r'\times', '*').trim();
+  // `**` is a power and `//` a division; with a gap they are two signs.
+  final pair = RegExp(r'([-+*/×÷^])\s*([/×÷^])|([-+/×÷^])\s*([*])|(\*)\s+(\*)').firstMatch(s);
+  if (pair != null && pair[0] != '//') {
+    final a = pair[1] ?? pair[3] ?? pair[5], b = pair[2] ?? pair[4] ?? pair[6];
+    return 'nothing between $a and $b';
+  }
+  final end = RegExp(r'(?<=\S\s*)([-+*/×÷^])$').firstMatch(s);
+  return end == null ? null : 'nothing after ${end[1]}';
 }
 
 /// `3 + 4i` with the `I` of the engine. An `i` with a value of its own, one

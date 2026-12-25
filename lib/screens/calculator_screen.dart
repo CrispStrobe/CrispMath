@@ -55,6 +55,7 @@ import '../engine/step_engine.dart';
 import '../engine/calc/calc_completion.dart';
 import '../engine/calc/calc_evaluator.dart';
 import '../engine/unit_expression.dart';
+import '../engine/usual_units.dart';
 
 // Utils imports
 import '../services/engine_service.dart';
@@ -68,6 +69,7 @@ import '../utils/latex_conversion_utils.dart';
 import '../utils/user_function_definition.dart';
 import '../utils/number_separators.dart';
 import '../utils/error_formatter.dart';
+import '../utils/everyday_questions.dart' show readNumberList;
 import '../utils/expression_preprocessing_utils.dart';
 import '../utils/math_display_utils.dart';
 import '../utils/share_link.dart';
@@ -758,7 +760,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
         );
     final (input, _) = splitNote(of ?? _latexController.text);
     if (input.isEmpty) return nothing;
-    final numbers = readNumbers(input);
+    final numbers = _numbersOf(input);
     if (numbers.problem case final String problem) {
       return wrong('Error: $problem', ours: true);
     }
@@ -780,7 +782,9 @@ class CalculatorScreenState extends State<CalculatorScreen>
         final unit = mixesTimes(source)
             ? null
             : UnitExpressionEvaluator.tryEvaluate(source);
-        if (unit != null && !unit.startsWith('Error')) return shown(unit);
+        if (unit != null && !unit.startsWith('Error')) {
+          return shown(inUsualUnit(source, unit));
+        }
         // A random draw would differ from the submitted one.
         if (text.contains('rand')) return nothing;
         final extended = _evaluateExtended(text, maxSteps: 20000);
@@ -1588,7 +1592,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
 
   // Helper method to check if a value is an operator
   bool _isOperator(String value) {
-    return ['+', '-', '*', '/', '^', '%', '=', r'\cdot', r'\times', r'\div']
+    return ['+', '-', '*', '/', '^', '%', r'\cdot', r'\times', r'\div']
         .contains(value);
   }
 
@@ -1612,6 +1616,15 @@ class CalculatorScreenState extends State<CalculatorScreen>
       _appState.addHistoryEntry('$expression$_submittedNote', result,
           resultEvidence: resultEvidence, ansValue: ansValue);
 
+  /// The numbers of [input], where those after the name of a function are a
+  /// list if they cannot be read otherwise.
+  static NumberReading _numbersOf(String input) {
+    final numbers = readNumbers(input);
+    if (numbers.problem == null) return numbers;
+    final list = readNumberList(input);
+    return list == null ? numbers : readNumbers(list);
+  }
+
   Future<void> _calculate(String expression) async {
     _traceInput('calculate-called', expression: expression);
     // Preserve submission order while keeping the shared result evidence
@@ -1631,7 +1644,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
     try {
       final (code, note) = splitNote(expression);
       _submittedNote = note;
-      final numbers = readNumbers(code);
+      final numbers = _numbersOf(code);
       if (numbers.problem case final String problem) {
         setState(() {
           _record(
@@ -1698,7 +1711,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
         debugPrint('CALC: pre-inline-deriv converted="$converted"');
       }
       if (!_isDerivativeCall(converted)) {
-        converted = await _expandInlineDerivatives(converted);
+        converted = expandSubstitutions(await _expandInlineDerivatives(converted));
       }
       if (!mounted) return;
       if (_kVerboseCalc) {
@@ -1716,7 +1729,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
       // `name == value` out of the assignment route.
       // `x^2 - 4 > 0` asks for all x, unless x has a value.
       final isInequality = _looksLikeOpenInequality(converted);
-      if (!isInequality) {
+      if (!isInequality && !_isFunctionCall(converted, 'solve')) {
         converted =
             ExpressionPreprocessingUtils.preprocessLogicalOperators(converted);
       }
@@ -1807,7 +1820,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
       if (unitResult != null) {
         if (!mounted) return;
         setState(() {
-          _record(expression, unitResult);
+          _record(expression, inUsualUnit(converted, unitResult));
           _finishSubmittedInput(justCalculated: true);
         });
         return;
@@ -1815,13 +1828,16 @@ class CalculatorScreenState extends State<CalculatorScreen>
 
       final strange = _unknownWords(trimmed);
       final apart = numbersSideBySide(trimmed);
-      if (strange.isNotEmpty || apart != null) {
+      final signs = operatorProblem(trimmed);
+      if (strange.isNotEmpty || apart != null || signs != null) {
         setState(() {
           _record(
               expression,
               strange.isNotEmpty
                   ? 'Error: unknown words: ${strange.join(', ')}'
-                  : 'Error: no operator between ${apart!.$1} and ${apart.$2}');
+                  : signs != null
+                      ? 'Error: $signs'
+                      : 'Error: no operator between ${apart!.$1} and ${apart.$2}');
           _finishSubmittedInput();
         });
         return;
@@ -1914,6 +1930,19 @@ class CalculatorScreenState extends State<CalculatorScreen>
               fallback: () => _engine.evaluate(preprocessed));
           result = ExpressionPreprocessingUtils.normalizeBooleanResult(
               ExpressionPreprocessingUtils.normalizeComplexResult(rawResult));
+        }
+      }
+
+      // Lists, matrices and whole numbers that the algebra library is missing
+      // for or does not know
+      if (result.startsWith('Error')) {
+        final own = ExtendedCalculator.evaluate(
+            trimmed.replaceAllMapped(
+                RegExp(r'Matrix\((\[\[.*?\]\])\)'), (m) => m[1]!),
+            scope: _appState.calcScope);
+        if (!own.isError) {
+          result = own.text;
+          _resultEvidence = own.evidence;
         }
       }
 

@@ -797,6 +797,10 @@ class EnLocalizations implements AppLocalizations {
   @override
   String errorNumbersSideBySide(String a, String b) => 'Put an operator between $a and $b.';
   @override
+  String errorSignsSideBySide(String a, String b) => 'A number is missing between $a and $b.';
+  @override
+  String errorNothingAfter(String sign) => 'Something is missing after $sign.';
+  @override
   String currencyRateNote(String month) => 'Approximate rate from $month';
   @override
   String get ratesUpdate => 'Update rates';

@@ -805,6 +805,10 @@ class DeLocalizations implements AppLocalizations {
   @override
   String errorNumbersSideBySide(String a, String b) => 'Zwischen $a und $b fehlt ein Rechenzeichen.';
   @override
+  String errorSignsSideBySide(String a, String b) => 'Zwischen $a und $b fehlt eine Zahl.';
+  @override
+  String errorNothingAfter(String sign) => 'Nach $sign fehlt noch etwas.';
+  @override
   String currencyRateNote(String month) => 'Ungefährer Kurs, Stand $month';
   @override
   String get ratesUpdate => 'Kurse aktualisieren';
