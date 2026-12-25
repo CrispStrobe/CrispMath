@@ -284,11 +284,18 @@ class CalculatorScreenState extends State<CalculatorScreen>
         ansValue: format.outcome.raw, resultEvidence: format.outcome.evidence);
   }
 
-  /// `Did you mean sqrt(9)?` under input with a misspelled name.
-  Widget _correction(BuildContext context, CalculationEntry entry) {
-    final meant = correctedInput(entry.expression, entry.result,
-        own: _appState.userFunctions.keys);
-    if (meant == null) return const SizedBox.shrink();
+  String? _meantBy(CalculationEntry entry) =>
+      correctedInput(entry.expression, entry.result,
+          own: _appState.userFunctions.keys,
+          decimalComma: _appState.resultStyle.decimalComma) ??
+      (entry.angleMode == CalcAngleMode.radians
+          ? degreesMeant(MathDisplayUtils.asText(entry.expression))
+          : null);
+
+  /// `Did you mean sqrt(9)?` under input with a misspelled name, or a sine of
+  /// 30 radians.
+  Widget _correction(
+      BuildContext context, CalculationEntry entry, String meant) {
     final scheme = Theme.of(context).colorScheme;
     return Semantics(
       container: true,
@@ -3697,11 +3704,10 @@ class CalculatorScreenState extends State<CalculatorScreen>
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           _historyRow(context, entry),
-                                          if (identical(entry, _appState.history.first) &&
-                                              EngineErrorFormatter.isError(entry.result))
-                                            _correction(context, entry)
-                                          else if (identical(entry,
-                                              _appState.history.first))
+                                          if (identical(entry, _appState.history.first))
+                                            if (_meantBy(entry) case final meant?)
+                                              _correction(context, entry, meant)
+                                            else if (!EngineErrorFormatter.isError(entry.result))
                                             ResultFormatBar(
                                                 entry: entry,
                                                 atStart: _atStart,

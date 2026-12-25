@@ -486,7 +486,8 @@ class _NotepadResultColumn extends StatelessWidget {
 
     if (rawError.startsWith(NotepadErrorPrefix.evaluation)) {
       final engine = rawError.substring(NotepadErrorPrefix.evaluation.length);
-      final meant = correctedInput(line.source, engine);
+      final meant = correctedInput(line.source, engine,
+          decimalComma: AppState().resultStyle.decimalComma);
       if (meant != null && onCorrect != null) {
         return ActionChip(
           key: ValueKey('notepad-did-you-mean:${line.id}'),

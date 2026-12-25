@@ -96,7 +96,16 @@ String? _nearest(String word, Iterable<String> names) {
 /// [expression] with the name that [error] complains about put right, or null
 /// if nothing is close enough. [own] are functions that the person defined.
 String? correctedInput(String expression, String error,
-    {Iterable<String> own = const []}) {
+    {Iterable<String> own = const [], bool decimalComma = false}) {
+  // `1,000 + 5`: who writes 0.5 with a point means a thousand.
+  final unclear =
+      RegExp(r'^Error: (\d{1,3},\d{3}) is ambiguous: write (\S+) or (\S+)$')
+          .firstMatch(error);
+  if (unclear != null) {
+    return expression.replaceAllMapped(
+        RegExp(r'(?<![\w.,])\d{1,3},\d{3}(?![\w.,])'),
+        (m) => m[0]!.replaceAll(',', decimalComma ? '.' : ''));
+  }
   final function = RegExp(r'^Error: unknown function (\S+)$').firstMatch(error)?[1];
   final words = function != null
       ? [function]
@@ -122,4 +131,21 @@ String? correctedInput(String expression, String error,
     out = fixed;
   }
   return out;
+}
+
+/// `sin(30°)` for `sin(30)`, which was calculated in radians: whole tens and
+/// the like are hardly ever meant that way. Null if nothing looks like it.
+String? degreesMeant(String expression) {
+  var found = false, other = false;
+  final text = expression.replaceAllMapped(
+      RegExp(r'(?<![A-Za-z])(sin|cos|tan|cot|sec|csc)\(([^()]*)\)'), (m) {
+    final angle = int.tryParse(m[2]!.trim());
+    if (angle != null && angle.abs() >= 15 && angle % 5 == 0) {
+      found = true;
+      return '${m[1]}(${m[2]!.trim()}°)';
+    }
+    other = true;
+    return m[0]!;
+  });
+  return found && !other ? text : null;
 }

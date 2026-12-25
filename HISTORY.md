@@ -19,6 +19,8 @@
   `sqrt(50)`, √3/2 for `sin(60 deg)`, 7π/12 for `pi/4 + pi/3`. A click takes it into the input.
   It is compared with the calculated number first, and left out where it only repeats the input
   or decimals were typed.
+- `sin(30)` in radians offers `sin(30°)`, and `1,000 + 5` offers `1000 + 5` (`1.000 + 5` with a
+  decimal comma), both with one tap.
 - On a phone past calculations are drawn as the input is. `x^{2-3x}` no longer shows its braces.
 
 ## 25 December 2026 — Notes with labels and totals, and input that survives a mistake

@@ -98,4 +98,27 @@ void main() {
     expect(find.byKey(const ValueKey('did-you-mean')), findsNothing);
     await close(tester);
   });
+
+  testWidgets('an unclear number and a sine of 30 radians', (tester) async {
+    await open(tester);
+    Future<void> tap(String offer) async {
+      await tester.tap(find.text(offer));
+      for (var i = 0; i < 8; i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await type(tester, '1,000 + 5');
+    expect(history().first.$2, contains('ambiguous'));
+    await tap('Did you mean 1000 + 5?');
+    expect(history(), [('1000 + 5', '1005')]);
+    await type(tester, 'sin(30)');
+    expect(history().first.$2, startsWith('-0.988'));
+    await tap('Did you mean sin(30°)?');
+    expect(history(), [('sin(30°)', '0.5'), ('1000 + 5', '1005')]);
+    expect(find.byKey(const ValueKey('did-you-mean')), findsNothing);
+    await close(tester);
+  });
 }
