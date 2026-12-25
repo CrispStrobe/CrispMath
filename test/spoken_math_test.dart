@@ -76,4 +76,19 @@ void main() {
     expect(readImaginary('2i', known: {'i'}), '2i');
     expect(readImaginary('sin(pi) + in'), 'sin(pi) + in');
   });
+
+  test('π has its name in the algebra', () {
+    const cases = {
+      'πr^2': 'pi*r^2', 'π r^2': 'pi* r^2', '2πr': '2*pi*r', 'xπ': 'x*pi',
+      '2ππ': '2*pi*pi', 'π(x+1)': 'pi*(x+1)', 'π/4 + π': 'pi/4 + pi',
+      'π to deg': 'pi to deg', '2 + x': '2 + x',
+    };
+    cases.forEach((typed, read) => expect(spellOutPi(typed), read));
+  });
+
+  test('thousands with an apostrophe, and feet', () {
+    expect(readPhrases("1'000 + 5"), '1000 + 5');
+    expect(readPhrases('1’234’567 * 2'), '1234567 * 2');
+    expect(readPhrases('5\'11" to cm'), '5 ft 11 in to cm');
+  });
 }

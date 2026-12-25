@@ -44,6 +44,8 @@ String readPhrases(String source, {Set<String> known = const {}}) {
           RegExp(r'(?<!^\s*[A-Za-z]\w*(?:\([^()]*\))?)(?<=[\w)%!²³°])\s*=\s*$'), '')
       .replaceFirst(RegExp(r'^\s*=(?=\s*[\w(.√-])'), '')
       .replaceAll(RegExp(r'(?<=\d)_(?=\d{3}(?!\d))'), '')
+      // `1'000'000`, as written in Switzerland
+      .replaceAll(RegExp(r'''(?<=(?<![\d.])\d{1,3}(?:['’]\d{3})*)['’](?=\d{3}(?!\d|\s*["″]))'''), '')
       .replaceFirst(RegExp(r'(?<=^\s*[A-Za-z]\w*(?:\([^()]*\))?\s*):='), '=');
   source = readLocalWords(source, known: known);
   final question = readQuestion(source, known: known);
@@ -324,6 +326,14 @@ List<String> unknownWords(String source, bool Function(String) isKnown) {
   }
   return out;
 }
+
+/// `πr^2` as `pi*r^2`, for the algebra, which knows π by its name only.
+String spellOutPi(String source) => source.replaceAllMapped('π', (m) {
+      final before = source.substring(0, m.start);
+      final after = source.substring(m.end);
+      return '${RegExp(r'[\w)π]$').hasMatch(before) ? '*' : ''}pi'
+          '${RegExp(r'^(?:\w|\s*\(|\s*[A-Za-z](?![A-Za-z]))').hasMatch(after) ? '*' : ''}';
+    });
 
 /// Two numbers with nothing between them, `3 4`; null if there are none.
 (String, String)? numbersSideBySide(String source) {

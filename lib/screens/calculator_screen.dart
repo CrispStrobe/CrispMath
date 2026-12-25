@@ -288,6 +288,8 @@ class CalculatorScreenState extends State<CalculatorScreen>
       correctedInput(entry.expression, entry.result,
           own: _appState.userFunctions.keys,
           decimalComma: _appState.resultStyle.decimalComma) ??
+      thousandsMeant(
+          MathDisplayUtils.asText(entry.expression), entry.result) ??
       (entry.angleMode == CalcAngleMode.radians
           ? degreesMeant(MathDisplayUtils.asText(entry.expression))
           : null);
@@ -1785,7 +1787,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
       }
 
       final convertedExpression =
-          readLogarithms(LatexConversionUtils.fromLatex(trimmed));
+          spellOutPi(readLogarithms(LatexConversionUtils.fromLatex(trimmed)));
       // Collapse whitespace between a function-name identifier and
       // its opening paren so `solve (x, y)` / `diff (x^3, x)` route
       // to the same handler as `solve(...)` / `diff(...)`. SymEngine
@@ -1923,7 +1925,11 @@ class CalculatorScreenState extends State<CalculatorScreen>
         return;
       }
 
-      final strange = _unknownWords(trimmed);
+      final strange = [
+        ..._unknownWords(trimmed),
+        // Whatever `of` can mean has been tried by now.
+        if (RegExp(r'(?<![\w\\]|%\s*)of(?![\w(])').hasMatch(trimmed)) 'of',
+      ];
       final apart = numbersSideBySide(trimmed);
       final signs = operatorProblem(trimmed);
       if (strange.isNotEmpty || apart != null || signs != null) {
