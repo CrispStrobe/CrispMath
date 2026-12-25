@@ -12,6 +12,7 @@ import 'package:flutter_math_fork/flutter_math.dart';
 import '../engine/app_state.dart';
 import '../engine/calc/calc_evaluator.dart';
 import '../localization/app_localizations.dart';
+import '../services/exchange_rates.dart';
 import '../utils/error_formatter.dart';
 import '../utils/exact_integer.dart';
 import '../utils/math_display_utils.dart';
@@ -208,13 +209,25 @@ class _HistoryRowState extends State<HistoryRow> {
     final shown = isValue
         ? widget.style.show(isBigInt ? ExactInteger.abbreviate(result) : result)
         : EngineErrorFormatter.format(result, t);
+    final dates = MaterialLocalizations.of(context);
+    final rateDay =
+        isValue && CurrencyEvaluator.isConverted(_entry.expression, result)
+            ? CurrencyEvaluator.dayOf(
+                _entry.expression, result, _entry.lastModified)
+            : null;
     final second = isValue
         ? _secondLine() ??
-            (CurrencyEvaluator.isConverted(_entry.expression, result)
-                ? t.currencyRateNote(MaterialLocalizations.of(context)
-                    .formatMonthYear(CurrencyEvaluator.ratesOf))
-                : null)
+            (rateDay == null
+                ? null
+                : t.currencyRateNote(rateDay == CurrencyEvaluator.ratesOf
+                    ? dates.formatMonthYear(rateDay)
+                    : dates.formatMediumDate(rateDay)))
         : null;
+    // Old rates can be renewed right where they are used.
+    final renew = rateDay != null &&
+        DateTime.now().difference(rateDay).inDays > 7 &&
+        (CurrencyEvaluator.current == null ||
+            rateDay != CurrencyEvaluator.ratesOf);
     final angle = _entry.angleMode;
     final angleHint = angle == null
         ? null
@@ -318,6 +331,14 @@ class _HistoryRowState extends State<HistoryRow> {
                 textAlign:
                     widget.atStart ? TextAlign.left : TextAlign.right,
                 style: TextStyle(fontSize: 15, color: scheme.onSurfaceVariant)),
+          if (renew)
+            TextButton(
+                style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    minimumSize: const Size(0, 36),
+                    padding: EdgeInsets.zero),
+                onPressed: () => ExchangeRateService.update(context),
+                child: Text(t.ratesUpdate)),
         ],
       ),
     );

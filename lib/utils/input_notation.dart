@@ -5,6 +5,7 @@
 // `x + y = 3, x - y = 1`, `10 choose 3`.
 
 import '../engine/ode_question.dart';
+import 'postfix_notation.dart';
 import 'spoken_math.dart';
 
 /// [source] in the notation of the app; the same text if nothing applies.
@@ -15,6 +16,7 @@ String readNotation(String source,
     {Set<String> known = const {}, Set<String> functions = const {}}) {
   if (source.trim().isEmpty || source.length > 2000) return source;
   if (_differential(source.trim()) case final equation?) return equation;
+  if (readPostfix(source, names: known) case final infix?) return infix;
   final said = readPhrases(source, known: {...known, ...functions});
   if (said != source) source = said;
   final text = source.trim();

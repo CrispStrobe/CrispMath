@@ -2,6 +2,7 @@
 
 import '../widgets/linked_source_dialog.dart';
 import '../engine/linked_graph.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -10,11 +11,14 @@ import 'package:flutter/services.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import '../engine/graph_expression.dart';
 import '../engine/graph_inspection.dart';
+import '../engine/graph_tools.dart';
 import '../engine/graph_viewport.dart';
+import '../widgets/graph_data_dialogs.dart';
 import '../widgets/graph_value_table_dialog.dart';
 import 'dart:math' as math;
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' as ui;
 import '../engine/graph_sampling.dart';
 import '../engine/graph_shapes.dart';
 import '../engine/plot_types.dart' show PlotPt;
@@ -35,6 +39,9 @@ import '../widgets/start_examples.dart';
 
 /// 2D plot modes (roadmap C5.2).
 enum PlotMode { cartesian, parametric, polar, implicit, vectorField }
+
+/// What is read from a curve: a point, the tangent there, the area under it.
+enum GraphTool { point, tangent, area }
 
 /// The colour of the curve and of its name in every list.
 Color graphFunctionColor(int index) => const [
@@ -104,6 +111,15 @@ class GraphingScreenState extends State<GraphingScreen>
   /// Slots with nothing to see in the present view.
   final _blank = ValueNotifier<Set<int>>(const {});
   int _traceSlot = 0;
+  GraphTool _tool = GraphTool.point;
+
+  /// The curve at the other side of the area; null for the x-axis.
+  int? _areaSlot;
+  final _graph = GlobalKey<_SampledGraphState>();
+
+  /// Sliders that move by themselves, with their way and their end.
+  final _playing = <(int, String), (int, double)>{};
+  Timer? _playTimer;
 
   // Plot mode (roadmap C5.2) + its expressions. Sensible defaults so
   // switching modes immediately shows a recognizable curve.
@@ -135,10 +151,7 @@ class GraphingScreenState extends State<GraphingScreen>
     // Wait for its actual plot size before translating domain bounds to pixels.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted || generation != _graphNavigationGeneration) return;
-      if (!_appState.graphLinks.containsKey(request.slot) ||
-          _appState.graphFunctions[request.slot].isEmpty) {
-        return;
-      }
+      if (_appState.graphFunctions[request.slot].isEmpty) return;
       _recordGraph();
       setState(() {
         _plotMode = PlotMode.cartesian;
@@ -156,13 +169,13 @@ class GraphingScreenState extends State<GraphingScreen>
           GraphBounds(plot.lo, plot.hi, previous.yMin, previous.yMax),
           record: false);
       final revision = _viewRevision;
-      final expression = _appState.graphFunctions[request.slot];
+      final expression = _functionIn(request.slot);
       try {
         final xs = List.generate(81, (i) => plot.lo + (plot.hi - plot.lo) * i / 80);
         final values = await GraphSamplingService.values(expression, xs);
         if (!mounted || generation != _graphNavigationGeneration ||
             revision != _viewRevision || _plotMode != PlotMode.cartesian ||
-            _appState.graphFunctions[request.slot] != expression) {
+            _functionIn(request.slot) != expression) {
           return;
         }
         _applyBounds(fittedGraphBounds(plot.lo, plot.hi,
@@ -465,6 +478,7 @@ class GraphingScreenState extends State<GraphingScreen>
     _graphNavigationGeneration++;
     _previewTimer?.cancel();
     _wheelTimer?.cancel();
+    _playTimer?.cancel();
     _latexController.dispose();
     _screenFocusNode.dispose();
     _traceFocus.dispose();
@@ -1094,6 +1108,10 @@ class GraphingScreenState extends State<GraphingScreen>
         itemBuilder: (_) => [
           for (final (icon, label, action) in [
             (Icons.crop_free, t.graphBounds, _editBounds),
+            if (_plotMode == PlotMode.cartesian)
+              (Icons.scatter_plot_outlined, t.graphDataPoints, _addData),
+            if (hasPlots || _plotMode != PlotMode.cartesian)
+              (Icons.image_outlined, t.graphSaveImage, _saveImage),
             if (hasFunctions)
               (Icons.analytics_outlined, t.analyzeFunctions,
                   _showAnalysisOptions),
@@ -1127,6 +1145,181 @@ class GraphingScreenState extends State<GraphingScreen>
         ],
       ),
     ];
+  }
+
+  // --- Sliders that play ---------------------------------------------------
+
+  void _togglePlay(int slot, String name) {
+    final key = (slot, name);
+    if (_playing.containsKey(key)) {
+      setState(() => _stopPlaying(key));
+      return;
+    }
+    _recordGraph();
+    final value = _appState.getParameter(slot, name);
+    final end = _sliderEnd(value);
+    setState(() => _playing[key] = (value >= end ? -1 : 1, end));
+    _playTimer ??= Timer.periodic(const Duration(milliseconds: 50), _play);
+  }
+
+  void _stopPlaying((int, String) key) {
+    if (_playing.remove(key) == null) return;
+    final value = _appState.functionParameters[key.$1]?[key.$2];
+    if (value != null) _appState.setParameter(key.$1, key.$2, value);
+    if (_playing.isEmpty) {
+      _playTimer?.cancel();
+      _playTimer = null;
+    }
+  }
+
+  void _play(Timer _) {
+    if (!mounted || !TickerMode.valuesOf(context).enabled) return;
+    for (final MapEntry(:key, value: (way, end)) in _playing.entries.toList()) {
+      final (slot, name) = key;
+      // The letter may be gone from the formula by now.
+      if (!GraphExpression.read(_appState.graphFunctions[slot])
+          .parameters
+          .contains(name)) {
+        setState(() => _stopPlaying(key));
+        continue;
+      }
+      var next = _appState.getParameter(slot, name) + way * end / 100;
+      if (next.abs() >= end) {
+        next = end * way;
+        _playing[key] = (-way, end);
+      }
+      _appState.setParameter(slot, name, double.parse(next.toStringAsPrecision(6)),
+          persist: false);
+    }
+  }
+
+  Future<void> _typeParameter(int slot, String name) async {
+    final value =
+        await askParameter(context, name, _appState.getParameter(slot, name));
+    if (!mounted || value == null) return;
+    _recordGraph();
+    setState(() => _stopPlaying((slot, name)));
+    _appState.setParameter(slot, name, value);
+  }
+
+  // --- Data ----------------------------------------------------------------
+
+  /// Puts [text] into a free slot.
+  bool _plot(String text) {
+    final slot = _appState.graphFunctions.indexWhere((f) => f.isEmpty);
+    if (slot < 0) {
+      setState(() => _inputError = AppLocalizations.of(context).allSlotsFull);
+      return false;
+    }
+    _recordGraph();
+    _appState.updateFunction(slot, text);
+    _showChip(slot);
+    return true;
+  }
+
+  Future<void> _addData() async {
+    final text = await askDataPoints(context);
+    if (!mounted || text == null || !_plot(text)) return;
+    final points = pointsOf(text)!;
+    final view = _bounds();
+    if (points.every((p) =>
+        p.$1 >= view.xMin &&
+        p.$1 <= view.xMax &&
+        p.$2 >= view.yMin &&
+        p.$2 <= view.yMax)) {
+      return;
+    }
+    (double, double) around(Iterable<double> values) {
+      final low = values.reduce(math.min), high = values.reduce(math.max);
+      final room = low == high ? math.max(1.0, low.abs() / 2) : (high - low) / 8;
+      return (low - room, high + room);
+    }
+
+    final (left, right) = around(points.map((p) => p.$1));
+    final (low, high) = around(points.map((p) => p.$2));
+    _applyBounds(GraphBounds(left, right, low, high), record: false);
+  }
+
+  Future<void> _fitCurve(int slot) async {
+    final points = pointsOf(_appState.graphFunctions[slot]);
+    if (points == null) return;
+    final formula = await askFit(context, points);
+    if (mounted && formula != null) _plot(formula);
+  }
+
+  Future<void> _saveImage() async {
+    final t = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final bytes = await _graph.currentState!.image(Directionality.of(context));
+      await FilePicker.saveFile(
+          fileName: 'graph.png',
+          type: FileType.custom,
+          allowedExtensions: ['png'],
+          bytes: bytes);
+    } catch (error) {
+      debugPrint('Graph image: $error');
+      messenger.showSnackBar(SnackBar(content: Text(t.graphImageFailed)));
+    }
+  }
+
+  /// Which curve is read, and what is read from it.
+  Widget _toolBar(List<int> slots) {
+    final t = AppLocalizations.of(context);
+    final slot = slots.contains(_traceSlot) ? _traceSlot : slots.first;
+    final others = [
+      for (final i in slots)
+        if (i != slot) i
+    ];
+    return SizedBox(
+      height: 48,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Row(children: [
+          DropdownButton<int>(
+              value: slot,
+              underline: const SizedBox.shrink(),
+              items: [
+                for (final i in slots)
+                  DropdownMenuItem(value: i, child: Text(t.graphTraceSlot(i + 1)))
+              ],
+              onChanged: (v) => setState(() => _traceSlot = v!)),
+          const SizedBox(width: 8),
+          SegmentedButton<GraphTool>(
+            showSelectedIcon: false,
+            style: const ButtonStyle(visualDensity: VisualDensity.compact),
+            segments: [
+              ButtonSegment(value: GraphTool.point, label: Text(t.graphToolPoint)),
+              ButtonSegment(
+                  value: GraphTool.tangent, label: Text(t.graphToolTangent)),
+              ButtonSegment(value: GraphTool.area, label: Text(t.graphToolArea)),
+            ],
+            selected: {_tool},
+            onSelectionChanged: (v) => setState(() => _tool = v.single),
+          ),
+          if (_tool == GraphTool.area && others.isNotEmpty) ...[
+            const SizedBox(width: 12),
+            DropdownButton<int>(
+                key: const ValueKey('graph-area-to'),
+                value: others.contains(_areaSlot) ? _areaSlot : -1,
+                underline: const SizedBox.shrink(),
+                items: [
+                  DropdownMenuItem(value: -1, child: Text(t.graphAreaToAxis)),
+                  for (final i in others)
+                    DropdownMenuItem(
+                        value: i, child: Text(t.graphAreaToSlot(i + 1)))
+                ],
+                onChanged: (v) =>
+                    setState(() => _areaSlot = v == -1 ? null : v)),
+          ],
+          if (MediaQuery.sizeOf(context).width >= 800) ...[
+            const SizedBox(width: 16),
+            Text(t.graphTraceHint, style: const TextStyle(fontSize: 12)),
+          ],
+        ]),
+      ),
+    );
   }
 
   void _showValueTable() => showDialog<void>(
@@ -1224,27 +1417,7 @@ class GraphingScreenState extends State<GraphingScreen>
                   if (_tracing &&
                       functionSlots.isNotEmpty &&
                       _plotMode == PlotMode.cartesian)
-                    Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: Row(children: [
-                          DropdownButton<int>(
-                              value: functionSlots.contains(_traceSlot)
-                                  ? _traceSlot
-                                  : functionSlots.first,
-                              items: [
-                                for (final i in functionSlots)
-                                  DropdownMenuItem(
-                                      value: i,
-                                      child: Text(AppLocalizations.of(context)
-                                          .graphTraceSlot(i + 1)))
-                              ],
-                              onChanged: (v) =>
-                                  setState(() => _traceSlot = v!)),
-                          Expanded(
-                              child: Text(
-                                  AppLocalizations.of(context).graphTraceHint,
-                                  style: const TextStyle(fontSize: 12))),
-                        ])),
+                    _toolBar(functionSlots),
                   // --- Graph display area ---
                   Expanded(
                     flex: 3,
@@ -1301,7 +1474,17 @@ class GraphingScreenState extends State<GraphingScreen>
                           child: LayoutBuilder(builder: (context, constraints) {
                             _plotSize = constraints.biggest;
                             return _SampledGraph(
-                              interacting: _interacting,
+                              key: _graph,
+                              interacting:
+                                  _interacting || _playing.isNotEmpty,
+                              tool: _tool,
+                              areaTo: _areaSlot ==
+                                          (functionSlots.contains(_traceSlot)
+                                              ? _traceSlot
+                                              : functionSlots.firstOrNull) ||
+                                      !functionSlots.contains(_areaSlot)
+                                  ? null
+                                  : plotted.keys.toList().indexOf(_areaSlot!),
                               traceFocus: _traceFocus,
                               blank: _blank,
                               traceIndex: _tracing &&
@@ -1439,7 +1622,7 @@ class GraphingScreenState extends State<GraphingScreen>
     final shown = paramsPerSlot.values
         .fold<int>(0, (most, params) => math.max(most, params.length))
         .clamp(0, 2);
-    final maxHeight = 48.0 + shown * 32;
+    final maxHeight = 48.0 + shown * 36;
 
     return SizedBox(
       height: maxHeight,
@@ -1521,12 +1704,22 @@ class GraphingScreenState extends State<GraphingScreen>
                           _appState.requestOpenNotepadSource(originalIndex);
                         case 'remove':
                           _removeFunction(originalIndex);
+                        case 'fit':
+                          _fitCurve(originalIndex);
                       }
                     },
                     itemBuilder: (context) {
                       final t = AppLocalizations.of(context);
                       final labels = WorkflowLocalizations.of(context);
                       return [
+                        if ((pointsOf(funcText)?.length ?? 0) > 1)
+                          PopupMenuItem(
+                            value: 'fit',
+                            child: ListTile(
+                              leading: const Icon(Icons.show_chart),
+                              title: Text(t.graphFitCurve),
+                            ),
+                          ),
                         if (GraphExpression.bodyOf(funcText) != null ||
                             _appState.graphLinks.containsKey(originalIndex))
                           PopupMenuItem(
@@ -1563,7 +1756,7 @@ class GraphingScreenState extends State<GraphingScreen>
                 if (params.isNotEmpty)
                   Expanded(
                     child: SizedBox(
-                    width: 240,
+                    width: 264,
                     child: SingleChildScrollView(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -1573,8 +1766,12 @@ class GraphingScreenState extends State<GraphingScreen>
                             name: p,
                             value: _appState.getParameter(originalIndex, p),
                             color: color,
+                            playing: _playing.containsKey((originalIndex, p)),
+                            onPlay: () => _togglePlay(originalIndex, p),
+                            onType: () => _typeParameter(originalIndex, p),
                             onChanged: (v) {
                               _recordGraph();
+                              setState(() => _stopPlaying((originalIndex, p)));
                               _appState.setParameter(originalIndex, p, v);
                             },
                           ),
@@ -1614,6 +1811,10 @@ class _PlotName extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final points = pointsOf(this.text);
+    final text = points != null && points.length > 3
+        ? '${pointsText(points.sublist(0, 2))}, … (${points.length})'
+        : this.text;
     final plain = name.isEmpty ? text : '$name = $text';
     return Semantics(
       label: plain,
@@ -1639,6 +1840,18 @@ class _PlotName extends StatelessWidget {
 class GraphPainter extends CustomPainter {
   final GraphSamples samples;
   final PlotPt? tracePoint;
+
+  /// The slope at [tracePoint], if its tangent is shown.
+  final double? slope;
+
+  /// The area between two curves, as x and both values.
+  final List<(double, double, double)> area;
+
+  /// The only curve with points, while it is traced.
+  final int? traced;
+
+  /// The special point whose coordinates are shown.
+  final GraphMarker? named;
   final List<String> functions;
   final List<int> functionIndices;
   final double scale;
@@ -1675,6 +1888,10 @@ class GraphPainter extends CustomPainter {
   GraphPainter({
     this.samples = const GraphSamples(),
     this.tracePoint,
+    this.slope,
+    this.area = const [],
+    this.named,
+    this.traced,
     required this.functions,
     required this.functionIndices,
     required this.scale,
@@ -1698,10 +1915,19 @@ class GraphPainter extends CustomPainter {
     this.paper = Colors.black,
   });
 
-  GraphPainter withSamples(GraphSamples geometry, {PlotPt? tracePoint}) =>
+  GraphPainter withSamples(GraphSamples geometry,
+          {PlotPt? tracePoint,
+          double? slope,
+          List<(double, double, double)> area = const [],
+          GraphMarker? named,
+          int? traced}) =>
       GraphPainter(
         samples: geometry,
         tracePoint: tracePoint,
+        slope: slope,
+        area: area,
+        named: named,
+        traced: traced,
         functions: functions,
         functionIndices: functionIndices,
         scale: scale,
@@ -1745,7 +1971,27 @@ class GraphPainter extends CustomPainter {
       }
     }
 
+    if (area.isNotEmpty) {
+      Offset at(double x, double y) =>
+          Offset(centerX + x * unit, centerY - y * unit * yRatio);
+      canvas.drawPath(
+          Path()
+            ..addPolygon([
+              for (final (x, y, _) in area) at(x, y),
+              for (final (x, _, z) in area.reversed) at(x, z),
+            ], true),
+          Paint()..color = specialColor.withValues(alpha: 0.35));
+      final edge = Paint()
+        ..color = ink.withValues(alpha: 0.6)
+        ..strokeWidth = 1.5;
+      for (final (x, y, z) in [area.first, area.last]) {
+        canvas.drawLine(at(x, y), at(x, z), edge);
+        canvas.drawCircle(at(x, y), 5, Paint()..color = ink);
+      }
+    }
+
     // Draw functions
+    final labels = <Rect>[];
     for (int i = 0; i < functions.length; i++) {
       final func = functions[i];
       final originalIndex = functionIndices[i];
@@ -1762,9 +2008,10 @@ class GraphPainter extends CustomPainter {
           _drawShape(
               canvas, size, samples.shapes[i], centerX, centerY, unit, paint);
         }
-        if (showAnnotations) {
-          _drawAnnotations(canvas, size, i, centerX, centerY, unit, color);
-        }
+        // Who reads one curve needs no points of the others.
+        if (traced != null && traced != i) continue;
+        _drawAnnotations(
+            canvas, size, i, centerX, centerY, unit, color, labels);
       } catch (e) {
         debugPrint('Error plotting function $func: $e');
       }
@@ -1773,6 +2020,17 @@ class GraphPainter extends CustomPainter {
     if (trace != null && trace.ok) {
       final point =
           Offset(centerX + trace.x * unit, centerY - trace.y * unit * yRatio);
+      if (slope case final m?) {
+        // Across the whole plot, however steep it is.
+        final way = Offset(1, -m * yRatio);
+        final far = way / way.distance * (size.width + size.height) * 2;
+        canvas.drawLine(
+            point - far,
+            point + far,
+            Paint()
+              ..color = ink.withValues(alpha: 0.75)
+              ..strokeWidth = 1.5);
+      }
       canvas.drawCircle(point, 5, Paint()..color = Colors.white);
       canvas.drawCircle(
           point,
@@ -1983,6 +2241,7 @@ class GraphPainter extends CustomPainter {
       final o = at(p);
       if (!(Offset.zero & size).contains(o)) continue;
       canvas.drawCircle(o, 5, Paint()..color = paint.color);
+      if (shape.points.length > 12) continue;
       text.text = TextSpan(
           text: '(${_plain(p.x)}, ${_plain(p.y)})',
           style: TextStyle(
@@ -2015,7 +2274,9 @@ class GraphPainter extends CustomPainter {
     double centerY,
     double unit,
     Color color,
+    List<Rect> labels,
   ) {
+    if (index >= samples.markers.length) return;
     // Step 3: draw markers + labels.
     final fillPaint = Paint()..color = color;
     final outlinePaint = Paint()
@@ -2025,21 +2286,33 @@ class GraphPainter extends CustomPainter {
 
     final tp = TextPainter(textDirection: TextDirection.ltr);
 
-    void drawMarker(double mx, double my, String label) {
+    void drawMarker(double mx, double my, String label, bool shown) {
       final sx = centerX + mx * unit;
       final sy = centerY - my * unit * yRatio;
       if (sx < 0 || sx > size.width || sy < 0 || sy > size.height) return;
 
+      // Quiet until somebody asks for it.
+      if (!showAnnotations && !shown) {
+        canvas.drawCircle(Offset(sx, sy), 3.5, Paint()..color = paper);
+        canvas.drawCircle(
+            Offset(sx, sy),
+            3.5,
+            Paint()
+              ..color = ink.withValues(alpha: 0.6)
+              ..strokeWidth = 1.5
+              ..style = PaintingStyle.stroke);
+        return;
+      }
       canvas.drawCircle(Offset(sx, sy), 5, fillPaint);
       canvas.drawCircle(Offset(sx, sy), 5, outlinePaint);
 
       tp.text = TextSpan(
         text: label,
         style: TextStyle(
-          color: color,
-          fontSize: 11,
+          color: ink,
+          fontSize: shown ? 14 : 11,
           fontWeight: FontWeight.w600,
-          backgroundColor: paper.withValues(alpha: 0.7),
+          backgroundColor: paper.withValues(alpha: 0.8),
         ),
       );
       tp.layout();
@@ -2049,23 +2322,36 @@ class GraphPainter extends CustomPainter {
       double ly = sy - tp.height - 8;
       if (lx + tp.width > size.width - 4) lx = sx - tp.width - 8;
       if (ly < 4) ly = sy + 8;
+      // Two names on top of each other tell nothing.
+      final place = Offset(lx, ly) & tp.size;
+      if (!shown && labels.any(place.overlaps)) return;
+      labels.add(place);
       tp.paint(canvas, Offset(lx, ly));
     }
 
-    if (index >= samples.markers.length) return;
-    for (final marker in samples.markers[index]) {
-      final label = marker.kind == 'root'
-          ? '(${_fmt(marker.x)}, 0)'
-          : '${marker.kind} (${_fmt(marker.x)}, ${_fmt(marker.y)})';
-      drawMarker(marker.x, marker.y, label);
+    final markers = samples.markers[index];
+    for (final marker in [
+      for (final m in markers)
+        if (m == named) m,
+      for (final m in markers)
+        if (m != named) m,
+    ]) {
+      final at = '(${_fmt(marker.x)}, ${_fmt(marker.y)})';
+      drawMarker(
+          marker.x,
+          marker.y,
+          marker.kind == 'min' || marker.kind == 'max'
+              ? '${marker.kind} $at'
+              : at,
+          marker == named);
     }
   }
 
+  /// As many digits as somebody can tell apart in this view, at least two
+  /// behind the point: 2, 1.41, 0.0035.
   String _fmt(double v) {
-    if (v.abs() < 1e-9) return '0';
-    final abs = v.abs();
-    if (abs >= 1000 || abs < 0.01) return v.toStringAsExponential(2);
-    return v.toStringAsFixed(abs >= 10 ? 1 : (abs >= 1 ? 2 : 3));
+    final neat = neatCoordinate(v, 0.02 / math.max(1, scale));
+    return shortNumber(neat.abs() < 1e-9 ? 0 : neat);
   }
 
   /// Draw prepared geometry for the active non-cartesian plot. Math point (mx, my)
@@ -2131,7 +2417,7 @@ class GraphPainter extends CustomPainter {
       'yMin': (cy - size.height) / (unit * yRatio),
       'yMax': cy / (unit * yRatio),
       'coarse': coarse,
-      'annotations': showAnnotations,
+      'annotations': true,
       'parametricX': parametricX,
       'parametricY': parametricY,
       'tMin': tMin,
@@ -2147,6 +2433,10 @@ class GraphPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant GraphPainter oldDelegate) {
     return oldDelegate.tracePoint != tracePoint ||
+        oldDelegate.slope != slope ||
+        oldDelegate.named != named ||
+        oldDelegate.traced != traced ||
+        !listEquals(oldDelegate.area, area) ||
         !identical(oldDelegate.samples, samples) ||
         oldDelegate.ink != ink ||
         oldDelegate.paper != paper ||
@@ -2194,57 +2484,89 @@ class _ParameterSlider extends StatelessWidget {
   final double value;
   final Color color;
   final ValueChanged<double> onChanged;
+  final bool playing;
+  final VoidCallback onPlay, onType;
 
   const _ParameterSlider({
     required this.name,
     required this.value,
     required this.color,
     required this.onChanged,
+    required this.playing,
+    required this.onPlay,
+    required this.onType,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        SizedBox(
-          width: 18,
-          child: Text(
-            name,
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-              color: color,
-              fontSize: 12,
+    final t = AppLocalizations.of(context);
+    final end = _sliderEnd(value);
+    return SizedBox(
+      height: 36,
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: playing ? t.graphPauseParameter(name) : t.graphPlayParameter(name),
+            icon: Icon(playing ? Icons.pause : Icons.play_arrow, size: 20),
+            color: color,
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+            onPressed: onPlay,
+          ),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 12, maxWidth: 40),
+            child: Text(
+              name,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
             ),
           ),
-        ),
-        Expanded(
-          child: SliderTheme(
-            data: SliderTheme.of(context).copyWith(
-              trackHeight: 2,
-              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-              overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
-              activeTrackColor: color,
-              thumbColor: color,
-            ),
-            child: Slider(
-              value: value.clamp(-10.0, 10.0),
-              min: -10,
-              max: 10,
-              onChanged: onChanged,
+          Expanded(
+            child: SliderTheme(
+              data: SliderTheme.of(context).copyWith(
+                trackHeight: 2,
+                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
+                overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
+                activeTrackColor: color,
+                thumbColor: color,
+              ),
+              child: Slider(
+                value: value.clamp(-end, end),
+                min: -end,
+                max: end,
+                // 0.1 at first: a slider for 2 and 2.5, not for 2.4837.
+                divisions: 200,
+                onChanged: (v) =>
+                    onChanged(double.parse(v.toStringAsPrecision(6))),
+              ),
             ),
           ),
-        ),
-        SizedBox(
-          width: 36,
-          child: Text(
-            value.toStringAsFixed(1),
-            style: const TextStyle(fontSize: 11, fontFamily: 'monospace'),
-            textAlign: TextAlign.right,
+          Tooltip(
+            message: t.graphParameterValue(name),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(6),
+              onTap: onType,
+              child: Container(
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 36),
+                alignment: Alignment.center,
+                child: Text(shortNumber(value, 4),
+                    style: const TextStyle(fontSize: 13)),
+              ),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
+}
+
+/// Ten, or as far as a typed value needs.
+double _sliderEnd(double value) {
+  var end = 10.0;
+  while (end < value.abs()) {
+    end *= 10;
+  }
+  return end;
 }
 
 /// Owns sampling, throttles gestures, and discards superseded completions.
@@ -2253,10 +2575,17 @@ class _SampledGraph extends StatefulWidget {
   final GraphPainter painter;
   final bool interacting;
   final int? traceIndex;
+  final GraphTool tool;
+
+  /// The other curve of an area.
+  final int? areaTo;
   final FocusNode traceFocus;
   final ValueNotifier<Set<int>> blank;
   const _SampledGraph(
-      {required this.painter,
+      {super.key,
+      required this.painter,
+      this.tool = GraphTool.point,
+      this.areaTo,
       required this.interacting,
       required this.traceFocus,
       required this.blank,
@@ -2268,6 +2597,16 @@ class _SampledGraph extends StatefulWidget {
 class _SampledGraphState extends State<_SampledGraph> {
   FocusNode get _traceFocus => widget.traceFocus;
   int? _traceSample;
+
+  /// Where the tangent touches, and the edges of the area. Null until then.
+  double? _touch;
+  (double, double)? _edges;
+  bool _movesFirst = false;
+
+  /// The special points under the mouse and under the last tap.
+  GraphMarker? _near, _tapped;
+  Offset? _down;
+  GraphPainter? _painter;
   final _cache = <String, GraphSamples>{};
   GraphSamples _samples = const GraphSamples();
   String? _key;
@@ -2377,6 +2716,7 @@ class _SampledGraphState extends State<_SampledGraph> {
           ]);
       _slots = slots;
       _expressions = expressions;
+      _near = _tapped = null;
     }
     _contentKey = contentKey;
     ++_generation;
@@ -2410,9 +2750,15 @@ class _SampledGraphState extends State<_SampledGraph> {
     final request = _latestRequest!;
     _running = true;
     try {
-      final samples = await GraphSamplingService.graph(request);
+      var samples = await GraphSamplingService.graph(request);
       if (!mounted) return;
       _cache[key] = samples;
+      // Points stay where they are while the view moves.
+      if (request['coarse'] == true &&
+          generation == _generation &&
+          _samples.markers.length == samples.curves.length) {
+        samples = samples.withMarkers(_samples.markers);
+      }
       if (_cache.length > 8) _cache.remove(_cache.keys.first);
       if (generation == _generation) {
         setState(() {
@@ -2438,29 +2784,192 @@ class _SampledGraphState extends State<_SampledGraph> {
     }
   }
 
+  /// The picture on the screen as PNG, twice as fine, with the names of the
+  /// curves.
+  Future<Uint8List> image(TextDirection direction) async {
+    final painter = _painter!, size = context.size!;
+    const fine = 2.0;
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder)..scale(fine);
+    canvas.clipRect(Offset.zero & size);
+    canvas.drawColor(painter.paper, BlendMode.src);
+    painter.paint(canvas, size);
+    var top = 10.0;
+    void line(String text, Color? color) {
+      final label = TextPainter(
+          text: TextSpan(
+              text: text,
+              style: TextStyle(
+                  color: painter.ink,
+                  fontSize: 14,
+                  backgroundColor: painter.paper.withValues(alpha: 0.8))),
+          textDirection: direction,
+          maxLines: 1,
+          ellipsis: '…')
+        ..layout(maxWidth: math.max(40, size.width - 36));
+      if (color != null) {
+        canvas.drawCircle(
+            Offset(16, top + label.height / 2), 5, Paint()..color = color);
+      }
+      label.paint(canvas, Offset(26, top));
+      top += label.height + 4;
+      label.dispose();
+    }
+
+    for (final (i, slot) in painter.functionIndices.indexed) {
+      final read = GraphExpression.read(painter.functions[i]);
+      final text = read
+          .withValues(painter.parameters[slot] ?? const {});
+      line(
+          read.problem == null && read.isFunction
+              ? 'Y${slot + 1} = ${text.text}'
+              : painter.functions[i],
+          painter.getColorForFunction(slot));
+    }
+    for (final text in _readout) {
+      line(text, null);
+    }
+    final picture = recorder.endRecording();
+    final image = await picture.toImage(
+        (size.width * fine).ceil(), (size.height * fine).ceil());
+    picture.dispose();
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    image.dispose();
+    return data!.buffer.asUint8List();
+  }
+
+  List<String> _readout = const [];
+
+  /// The curve [index] with its sliders, as a function.
+  GraphCurve _curve(int index) => graphFunction(
+      GraphExpression.read(widget.painter.functions[index]).withValues(
+          widget.painter.parameters[widget.painter.functionIndices[index]] ??
+              const {}));
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
         builder: (context, constraints) {
-          _schedule(constraints.biggest);
+          final size = constraints.biggest;
+          _schedule(size);
           final t = AppLocalizations.of(context);
-          final points = widget.traceIndex != null &&
-                  widget.traceIndex! < _samples.curves.length
-              ? _samples.curves[widget.traceIndex!]
-              : const <PlotPt>[];
+          final view = widget.painter;
+          final unit = 25 * view.scale;
+          double xAt(double dx) => (dx - size.width / 2 - view.offset.dx) / unit;
+          // Two and a half pixels are as near as a finger gets.
+          double neat(double dx) => neatCoordinate(xAt(dx), 5 / unit);
+          double pixelOf(double x) => x * unit + size.width / 2 + view.offset.dx;
+
+          final tracing = widget.traceIndex != null &&
+              widget.traceIndex! < _samples.curves.length;
+          final points =
+              tracing ? _samples.curves[widget.traceIndex!] : const <PlotPt>[];
           final index = points.isEmpty
               ? null
               : (_traceSample ?? traceSampleIndex(points, 0) ?? 0)
                   .clamp(0, points.length - 1);
-          final trace = index == null ? null : points[index];
-          final painter =
-              widget.painter.withSamples(_samples, tracePoint: trace);
-          void locate(Offset local) {
+          final tool = widget.tool;
+          var trace = index == null ? null : points[index];
+          double? slope;
+          var area = const <(double, double, double)>[];
+          final readout = <String>[];
+          if (tracing && trace == null) readout.add(t.graphTraceWaiting);
+          if (tracing && tool != GraphTool.point && trace != null) {
+            final f = _curve(widget.traceIndex!);
+            if (tool == GraphTool.tangent) {
+              final x = _touch ??
+                  neatCoordinate(trace.x, 5 / unit);
+              final y = f(x);
+              trace = (x: x, y: y ?? 0, ok: y != null && y.isFinite);
+              final m = trace.ok ? slopeAt(f, x) : double.nan;
+              readout.add('x = ${shortNumber(x)}, y = '
+                  '${trace.ok ? shortNumber(trace.y) : t.graphUndefined}');
+              readout.add('${t.graphSlope} = '
+                  '${m.isFinite ? shortNumber(m) : t.graphUndefined}');
+              if (m.isFinite) {
+                slope = m;
+                readout.add(lineText(m, x, trace.y));
+              }
+            } else {
+              trace = null;
+              final (a, b) = _edges ??
+                  (neat(size.width * 0.5), neat(size.width * 0.75));
+              final g = widget.areaTo == null ? null : _curve(widget.areaTo!);
+              final (from, to) = (math.min(a, b), math.max(a, b));
+              final found = areaBetween(f, g, from, to);
+              readout.add('${shortNumber(from)} ≤ x ≤ ${shortNumber(to)}');
+              if (found == null) {
+                readout.add(t.graphAreaNone);
+              } else {
+                if (g == null) {
+                  readout.add('∫ = ${shortNumber(found.integral)}');
+                }
+                // Below the axis the integral is negative, the area is not.
+                if (g != null ||
+                    (found.area - found.integral).abs() > 1e-9 * found.area) {
+                  readout.add('${t.graphToolArea} = ${shortNumber(found.area)}');
+                }
+                area = [
+                  for (var i = 0; i <= 200; i++)
+                    if (from + (to - from) * i / 200 case final x)
+                      (x, f(x) ?? 0, g?.call(x) ?? 0)
+                ];
+              }
+            }
+          } else if (trace != null) {
+            readout.add('x = ${trace.x.toStringAsPrecision(6)}, y = '
+                '${trace.ok ? trace.y.toStringAsPrecision(6) : t.graphUndefined}');
+          }
+          _readout = readout;
+          final painter = _painter = view.withSamples(_samples,
+              tracePoint: trace,
+              slope: slope,
+              area: area,
+              named: tracing ? null : _near ?? _tapped,
+              traced: tracing ? widget.traceIndex : null);
+
+          void locate(Offset local, {bool down = false}) {
             if (points.isEmpty) return;
             _traceFocus.requestFocus();
-            final x =
-                (local.dx - constraints.maxWidth / 2 - painter.offset.dx) /
-                    (25 * painter.scale);
-            setState(() => _traceSample = traceSampleIndex(points, x));
+            final x = neat(local.dx);
+            setState(() {
+              switch (tool) {
+                case GraphTool.point:
+                  _traceSample = traceSampleIndex(points, xAt(local.dx));
+                case GraphTool.tangent:
+                  _touch = x;
+                case GraphTool.area:
+                  var (a, b) = _edges ??
+                      (neat(size.width * 0.5), neat(size.width * 0.75));
+                  if (down) {
+                    // The nearer edge is taken; further away a new area begins.
+                    final toA = (pixelOf(a) - local.dx).abs(),
+                        toB = (pixelOf(b) - local.dx).abs();
+                    _movesFirst = toA < toB;
+                    if (math.min(toA, toB) > 28) {
+                      _movesFirst = false;
+                      a = b = x;
+                    }
+                  }
+                  _edges = _movesFirst ? (x, b) : (a, x);
+              }
+            });
+          }
+
+          GraphMarker? markerAt(Offset local, double reach) {
+            GraphMarker? best;
+            var nearest = reach;
+            for (final m in _samples.markers.expand((l) => l)) {
+              final at = Offset(pixelOf(m.x),
+                  size.height / 2 + view.offset.dy - m.y * unit * view.yRatio);
+              final d = (at - local).distance;
+              // Where curves meet is more than where one ends.
+              if (d < nearest - (m.kind == 'cross' ? 0 : 0.5) ||
+                  m.kind == 'cross' && d <= nearest) {
+                best = m;
+                nearest = d;
+              }
+            }
+            return best;
           }
 
           return Stack(
@@ -2470,7 +2979,7 @@ class _SampledGraphState extends State<_SampledGraph> {
                   includeSemantics: false,
                   focusNode: _traceFocus,
                   onKeyEvent: (_, event) {
-                    if (event is! KeyDownEvent || index == null) {
+                    if (event is KeyUpEvent || index == null) {
                       return KeyEventResult.ignored;
                     }
                     final delta =
@@ -2480,33 +2989,77 @@ class _SampledGraphState extends State<_SampledGraph> {
                                 ? -1
                                 : 0;
                     if (delta == 0) return KeyEventResult.ignored;
-                    setState(() => _traceSample =
-                        (index + delta).clamp(0, points.length - 1));
+                    setState(() {
+                      // One step more of what [neat] counts in.
+                      double next(double x) =>
+                          neatCoordinate(x, 5 / unit) +
+                          delta * neatStep(5 / unit);
+                      double step(double x) =>
+                          neatCoordinate(next(x), 5 / unit);
+                      switch (tool) {
+                        case GraphTool.point:
+                          _traceSample =
+                              (index + delta).clamp(0, points.length - 1);
+                        case GraphTool.tangent:
+                          _touch = step(_touch ?? points[index].x);
+                        case GraphTool.area:
+                          final (a, b) = _edges ??
+                              (neat(size.width * 0.5), neat(size.width * 0.75));
+                          _edges =
+                              _movesFirst ? (step(a), b) : (a, step(b));
+                      }
+                    });
                     return KeyEventResult.handled;
                   },
-                  child: Listener(
-                      onPointerDown: widget.traceIndex == null
-                          ? null
-                          : (e) => locate(e.localPosition),
-                      onPointerMove: widget.traceIndex == null
-                          ? null
-                          : (e) => locate(e.localPosition),
-                      child: RepaintBoundary(
-                          child: CustomPaint(painter: painter)))),
+                  child: MouseRegion(
+                      onExit: (_) {
+                        if (_near != null) setState(() => _near = null);
+                      },
+                      child: Listener(
+                          onPointerHover: (e) {
+                            final found = markerAt(e.localPosition, 10);
+                            if (found != _near) setState(() => _near = found);
+                          },
+                          onPointerDown: (e) {
+                            _down = e.localPosition;
+                            if (tracing) locate(e.localPosition, down: true);
+                          },
+                          onPointerMove: tracing
+                              ? (e) => locate(e.localPosition)
+                              : null,
+                          onPointerUp: (e) {
+                            final from = _down;
+                            _down = null;
+                            if (tracing ||
+                                from == null ||
+                                (e.localPosition - from).distance > 8) {
+                              return;
+                            }
+                            final found = markerAt(e.localPosition, 24);
+                            if (found != _tapped) {
+                              setState(() => _tapped = found);
+                            }
+                          },
+                          child: RepaintBoundary(
+                              child: CustomPaint(painter: painter))))),
               if (widget.traceIndex != null)
                 Positioned(
                     top: 6,
                     left: 8,
                     child: IgnorePointer(
                         child: Material(
-                            color: Theme.of(context).colorScheme.surface,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .surface
+                                .withValues(alpha: 0.9),
+                            borderRadius: BorderRadius.circular(8),
                             child: Padding(
-                                padding: const EdgeInsets.all(6),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 10, vertical: 6),
                                 child: Text(
-                                    trace == null
-                                        ? AppLocalizations.of(context)
-                                            .graphTraceWaiting
-                                        : 'x = ${trace.x.toStringAsPrecision(6)}, y = ${trace.ok ? trace.y.toStringAsPrecision(6) : AppLocalizations.of(context).graphUndefined}',
+                                    readout.isEmpty
+                                        ? t.graphTraceWaiting
+                                        : readout.join('\n'),
                                     key: const ValueKey(
                                         'graph-trace-readout')))))),
               if (_error || _noRealValues)

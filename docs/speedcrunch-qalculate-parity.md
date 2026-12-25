@@ -69,14 +69,16 @@ input and graphs always use radians.
 
 - **Precision.** Both programs compute functions to more digits; Qalculate! has
   arbitrary precision. Rational arithmetic is exact here, and `evalf(…, N)`,
-  `pi(N)` and similar give more digits, but functions of this language have
-  about 15.
+  `pi(N)`, `sqrt(2) to 50 digits` and similar give more digits, but functions
+  of this language have about 15.
 - **Exchange rates.** The 44 currencies in the app's offline table work.
-  Nothing is downloaded, and the remaining currencies are missing.
+  **Update rates**, in the settings and below a conversion, fetches the
+  reference rates of the European Central Bank; nothing is downloaded without
+  that tap. The remaining currencies are missing.
 - **Uncertainty.** First-order propagation only, no interval arithmetic.
 - **Qalculate! functions:** `multilimit`, `export`, `load`, `save`, `command`,
-  `message`, `warning`, `title`, `latex`, `register`, `stack`. RPN mode is
-  missing altogether. Running commands from an expression is left out on purpose.
+  `message`, `warning`, `title`, `latex`, `register`, `stack`. Postfix input
+  such as `3 4 + 5 *` is read, but there is no RPN mode with a stack. Running commands from an expression is left out on purpose.
 - **Variables:** the unit-pair relations such as `Hz_to_J`, and `uptime`. Masses
   in MeV/c² or u come from a conversion. `ans2` to `ans5` work in the
   calculator; the notepad refers to lines instead.

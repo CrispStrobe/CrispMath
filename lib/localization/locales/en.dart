@@ -799,6 +799,18 @@ class EnLocalizations implements AppLocalizations {
   @override
   String currencyRateNote(String month) => 'Approximate rate from $month';
   @override
+  String get ratesUpdate => 'Update rates';
+  @override
+  String get ratesTitle => 'Exchange rates';
+  @override
+  String ratesBuiltIn(String month) => '$month, built in. Updating asks frankfurter.dev for the rates of the European Central Bank.';
+  @override
+  String ratesOfDay(String day) => 'European Central Bank, $day';
+  @override
+  String ratesUpdated(String day) => 'New calculations use the rates of $day.';
+  @override
+  String get ratesFailed => 'The rates could not be updated. The old ones stay in use.';
+  @override
   String get errorManySolutions => 'These equations have infinitely many solutions.';
   @override
   String get errorCannotSolveSystem => 'These equations could not be solved.';
@@ -2240,6 +2252,54 @@ class EnLocalizations implements AppLocalizations {
   String graphTraceSlot(int slot) => 'Trace Y$slot';
   @override
   String get graphTraceHint => 'Tap or drag a curve. Use ← / → to step.';
+  @override
+  String get graphToolPoint => 'Point';
+  @override
+  String get graphToolTangent => 'Tangent';
+  @override
+  String get graphToolArea => 'Area';
+  @override
+  String get graphSlope => 'slope';
+  @override
+  String get graphAreaToAxis => 'to the x-axis';
+  @override
+  String graphAreaToSlot(int slot) => 'to Y$slot';
+  @override
+  String get graphAreaNone => 'no finite area here';
+  @override
+  String get graphSaveImage => 'Save as image';
+  @override
+  String get graphImageFailed => 'The image could not be saved.';
+  @override
+  String get graphDataPoints => 'Data points…';
+  @override
+  String get graphDataHint => 'One point per line, for example from a spreadsheet: 1, 2.5';
+  @override
+  String get graphDataInvalid => 'Each line needs one or two numbers.';
+  @override
+  String graphDataCount(int n) => '$n points';
+  @override
+  String get graphDataShow => 'Show points';
+  @override
+  String get graphFitCurve => 'Fit a curve';
+  @override
+  String get graphFitLinear => 'Line';
+  @override
+  String get graphFitQuadratic => 'Parabola';
+  @override
+  String get graphFitCubic => 'Cubic';
+  @override
+  String get graphFitExponential => 'Exponential';
+  @override
+  String get graphFitLogarithmic => 'Logarithmic';
+  @override
+  String get graphFitPower => 'Power';
+  @override
+  String graphPlayParameter(String name) => 'Animate $name';
+  @override
+  String graphPauseParameter(String name) => 'Stop $name';
+  @override
+  String graphParameterValue(String name) => 'Value of $name';
   @override
   String get graphTraceWaiting => 'Trace: waiting for samples';
   @override

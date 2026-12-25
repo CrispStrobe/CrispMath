@@ -2,9 +2,49 @@
 //
 // Notepad V2 Tier C: offline currency conversion.
 //
-// Bundled exchange rates (USD-based, updated per app release).
+// Bundled exchange rates (USD-based, updated per app release), or newer ones
+// that somebody asked for.
 // Recognizes `N USD in EUR`, `$150 in GBP`, `100 EUR in JPY`, etc.
 // Returns null for non-currency expressions.
+
+/// Rates of one day, per US dollar.
+class ExchangeRates {
+  const ExchangeRates(this.of, this.since, this.perUsd);
+
+  /// The day of the rates, and when this device began to use them.
+  final DateTime of, since;
+  final Map<String, double> perUsd;
+
+  /// Throws a [FormatException] for anything but a plausible table.
+  factory ExchangeRates.read(Object? json, DateTime since) {
+    if (json is! Map || json['base'] != 'USD' || json['rates'] is! Map) {
+      throw const FormatException('No exchange rates');
+    }
+    final of = DateTime.tryParse('${json['date']}');
+    final rates = <String, double>{'USD': 1};
+    for (final MapEntry(:key, :value) in (json['rates'] as Map).entries) {
+      final old = CurrencyEvaluator._bundled[key];
+      if (old == null || value is! num) continue;
+      final rate = value.toDouble();
+      // A thousandfold change is a mistake, not a market.
+      if (!(rate > old / 1000 && rate < old * 1000)) {
+        throw FormatException('Implausible rate', '$key $value');
+      }
+      rates['$key'] = rate;
+    }
+    if (of == null || rates.length < 10) {
+      throw const FormatException('No exchange rates');
+    }
+    return ExchangeRates(of, since, rates);
+  }
+
+  Map<String, dynamic> toJson() => {
+        'base': 'USD',
+        'date': of.toIso8601String(),
+        'since': since.toIso8601String(),
+        'rates': perUsd,
+      };
+}
 
 class CurrencyEvaluator {
   /// Try to evaluate [input] as a currency conversion.
@@ -47,8 +87,8 @@ class CurrencyEvaluator {
 
   /// Bundled exchange rates relative to USD = 1.0.
   /// Source: approximate mid-market rates as of 2026-06-01.
-  /// Updated per app release — no network calls.
-  static const Map<String, double> _rates = {
+  /// Updated per app release.
+  static const Map<String, double> _bundled = {
     'USD': 1.0,
     'EUR': 0.92,
     'GBP': 0.79,
@@ -95,8 +135,36 @@ class CurrencyEvaluator {
     'UAH': 41.2,
   };
 
-  /// When the rates were taken.
+  static Map<String, double> _rates = _bundled;
+
+  /// When the bundled rates were taken.
   static final DateTime ratesOf = DateTime(2026, 6);
+
+  /// Newer rates; currencies they do not have keep the bundled ones.
+  static ExchangeRates? get current => _current;
+  static ExchangeRates? _current;
+  static set current(ExchangeRates? rates) {
+    _current = rates;
+    _rates = rates == null ? _bundled : {..._bundled, ...rates.perUsd};
+    generation++;
+  }
+
+  /// Grows with every change of the rates.
+  static int generation = 0;
+
+  /// The day of the rates behind a result from [at]. Null if that is not known
+  /// any more.
+  static DateTime? dayOf(String expression, String result, DateTime at) {
+    final rates = _current;
+    if (rates == null || at.isBefore(rates.since)) {
+      return rates == null ? ratesOf : null;
+    }
+    final codes = RegExp(r'[A-Za-z]{3,}|[$€£¥₹₩]')
+        .allMatches('$expression $result')
+        .map((m) => _signs[m[0]!.toLowerCase()] ?? m[0]!.toUpperCase())
+        .where(_rates.containsKey);
+    return codes.every(rates.perUsd.containsKey) ? rates.of : ratesOf;
+  }
 
   /// Whether [result], `92 EUR`, was converted from another currency.
   static bool isConverted(String expression, String result) {
@@ -114,7 +182,7 @@ class CurrencyEvaluator {
     'pound': 'GBP', 'pounds': 'GBP', 'yen': 'JPY', 'franken': 'CHF',
   };
 
-  /// The bundled table, shared with the unit engine so `5 USD/h * 3 h in EUR`
+  /// The table, shared with the unit engine so `5 USD/h * 3 h in EUR`
   /// and `15 USD in EUR` can never use different rates.
   static Map<String, double> get ratesPerUsd => _rates;
 

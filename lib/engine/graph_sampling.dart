@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'graph_expression.dart';
 import 'graph_shapes.dart';
+import 'graph_tools.dart';
 import 'numeric_fallback.dart';
 import 'plot_types.dart';
 
@@ -18,6 +19,14 @@ class GraphSamples {
 
   /// By slot as well: what a function of x cannot show.
   final List<GraphShape> shapes;
+
+  GraphSamples withMarkers(List<List<GraphMarker>> markers) => GraphSamples(
+      curves: curves,
+      markers: markers,
+      special: special,
+      segments: segments,
+      shapes: shapes);
+
   const GraphSamples({
     this.curves = const [],
     this.markers = const [],
@@ -123,6 +132,8 @@ GraphSamples sampleGraph(
   final markers = <List<GraphMarker>>[];
   final shapes = <GraphShape>[];
   final values = request['parameters'] as List?;
+  final functions = <int, double? Function(double)>{};
+  final equations = <int, double? Function(double, double)>{};
   for (final (i, typed)
       in (request['functions'] as List).cast<String>().indexed) {
     final read = GraphExpression.read(typed).withValues({
@@ -131,7 +142,16 @@ GraphSamples sampleGraph(
     });
     if (read.problem != null || !read.isFunction) {
       curves.add(const []);
-      markers.add(const []);
+      markers.add([]);
+      if (read.problem == null &&
+          read.kind == GraphKind.equation &&
+          read.conditions.isEmpty) {
+        final side = NumericFallbackEvaluator.compile(
+            readLogarithms(read.parts.single));
+        if (side != null) {
+          equations[i] = (x, y) => side.evaluate({'x': x, 'y': y});
+        }
+      }
       shapes.add(read.problem != null
           ? const GraphShape()
           : graphShape(read,
@@ -147,6 +167,7 @@ GraphSamples sampleGraph(
     }
     shapes.add(const GraphShape());
     final eval = graphFunction(read, fallback: fallback);
+    functions[i] = eval;
     final points = <PlotPt>[];
     for (var i = 0; i <= steps; i++) {
       final x = xMin + (xMax - xMin) * i / steps;
@@ -163,6 +184,9 @@ GraphSamples sampleGraph(
           ? _markers(points, eval, (request['scale'] as num).toDouble())
           : [],
     );
+  }
+  if (request['annotations'] == true && !coarse) {
+    _crossings(request, functions, equations, markers);
   }
   var special = <PlotPt>[];
   var segments = <PlotSeg>[];
@@ -208,6 +232,43 @@ GraphSamples sampleGraph(
     segments: segments,
     shapes: shapes,
   );
+}
+
+/// Where a function meets another one, or a circle or line of an equation.
+void _crossings(
+    Map<String, dynamic> request,
+    Map<int, double? Function(double)> functions,
+    Map<int, double? Function(double, double)> equations,
+    List<List<GraphMarker>> markers) {
+  final xMin = (request['xMin'] as num).toDouble();
+  final xMax = (request['xMax'] as num).toDouble();
+  final xs = [for (var i = 0; i <= 600; i++) xMin + (xMax - xMin) * i / 600];
+  for (final MapEntry(key: i, value: f) in functions.entries) {
+    void add(double? Function(double) difference) {
+      final found = zerosAlong(difference, xs);
+      if (found.length > 40) return;
+      for (final x in found) {
+        final y = f(x);
+        if (y != null && y.isFinite) {
+          markers[i].add((x: x, y: y, kind: 'cross'));
+        }
+      }
+    }
+
+    for (final MapEntry(key: j, value: g) in functions.entries) {
+      if (j <= i) continue;
+      add((x) {
+        final a = f(x), b = g(x);
+        return a == null || b == null ? null : a - b;
+      });
+    }
+    for (final side in equations.values) {
+      add((x) {
+        final y = f(x);
+        return y == null ? null : side(x, y);
+      });
+    }
+  }
 }
 
 List<GraphMarker> _markers(
@@ -269,6 +330,12 @@ List<GraphMarker> _markers(
   }
   if (points.last.ok && points.last.y == 0) {
     result.add((x: points.last.x, y: 0, kind: 'root'));
+  }
+  final start = points.first.x < 0 && points.last.x > 0 ? eval(0) : null;
+  if (start != null &&
+      start.isFinite &&
+      result.every((m) => m.x.abs() > tolerance)) {
+    result.add((x: 0, y: start, kind: 'axis'));
   }
   return result;
 }

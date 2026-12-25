@@ -803,6 +803,18 @@ class EsLocalizations implements AppLocalizations {
   @override
   String currencyRateNote(String month) => 'Cambio aproximado de $month';
   @override
+  String get ratesUpdate => 'Actualizar los tipos';
+  @override
+  String get ratesTitle => 'Tipos de cambio';
+  @override
+  String ratesBuiltIn(String month) => '$month, incluidos. Al actualizar se piden a frankfurter.dev los tipos del Banco Central Europeo.';
+  @override
+  String ratesOfDay(String day) => 'Banco Central Europeo, $day';
+  @override
+  String ratesUpdated(String day) => 'Los cálculos nuevos usan los tipos del $day.';
+  @override
+  String get ratesFailed => 'No se pudieron actualizar los tipos. Se siguen usando los anteriores.';
+  @override
   String get errorManySolutions => 'Estas ecuaciones tienen infinitas soluciones.';
   @override
   String get errorCannotSolveSystem => 'No se pudieron resolver estas ecuaciones.';
@@ -3765,6 +3777,54 @@ class EsLocalizations implements AppLocalizations {
   String graphTraceSlot(int slot) => 'Recorrer Y$slot';
   @override
   String get graphTraceHint => 'Toca o arrastra una curva. Usa ← / → para avanzar.';
+  @override
+  String get graphToolPoint => 'Punto';
+  @override
+  String get graphToolTangent => 'Tangente';
+  @override
+  String get graphToolArea => 'Área';
+  @override
+  String get graphSlope => 'pendiente';
+  @override
+  String get graphAreaToAxis => 'hasta el eje x';
+  @override
+  String graphAreaToSlot(int slot) => 'hasta Y$slot';
+  @override
+  String get graphAreaNone => 'aquí no hay área finita';
+  @override
+  String get graphSaveImage => 'Guardar como imagen';
+  @override
+  String get graphImageFailed => 'No se pudo guardar la imagen.';
+  @override
+  String get graphDataPoints => 'Puntos de datos…';
+  @override
+  String get graphDataHint => 'Un punto por línea, por ejemplo de una hoja de cálculo: 1; 2,5';
+  @override
+  String get graphDataInvalid => 'Cada línea necesita uno o dos números.';
+  @override
+  String graphDataCount(int n) => '$n puntos';
+  @override
+  String get graphDataShow => 'Mostrar los puntos';
+  @override
+  String get graphFitCurve => 'Ajustar una curva';
+  @override
+  String get graphFitLinear => 'Recta';
+  @override
+  String get graphFitQuadratic => 'Parábola';
+  @override
+  String get graphFitCubic => 'Cúbica';
+  @override
+  String get graphFitExponential => 'Exponencial';
+  @override
+  String get graphFitLogarithmic => 'Logarítmica';
+  @override
+  String get graphFitPower => 'Potencia';
+  @override
+  String graphPlayParameter(String name) => 'Animar $name';
+  @override
+  String graphPauseParameter(String name) => 'Detener $name';
+  @override
+  String graphParameterValue(String name) => 'Valor de $name';
   @override
   String get graphTraceWaiting => 'Recorrido: esperando muestras';
   @override

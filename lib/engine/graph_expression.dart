@@ -109,10 +109,20 @@ class GraphExpression {
       r'|,\s*$|\.\.|(?<!\d)\.(?!\d)');
 
   static GraphExpression _read(String typed) {
+    // `x^2 for x > 0`: the word belongs to the range.
+    final ranged = _range(typed).$2.isNotEmpty;
+    // They would become sliders.
+    final between = RegExp(r'(?<=[\s)\d])(?:from|to|von|bis|desde|hasta)(?=[\s(\d-])')
+        .allMatches(typed);
+    if (between.isNotEmpty) {
+      return _wrong(GraphProblem.unknownWords,
+          {for (final m in between) m[0]!}.toList());
+    }
     final strange = unknownWords(
         readNotation(typed),
         (w) =>
             _known(w) ||
+            ranged && _rangeWord.hasMatch(' $w ') ||
             kKnownFunctions.containsKey(w) ||
             kKnownConstants.contains(w));
     if (strange.isNotEmpty) return _wrong(GraphProblem.unknownWords, strange);
@@ -218,8 +228,7 @@ class GraphExpression {
   static (String, List<String>) _range(String text) {
     final braces = RegExp(r'^(.*\S)\s*\{([^{}]*)\}\s*$').firstMatch(text);
     if (braces != null) return (braces[1]!, _split(braces[2]!, RegExp(',')));
-    final word = _split(
-        text, RegExp(r'\s(?:for|if|when|für|wenn|pour|si|para)\s', caseSensitive: false));
+    final word = _split(text, _rangeWord);
     if (word.length == 2) return (word[0], _split(word[1], RegExp(',')));
     final parts = _split(text, RegExp(','));
     final limits = parts.skip(1).takeWhile((p) => RegExp('[<>]').hasMatch(p));
@@ -227,6 +236,10 @@ class GraphExpression {
         ? (parts.first, limits.toList())
         : (text, const []);
   }
+
+  static final _rangeWord = RegExp(
+      r'\s(?:for|if|when|für|wenn|pour|si|para)\s',
+      caseSensitive: false);
 
   /// How the slot keeps [typed]: a function as its body, since its name is
   /// `Y1`, everything else as an equation with room around its sign.

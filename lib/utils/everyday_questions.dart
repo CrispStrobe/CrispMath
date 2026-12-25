@@ -6,6 +6,9 @@
 // of the calculator language, so the history shows how it was understood.
 
 import '../engine/calc/calc_constants.dart';
+import '../engine/calc/calc_functions.dart';
+import '../engine/calc/calc_units.dart';
+import '../engine/symbolic_expr.dart' show kKnownFunctions;
 import '../engine/calc/calc_datasets.dart';
 
 const _l = 'A-Za-zÀ-ÖØ-öø-ÿ';
@@ -38,7 +41,8 @@ String? readQuestion(String source,
       _digits(s) ??
       _numbers(s) ??
       _random(s) ??
-      _units(s);
+      _units(s) ??
+      _call(s);
   if (read != null) return read;
   final named = _constants(s);
   return named == s ? null : named;
@@ -472,6 +476,45 @@ String? _units(String s) {
       .firstMatch(s);
   if (parts != null) return '${parts[1]}${parts[2]} + ${parts[3]}';
   return null;
+}
+
+/// `gcd 12 18`, `mean of 1, 2 and 3`, `bmi 70 kg 1.75 m`: the name of a
+/// function and its values, without brackets.
+String? _call(String s) {
+  final m = _re(r'^([a-z]\w{2,})\s+(?:of\s+|von\s+|de\s+)?((?:[-−]?\d|\.\d).*)$')
+      .firstMatch(s);
+  final name = m?[1]!.toLowerCase();
+  if (name == null ||
+      CalcUnits.byName(m![1]!) != null ||
+      !(calcFunctions.containsKey(name) || kKnownFunctions.containsKey(name))) {
+    return null;
+  }
+  final item = RegExp('\\s*([-−]?(?:\\d+(?:\\.\\d+)?|\\.\\d+))\\s*([$_l°%]*)'
+      '\\s*(?:[,;]|\\b(?:and|und|et|y)\\b)?');
+  final values = <String>[];
+  var end = 0;
+  final text = m[2]!;
+  while (end < text.length) {
+    final next = item.matchAsPrefix(text, end);
+    if (next == null || next.end == end) return null;
+    var unit = next[2]!;
+    end = next.end;
+    // The word between the last two values looks like a unit.
+    if (const {'and', 'und', 'et', 'y'}.contains(unit.toLowerCase())) unit = '';
+    if (unit.isNotEmpty && unit != '%' && CalcUnits.byName(unit) == null) {
+      return null;
+    }
+    final value = '${next[1]}${unit.isEmpty || unit == '%' ? unit : ' $unit'}';
+    // `5 ft 4 in` is one length.
+    if (unit == 'in' && values.isNotEmpty && values.last.endsWith(' ft')) {
+      values.last += ' $value';
+    } else {
+      values.add(value);
+    }
+  }
+  return values.length < 2
+      ? null
+      : '${name == 'average' ? 'mean' : name}(${values.join(', ')})';
 }
 
 const _planetNames = {

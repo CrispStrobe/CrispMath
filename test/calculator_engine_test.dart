@@ -71,8 +71,10 @@ void main() {
 
     test('integrate() of a non-elementary integrand still errors cleanly', () {
       if (engine.isNativeAvailable) return;
-      // exp(x^2) has no elementary antiderivative — no rule matches.
-      expect(engine.integrate('exp(x^2)', 'x'), startsWith('Error'));
+      // x^x has no antiderivative even with the usual special functions.
+      expect(engine.integrate('x^x', 'x'), startsWith('Error'));
+      // exp(x^2) has one with erfi.
+      expect(engine.integrate('exp(x^2)', 'x'), contains('erfi(x)'));
     });
   });
 

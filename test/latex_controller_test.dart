@@ -98,4 +98,23 @@ void main() {
     c.insert('a');
     expect(calls, greaterThanOrEqualTo(1));
   });
+
+  test('a space ends an exponent', () {
+    String typed(String text, {bool plain = false}) {
+      final c = LatexController()..plainText = plain;
+      for (final ch in text.split('')) {
+        ch == '^' && !plain
+            ? c.insert('^{}', cursorOffsetFromEnd: -1)
+            : c.insert(ch);
+      }
+      return c.text;
+    }
+
+    expect(typed('x^2 + 1'), 'x^{2} + 1');
+    expect(typed('5^m^2 a'), '5^{m^{2} a}', reason: 'only the inner one');
+    // Nothing is there yet, or more has to come.
+    expect(typed('x^ 2'), 'x^{ 2}');
+    expect(typed('x^2+ 1'), 'x^{2+ 1}');
+    expect(typed('x^2 + 1', plain: true), 'x^2 + 1');
+  });
 }

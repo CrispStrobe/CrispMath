@@ -805,7 +805,19 @@ class DeLocalizations implements AppLocalizations {
   @override
   String errorNumbersSideBySide(String a, String b) => 'Zwischen $a und $b fehlt ein Rechenzeichen.';
   @override
-  String currencyRateNote(String month) => 'Ungefährer Kurs vom Stand $month';
+  String currencyRateNote(String month) => 'Ungefährer Kurs, Stand $month';
+  @override
+  String get ratesUpdate => 'Kurse aktualisieren';
+  @override
+  String get ratesTitle => 'Wechselkurse';
+  @override
+  String ratesBuiltIn(String month) => '$month, mitgeliefert. Aktualisieren fragt frankfurter.dev nach den Kursen der Europäischen Zentralbank.';
+  @override
+  String ratesOfDay(String day) => 'Europäische Zentralbank, $day';
+  @override
+  String ratesUpdated(String day) => 'Neue Rechnungen verwenden die Kurse vom $day.';
+  @override
+  String get ratesFailed => 'Die Kurse konnten nicht aktualisiert werden. Die bisherigen gelten weiter.';
   @override
   String get errorManySolutions => 'Diese Gleichungen haben unendlich viele Lösungen.';
   @override
@@ -3858,6 +3870,54 @@ class DeLocalizations implements AppLocalizations {
   String graphTraceSlot(int slot) => 'Y$slot verfolgen';
   @override
   String get graphTraceHint => 'Kurve antippen oder ziehen. Mit ← / → schrittweise bewegen.';
+  @override
+  String get graphToolPoint => 'Punkt';
+  @override
+  String get graphToolTangent => 'Tangente';
+  @override
+  String get graphToolArea => 'Fläche';
+  @override
+  String get graphSlope => 'Steigung';
+  @override
+  String get graphAreaToAxis => 'bis zur x-Achse';
+  @override
+  String graphAreaToSlot(int slot) => 'bis Y$slot';
+  @override
+  String get graphAreaNone => 'hier keine endliche Fläche';
+  @override
+  String get graphSaveImage => 'Als Bild speichern';
+  @override
+  String get graphImageFailed => 'Das Bild konnte nicht gespeichert werden.';
+  @override
+  String get graphDataPoints => 'Datenpunkte…';
+  @override
+  String get graphDataHint => 'Ein Punkt pro Zeile, zum Beispiel aus einer Tabelle: 1; 2,5';
+  @override
+  String get graphDataInvalid => 'Jede Zeile braucht eine oder zwei Zahlen.';
+  @override
+  String graphDataCount(int n) => '$n Punkte';
+  @override
+  String get graphDataShow => 'Punkte zeigen';
+  @override
+  String get graphFitCurve => 'Kurve anpassen';
+  @override
+  String get graphFitLinear => 'Gerade';
+  @override
+  String get graphFitQuadratic => 'Parabel';
+  @override
+  String get graphFitCubic => 'Kubisch';
+  @override
+  String get graphFitExponential => 'Exponentiell';
+  @override
+  String get graphFitLogarithmic => 'Logarithmisch';
+  @override
+  String get graphFitPower => 'Potenzfunktion';
+  @override
+  String graphPlayParameter(String name) => '$name animieren';
+  @override
+  String graphPauseParameter(String name) => '$name anhalten';
+  @override
+  String graphParameterValue(String name) => 'Wert von $name';
   @override
   String get graphTraceWaiting => 'Verfolgen: warte auf Stützstellen';
   @override

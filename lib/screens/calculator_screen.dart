@@ -21,6 +21,9 @@ import 'package:flutter_math_fork/flutter_math.dart';
 
 // Engine imports
 import '../engine/app_state.dart';
+import '../engine/currency_evaluator.dart';
+import '../engine/graph_expression.dart';
+import '../engine/plot_request.dart';
 import '../engine/calculator_engine.dart';
 import '../engine/ode_question.dart';
 import '../widgets/native_bridge_status_listenable.dart';
@@ -759,6 +762,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
     if (numbers.problem case final String problem) {
       return wrong('Error: $problem', ours: true);
     }
+    if (_plotRequest(numbers.text) != null) return nothing;
     final text = _readNotation(closeBrackets(numbers.text));
     // `5 km to` still waits for its unit and is no product with a name "to".
     if (RegExp(r'(?:\s(?:to|as)|->|→)\s*$').hasMatch(text)) return nothing;
@@ -1638,6 +1642,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
       }
       // The history then shows how the numbers were read.
       expression = closeBrackets(numbers.text);
+      if (_plot(expression)) return;
       // `d/dx x^2`, `x + y = 3, x - y = 1`: calculated in the notation of the
       // app, shown as typed.
       final trimmed = _readNotation(expression).trim();
@@ -2066,14 +2071,72 @@ class CalculatorScreenState extends State<CalculatorScreen>
     return _engine.solve(preprocessed, variable);
   }
 
-  List<String> _unknownWords(String text) => text.contains(r'\')
-      ? const []
-      : unknownWords(
-          text,
-          (word) =>
-              hasMeaning(word) ||
-              _appState.userVariables.containsKey(word) ||
-              _appState.userFunctions.containsKey(word));
+  List<String> _unknownWords(String text) {
+    if (text.contains(r'\')) return const [];
+    final words = unknownWords(
+        text,
+        (word) =>
+            hasMeaning(word) ||
+            _appState.userVariables.containsKey(word) ||
+            _appState.userFunctions.containsKey(word));
+    // `1 btc to usd`: only one of the two is the problem.
+    final strange = [
+      for (final word in words)
+        if (!CurrencyEvaluator.knownCodes.contains(word.toUpperCase())) word
+    ];
+    return strange.isEmpty ? words : strange;
+  }
+
+  PlotRequest? _plotRequest(String text) {
+    final name = RegExp(r'^\s*[A-Za-z]+').firstMatch(text)?[0]?.trim();
+    if (name == null || _appState.userVariables.containsKey(name)) return null;
+    return readPlotRequest(LatexConversionUtils.fromLatex(text), body: (name) {
+      final function = _appState.userFunctions[name.toLowerCase()];
+      return function == null || function.arity != 1
+          ? null
+          : function.body.replaceAll(
+              RegExp('(?<![A-Za-z_])${function.paramVar}(?![A-Za-z_\\d(])'),
+              'x');
+    });
+  }
+
+  /// `plot x^2` opens the graph.
+  bool _plot(String text) {
+    final request = _plotRequest(text);
+    if (request == null) return false;
+    final t = AppLocalizations.of(context);
+    String? problem;
+    for (final plot in request.plots) {
+      final read = GraphExpression.read(plot);
+      problem ??= switch (read.problem) {
+        null => null,
+        GraphProblem.unknownWords => t.errorUnknownWords(read.words.join(', ')),
+        GraphProblem.noVariable => t.graphErrorNoVariable,
+        GraphProblem.unreadable => t.graphErrorUnreadable,
+      };
+    }
+    if (problem == null &&
+        !_appState.openInGraph(
+            [for (final p in request.plots) GraphExpression.stored(p)],
+            from: request.from,
+            to: request.to,
+            values: {
+              for (final MapEntry(:key, :value)
+                  in _appState.userVariables.entries)
+                if (double.tryParse(value) case final double v
+                    when v.isFinite)
+                  key: v
+            })) {
+      problem = t.allSlotsFull;
+    }
+    setState(() {
+      if (problem != null) {
+        _record(LatexConversionUtils.latexToReadable(text), 'Error: $problem');
+      }
+      _finishSubmittedInput(clearPreview: true);
+    });
+    return true;
+  }
 
   String _readNotation(String text) => readNotation(text,
       known: _appState.userVariables.keys.toSet(),

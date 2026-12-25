@@ -1,3 +1,33 @@
+## 25 December 2026 — The graph measures, and questions get their answers
+
+Three rounds against what people expect from Desmos, GeoGebra, Wolfram and a phone's search
+box. Before, much of it was answered with nonsense: words became products.
+
+**Questions.** `lib/utils/everyday_questions.dart` reads tips, discounts, shares, dates, mixed
+numbers, number words and units as people write them, in four languages, and `pi to 50 digits`
+has fifty correct ones. What cannot be read names the word at fault. A line such as
+`3 4 + 5 *` is read as postfix; it ends with its operator, so it needs no setting. There is no
+RPN stack with keys of its own.
+
+**Calculus.** `y' = 2y`, `x'' = -9x` and `dN/dt = r*N*(1-N/K), N(0) = 1` are solved as
+written. Improper integrals are calculated or called divergent, and "undecided" is an answer
+of its own. `1/(1+x^4)`, `sec(x)^3`, `sin(x)/x` and others have antiderivatives, partial
+fractions have `apart`, and the worked steps end in the result that is shown above them.
+
+**Graph.** Where curves meet each other, the axes and their extremes there are small dots; a
+tap or the mouse names one. The trace has a tangent and an area: to the x-axis or to another
+curve, moved by its edges. Sliders play, take a typed value and grow with it. Points can be
+pasted from a table and get a line, parabola, exponential or power curve, ordered by the
+adjusted R². The plot is saved as an image with the names of its curves. `plot x^2 from 0 to 4`
+in the calculator opens the graph; in the pretty input a space now leaves an exponent.
+
+**Exchange rates** stay offline until somebody taps "Update rates". Then `frankfurter.dev`
+is asked for the table of the European Central Bank, without amounts or currencies; an
+implausible table is refused, and currencies the bank does not list keep the bundled rate and
+its date.
+
+Some tests changed what they expect, because integrals they called impossible are now solved.
+
 ## 25 December 2026 — The packaged apps calculate what the browser does
 
 The suites run without the native library, so nothing had shown what the last rounds did in

@@ -28,6 +28,7 @@ import 'calc/calc_hint.dart';
 import 'notepad.dart';
 import 'linked_graph.dart';
 import 'notepad_plot.dart';
+import 'currency_evaluator.dart';
 import 'graph_expression.dart';
 import 'graph_viewport.dart';
 import 'result_evidence.dart';
@@ -244,6 +245,7 @@ class AppState extends ChangeNotifier {
 
   static const _kLocale = 'crisp.locale';
   static const _kNumberFormat = 'crisp.numberFormat';
+  static const _kExchangeRates = 'crisp.exchangeRates';
   static const _kDecimalPlaces = 'crisp.decimalPlaces';
   static const _kResultNotation = 'crisp.resultNotation';
   static const _kResultDigits = 'crisp.resultDigits';
@@ -476,6 +478,16 @@ class AppState extends ChangeNotifier {
 
     try {
       _prefs = await SharedPreferences.getInstance();
+      CurrencyEvaluator.current = null;
+      if (_prefs!.getString(_kExchangeRates) case final String stored) {
+        try {
+          final json = jsonDecode(stored) as Map;
+          CurrencyEvaluator.current = ExchangeRates.read(
+              json, DateTime.parse('${json['since']}'));
+        } catch (_) {
+          // The bundled rates are always there.
+        }
+      }
       final lang = _prefs!.getString(_kLocale);
       if (lang != null && const {'en', 'de', 'fr', 'es'}.contains(lang)) {
         _locale = Locale(lang);
@@ -1591,11 +1603,13 @@ class AppState extends ChangeNotifier {
     return params.putIfAbsent(name, () => 1.0);
   }
 
-  void setParameter(int slot, String name, double value) {
+  /// While a value runs by itself, it is stored only at its end.
+  void setParameter(int slot, String name, double value,
+      {bool persist = true}) {
     final params = functionParameters.putIfAbsent(slot, () => {});
-    if (params[name] == value) return;
+    if (params[name] == value && !persist) return;
     params[name] = value;
-    _persistParameters();
+    if (persist) _persistParameters();
     _notify({AppStateDomain.graphs});
   }
 
@@ -1711,6 +1725,49 @@ class AppState extends ChangeNotifier {
       _notify({AppStateDomain.navigation});
     }
     return slot;
+  }
+
+  void setExchangeRates(ExchangeRates rates) {
+    CurrencyEvaluator.current = rates;
+    _prefs?.setString(_kExchangeRates, jsonEncode(rates.toJson()));
+    _notify({AppStateDomain.settings});
+  }
+
+  /// Draws [plots] in free slots and opens the graph there. False without
+  /// enough of them. A plot that is there already is not drawn twice.
+  bool openInGraph(List<String> plots,
+      {double? from, double? to, Map<String, double> values = const {}}) {
+    final slots = <int>[];
+    for (final plot in plots) {
+      final there = graphFunctions.indexOf(plot);
+      final slot = there >= 0
+          ? there
+          : [
+              for (final (i, f) in graphFunctions.indexed)
+                if (f.isEmpty && !slots.contains(i)) i
+            ].firstOrNull;
+      if (slot == null) return false;
+      slots.add(slot);
+    }
+    for (final (i, slot) in slots.indexed) {
+      if (graphFunctions[slot] != plots[i]) updateFunction(slot, plots[i]);
+      for (final name in GraphExpression.read(plots[i]).parameters) {
+        if (values[name] case final double value) {
+          setParameter(slot, name, value);
+        }
+      }
+    }
+    final expression = GraphExpression.bodyOf(plots.first);
+    _requestedGraph = (
+      slot: slots.first,
+      plot: from == null || to == null || expression == null
+          ? null
+          : PlotSpec(expression: expression, variable: 'x', lo: from, hi: to)
+    );
+    _notify({AppStateDomain.graphs});
+    _requestedTab = 2;
+    _notify({AppStateDomain.navigation});
+    return true;
   }
 
   /// Bring an independent graph into a fresh document with its current slider
