@@ -311,6 +311,8 @@ void main() {
       'floor 3.7': '3',
       '12 in in cm': '30.48 cm',
     });
+    // Units stay units in a document that calls something `deg`.
+    expect(readQuestion('180 deg in rad'), isNull);
     // No even steps from the first to the last
     expect(readQuestion('1+3+...+10'), isNull);
     expect(readQuestion('1+3+6+...+99'), isNull);

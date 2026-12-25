@@ -621,7 +621,8 @@ String? _numbers(String s) {
               '((?:scientific|sci)(?:\\s+notation)?|wissenschaftlich)|(deg(?:rees?)?|grad)|(rad(?:ians?)?|bogenmaß)|'
               '(decimal|dezimal|décimal)|($_pct))\$')
       .firstMatch(s);
-  if (form != null) {
+  // `180 deg in rad` has two units already, also where `deg` has a value.
+  if (form != null && !_re(r'^[\d.,\s]+(?:deg(?:rees?)?|°|rad(?:ians?)?|grad)$').hasMatch(form[1]!)) {
     const names = ['hex', 'bin', 'oct', 'roman', 'scientific', 'deg', 'rad', 'decimal', '%'];
     for (var i = 0; i < names.length; i++) {
       if (form[i + 2] == null) continue;
