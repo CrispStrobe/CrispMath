@@ -52,6 +52,17 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('a temperature below zero is no difference', (tester) async {
+    await open(tester);
+    await type(tester, '4');
+    await type(tester, '-5 °C in °F');
+    expect(history().first, ('-5 °C in °F', '23 °F'));
+    await type(tester, '4');
+    await type(tester, '-1');
+    expect(history().first.$2, '3');
+    await close(tester);
+  });
+
   testWidgets('another input replaces the one that failed', (tester) async {
     await open(tester);
     await type(tester, 'foo(3)');

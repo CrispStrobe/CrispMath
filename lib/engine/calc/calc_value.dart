@@ -227,7 +227,16 @@ Quantity tidyUnit(Quantity q) {
     if (own != null) return convertTo(q, UnitExpr.of(own.$1));
     if (fast != null) return convertTo(q, UnitExpr.of(CalcUnits.byName(fast)!));
   }
-  final base = baseUnits(dim);
+  // `1500 W * 2 h * 0.30 €/kWh` is in euros and not in US dollars.
+  final money = unit.factors
+      .where((f) => f.$1.dim == CalcUnits.byName('USD')!.dim)
+      .firstOrNull;
+  final base = money == null
+      ? baseUnits(dim)
+      : UnitExpr([
+          for (final (u, e) in baseUnits(dim).factors)
+            (u.symbol == 'USD' ? money.$1 : u, e),
+        ]);
   if (base.factors.length < unit.factors.length) return convertTo(q, base);
   return q;
 }

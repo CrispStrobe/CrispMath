@@ -20,6 +20,14 @@ String readNotation(String source,
   // `5:30 h`
   source = source.replaceAll(
       RegExp(r'(?<=(?<![\d:])\d{1,2}:\d\d)\s*(?:hrs?|hours?|h|Uhr|Stunden)(?![\w²³^/*])'), '');
+  // `$2.5M`, `10k €`: beside money a letter is a number.
+  source = source
+      .replaceAllMapped(
+          RegExp(r'([$€£])\s?(\d[\d.,]*)\s?(k|K|M|bn|B|[Mm]io|[Mm]rd)\b(?!\s?\d)'),
+          (m) => '${m[1]}${m[2]} ${_shortNumbers[m[3]!.toLowerCase()]}')
+      .replaceAllMapped(
+          RegExp(r'(?<![\w.,$€£])(\d[\d.,]*)\s?(k|K|M|bn|B|[Mm]io|[Mm]rd)\.?\s?([$€£]|(?:EUR|USD|GBP|CHF)\b)'),
+          (m) => '(${m[1]} ${_shortNumbers[m[2]!.toLowerCase()]}) ${m[3]}');
   // `€ 45`
   source = source.replaceAll(RegExp(r'(?<=[€£¥$])[ \u00a0]+(?=\d)(?<!\d\s?[€£¥$][ \u00a0]+)'), '');
   if (!known.contains('avg') && !functions.contains('avg')) {
@@ -91,6 +99,11 @@ bool isPolarForm(String result) =>
 /// `1 + 1.732i`
 bool isPlainComplex(String result) =>
     RegExp(r'^[-+\d.\si]+$').hasMatch(result);
+
+const _shortNumbers = {
+  'k': 'thousand', 'm': 'million', 'mio': 'million', //
+  'b': 'billion', 'bn': 'billion', 'mrd': 'billion',
+};
 
 const _entries = r'\s*-?\d+(?:\.\d+)?(?:\s*,\s*-?\d+(?:\.\d+)?)*\s*';
 // Not the limits of `∫_{1}^{2}` or the parts of `\frac{1}{2}`

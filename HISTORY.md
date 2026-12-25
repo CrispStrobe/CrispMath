@@ -22,6 +22,10 @@
   of 2026 (`lib/utils/world_time.dart`). Places with unsettled rules are left out.
 - `{1,2,3} * 2`, `[1,2,3] . [4,5,6]`, `6 ft 2 in cm`, `5:30 h in min`, `100 km at 80 km/h` and
   `how long to drive 300 km at 120 km/h` are read; `(-8)^(1/3)` is shown as a number.
+- `$2.5M / 4`, `10C3`, `-5 °C in °F`, `5 ft 3`, `100 W for 3 h`, `10 km in 45 min`,
+  `5:30 min/km in km/h`, `5 GB at 50 mbit/s`, `MMXXVI in decimal`, `workdays until 2027-01-01`,
+  `two hundred and five` and `20% tip on $45 split 3 ways` are read too.
+- `1500 W * 2 h * 0.30 €/kWh` is `0.9 EUR`; it had been converted to US dollars.
 - 20,000 random formulas pass through the reading of everyday input unchanged.
 
 ## 25 December 2026 — Functions without brackets, shapes, bills and three more languages

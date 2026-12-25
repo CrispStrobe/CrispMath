@@ -1706,6 +1706,10 @@ class CalculatorScreenState extends State<CalculatorScreen>
     _submittedInputRevision = inputRevision;
     _traceInput('calculate-started', expression: expression);
     _resultEvidence = null;
+    // `-5 °C in °F` after a result: `Ans - 5 °C` means nothing.
+    expression = expression.replaceFirst(
+        RegExp(r'^\s*Ans\s*(?=[-−]\s*\d+(?:\.\d+)?\s*°?\s*[CF]\s+(?:to|in|as)\s+°?\s*[CFK]\s*$)'),
+        '');
     if (kDebugMode) debugPrint('CALC: "$expression"');
     try {
       final (code, note) = splitNote(expression);
