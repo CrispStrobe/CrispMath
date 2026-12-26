@@ -1,3 +1,9 @@
+## 26 December 2026 — Experimental historical print catalog
+
+- Staged immutable Lector 2B v1 and 4B v2 entries for F16, Q8_0 and Q4_K.
+  The desktop provider preserves page text and checks the downloaded bytes.
+  No library has been enabled. Packaged native qualification remains open.
+
 ## 25 December 2026 — The functions beside their graph
 
 - In a wide window the functions stand in a list beside the plot, each with its sliders below it

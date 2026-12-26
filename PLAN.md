@@ -3,6 +3,17 @@
 Living worklist. `[ ]` pending · `[~]` in-progress · `[x]` done.
 Completed items with details are in `HISTORY.md`.
 
+## Lector desktop OCR — 26 December 2026
+
+- [~] Six explicit Latin-print page aliases follow [CrispEmbed #356](https://github.com/CrispStrobe/CrispEmbed/pull/356).
+  The shipped 0.17.15 binding and native dependency remain unchanged.
+- [ ] After upstream CI and merge, qualify the matching packaged desktop
+  libraries and binding before updating the dependency lock. For each alias
+  compare the [fixture digest and expected reading](https://github.com/CrispStrobe/CrispEmbed/tree/2f4c51547666c8d9bae65bc89963a1f27f373c1b/tests/results/lector)
+  through the actual provider offline. Check rejection of missing gates,
+  incorrect model digests and unsupported runtimes. Record only passing library
+  SHA-256 and alias pairs in the runtime table. Keep math defaults unchanged.
+
 ## Connected worksheet work — 10 November 2026
 
 [PR 22](https://github.com/CrispStrobe/CrispMath/pull/22) follows the merged

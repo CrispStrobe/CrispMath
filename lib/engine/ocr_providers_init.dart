@@ -12,9 +12,12 @@ import 'package:crispembed/crispembed.dart'
         CrispGraniteVision,
         CrispLayout,
         CrispLightOnOcr,
+        CrispOcrOrchestrator,
         CrispOcrPipeline,
+        CrispOcrStageSpec,
         LayoutRegion;
 
+import 'lector_runtime.dart';
 import 'model_license_consent.dart';
 import 'ocr_cloud_llm.dart';
 import 'ocr_provider.dart';
@@ -283,6 +286,56 @@ class _LightOnOcrProvider implements OcrProvider {
           nThreads: _ocrThreads, libPath: bundledOcrLibraryPath);
     } catch (e) {
       return null;
+    }
+  }
+}
+
+/// Historical text must bypass the calculator's LaTeX normalization.
+class _LectorPageProvider implements OcrProvider {
+  _LectorPageProvider(this.model, this.path);
+
+  final OcrModelVariant model;
+  final String path;
+
+  @override
+  String get name => model.name;
+  @override
+  bool get isAvailable => File(path).existsSync();
+  @override
+  bool get requiresNetwork => false;
+  @override
+  bool get requiresApiKey => false;
+
+  @override
+  Future<OcrResult?> recognize(Uint8List imageBytes, int width, int height,
+      {void Function(int, int, double, double, double, double)?
+          onProgress}) async {
+    if (width <= 0 || height <= 0) return null;
+    final channels = imageBytes.length ~/ (width * height);
+    if (![1, 3, 4].contains(channels) ||
+        imageBytes.length != width * height * channels) {
+      return null;
+    }
+    if (!(await availableLectorModels()).contains(model) ||
+        !await matchesOcrPin(File(path), model)) {
+      return null;
+    }
+    final tmp = await Directory.systemTemp.createTemp('lector_page_');
+    CrispOcrOrchestrator? pipeline;
+    try {
+      final image = File('${tmp.path}/page.ppm');
+      await image.writeAsBytes(_toPpm(imageBytes, width, height, channels));
+      pipeline = CrispOcrOrchestrator.fromStages([
+        CrispOcrStageSpec(engine: 27, modelA: path, maxTokens: 3500),
+      ], nThreads: _ocrThreads, libPath: bundledOcrLibraryPath);
+      final raw = pipeline.run(image.path).text;
+      if (raw.trim().isEmpty) return null;
+      return OcrResult(text: raw, rawOutput: raw, providerName: name);
+    } on Exception {
+      return null;
+    } finally {
+      pipeline?.dispose();
+      await tmp.delete(recursive: true);
     }
   }
 }
@@ -684,6 +737,14 @@ Future<void> initOcrProviders() async {
     if (path != null) {
       OcrProviders.register(_LightOnOcrProvider(path, 'LightOnOCR (1B, fast)'));
       break;
+    }
+  }
+
+  // Page transcription always requires an explicit selection.
+  for (final model in await availableLectorModels()) {
+    final path = await OcrModelManager.localPath(model);
+    if (path != null && !OcrProviders.all.any((p) => p.name == model.name)) {
+      OcrProviders.register(_LectorPageProvider(model, path));
     }
   }
 

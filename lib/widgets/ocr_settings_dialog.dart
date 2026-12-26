@@ -5,6 +5,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../engine/lector_runtime.dart';
 import '../engine/model_license_consent.dart';
 import '../engine/ocr_model_manager.dart';
 import '../engine/ocr_provider.dart';
@@ -24,6 +25,7 @@ class _OcrSettingsDialogState extends State<OcrSettingsDialog> {
   final Map<String, bool> _downloaded = {};
   final Map<String, double> _downloadProgress = {};
   final Set<String> _downloading = {};
+  List<OcrModelVariant> _lector = const [];
   int _totalDiskUsage = 0;
   AppLocalizations get _t => AppLocalizations.of(context);
 
@@ -40,7 +42,10 @@ class _OcrSettingsDialogState extends State<OcrSettingsDialog> {
   }
 
   Future<void> _checkDownloaded() async {
-    for (final model in OcrModelCatalog.all) {
+    final lector = await availableLectorModels();
+    if (!mounted) return;
+    setState(() => _lector = lector);
+    for (final model in [...OcrModelCatalog.all, ...lector]) {
       final exists = await OcrModelManager.isDownloaded(model);
       if (mounted) setState(() => _downloaded[model.id] = exists);
     }
@@ -252,6 +257,8 @@ class _OcrSettingsDialogState extends State<OcrSettingsDialog> {
                   OcrModelCatalog.graniteVision),
               _buildSection('${t.ocrCatVisionLanguage} — LightOnOCR (${t.ocrQualFast1B})',
                   OcrModelCatalog.lightOnOcr),
+              if (_lector.isNotEmpty)
+                _buildSection('${t.ocrCatVisionLanguage} — Lector', _lector),
             ],
           ),
         ),

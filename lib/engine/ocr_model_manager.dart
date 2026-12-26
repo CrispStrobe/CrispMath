@@ -12,6 +12,8 @@
 
 import 'dart:io';
 
+import 'lector_runtime.dart';
+
 // Re-export catalog types (platform-independent, no dart:io).
 export 'ocr_model_catalog.dart';
 import 'ocr_model_catalog.dart';
@@ -45,6 +47,10 @@ class OcrModelManager {
     OcrModelVariant model, {
     void Function(int received, int total)? onProgress,
   }) async {
+    if (model.id.startsWith('lector-') &&
+        !(await availableLectorModels()).contains(model)) {
+      return null;
+    }
     final dir = await _modelsDir();
     final targetPath = '${dir.path}/${model.filename}';
     final tmpPath = '$targetPath.tmp';
@@ -85,7 +91,13 @@ class OcrModelManager {
       }
 
       await sink.close();
-      await File(tmpPath).rename(targetPath);
+      if (!await matchesOcrPin(tmpFile, model)) {
+        await tmpFile.delete();
+        client.close();
+        _activeDownloads.remove(model.id);
+        return null;
+      }
+      await tmpFile.rename(targetPath);
       client.close();
       _activeDownloads.remove(model.id);
       return targetPath;
