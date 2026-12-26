@@ -9,6 +9,7 @@ import 'package:crisp_math/engine/notepad_evaluator.dart';
 import 'package:crisp_math/engine/usual_units.dart';
 import 'package:crisp_math/main.dart';
 import 'package:crisp_math/services/notepad_dispatcher.dart';
+import 'package:crisp_math/utils/everyday_questions.dart';
 import 'package:crisp_math/utils/local_words.dart';
 import 'package:crisp_math/utils/result_style.dart';
 import 'package:crisp_math/utils/written_names.dart';
@@ -155,6 +156,18 @@ void main() {
     expect(asWritten('x_1'), 'x_1');
   });
 
+  test('dates have names', () async {
+    expect(await last(['start = 10 July 2027', 'start + 2 weeks']), '2027-07-24');
+    expect(await last(['trip start = 2027-07-10', 'trip end = 2027-07-24', 'days between trip start and trip end']),
+        '14 days');
+    // Counted from today
+    final day = DateTime.now().add(const Duration(days: 40));
+    final iso = day.toIso8601String().substring(0, 10);
+    expect(await last(['start = $iso', 'days until start']), '40 days');
+    expect(readWrittenDay('5 km'), isNull);
+    expect(readWrittenDay('24.12.2027'), '2027-12-24');
+  });
+
   testWidgets('the calculator does the same', (tester) async {
     SharedPreferences.setMockInitialValues({'crisp.onboardingDismissed': true});
     final app = AppState();
@@ -185,8 +198,13 @@ void main() {
     await ask('first number = 3; second number = 5');
     expect(await ask('first number + second number'), '8');
     expect(await ask('first number in % of 60'), '5%');
+    expect(await ask('start = 2027-03-01'), 'Stored start = 2027-03-01');
+    expect(await ask('start'), '2027-03-01');
+    expect(await ask('start + 2 weeks'), '2027-03-15');
+    expect(await ask('fuel use = 7 L/100 km'), 'Stored fuel use = 0.07 L/km');
+    expect(await ask('fuel use * 420 km'), '29.4 L');
     app.clearHistory();
-    for (final n in ['hourly_rate', 'Groesse', 'first_number', 'second_number']) {
+    for (final n in ['hourly_rate', 'Groesse', 'first_number', 'second_number', 'start', 'fuel_use']) {
       expect(app.userVariables, contains(n));
       app.removeVariable(n);
     }

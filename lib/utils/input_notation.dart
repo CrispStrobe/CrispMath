@@ -4,6 +4,7 @@
 // app calculates with: `d/dx x^2`, `∫x^2 dx`, `lim(x->0, f)`, `solve x^2 = 4`,
 // `x + y = 3, x - y = 1`, `10 choose 3`.
 
+import 'everyday_questions.dart';
 import '../engine/ode_question.dart';
 import 'postfix_notation.dart';
 import 'spoken_math.dart';
@@ -27,6 +28,8 @@ final _ofName = RegExp(
     r'\s+(of\s+|von\s+|de\s+)?(?:the\s+)?([A-Za-z_]\w*)\s*$',
     caseSensitive: false);
 
+final _defines = RegExp(r'^(\s*[A-Za-z_]\w*\s*:?=\s*)([^=]+)$');
+
 /// [source] in the notation of the app; the same text if nothing applies.
 ///
 /// [known] are the names that have a value, [functions] those the person has
@@ -39,6 +42,13 @@ String readNotation(String source,
   if (source.trim().isEmpty || source.length > 2000) return source;
   if (_differential(source.trim()) case final equation?) return equation;
   if (readPostfix(source, names: known) case final infix?) return infix;
+  // `start = 10 July 2027`
+  if (_defines.firstMatch(source) case final m?) {
+    if (readWrittenDay(m[2]!) case final day?) return '${m[1]}$day';
+  }
+  if (anyFunction) {
+    if (readPageDates(source.trim()) case final asked?) return asked;
+  }
   // `f'(x)` and `f''(2)` of a function that the person has defined
   if (functions.isNotEmpty || anyFunction && !source.contains('=')) {
     source = source.replaceAllMapped(

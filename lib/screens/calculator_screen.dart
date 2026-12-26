@@ -2373,7 +2373,9 @@ class CalculatorScreenState extends State<CalculatorScreen>
     return _readNotationOf(text);
   }
 
-  String _readNotationOf(String text) => _isDate(text.trim())
+  String _readNotationOf(String text) => _isDate(text.trim()) ||
+          // `start`, a stored date
+          _isDate(_appState.userVariables[text.trim()] ?? '')
       // Not two subtractions
       ? '${text.trim()} + 0 days'
       : readNotation(text,
@@ -2406,12 +2408,19 @@ class CalculatorScreenState extends State<CalculatorScreen>
     final valueExpression = match.group(2)!;
     try {
       // `d = 5 km`, `m = mean([1, 2, 6])`, `mask = 0xFF`
-      final extended = _evaluateExtended(valueExpression);
+      final date = _isDate(valueExpression.trim());
+      final extended =
+          _evaluateExtended(date ? '$valueExpression + 0 days' : valueExpression);
       if (extended != null && !extended.isError) {
-        _appState.setVariable(name, extended.raw ?? extended.text);
+        // `7 L/100 km` is no area.
+        final text = date
+            ? valueExpression.trim()
+            : rateAsTyped(valueExpression, extended.text) ?? extended.text;
+        _appState.setVariable(
+            name, text == extended.text ? extended.raw ?? text : text);
         setState(() {
           _record(
-              originalExpression, "Stored $shown = ${extended.text}");
+              originalExpression, "Stored $shown = $text");
           _finishSubmittedInput(justCalculated: true);
         });
         return;

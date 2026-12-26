@@ -32,7 +32,7 @@ String? readQuestion(String source,
   }
   if (known.isNotEmpty &&
       _word.allMatches(source).any((m) => known.contains(m[0]))) {
-    return null;
+    return _storedDates(source.trim(), known);
   }
   final now = today ?? DateTime.now();
   final asked = source.trim();
@@ -286,6 +286,36 @@ String _written(String s, DateTime now, {bool? past}) {
   return s;
 }
 
+final _storedDay = _re("^(?:how\\s+many\\s+|wie\\s?viele\\s+)?(days?|weeks?|months?|years?|tage|wochen|monate|jahre|jours|"
+    'semaines|mois|ans|d[ií]as|semanas|meses|años)\\s+(?:(until|till|to|before|bis|jusqu.?(?:à|au)?|hasta)|'
+    '(since|seit|depuis|desde)|(?:between|from|zwischen|von|entre|de|du|desde)\\s+($_name)\\s+'
+    '(?:and|to|until|und|bis|et|au|à|y|a|al|hasta))\\s+($_name)\\s*\\??\$');
+const _name = r'[A-Za-z_]\w*|\d{4}-\d{2}-\d{2}';
+
+/// `10 July 2027` or `24.12.2027` as `2027-07-10`, null for anything else
+String? readWrittenDay(String s, {DateTime? today}) {
+  if (s.length > 40 || !RegExp(r'\d').hasMatch(s) || !RegExp(r'[A-Za-z]{3}|\d\.\d+\.\d{4}').hasMatch(s)) {
+    return null;
+  }
+  final read = _written(s.trim(), today ?? DateTime.now(), past: false);
+  return RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(read) ? read : null;
+}
+
+/// `days until start` on a page that may have a line `start = …`
+String? readPageDates(String s) =>
+    _storedDay.hasMatch(s) && readQuestion(s) == null ? _storedDates(s, null) : null;
+
+/// `days until start`, which has been stored
+String? _storedDates(String s, Set<String>? known) {
+  final m = _storedDay.firstMatch(s);
+  bool isDay(String? d) =>
+      d == null || known == null || known.contains(d) || RegExp('^$_day\$').hasMatch(d);
+  if (m == null || !isDay(m[4]) || !isDay(m[5])) return null;
+  final unit = _unit(m[1]!);
+  if (m[3] != null) return '(today - ${m[5]}) to $unit';
+  return '(${m[5]} - ${m[4] ?? 'today'}) to $unit';
+}
+
 String? _dates(String s, DateTime now) {
   // `days in february 2028`
   final month = _re('^(?:(?:how\\s+many|wie\\s?viele|combien\\s+de|cu[áa]ntos)\\s+)?'
@@ -319,13 +349,14 @@ String? _dates(String s, DateTime now) {
               'mois|ans|d[ií]as|semanas|meses|años)\\s+'
               "(?:are\\s+(?:there\\s+)?|sind\\s+es\\s+|noch\\s+|hay\\s+|faltan\\s+|left\\s+)*"
               "(until|till|to|before|since|bis|seit|jusqu'?(?:à|au)?|depuis|hasta|desde)"
-              '\\s*$the\\s*$_day\$')
+              '\\s*$the\\s*\\(?$_day\\)?\$')
       .firstMatch(w);
   if (until != null) {
+    final day = until[3];
     final unit = _unit(until[1]!);
     return _re('^(?:since|seit|depuis|desde)').hasMatch(until[2]!)
-        ? '(today - ${until[3]}) to $unit'
-        : '(${until[3]} - today) to $unit';
+        ? '(today - $day) to $unit'
+        : '($day - today) to $unit';
   }
   final between = _re("^(?:(?:how\\s+many|wie\\s?viele|combien\\s+de|cu[áa]nt[oa]s)\\s+)?"
               '(days?|weeks?|months?|years?|tage|wochen|monate|jahre|jours|semaines|'

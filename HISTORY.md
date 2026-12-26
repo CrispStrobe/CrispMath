@@ -6,6 +6,8 @@
   the list of variables show names as they were written.
 - In the notepad `70 kg / (1.80 m)^2` was 38.9 instead of 21.6, and `(3 km + 200 m) * 2` was wrong:
   units were read without the parentheses.
+- In the calculator `start = 2027-03-01` was stored as 2023, two subtractions. It is a date now, and
+  so is `start = 10 July 2027`; `days until start` is answered in the calculator and the notepad.
 - Square and cubic units and speeds are read in words: `5 square meters in cm^2`,
   `20 Quadratmeter`, `100 Kilometer pro Stunde in m/s`, `5 mètres carrés en cm^2`. `2 pouces en cm`
   is 5.08; it was the inch of the French king.
