@@ -801,6 +801,28 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get errorNoSuchPoint => 'Diese Funktion hat keinen solchen Punkt.';
   @override
+  String get errorNoAsymptotes => 'Diese Funktion hat keine Asymptoten.';
+  @override
+  String get errorEndless => 'Es gibt unendlich viele Lösungen. Geben Sie beide Grenzen an, etwa zwischen 0 und 2pi.';
+  @override
+  String get errorNotPeriodic => 'Diese Funktion wiederholt sich nicht.';
+  @override
+  String get curveResultShape => 'Überblick';
+  @override
+  String get curveDomain => 'Definitionsbereich';
+  @override
+  String get curveRange => 'Wertebereich';
+  @override
+  String get curveSymmetry => 'Symmetrie';
+  @override
+  String get curveEven => 'Gerade: symmetrisch zur y-Achse';
+  @override
+  String get curveOdd => 'Ungerade: symmetrisch zum Ursprung';
+  @override
+  String get curvePeriod => 'Periode';
+  @override
+  String get curveAsymptotes => 'Asymptoten';
+  @override
   String get errorInfiniteSum => 'Diese unendliche Summe konnte nicht berechnet werden.';
   @override
   String errorUnknownWords(String words) => 'Diese Wörter haben hier keine Bedeutung: $words';
@@ -2070,6 +2092,16 @@ class DeLocalizations implements AppLocalizations {
         return 'Die Zahlen, für die ein Ausdruck einen Wert hat.';
       case 'tangent':
         return 'Die Gerade, die eine Kurve in einem Punkt berührt.';
+      case 'valuerange':
+        return 'Die Höhen, die eine Kurve erreicht.';
+      case 'asymptotes':
+        return 'Die Geraden, denen eine Kurve immer näher kommt.';
+      case 'period':
+        return 'Der kürzeste Abstand, nach dem sich eine Kurve wiederholt.';
+      case 'symmetry':
+        return 'Ob eine Funktion gerade, ungerade oder keines von beiden ist.';
+      case 'solvewithin':
+        return 'Die Lösungen einer Gleichung zwischen zwei Grenzen.';
       case 'apart':
         return 'Schreibt einen Bruch aus Polynomen als Summe von Partialbrüchen.';
       case 'dsolve':
@@ -2610,6 +2642,21 @@ class DeLocalizations implements AppLocalizations {
       ],
       'tangent': [
         'Auch in Worten: `Tangente an x^2 bei 3`.',
+      ],
+      'valuerange': [
+        'Auch in Worten: `Wertebereich von x^2 - 4x`.',
+      ],
+      'asymptotes': [
+        'Auch in Worten: `Asymptoten von 1/(x - 2)`.',
+      ],
+      'period': [
+        'Auch in Worten: `Periode von sin(2x)`.',
+      ],
+      'symmetry': [
+        'Auch in Worten: `Symmetrie von x^3 - x`.',
+      ],
+      'solvewithin': [
+        'Auch in Worten: `sin(x) = 1/2 zwischen 0 und 2pi`, `x^2 = 4, x > 0`.',
       ],
       'apart': [
         'Auch in Worten: `Partialbruchzerlegung von 1/(x^2 - 1)`.',

@@ -1835,8 +1835,9 @@ class CalculatorScreenState extends State<CalculatorScreen>
       // `=(?!=)` tightening on the assignment regex above keeps
       // `name == value` out of the assignment route.
       // `x^2 - 4 > 0` asks for all x, unless x has a value.
-      final isInequality = _looksLikeOpenInequality(converted);
-      if (!isInequality && !_isFunctionCall(converted, 'solve')) {
+      final isCurveCall = readCurveCall(converted, (_) => 'x') != null;
+      final isInequality = !isCurveCall && _looksLikeOpenInequality(converted);
+      if (!isCurveCall && !isInequality && !_isFunctionCall(converted, 'solve')) {
         converted =
             ExpressionPreprocessingUtils.preprocessLogicalOperators(converted);
       }
@@ -1970,9 +1971,11 @@ class CalculatorScreenState extends State<CalculatorScreen>
       } else if (readCurveCall(
               converted, ExpressionPreprocessingUtils.detectVariable)
           case final asked?) {
-        final f = ExpressionPreprocessingUtils.preprocessNativeExpression(
-            ExpressionPreprocessingUtils.preprocessExpression(
-                asked.function, _appState));
+        String native(String text) =>
+            ExpressionPreprocessingUtils.preprocessNativeExpression(
+                ExpressionPreprocessingUtils.preprocessExpression(
+                    text, _appState));
+        final f = native(_withNumbers(asked.function, asked.variable));
         result = await _runEngineOpMaybeAsync('curve', f,
             arg2: asked.what,
             arg3: asked.variable,
@@ -2138,6 +2141,21 @@ class CalculatorScreenState extends State<CalculatorScreen>
               !_kReservedLetters.contains(m[0]) &&
               !_appState.userVariables.containsKey(m[0]));
 
+  /// Letters that have a number get it, but not the [variable] in question.
+  String _withNumbers(String text, String variable) {
+    final values = {
+      for (final e in _appState.userVariables.entries)
+        if (e.key != variable &&
+            RegExp(r'^-?\d+(?:\.\d+)?(?:/\d+)?$').hasMatch(e.value))
+          e.key: e.value
+    };
+    return values.isEmpty
+        ? text
+        : text.replaceAllMapped(
+            RegExp(r'(?<![A-Za-z_])[A-Za-z]\w*(?![\w(])'),
+            (m) => values.containsKey(m[0]) ? '(${values[m[0]]})' : m[0]!);
+  }
+
   /// `diff(…)` alone, not `diff(…) + diff(…)`.
   static bool _isDerivativeCall(String s) {
     final open = s.startsWith('d/dx(')
@@ -2221,7 +2239,8 @@ class CalculatorScreenState extends State<CalculatorScreen>
 
     final preprocessed =
         ExpressionPreprocessingUtils.preprocessNativeExpression(
-      ExpressionPreprocessingUtils.preprocessExpression(body, _appState),
+      ExpressionPreprocessingUtils.preprocessExpression(
+          _withNumbers(body, variable), _appState),
     );
     return _engine.solve(preprocessed, variable);
   }
@@ -2477,7 +2496,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
       final preprocessed =
           ExpressionPreprocessingUtils.preprocessNativeExpression(
               ExpressionPreprocessingUtils.preprocessExpression(
-                  equation, _appState));
+                  _withNumbers(equation, variable), _appState));
 
       final result = await _runEngineOpMaybeAsync('solve', preprocessed,
           arg2: variable,

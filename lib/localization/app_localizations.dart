@@ -418,6 +418,17 @@ abstract class AppLocalizations {
   String get errorNoSumFormula;
   String get errorUndetermined;
   String get errorNoSuchPoint;
+  String get errorNoAsymptotes;
+  String get errorEndless;
+  String get errorNotPeriodic;
+  String get curveResultShape;
+  String get curveDomain;
+  String get curveRange;
+  String get curveSymmetry;
+  String get curveEven;
+  String get curveOdd;
+  String get curvePeriod;
+  String get curveAsymptotes;
   String get errorInfiniteSum;
   String errorUnknownWords(String words);
   String errorNumbersSideBySide(String a, String b);

@@ -69,7 +69,7 @@ SymEngine-backed bridge (native) or its WASM build (web).
 - **Boolean and constraint DSL** — `and`, `or`, `among`, `at_least`,
   `at_most`, `all_different`, `at_most_in_a_row`.
 
-The full function reference (<!-- AUTO:function_entry_count -->135<!-- /AUTO:function_entry_count --> entries
+The full function reference (<!-- AUTO:function_entry_count -->140<!-- /AUTO:function_entry_count --> entries
 with signatures, examples, expected results and cross-links) is available
 inside the app.
 
@@ -114,7 +114,7 @@ included.
   sampled value table (CSV/TSV), and fitting finite samples where the outer 2%
   of samples is trimmed so isolated poles do not dominate the range.
 - **Curve sketching** — a Kurvendiskussion pipeline that reports zeros,
-  extrema, inflection points and symmetry.
+  extrema, inflection points, domain, range, asymptotes, period and symmetry.
 - **3D** — `z = f(x, y)` as a rotated wireframe over a cached sample grid, and a scene of
   planes, spheres, quadrics, lines and parametric objects with their intersections. Surfaces
   are typed as equations.
@@ -351,7 +351,7 @@ docs/                # audits, findings and per-release evidence
 
 The repository treats behaviour, not compilation, as the deliverable:
 
-- **<!-- AUTO:test_file_count -->354<!-- /AUTO:test_file_count --> test files** across unit, widget, integration and native suites.
+- **<!-- AUTO:test_file_count -->355<!-- /AUTO:test_file_count --> test files** across unit, widget, integration and native suites.
 - **789 accumulated math cases** audited independently across native Linux,
   WebAssembly and packaged macOS, plus 52 round-eleven references exercised
   through real desktop and phone UI checks — see `docs/round11-math-audit-52.md`.

@@ -51,6 +51,9 @@ String readNotation(String source,
   }
   // Before `square 2` in `complete the square 2x^2` becomes a power, and
   // before `y = x^2 at x = 3` is a definition
+  if (_equationWithin.firstMatch(source) case final asked?) {
+    source = _Reader(known, functions)._within(asked) ?? source;
+  }
   if (_asksAboutCurve.hasMatch(source)) {
     source = _Reader(known, functions)._curve(source.trim()) ?? source;
   }
@@ -347,6 +350,12 @@ class _Reader {
 
   /// `derivative of ln(x) at 2`, `diff x^2 at x = 3`
   String? _slope(String text) {
+    // `slope at x = 3 of x^2`
+    text = text.replaceFirstMapped(
+        RegExp(r'^(derivative|slope|gradient|steigung|ableitung|pente|pendiente)\s+'
+            r'((?:at|bei|en)\s+(?:[A-Za-z]\s*=\s*)?[-−]?[\w./]+)\s+(?:of|von|de)\s+(\S.*)$',
+            caseSensitive: false),
+        (m) => '${m[1]} of ${m[3]} ${m[2]}');
     final m = RegExp(
             r'^(?:(?:derivative|slope|gradient|diff|differentiate|ableitung|steigung|'
             r'dérivée|derivada)\s+(?:(?:of|von|de)\s+)?(\S.*?)|([d∂]\s*/\s*[d∂]\s*[A-Za-z][\s(].*?))'
@@ -452,7 +461,11 @@ class _Reader {
     if (before != null) return 'limit(${before[3]}, ${before[1]}, ${before[2]})';
     // `limit 1/x x->0`
     final last = RegExp('^(.+?),?\\s+([A-Za-z]\\w*)$_to([^\\s(){}]+)\$').firstMatch(body);
-    return last == null ? null : 'limit(${last[1]}, ${last[2]}, ${last[3]})';
+    if (last != null) return 'limit(${last[1]}, ${last[2]}, ${last[3]})';
+    // `limit of sin(x)/x at 0`
+    final at = RegExp(r'^(\S.*?)\s+(?:at|near|bei|en)\s+(?:[A-Za-z]\s*=\s*)?([-−]?[\w./∞]+)$')
+        .firstMatch(body);
+    return at == null ? null : 'limit(${at[1]}, ${_variable(at[1]!)}, ${at[2]})';
   }
 
   /// `sum k^2 from k=1 to 10`, `sum k=1..10 k^2`, `∑_{k=1}^{10} k^2`
@@ -498,6 +511,17 @@ class _Reader {
           .firstMatch(asked[1]!);
       if (wanted != null) return 'solve(${wanted[2]}, ${wanted[1]})';
       return _curve(asked[1]!) ?? asked[1];
+    }
+    // `is x^2 even or odd`
+    final parity = RegExp(r'^is\s+(\S.*?)\s+(even|odd|symmetric)(\s+or\s+(?:even|odd))?$', caseSensitive: false)
+        .firstMatch(text);
+    if (parity != null) {
+      final f = functions.contains(parity[1]) || RegExp(r'^[fgh]$').hasMatch(parity[1]!)
+          ? '${parity[1]}(x)'
+          : parity[1]!;
+      if (!_names(f).contains('x')) return null;
+      final one = parity[3] == null && parity[2]!.toLowerCase() != 'symmetric';
+      return '${one ? 'is${parity[2]!.toLowerCase()}' : 'symmetry'}($f)';
     }
     // `where is x^2 = 9`, `where does x^2 - 4 cross the x-axis`
     final where = RegExp(
@@ -552,6 +576,21 @@ class _Reader {
       if (m == null) continue;
       var f = m[1]!;
       String? at, to;
+      // `maximum of sin(x) between 0 and 2`
+      const parts = {'minpoint', 'maxpoint', 'extrema', 'valuerange', 'roots'};
+      final part = parts.contains(form) ? _onPart.firstMatch(f) : null;
+      if (part != null) {
+        var g = part[1]!.replaceFirst(RegExp(r'^(?:[A-Za-z]\([a-z]\)|y)\s*=\s*'), '');
+        if (functions.contains(g)) g = '$g(x)';
+        final free = _names(g).difference(known);
+        final x = free.length == 1 ? free.single : 'x';
+        final limits = _limitsOf(part[2]!.trim(), x);
+        if (limits != null && !g.contains('=') && _names(g).contains(x)) {
+          return form == 'roots'
+              ? 'solvewithin($g = 0, $limits)'
+              : '$form($g, $limits)';
+        }
+      }
       if (form == 'tangent') {
         final point = RegExp(r'^(.+?),?\s+(?:at|bei|in|an|en|au point|at the point)\s+(?:x\s*=\s*)?(\S+)$')
             .firstMatch(f);
@@ -603,6 +642,44 @@ class _Reader {
       };
     }
     return null;
+  }
+
+  /// `solve sin(x) = 1/2 between 0 and 2pi`, `x^2 = 4, x > 0`
+  String? _within(RegExpMatch asked) {
+    final equation = _unwrapped(asked[2]!.trim()), range = asked[3]!.trim();
+    final left = equation.split('=').first.trim();
+    // `f(x) = x^2 for 0 < x < 3` is a function.
+    if (asked[1] == null && RegExp(r'^[A-Za-z]\([A-Za-z]\)$').hasMatch(left)) {
+      return null;
+    }
+    final names = _names(equation);
+    final free = names.difference(known);
+    // An x that has a value is asked for all the same.
+    final told = RegExp('[<>≤≥]').hasMatch(range);
+    final x = told
+        ? _names(range).intersection(names).firstOrNull
+        : free.length == 1
+            ? free.single
+            : names.contains('x')
+                ? 'x'
+                : null;
+    if (x == null || !told && free.any((n) => n != x)) return null;
+    final limits = _limitsOf(range, x);
+    return limits == null ? null : 'solvewithin($equation, $limits)';
+  }
+
+  /// `0 <= x <= 2pi` for `0 and 2pi` or `[0, 2pi]`
+  static String? _limitsOf(String range, String x) {
+    final span = RegExp(r'^([\[(\]])\s*([^,;]+?)\s*[,;]\s*([^,;]+?)\s*([\])\[])$').firstMatch(range) ??
+        RegExp(r'^()(\S.*?)\s+(?:and|und|et|y|to|bis|à|a|hasta)\s+(\S.*?)()$').firstMatch(range);
+    if (span != null) {
+      final closed = span[1]!.isEmpty;
+      return '${span[2]} ${closed || span[1] == '[' ? '<=' : '<'} $x '
+          '${closed || span[4] == ']' ? '<=' : '<'} ${span[3]}';
+    }
+    return RegExp('[<>≤≥]').hasMatch(range) && _names(range).contains(x)
+        ? range
+        : null;
   }
 
   /// `solve x^2 = 4 for x`, `factor x^2 - 1`, `derivative of x^3`
@@ -816,8 +893,19 @@ class _Reader {
 }
 
 /// `minimum of …`, before anything is read more closely
+final _equationWithin = RegExp(
+    '^\\s*(solve\\s+|löse\\s+|résou(?:s|dre)\\s+|resuelve\\s+|resolver\\s+)?([^=<>≤≥]+=[^=<>≤≥]+?)\\s*'
+    '$_part\\s*\$',
+    caseSensitive: false);
+final _onPart = RegExp('^(\\S.*?)\\s*$_part\\s*\$', caseSensitive: false);
+
+/// `between 0 and 2pi`, `on [0, 2pi]`, `for 0 < x < 2`, `, x > 0`
+const _part = r'(?:(?:,|;|\s(?:for|on|in|with|where|if|when|from|between|für|auf|im|in|mit|wenn|von|zwischen|'
+    r'pour|sur|dans|avec|si|de|entre|para|en|con))\s*(?:the\s+)?(?:interval(?:l|le|o)?\s+)?)'
+    r'((?:[-−\w.*/π°+]+\s*[<>≤≥]=?\s*)?[A-Za-z]\s*[<>≤≥]=?\s*[-−\w.*/π°+()]+'
+    r'|[\[(\]][^\[\]=]+[\])\[]|[-−\w.*/π°+]+\s+(?:and|und|et|y|to|bis|à|a|hasta)\s+[-−\w.*/π°+]+)';
 final _asksAboutCurve = RegExp(
-    r'(?:^|\s)(?:roots?|zero|x-?\s?inter|nullst|racine|zéro|raíces|ceros|m[ií]n|m[aá]x|lowest|intersec|schnitt|average|mean|mittel|durchschnitt|valeur|valor|degr|grad|diskrim|discrim|complet|ergänz|forme|for|find|determine|bestimme|trouve|halla|encuentra|nach|at|when|where|wann|wo|für|bei|wenn|pour|para|en|if|inver|umkehr|réciproque|fonction|función|'
+    r'(?:^|\s)(?:roots?|zero|x-?\s?inter|nullst|racine|zéro|raíces|ceros|m[ií]n|m[aá]x|lowest|is|range|image|werte|rango|recorrido|asympt|asínt|p[ée]r[ií]od|symm|symétrie|simetr|parit|parid|intersec|schnitt|average|mean|mittel|durchschnitt|valeur|valor|degr|grad|diskrim|discrim|complet|ergänz|forme|for|find|determine|bestimme|trouve|halla|encuentra|nach|at|when|where|wann|wo|für|bei|wenn|pour|para|en|if|inver|umkehr|réciproque|fonction|función|'
     r'highest|tief|hoch|extrem|turning|stationary|vertex|scheitel|sommet|vértice|infle|'
     r"points?\s+(?:of|d)|puntos|wende|domain|domin|definitions|tangen|area\s+u|fläche\s+u|aire\s+s|área\s+b|second|2nd|zweite|dérivée|segunda|third|3rd|dritte|tercera)",
     caseSensitive: false);
@@ -836,6 +924,10 @@ const _curveWords = [
   (r'intersections?(?:\s+points?)?|points?\s+of\s+intersection|schnittpunkte?|intersección', 'intersection'),
   (r'(?:average|mean)(?:\s+value)?|mittelwert|durchschnitt|valeur\s+moyenne|valor\s+medio', 'average'),
   (r'degree|grad|degré|grado', 'degree'),
+  (r'(?:value\s+)?range|image|wertebereich|wertemenge|ensemble\s+image|rango|recorrido', 'valuerange'),
+  (r'(?:horizontal\s+|vertical\s+|oblique\s+)?asymptotes?|asymptoten?|asíntotas?', 'asymptotes'),
+  (r'(?:fundamental\s+)?period|periode|période|período|periodo', 'period'),
+  (r'symmetry|parity|symmetrie|symétrie|parité|simetría|paridad', 'symmetry'),
   (r'discriminant|diskriminante|discriminante', 'discriminant'),
   (r'domain|definitionsbereich|definitionsmenge|domaine(?:\s+de\s+définition)?|dominio', 'domain'),
   (r'(?:equation\s+of\s+(?:the\s+)?)?tangent(?:\s+line)?|tangente', 'tangent'),

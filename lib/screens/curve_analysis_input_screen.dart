@@ -16,6 +16,7 @@ import '../engine/calculator_engine.dart';
 import '../localization/app_localizations.dart';
 import '../localization/workflow_localizations.dart';
 import '../utils/formula_latex.dart';
+import '../utils/result_latex.dart';
 import '../utils/keyboard_input_handler.dart';
 import '../utils/keypad_insertion.dart';
 import '../utils/latex_conversion_utils.dart';
@@ -48,17 +49,30 @@ class _CurveAnalysisInputScreenState extends State<CurveAnalysisInputScreen>
   late final _analysis = AnalysisEngine(_engine);
 
   AnalysisResult? _result;
+  CurveShape? _shape;
   Timer? _timer;
+
+  /// The example is still there as it came.
+  late bool _untouched = widget.initialFunction == null;
 
   /// On a touch device the keypad is there while the function is edited.
   bool _editing = false;
+
+  static const _example = 'x^3 - 3x';
 
   @override
   void initState() {
     super.initState();
     _tabController = TabController(length: 5, vsync: this);
     _latexController.plainText = typesOnKeyboard;
-    _latexController.insert(widget.initialFunction ?? 'x^3 - 3*x');
+    _latexController.insert(widget.initialFunction ?? _example);
+    // What is typed takes the place of the example.
+    if (typesOnKeyboard && widget.initialFunction == null) {
+      _latexController.setEditingValue(const TextEditingValue(
+          text: _example,
+          selection:
+              TextSelection(baseOffset: 0, extentOffset: _example.length)));
+    }
     _analyze();
     _latexController.addListener(_changed);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -87,6 +101,9 @@ class _CurveAnalysisInputScreenState extends State<CurveAnalysisInputScreen>
 
   void _changed() {
     _timer?.cancel();
+    if (_untouched && _latexController.text != _example) {
+      setState(() => _untouched = false);
+    }
     if (_function == _result?.originalFunction) return;
     _timer = Timer(const Duration(milliseconds: 350), () {
       if (mounted) setState(_analyze);
@@ -95,7 +112,8 @@ class _CurveAnalysisInputScreenState extends State<CurveAnalysisInputScreen>
 
   void _analyze() {
     _timer?.cancel();
-    _result = _analysis.analyze(_function);
+    final result = _result = _analysis.analyze(_function);
+    _shape = result.isValid ? _analysis.shape(_function, found: result) : null;
   }
 
   void _finish() => setState(() {
@@ -105,7 +123,13 @@ class _CurveAnalysisInputScreenState extends State<CurveAnalysisInputScreen>
 
   void _onButtonPressed(String value) {
     _focusNode.requestFocus();
-    value == 'EXE' ? _finish() : insertKeypadKey(_latexController, value);
+    if (value == 'EXE') return _finish();
+    final arrow = value == '◀' || value == '▶';
+    // On a touch device nothing can show that the example is selected; the
+    // first key replaces it all the same.
+    if (!typesOnKeyboard && _untouched && !arrow) _latexController.clear();
+    _untouched = false;
+    insertKeypadKey(_latexController, value);
   }
 
   KeyEventResult _onKey(FocusNode _, KeyEvent event) {
@@ -194,6 +218,7 @@ class _CurveAnalysisInputScreenState extends State<CurveAnalysisInputScreen>
               icon: const Icon(Icons.functions),
               tooltip: t.curveSelectFromSaved,
               onSelected: (function) {
+                _untouched = false;
                 _latexController.clear();
                 _latexController.insert(function);
                 _finish();
@@ -284,6 +309,7 @@ class _CurveAnalysisInputScreenState extends State<CurveAnalysisInputScreen>
                 ? FunctionTextField(
                     controller: _latexController,
                     focusNode: _fieldFocus,
+                    wraps: !_untouched,
                     onSubmitted: _finish)
                 : SizedBox(
                     height: 48,
@@ -383,6 +409,7 @@ class _CurveAnalysisInputScreenState extends State<CurveAnalysisInputScreen>
                       Offset(p.value, y),
               ]),
         ),
+      if (_shape case final shape?) _overview(t, shape),
       ModuleGroup(title: t.curveResultDerivatives, children: [
         for (final (name, value) in [
           ('f′(x)', result.firstDerivative),
@@ -399,6 +426,32 @@ class _CurveAnalysisInputScreenState extends State<CurveAnalysisInputScreen>
       _points(t, t.curveResultInflectionPoints, "f″(x) = 0",
           result.inflectionPoints),
     ];
+  }
+
+  /// Where the curve is and what it is like. What is not known is left out.
+  Widget _overview(AppLocalizations t, CurveShape shape) {
+    Widget value(String label, String text) => ModuleValue.math(
+        label, [resultLatex(text) ?? _latex(text)],
+        plain: text);
+    final lines = shape.asymptotes;
+    final children = [
+      if (shape.domain case final domain?) value(t.curveDomain, domain),
+      if (shape.range case final range?) value(t.curveRange, range),
+      if (shape.symmetry case final symmetry?
+          when symmetry != CurveSymmetry.none)
+        ModuleValue(t.curveSymmetry,
+            text: symmetry == CurveSymmetry.even ? t.curveEven : t.curveOdd),
+      if (shape.period case final period?) value(t.curvePeriod, period),
+      if (lines != null && lines.isNotEmpty)
+        ModuleValue.math(
+            t.curveAsymptotes, [for (final l in lines) resultLatex(l) ?? _latex(l)],
+            plain: lines.join(', '))
+      else if (lines != null)
+        ModuleValue(t.curveAsymptotes, text: t.curveNone),
+    ];
+    return children.isEmpty
+        ? const SizedBox.shrink()
+        : ModuleGroup(title: t.curveResultShape, children: children);
   }
 
   Widget _points(

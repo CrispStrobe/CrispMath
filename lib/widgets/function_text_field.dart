@@ -17,7 +17,8 @@ class FunctionTextField extends StatefulWidget {
       required this.controller,
       required this.focusNode,
       required this.onSubmitted,
-      this.hint = ''});
+      this.hint = '',
+      this.wraps = true});
 
   final LatexController controller;
   final FocusNode focusNode;
@@ -25,6 +26,9 @@ class FunctionTextField extends StatefulWidget {
 
   /// Shown while the field is empty.
   final String hint;
+
+  /// Whether a bracket goes around what is selected, or takes its place.
+  final bool wraps;
 
   /// Uses a key that arrives while the screen has the keyboard and not the
   /// field. Consumed, or a browser would type it into the field once more.
@@ -104,7 +108,7 @@ class _FunctionTextFieldState extends State<FunctionTextField> {
           style: const TextStyle(fontSize: 18),
           autocorrect: false,
           enableSuggestions: false,
-          inputFormatters: const [BracketFormatter()],
+          inputFormatters: [BracketFormatter(wraps: widget.wraps)],
           selectAllOnFocus: false,
           onTapOutside: (_) {},
           // As in the calculator: `done` would restart the input on the web.

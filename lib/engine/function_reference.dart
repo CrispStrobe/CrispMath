@@ -919,6 +919,76 @@ class FunctionReferences {
       seeAlso: ['extrema', 'solve'],
     ),
     FunctionRef(
+      id: 'valuerange',
+      category: FunctionRefCategory.cas,
+      signature: 'valuerange(expression)',
+      shortDescription: 'The heights that a curve reaches.',
+      examples: [
+        FunctionRefExample(
+          input: 'valuerange(x^2 - 4x)',
+          expected: 'y ≥ -4',
+          hint: 'Also in words: `range of x^2 - 4x`.',
+        ),
+      ],
+      seeAlso: ['domain', 'extrema'],
+    ),
+    FunctionRef(
+      id: 'asymptotes',
+      category: FunctionRefCategory.cas,
+      signature: 'asymptotes(expression)',
+      shortDescription: 'The straight lines that a curve comes ever closer to.',
+      examples: [
+        FunctionRefExample(
+          input: 'asymptotes((x^2 + 1)/(x - 1))',
+          expected: 'x = 1, y = x + 1',
+          hint: 'Also in words: `asymptotes of 1/(x - 2)`.',
+        ),
+      ],
+      seeAlso: ['limit', 'domain'],
+    ),
+    FunctionRef(
+      id: 'period',
+      category: FunctionRefCategory.cas,
+      signature: 'period(expression)',
+      shortDescription: 'The shortest distance after which a curve repeats.',
+      examples: [
+        FunctionRefExample(
+          input: 'period(sin(2x))',
+          expected: 'pi',
+          hint: 'Also in words: `period of sin(2x)`.',
+        ),
+      ],
+      seeAlso: ['symmetry'],
+    ),
+    FunctionRef(
+      id: 'symmetry',
+      category: FunctionRefCategory.cas,
+      signature: 'symmetry(expression)',
+      shortDescription: 'Whether a function is even, odd or neither.',
+      examples: [
+        FunctionRefExample(
+          input: 'symmetry(x^3 - x)',
+          expected: 'f(-x) = -f(x)',
+          hint: 'Also in words: `is x^3 - x even or odd`.',
+        ),
+      ],
+      seeAlso: ['period'],
+    ),
+    FunctionRef(
+      id: 'solvewithin',
+      category: FunctionRefCategory.cas,
+      signature: 'solvewithin(equation, limits)',
+      shortDescription: 'The solutions of an equation between two limits.',
+      examples: [
+        FunctionRefExample(
+          input: 'solvewithin(sin(x) = 1/2, 0 <= x <= 2pi)',
+          expected: 'x = {pi/6, 5pi/6}',
+          hint: 'Also in words: `sin(x) = 1/2 between 0 and 2pi`, `x^2 = 4, x > 0`.',
+        ),
+      ],
+      seeAlso: ['solve'],
+    ),
+    FunctionRef(
       id: 'tangent',
       category: FunctionRefCategory.cas,
       signature: 'tangent(expression, x)',

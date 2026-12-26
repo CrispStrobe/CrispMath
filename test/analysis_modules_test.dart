@@ -133,6 +133,29 @@ void main() {
     expect(find.textContaining('Enter a function of x'), findsOneWidget);
   }, variant: computer);
 
+  testWidgets('the example gives way and the curve has an overview',
+      (tester) async {
+    Finder formula(String said) => find.byWidgetPredicate(
+        (w) => w is Semantics && w.properties.label == said);
+    await show(tester, const CurveAnalysisInputScreen());
+    await tester.pump();
+    expect(find.text('Odd: symmetric about the origin'), findsOneWidget);
+    // As one key does it: the selection is replaced, by a bracket as well.
+    tester.testTextInput.updateEditingValue(const TextEditingValue(
+        text: '(', selection: TextSelection.collapsed(offset: 1)));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(
+        tester.widget<TextField>(find.byType(TextField)).controller!.text,
+        isNot(contains('x^3')));
+    await tester.enterText(find.byType(TextField), 'sin(2x)');
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(formula('-1 ≤ y ≤ 1'), findsOneWidget);
+    expect(formula('pi'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '(x^2+1)/(x-1)');
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(formula('x = 1, y = x + 1'), findsOneWidget);
+  }, variant: computer);
+
   testWidgets('a phone shows the keypad while the function is edited',
       (tester) async {
     await show(tester, const CurveAnalysisInputScreen(initialFunction: 'x^2-4'),

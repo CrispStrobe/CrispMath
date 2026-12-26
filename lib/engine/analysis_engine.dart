@@ -11,7 +11,12 @@ import 'dart:math' as math;
 
 import 'calculator_engine.dart';
 import 'scene_3d/equation_object.dart' show explicitProducts;
+import 'inequality_solver.dart';
 import 'numeric_fallback.dart';
+import 'symbolic_calculus.dart';
+import 'symbolic_expr.dart';
+
+part 'curve_shape.dart';
 
 enum CurvePointKind { root, minimum, maximum, saddle, critical, inflection }
 
@@ -109,7 +114,7 @@ class AnalysisEngine {
   static final _noValue = RegExp(r'zoo|nan|\boo\b|inf', caseSensitive: false);
 
   AnalysisResult analyze(String input) {
-    final function = readLogarithms(input.trim());
+    final function = explicitProducts(readLogarithms(input.trim()));
     final invalid = AnalysisResult(originalFunction: input, isValid: false);
     if (!_hasX.hasMatch(function)) return invalid;
     final f = _compile(function);

@@ -65,7 +65,7 @@ void main() {
       expect(ask(question), 'Error: there is no such point', reason: question);
     }
     expect(ask('complete the square x^3'), 'Error: could not be determined');
-    expect(ask('domain of tan(x)'), 'Error: could not be determined');
+    expect(ask('domain of tan(x) + sqrt(x)'), 'Error: could not be determined');
   });
 
   test('the tangent touches the curve and has its slope', () {

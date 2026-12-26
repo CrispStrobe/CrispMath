@@ -63,8 +63,18 @@ class InequalitySolver {
 
   /// Where [expr] has a real value, as `x ≥ 2`, or an Error string.
   static String domain(String expr, String variable) {
+    const unknown = 'Error: could not be determined';
+    bool defined(double x) =>
+        NumericFallbackEvaluator.evalNumeric(expr, {variable: x})?.isNaN ==
+        false;
+    if (periodicGaps(expr, variable) case final gaps? when gaps.isNotEmpty) {
+      // Other gaps as well would need both kinds in one answer.
+      return const [.137, 1.93, -2.71, 5.31, -7.77, 11.9].every(defined)
+          ? gaps.map((g) => '$variable ≠ $g').join(' ∧ ')
+          : unknown;
+    }
     final edges = _cuts(expr, variable);
-    if (edges == null) return 'Error: could not be determined';
+    if (edges == null) return unknown;
     final cuts = [...edges];
     cuts.sort((a, b) => (a.value - b.value).abs() > 1e-10
         ? a.value.compareTo(b.value)
@@ -75,6 +85,13 @@ class InequalitySolver {
       return y == null || y.isNaN ? double.nan : 1;
     }
 
+    // `x/x` has lost its gap in the reading: the answer has to agree with the
+    // values.
+    for (var x = -12.0; x <= 12; x += .5) {
+      if (cuts.any((c) => (c.value - x).abs() < 1e-9)) continue;
+      final near = f(x + 1e-4), before = f(x - 1e-4);
+      if (near.isNaN == before.isNaN && f(x).isNaN != near.isNaN) return unknown;
+    }
     return _where(f, cuts, variable, true, hasEdges: true);
   }
 
@@ -266,6 +283,56 @@ class InequalitySolver {
       }
     }
     return out;
+  }
+
+  /// The zeros of [expr], as `pi*n` if they never end; null if unknown.
+  static List<String>? solutions(String expr, String variable) =>
+      EquationIsolation.solve(expr, variable) ??
+      _parseSolveOutput(CalculatorEngine().solve(expr, variable));
+
+  /// Edges and poles of [expr] for a further look at its curve, in order; null
+  /// if they cannot be told.
+  static List<({String text, double value, bool open})>? edges(
+      String expr, String variable) {
+    final cuts = _cuts(expr, variable);
+    if (cuts == null) return null;
+    final out = <({String text, double value, bool open})>[];
+    for (final c in [...cuts]..sort((a, b) => a.value.compareTo(b.value))) {
+      if (out.isNotEmpty && (c.value - out.last.value).abs() < 1e-10) {
+        if (c.isOpen) out.removeLast();
+        if (!c.isOpen) continue;
+      }
+      out.add((text: c.text, value: c.value, open: c.isOpen));
+    }
+    return out;
+  }
+
+  /// Where a function like tan(x) or 1/sin(x) has its endless row of poles, as
+  /// `pi/2 + pi*n`. Empty if it has none, null if that cannot be told.
+  static List<String>? periodicGaps(String expr, String variable) {
+    final tree = SymbolicCalculus.read(expr);
+    if (tree == null) return null;
+    final gaps = <String>{};
+    for (final part in partsOf(tree)) {
+      final zeros = switch (part) {
+        SymCall(name: 'tan' || 'sec', args: [final u]) => SymCall('cos', [u]),
+        SymCall(name: 'cot' || 'csc', args: [final u]) => SymCall('sin', [u]),
+        SymPow(:final base, exponent: SymNum(:final value))
+            when value.sign < 0 &&
+                partsOf(base).any((p) =>
+                    p is SymCall && const {'sin', 'cos'}.contains(p.name)) =>
+          base,
+        _ => null,
+      };
+      if (zeros == null || !containsSymbol(zeros, variable)) continue;
+      final text = SymbolicCalculus.show(zeros);
+      final solved = EquationIsolation.solve(text, variable) ??
+          _parseSolveOutput(CalculatorEngine().solve(text, variable));
+      if (solved == null) return null;
+      if (solved.any((s) => !s.endsWith('*n'))) return null;
+      gaps.addAll(solved);
+    }
+    return gaps.toList();
   }
 
   static List<String>? _parseSolveOutput(String out) {

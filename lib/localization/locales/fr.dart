@@ -802,6 +802,28 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get errorNoSuchPoint => 'Cette fonction n’a pas de tel point.';
   @override
+  String get errorNoAsymptotes => 'Cette fonction n’a pas d’asymptote.';
+  @override
+  String get errorEndless => 'Il y a une infinité de solutions. Indiquez les deux limites, par exemple entre 0 et 2pi.';
+  @override
+  String get errorNotPeriodic => 'Cette fonction n’est pas périodique.';
+  @override
+  String get curveResultShape => 'Aperçu';
+  @override
+  String get curveDomain => 'Ensemble de définition';
+  @override
+  String get curveRange => 'Ensemble image';
+  @override
+  String get curveSymmetry => 'Symétrie';
+  @override
+  String get curveEven => 'Paire : symétrique par rapport à l’axe des y';
+  @override
+  String get curveOdd => 'Impaire : symétrique par rapport à l’origine';
+  @override
+  String get curvePeriod => 'Période';
+  @override
+  String get curveAsymptotes => 'Asymptotes';
+  @override
   String get errorInfiniteSum => 'Cette somme infinie n’a pas pu être calculée.';
   @override
   String errorUnknownWords(String words) => 'Ces mots n’ont pas de sens ici : $words';
@@ -2079,6 +2101,16 @@ class FrLocalizations implements AppLocalizations {
         return 'Les nombres pour lesquels une expression a une valeur.';
       case 'tangent':
         return 'La droite qui touche une courbe en un point.';
+      case 'valuerange':
+        return 'Les hauteurs qu’une courbe atteint.';
+      case 'asymptotes':
+        return 'Les droites dont une courbe s’approche de plus en plus.';
+      case 'period':
+        return 'La plus petite distance après laquelle une courbe se répète.';
+      case 'symmetry':
+        return 'Si une fonction est paire, impaire ou ni l’un ni l’autre.';
+      case 'solvewithin':
+        return 'Les solutions d’une équation entre deux limites.';
       case 'apart':
         return 'Écrit une fraction de polynômes comme somme de fractions simples.';
       case 'dsolve':
@@ -2581,6 +2613,21 @@ class FrLocalizations implements AppLocalizations {
     ],
     'tangent': [
       'Aussi en mots : `tangente à x^2 en 3`.',
+    ],
+    'valuerange': [
+      'Aussi en mots : `ensemble image de x^2 - 4x`.',
+    ],
+    'asymptotes': [
+      'Aussi en mots : `asymptotes de 1/(x - 2)`.',
+    ],
+    'period': [
+      'Aussi en mots : `période de sin(2x)`.',
+    ],
+    'symmetry': [
+      'Aussi en mots : `parité de x^3 - x`.',
+    ],
+    'solvewithin': [
+      'Aussi en mots : `sin(x) = 1/2 entre 0 et 2pi`, `x^2 = 4, x > 0`.',
     ],
     'apart': [
       'Aussi en toutes lettres : `décomposition en éléments simples de 1/(x^2 - 1)`.',

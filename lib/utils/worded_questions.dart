@@ -64,6 +64,66 @@ String? _written(String s) {
     final step = round[3] ?? '1${'0' * -digits!}';
     return step == '1' ? 'round(${round[1]})' : 'round((${round[1]})/$step)*$step';
   }
+  // `45 with 18% tip`
+  final extra = _re(r'^(\S*\d\S*)(?: (?:eur|usd|€|\$))? (?:with|plus|incl\.?|including|mit|avec|con) (?:an? )?(\d+(?:\.\d+)?) ?% (?:tip|gratuity|service|trinkgeld|pourboire|propina)$')
+      .firstMatch(s);
+  if (extra != null) return '${extra[1]} + ${extra[2]}%';
+  final wrong = _re('^(?:percent(?:age)?|relative) error (?:of )?$_number (?:vs\\.?|versus|and|from|to|for) $_number\$')
+      .firstMatch(s);
+  if (wrong != null) return 'abs(${wrong[1]} - ${wrong[2]}) / ${wrong[2]} to percent';
+  // `12/18 in lowest terms`
+  final reduced = _re(r'^(?:(?:simplify|reduce|kürze) )?(-?\d+ ?/ ?\d+) (?:(?:in|to|as) (?:(?:its|the) )?(?:lowest|simplest) (?:terms|form)|simplified|reduced|gekürzt)$').firstMatch(s);
+  if (reduced != null) return reduced[1];
+  // `150 lb 5'10 bmi`
+  final mass = _re('^(?:bmi (?:of |for )?)?(\\d+(?:\\.\\d+)?) ?(lbs?|pounds?|kg),? (?:and |at )?'
+          '(\\d) ?(?:\'|′|ft|feet) ?(\\d+)? ?(?:"|″|in|inch(?:es)?)?(?: bmi)?\$')
+      .firstMatch(s);
+  if (mass != null && _re('bmi').hasMatch(s)) {
+    return 'bmi(${mass[1]} ${mass[2]!.toLowerCase() == 'kg' ? 'kg' : 'lb'}, '
+        '${mass[3]} ft${mass[4] == null ? '' : ' ${mass[4]} in'})';
+  }
+  // `hex ff to dec`
+  final based = _re(r'^(hex|bin|oct)(?:adecimal|ary|al)? ?([0-9a-f]+)(?: (?:to|in|as|en|nach) (\S+))?$').firstMatch(s);
+  if (based != null) {
+    final kind = based[1]!.toLowerCase();
+    final (radix, prefix) = kind == 'hex'
+        ? (16, '0x')
+        : kind == 'bin' ? (2, '0b') : (8, '0o');
+    if (int.tryParse(based[2]!, radix: radix) != null) {
+      return '$prefix${based[2]}${based[3] == null ? '' : ' to ${based[3]}'}';
+    }
+  }
+  final parity = _re(r'^(?:is )?(\d+) (?:an )?(even|odd)(?: number)?$').firstMatch(s);
+  if (parity != null) {
+    return 'mod(${parity[1]}, 2) == ${parity[2]!.toLowerCase() == 'odd' ? 1 : 0}';
+  }
+  final spread = _re(r'^(?:the )?range of ((?:-?\d[\d.]*(?:, ?| and |, and | ))+-?\d[\d.]*)$').firstMatch(s);
+  if (spread != null) {
+    final list = spread[1]!.split(RegExp(r'[, ]+(?:and )?')).join(', ');
+    return 'max($list) - min($list)';
+  }
+  const coefficient = r'(-?\d+(?:\.\d+)?(?:/\d+)?)';
+  final quadratic = _re('^(?:solve )?(?:the )?quadratic(?: formula| equation)?(?: (?:with|for))? '
+          '(?:a ?= ?)?$coefficient,? ?(?:b ?= ?)?$coefficient,? ?(?:and )?(?:c ?= ?)?$coefficient\$')
+      .firstMatch(s);
+  if (quadratic != null) {
+    return 'solve((${quadratic[1]})*x^2 + (${quadratic[2]})*x + (${quadratic[3]}) = 0, x)';
+  }
+  if (_sequence(s) case final next?) return next;
+  // `70 f c`
+  final warm = _re(r'^(-?\d+(?:\.\d+)?) ?°?([cf]) °?([cf])$').firstMatch(s);
+  if (warm != null && warm[2]!.toLowerCase() != warm[3]!.toLowerCase()) {
+    return '(${warm[1]}) °${warm[2]!.toUpperCase()} to °${warm[3]!.toUpperCase()}';
+  }
+  // `5 miles km`
+  final units = _re(r'^(-?\d+(?:\.\d+)?) ([a-z°/]+\d?) ([a-z°/]+\d?)$').firstMatch(s);
+  if (units != null) {
+    final a = CalcUnits.byName(units[2]!), b = CalcUnits.byName(units[3]!);
+    if (a != null && b != null && a.dim == b.dim && a.dim.toString() != '' &&
+        !identical(a, b) && units[2]!.length + units[3]!.length > 3) {
+      return '${units[1]} ${units[2]} to ${units[3]}';
+    }
+  }
   final division = _re(r'^(?:long division(?: of)? (\d+) ?(?:/|÷|:|by) ?(\d+)|'
           r'(\d+) (?:divided by|/|÷) (\d+) (?:with|and) (?:a )?remainder|'
           r'(?:quotient and remainder|remainder and quotient) of (\d+) ?(?:/|÷|and|by|divided by) ?(\d+))$')
@@ -96,6 +156,64 @@ String? _written(String s) {
     return 'acos(dot($a, $b)/(norm($a)*norm($b))) to deg';
   }
   return null;
+}
+
+/// `1, 3, 5, 7, ...` and `next number in 2, 4, 8, 16`: how it goes on, if the
+/// rule is plain enough.
+String? _sequence(String s) {
+  final m = _re(r'^(?:(?:what is |what comes )?(?:the )?next (?:numbers?|terms?)? ?(?:in|of|after)?:? ?(?:the )?(?:sequence|series)?:? ?)?'
+              r'((?:-?\d+(?:\.\d+)?, ?){2,}-?\d+(?:\.\d+)?),? ?(\.{2,3}|…|\?)?$')
+      .firstMatch(s);
+  // `10th term of 3, 7, 11`, `sum of the first 10 terms of 3, 7, 11`
+  final far = _re(r'^(?:the )?(?:(\d+)(?:st|nd|rd|th)? term|sum of (?:the )?first (\d+) terms) (?:of|in) (?:the )?(?:sequence|series)?:? ?'
+          r'((?:-?\d+(?:\.\d+)?, ?){2,}-?\d+(?:\.\d+)?),? ?(?:\.{2,3}|…)?$')
+      .firstMatch(s);
+  if (far == null && (m == null || m[2] == null && !_re('next').hasMatch(s))) {
+    return null;
+  }
+  final given = [
+    for (final n in (far?[3] ?? m![1]!).split(',').map((n) => n.trim()))
+      Rational(BigInt.parse(n.replaceFirst('.', '')),
+          BigInt.from(10).pow(n.contains('.') ? n.length - n.indexOf('.') - 1 : 0))
+  ];
+  final terms = [...given];
+  List<Rational> steps(List<Rational> l) =>
+      [for (var i = 1; i < l.length; i++) l[i] - l[i - 1]];
+  bool same(List<Rational> l) => l.every((d) => (d - l.first).isZero);
+  final first = steps(given), second = steps(first);
+  final Rational Function(List<Rational>) next;
+  if (far != null) {
+    final n = far[1] ?? far[2]!, a = given.first;
+    final d = first.first, sum = far[2] != null;
+    if (same(first)) {
+      return sum ? '$n*(2*($a) + ($n - 1)*($d))/2' : '$a + ($n - 1)*($d)';
+    }
+    if (given.any((v) => v.isZero)) return null;
+    final by = given[1] / a;
+    for (var i = 1; i < given.length; i++) {
+      if (given[i] / given[i - 1] != by) return null;
+    }
+    return sum ? '($a)*(1 - ($by)^$n)/(1 - ($by))' : '($a)*($by)^($n - 1)';
+  }
+  if (same(first)) {
+    next = (l) => l.last + first.first;
+  } else if (given.every((n) => !n.isZero) &&
+      same([for (var i = 1; i < given.length; i++) given[i] / given[i - 1]])) {
+    final by = given[1] / given[0];
+    next = (l) => l.last * by;
+  } else if (given.length >= 4 &&
+      [for (var i = 2; i < given.length; i++) i]
+          .every((i) => (given[i] - given[i - 1] - given[i - 2]).isZero)) {
+    next = (l) => l.last + l[l.length - 2];
+  } else if (given.length >= 4 && same(second)) {
+    next = (l) => l.last + (l.last - l[l.length - 2]) + second.first;
+  } else {
+    return null;
+  }
+  for (var i = 0; i < 3; i++) {
+    terms.add(next(terms));
+  }
+  return '[${terms.skip(given.length).join(', ')}]';
 }
 
 // === Chemistry =============================================================

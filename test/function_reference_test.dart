@@ -24,7 +24,8 @@ void main() {
       // Round 108 added 11 constraint-DSL globals (logic combinators,
       // cardinality, regular, symmetry, relational) as help-chip entries;
       // rounds 108–111 (C8) added diffN / circuit / soft / set-variables.
-      expect(FunctionReferences.all.length, lessThanOrEqualTo(135));
+      // December 2026: five questions about the shape of a curve.
+      expect(FunctionReferences.all.length, lessThanOrEqualTo(145));
     });
 
     test('ids are non-empty, unique, and snake_case-shaped', () {
