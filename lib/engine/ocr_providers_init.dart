@@ -296,8 +296,12 @@ CrispOcrStageSpec lectorPageStage(String path) =>
     CrispOcrStageSpec(engine: 27, modelA: path, maxTokens: 3500);
 
 /// Historical text must bypass the calculator's LaTeX normalization.
-class _LectorPageProvider implements OcrProvider {
-  _LectorPageProvider(this.model, this.path);
+class LectorPageProvider implements OcrProvider {
+  LectorPageProvider(this.model, this.path, {this.executable});
+
+  /// The packaged test runs from flutter_tester beside a separate app bundle.
+  /// Both paths require identical library digests and experiment gates.
+  final String? executable;
 
   final OcrModelVariant model;
   final String path;
@@ -321,7 +325,9 @@ class _LectorPageProvider implements OcrProvider {
         imageBytes.length != width * height * channels) {
       return null;
     }
-    if (!(await availableLectorModels()).contains(model) ||
+    final library = findBundledOcrLibrary(executable: executable);
+    if (library == null ||
+        !(await availableLectorModels(executable: executable)).contains(model) ||
         !await matchesOcrPin(File(path), model)) {
       return null;
     }
@@ -331,7 +337,7 @@ class _LectorPageProvider implements OcrProvider {
       final image = File('${tmp.path}/page.ppm');
       await image.writeAsBytes(_toPpm(imageBytes, width, height, channels));
       pipeline = CrispOcrOrchestrator.fromStages([lectorPageStage(path)],
-          nThreads: _ocrThreads, libPath: bundledOcrLibraryPath);
+          nThreads: _ocrThreads, libPath: library);
       final raw = pipeline.run(image.path).text;
       if (raw.trim().isEmpty) return null;
       return OcrResult(text: raw, rawOutput: raw, providerName: name);
@@ -748,7 +754,7 @@ Future<void> initOcrProviders() async {
   for (final model in await availableLectorModels()) {
     final path = await OcrModelManager.localPath(model);
     if (path != null && !OcrProviders.all.any((p) => p.name == model.name)) {
-      OcrProviders.register(_LectorPageProvider(model, path));
+      OcrProviders.register(LectorPageProvider(model, path));
     }
   }
 

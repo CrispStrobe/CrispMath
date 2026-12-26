@@ -33,6 +33,17 @@ void main() {
     expect(await OcrModelManager.download(models.first), isNull);
   });
 
+  test('an unqualified desktop bundle never exposes Lector', () async {
+    final dir = await Directory.systemTemp.createTemp('lector_bundle_');
+    addTearDown(() => dir.delete(recursive: true));
+    final app = '${dir.path}/crisp_math';
+    expect(await availableLectorModels(executable: app), isEmpty);
+    final library = File('${dir.path}/lib/libcrispembed.so');
+    await library.create(recursive: true);
+    await library.writeAsString('wrong bytes');
+    expect(await availableLectorModels(executable: app), isEmpty);
+  });
+
   test('rejects both partial and same-size corrupt files', () async {
     const model = OcrModelVariant(
       id: 'test',
