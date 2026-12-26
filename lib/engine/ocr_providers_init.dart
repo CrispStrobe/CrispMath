@@ -290,6 +290,11 @@ class _LightOnOcrProvider implements OcrProvider {
   }
 }
 
+/// Single page, trained prompt, no detector, routing or scan cleanup.
+/// The pinned Dart package predates the named stage 27 constant.
+CrispOcrStageSpec lectorPageStage(String path) =>
+    CrispOcrStageSpec(engine: 27, modelA: path, maxTokens: 3500);
+
 /// Historical text must bypass the calculator's LaTeX normalization.
 class _LectorPageProvider implements OcrProvider {
   _LectorPageProvider(this.model, this.path);
@@ -325,9 +330,8 @@ class _LectorPageProvider implements OcrProvider {
     try {
       final image = File('${tmp.path}/page.ppm');
       await image.writeAsBytes(_toPpm(imageBytes, width, height, channels));
-      pipeline = CrispOcrOrchestrator.fromStages([
-        CrispOcrStageSpec(engine: 27, modelA: path, maxTokens: 3500),
-      ], nThreads: _ocrThreads, libPath: bundledOcrLibraryPath);
+      pipeline = CrispOcrOrchestrator.fromStages([lectorPageStage(path)],
+          nThreads: _ocrThreads, libPath: bundledOcrLibraryPath);
       final raw = pipeline.run(image.path).text;
       if (raw.trim().isEmpty) return null;
       return OcrResult(text: raw, rawOutput: raw, providerName: name);
