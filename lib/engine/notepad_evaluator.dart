@@ -1,5 +1,6 @@
 import 'calc/calc_convert.dart' show hasMeaning;
 import 'currency_evaluator.dart';
+import 'date_time_evaluator.dart';
 import '../utils/logarithms.dart';
 import 'result_evidence.dart';
 // lib/engine/notepad_evaluator.dart
@@ -22,6 +23,7 @@ import 'unit_expression.dart';
 import 'symbolic_expr.dart';
 import '../services/linear_system_arguments.dart';
 import '../utils/input_notation.dart';
+import 'curve_questions.dart';
 import '../utils/spoken_math.dart' show spellOutPi;
 import '../services/integral_arguments.dart';
 

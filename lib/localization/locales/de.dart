@@ -797,6 +797,10 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get errorNoSumFormula => 'Dafür ist keine Formel bekannt. Mit Zahlen als Grenzen geht es.';
   @override
+  String get errorUndetermined => 'Das ließ sich für diese Funktion nicht bestimmen.';
+  @override
+  String get errorNoSuchPoint => 'Diese Funktion hat keinen solchen Punkt.';
+  @override
   String get errorInfiniteSum => 'Diese unendliche Summe konnte nicht berechnet werden.';
   @override
   String errorUnknownWords(String words) => 'Diese Wörter haben hier keine Bedeutung: $words';
@@ -2058,6 +2062,14 @@ class DeLocalizations implements AppLocalizations {
         return 'Löst ein Gleichungssystem. Einfach "x + y = 3, x - y = 1" '
             'eingeben, oder die Unbekannten nach den mit ";" getrennten '
             'Gleichungen nennen. Nativ und im Web verfügbar.';
+      case 'extrema':
+        return 'Die höchsten und tiefsten Punkte einer Kurve in ihrer Umgebung.';
+      case 'inflection':
+        return 'Wo eine Kurve die Seite wechselt, nach der sie sich krümmt.';
+      case 'domain':
+        return 'Die Zahlen, für die ein Ausdruck einen Wert hat.';
+      case 'tangent':
+        return 'Die Gerade, die eine Kurve in einem Punkt berührt.';
       case 'apart':
         return 'Schreibt einen Bruch aus Polynomen als Summe von Partialbrüchen.';
       case 'dsolve':
@@ -2586,6 +2598,18 @@ class DeLocalizations implements AppLocalizations {
             'IEEE-754 würde hier auf 1,0 × 10^157 runden.',
         'Konvention des leeren Produkts: 0! = 1. Notwendig, damit die '
             'Rekursion n! = n · (n-1)! bei 1 endet.',
+      ],
+      'extrema': [
+        'Auch in Worten: `Tiefpunkt von x^2 - 4x`, `Scheitelpunkt von x^2 - 4x`.',
+      ],
+      'inflection': [
+        'Auch in Worten: `Wendepunkte von x^3 - 3x^2`.',
+      ],
+      'domain': [
+        'Auch in Worten: `Definitionsbereich von 1/(x^2 - 4)`.',
+      ],
+      'tangent': [
+        'Auch in Worten: `Tangente an x^2 bei 3`.',
       ],
       'apart': [
         'Auch in Worten: `Partialbruchzerlegung von 1/(x^2 - 1)`.',

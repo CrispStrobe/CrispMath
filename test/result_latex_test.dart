@@ -82,4 +82,18 @@ void main() {
     expect(latexLines(r'x\approx -5,\quad x\approx -7', 8),
         [r'x\approx -5,', r'x\approx -7']);
   });
+
+  test('points are drawn, and say what they are', () {
+    expect(resultLatex('max (-1, 2), min (1, -2)'),
+        r'\text{max }\left(-1,\,2\right),\quad \text{min }\left(1,\,-2\right)');
+    expect(resultLatex('max (pi/2, 1), …'), endsWith(r'\ldots'));
+    expect(resultLatex('(0, 0), (2, 4)'),
+        r'\left(0,\,0\right),\quad \left(2,\,4\right)');
+    for (final s in const ['x = 2', 'min (2, -3)', '(0, 0), (2, 4)', '1 < x ≤ 2']) {
+      expect(speaksForItself(s), isTrue, reason: s);
+    }
+    for (final s in const ['(x - 2)^2 - 5', '(1 + x)*(2 - x)', '3', 'max(1, 2)*3']) {
+      expect(speaksForItself(s), isFalse, reason: s);
+    }
+  });
 }

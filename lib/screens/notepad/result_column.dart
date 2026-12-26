@@ -180,7 +180,13 @@ class _NotepadResultColumn extends StatelessWidget {
     }
     final color = scheme.primary;
     final style = TextStyle(fontSize: 16, color: color);
-    final shown = AppState().showResult(res);
+    // `Saturday, 26 December 2026` in the language of the app
+    final day = DateTimeEvaluator.reusable(res);
+    final date = day == res ? null : DateTime.tryParse(day);
+    final english = Localizations.localeOf(context).languageCode == 'en';
+    final shown = date == null || english
+        ? AppState().showResult(res)
+        : MaterialLocalizations.of(context).formatFullDate(date);
     // Algebra as in a book, the same as in the calculator.
     final cells = matrixResultCells(res);
     final drawn = cells != null
@@ -191,7 +197,7 @@ class _NotepadResultColumn extends StatelessWidget {
     try {
       // Digit groups and `× 10⁶` are typeset already, and an amount such as
       // `900 EUR` is no formula.
-      body = drawn == null && (shown != res || _amount.hasMatch(res))
+      body = drawn == null && (date != null || shown != res || _amount.hasMatch(res))
           ? Text(shown, style: style, textAlign: textAlign)
           : Math.tex(
               latex,

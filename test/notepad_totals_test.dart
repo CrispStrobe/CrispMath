@@ -32,6 +32,29 @@ void main() {
     }
   }
 
+  test('questions about a curve', () => check({
+        'x = 4': '4',
+        'f(x) = x^3 - 3x': 'x^3 - 3x',
+        // x is the axis here, whatever it is elsewhere.
+        'extrema of f': 'max (-1, 2), min (1, -2)',
+        'tangent to f at 2': 'y = 9x - 16',
+        'roots of f': 'x = {-sqrt(3), 0, sqrt(3)}',
+        'minimum of x^2 - 4x + 1': 'x = 2, y = -3',
+        'domain of ln(x - 1)': 'x > 1',
+        'k = max of 3, 8': '8',
+        'k + 1': '9',
+        'x^2 + 1 for x = 3': '10',
+        'x + 1': '5',
+      }));
+
+  test('a date in words is calculated with', () => check({
+        'd = 2026-12-26': 'Saturday, 26 December 2026',
+        'd + 3 days': '2026-12-29',
+        'd - 2026-12-01': '25 days',
+        '2026-10-01': 'Thursday, 1 October 2026',
+        'Ans + 1 day': '2026-10-02',
+      }));
+
   test('labels name an amount', () => check({
         'Groceries:': null,
         'Rent: 900 eur': '900 EUR',

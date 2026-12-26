@@ -25,6 +25,7 @@ import '../engine/currency_evaluator.dart';
 import '../engine/graph_expression.dart';
 import '../engine/plot_request.dart';
 import '../engine/calculator_engine.dart';
+import '../engine/curve_questions.dart';
 import '../engine/ode_question.dart';
 import '../widgets/native_bridge_status_listenable.dart';
 import '../engine/function_reference.dart';
@@ -819,6 +820,8 @@ class CalculatorScreenState extends State<CalculatorScreen>
     }
     if (_plotRequest(numbers.text) != null) return nothing;
     final text = _readNotation(closeBrackets(numbers.text));
+    // `extrema(…)` takes a search, which is for the finished input.
+    if (readCurveCall(text.trim(), (_) => 'x') != null) return nothing;
     // `5 km to` still waits for its unit and is no product with a name "to".
     if (RegExp(r'(?:\s(?:to|as)|->|→)\s*$').hasMatch(text)) return nothing;
     try {
@@ -883,7 +886,10 @@ class CalculatorScreenState extends State<CalculatorScreen>
           currentInput.startsWith(r'\times') ||
           currentInput.startsWith(r'\div');
 
-      if ((currentInput.isNotEmpty && !currentInput.startsWith('\\') &&
+      // `-7 + 2`, pasted as a whole, begins with a sign.
+      final signed = currentInput.length > 1 && RegExp('^[-+−]').hasMatch(currentInput);
+
+      if ((currentInput.isNotEmpty && !signed && !currentInput.startsWith('\\') &&
               _isOperator(currentInput[0])) ||
           isLatexOperator) {
         _latexController.removeListener(_onInputChanged);
@@ -1961,6 +1967,18 @@ class CalculatorScreenState extends State<CalculatorScreen>
         result = await _handleDifferentiateFunction(converted);
       } else if (_isFunctionCall(converted, 'factor')) {
         result = await _handleFactorFunction(converted);
+      } else if (readCurveCall(
+              converted, ExpressionPreprocessingUtils.detectVariable)
+          case final asked?) {
+        final f = ExpressionPreprocessingUtils.preprocessNativeExpression(
+            ExpressionPreprocessingUtils.preprocessExpression(
+                asked.function, _appState));
+        result = await _runEngineOpMaybeAsync('curve', f,
+            arg2: asked.what,
+            arg3: asked.variable,
+            arg4: asked.at,
+            fallback: () => curveAnswer(
+                _engine, f, asked.what, asked.variable, asked.at));
       } else if (_isFunctionCall(converted, 'apart')) {
         result = await _handleApartFunction(converted);
       } else if (_isFunctionCall(converted, 'expand')) {
@@ -2275,9 +2293,17 @@ class CalculatorScreenState extends State<CalculatorScreen>
     return true;
   }
 
-  String _readNotation(String text) => readNotation(text,
-      known: _appState.userVariables.keys.toSet(),
-      functions: _appState.userFunctions.keys.toSet());
+  String _readNotation(String text) => _isDate(text.trim())
+      // Not two subtractions
+      ? '${text.trim()} + 0 days'
+      : readNotation(text,
+          known: _appState.userVariables.keys.toSet(),
+          functions: _appState.userFunctions.keys.toSet());
+
+  /// `2026-12-26`, but not `1234-56-78`
+  static bool _isDate(String s) =>
+      RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(s) &&
+      (DateTime.tryParse(s)?.toIso8601String().startsWith(s) ?? false);
 
   CalcOutcome? _evaluateExtended(String source, {int? maxSteps}) {
     final scope = _appState.calcScope;

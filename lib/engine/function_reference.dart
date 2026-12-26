@@ -877,6 +877,62 @@ class FunctionReferences {
       seeAlso: ['factor', 'integrate', 'simplify'],
     ),
     FunctionRef(
+      id: 'extrema',
+      category: FunctionRefCategory.cas,
+      signature: 'extrema(expression)',
+      shortDescription: 'Highest and lowest points of a curve nearby.',
+      examples: [
+        FunctionRefExample(
+          input: 'extrema(x^3 - 3x)',
+          expected: 'max (-1, 2), min (1, -2)',
+          hint: 'Also in words: `minimum of x^2 - 4x`, `vertex of x^2 - 4x`.',
+        ),
+      ],
+      seeAlso: ['inflection', 'tangent', 'diff'],
+    ),
+    FunctionRef(
+      id: 'inflection',
+      category: FunctionRefCategory.cas,
+      signature: 'inflection(expression)',
+      shortDescription: 'Where a curve changes the side to which it bends.',
+      examples: [
+        FunctionRefExample(
+          input: 'inflection(x^3 - 3x^2)',
+          expected: 'x = 1, y = -2',
+          hint: 'Also in words: `inflection points of x^3 - 3x^2`.',
+        ),
+      ],
+      seeAlso: ['extrema', 'diff'],
+    ),
+    FunctionRef(
+      id: 'domain',
+      category: FunctionRefCategory.cas,
+      signature: 'domain(expression)',
+      shortDescription: 'The numbers for which an expression has a value.',
+      examples: [
+        FunctionRefExample(
+          input: 'domain(sqrt(x - 2))',
+          expected: 'x ≥ 2',
+          hint: 'Also in words: `domain of 1/(x^2 - 4)`.',
+        ),
+      ],
+      seeAlso: ['extrema', 'solve'],
+    ),
+    FunctionRef(
+      id: 'tangent',
+      category: FunctionRefCategory.cas,
+      signature: 'tangent(expression, x)',
+      shortDescription: 'The straight line that touches a curve at a point.',
+      examples: [
+        FunctionRefExample(
+          input: 'tangent(x^2, 3)',
+          expected: 'y = 6x - 9',
+          hint: 'Also in words: `tangent to x^2 at 3`.',
+        ),
+      ],
+      seeAlso: ['diff', 'extrema'],
+    ),
+    FunctionRef(
       id: 'dsolve',
       category: FunctionRefCategory.cas,
       signature: "dsolve(a*y'' + b*y' + c*y = q(x))",

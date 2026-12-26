@@ -798,6 +798,10 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get errorNoSumFormula => 'Aucune formule connue pour cela. Utilisez des nombres comme limites.';
   @override
+  String get errorUndetermined => 'Impossible à déterminer pour cette fonction.';
+  @override
+  String get errorNoSuchPoint => 'Cette fonction n’a pas de tel point.';
+  @override
   String get errorInfiniteSum => 'Cette somme infinie n’a pas pu être calculée.';
   @override
   String errorUnknownWords(String words) => 'Ces mots n’ont pas de sens ici : $words';
@@ -2067,6 +2071,14 @@ class FrLocalizations implements AppLocalizations {
         return "Résout un système d'équations. Tapez simplement "
             "« x + y = 3, x - y = 1 », ou nommez les inconnues après les "
             "équations séparées par « ; ». En natif et sur le web.";
+      case 'extrema':
+        return 'Les points les plus hauts et les plus bas d’une courbe dans leur voisinage.';
+      case 'inflection':
+        return 'Là où une courbe change de côté en se courbant.';
+      case 'domain':
+        return 'Les nombres pour lesquels une expression a une valeur.';
+      case 'tangent':
+        return 'La droite qui touche une courbe en un point.';
       case 'apart':
         return 'Écrit une fraction de polynômes comme somme de fractions simples.';
       case 'dsolve':
@@ -2557,6 +2569,18 @@ class FrLocalizations implements AppLocalizations {
           "IEEE-754 arrondirait ici à 1,0 × 10^157.",
       "Convention du produit vide : 0! = 1. Nécessaire pour que la récurrence "
           "n! = n · (n-1)! se termine à 1.",
+    ],
+    'extrema': [
+      'Aussi en mots : `minimum de x^2 - 4x`, `sommet de x^2 - 4x`.',
+    ],
+    'inflection': [
+      'Aussi en mots : `points d’inflexion de x^3 - 3x^2`.',
+    ],
+    'domain': [
+      'Aussi en mots : `domaine de 1/(x^2 - 4)`.',
+    ],
+    'tangent': [
+      'Aussi en mots : `tangente à x^2 en 3`.',
     ],
     'apart': [
       'Aussi en toutes lettres : `décomposition en éléments simples de 1/(x^2 - 1)`.',

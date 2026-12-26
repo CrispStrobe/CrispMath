@@ -26,7 +26,7 @@ final _worth = _word(
 final _money = RegExp(
     r'^(.*[\d.)]\s*)([A-Za-z]{3})(\s+(?:to|in|as|nach|en|à|a)\s+|\s*(?:->|→)\s*)([A-Za-z]{3})$');
 final _warmth = RegExp(
-    r'^\s*([-−+]?\d+(?:[.,]\d+)?)\s*°?\s*([FCKfck])(\s+(?:to|in|as|nach|en|à|a)\s+|\s*(?:->|→)\s*)°?\s*([FCKfck])\s*$');
+    r'^\s*([-−+]?\d+(?:[.,]\d+)?)\s*°?\s*([FCKfck])(\s+(?:to|in|as|nach|en|à|a)\s+|\s*(?:->|→)\s*)°?\s*([FCKfck])(\s+to\s+\d{1,2}\s+(?:decimals?|digits?))?\s*$');
 
 const _operand = r'(\d+(?:[.,]\d+)*%?|[A-Za-z]\w*|\([^()]*\))';
 const _of = r'(?:of|von|vom|aus|der|de|del|du|des)';
@@ -76,7 +76,7 @@ String readPhrases(String source, {Set<String> known = const {}}) {
     String unit(String s) =>
         s.toUpperCase() == 'K' ? 'K' : '°${s.toUpperCase()}';
     return '${warmth[1]} ${unit(warmth[2]!)} ${_to(warmth[3]!)} '
-        '${unit(warmth[4]!)}';
+        '${unit(warmth[4]!)}${warmth[5] ?? ''}';
   }
   if (!_worth.hasMatch(source)) return source;
   if (_worth.allMatches(source).any((m) => known.contains(m[0]))) return source;
@@ -321,6 +321,13 @@ List<String> unknownWords(String source, bool Function(String) isKnown) {
     if (m[0]!.length > 2 &&
         unknown(m) &&
         RegExp(r'^ +\d').hasMatch(text.substring(m.end))) {
+      add(m);
+    }
+  }
+  // `5 for 3` is no product with a letter named for.
+  // `x^2 for 0 < x < 3` has a range.
+  if (out.isEmpty && !RegExp('[<>≤≥]').hasMatch(text)) {
+    for (final m in RegExp(r'(?<=[\w)]\s+)(?:for|from|at|by|with)(?=\s+[\w(])').allMatches(text)) {
       add(m);
     }
   }

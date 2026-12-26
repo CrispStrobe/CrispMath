@@ -14,10 +14,31 @@
 // fall through to the normal engine.
 
 class DateTimeEvaluator {
+  static final _long = RegExp(r'^[A-Z][a-z]+day, (\d{1,2}) ([A-Z][a-z]+) (\d{4})$');
+
+  /// `2026-12-26` for `Saturday, 26 December 2026`, which is an answer to look
+  /// at and nothing to calculate with. Any other [value] stays.
+  static String reusable(String value) {
+    final m = _long.firstMatch(value);
+    if (m == null) return value;
+    final month = _months.indexOf(m[2]!) + 1;
+    return month == 0
+        ? value
+        : '${m[3]}-${'$month'.padLeft(2, '0')}-${m[1]!.padLeft(2, '0')}';
+  }
+
+  static const _months = [
+    'January', 'February', 'March', 'April', 'May', 'June', 'July', //
+    'August', 'September', 'October', 'November', 'December',
+  ];
+
   /// Try to evaluate [input] as a date/time expression.
   /// Returns a result string or null if not a date/time expression.
   static String? tryEvaluate(String input) {
-    final trimmed = input.trim();
+    // `(2026-12-26) - 2026-12-01`, with a name replaced by its value
+    final trimmed = input
+        .trim()
+        .replaceAllMapped(RegExp(r'\((\d{4}-\d\d-\d\d)\)'), (m) => m[1]!);
 
     // --- "days between A and B" / "days from A to B" ---
     final betweenMatch = _daysBetweenRe.firstMatch(trimmed);
@@ -217,21 +238,7 @@ class DateTimeEvaluator {
       'Saturday',
       'Sunday',
     ];
-    const months = [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
-    ];
-    return '${weekdays[d.weekday - 1]}, ${d.day} ${months[d.month - 1]} ${d.year}';
+    return '${weekdays[d.weekday - 1]}, ${d.day} ${_months[d.month - 1]} ${d.year}';
   }
 
   static String _formatDuration(Duration d) {

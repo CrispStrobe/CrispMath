@@ -265,6 +265,29 @@ void main() {
     expect(editor(tester).text, '-1 km to m');
   }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
+  testWidgets('what is pasted with a sign is no continuation either',
+      (tester) async {
+    await open(tester);
+    await enter(tester, '0xFF + 1');
+    await type(tester, '-7 + 2');
+    expect(editor(tester).text, '-7 + 2');
+    await enter(tester, '0xFF + 1');
+    // A single key goes on with the answer.
+    await type(tester, '-');
+    expect(editor(tester).text, 'Ans-');
+    await tester.pump(const Duration(seconds: 2));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+
+  testWidgets('a date is a date and no subtraction', (tester) async {
+    await open(tester);
+    await enter(tester, '2026-12-26');
+    expect(AppState().history.first.result, '2026-12-26');
+    expect(find.textContaining('Saturday'), findsOneWidget);
+    await enter(tester, '1234-56-78');
+    expect(AppState().history.first.result, '1100');
+    await tester.pump(const Duration(seconds: 2));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+
   testWidgets('arrows choose in the open list before they recall',
       (tester) async {
     await open(tester);
