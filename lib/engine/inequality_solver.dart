@@ -26,6 +26,9 @@ class InequalitySolver {
   /// Returns a rendered solution set, or an Error string.
   static String solve(
       CalculatorEngine engine, String inequality, String variable) {
+    if (_joined(inequality) case final parts?) {
+      return _solveJoined(engine, parts, variable);
+    }
     final parsed = _splitOnOperator(inequality);
     if (parsed == null) {
       return 'Error: no inequality operator found (<, >, ≤, ≥)';
@@ -140,6 +143,13 @@ class InequalitySolver {
               v.isFinite && v.abs() < 1e6 && (strict ? v > 0 : v >= 0))
     ];
 
+    return _compose(unique, positive, included, variable);
+  }
+
+  /// The set with the intervals between [unique] that are [positive], and the
+  /// ends that are [included].
+  static String _compose(List<_Root> unique, List<bool> positive,
+      List<bool> included, String variable) {
     // --- Compose the solution set ---
     // Intervals are (root[i-1], root[i]) with ±∞ at the ends. A root
     // itself satisfies the inequality iff it is non-strict (f(root)=0).
@@ -177,13 +187,137 @@ class InequalitySolver {
       }
     }
 
-    return _render(segments, unique, variable, strict);
+    return _render(segments, unique, variable);
+  }
+
+  /// `x > 2 and x < 5`, `2 < x + 1 < 7`: what has to hold together, for each
+  /// of the cases joined by `or`. Null for anything else, also for a single
+  /// inequality.
+  static List<List<(String, String, String)>>? _joined(String input) {
+    final text = input
+        .replaceAll('≤', '<=')
+        .replaceAll('≥', '>=')
+        .replaceAll('≠', '!=')
+        .replaceAll(RegExp(r'<<|>>|<>'), '\n');
+    if (text.contains('\n')) return null;
+    final cases = <List<(String, String, String)>>[];
+    var count = 0;
+    for (final one in text.split(RegExp(
+        r'\s*(?:∨|\|\|)\s*|(?<=[\s)])(?:or|oder|ou|o)(?=[\s(])',
+        caseSensitive: false))) {
+      final all = <(String, String, String)>[];
+      for (final part in one.split(RegExp(
+          r'\s*(?:∧|&&|,)\s*|(?<=[\s)])(?:and|und|et|y)(?=[\s(])',
+          caseSensitive: false))) {
+        final signs = RegExp('<=|>=|!=|<|>').allMatches(part).toList();
+        if (signs.isEmpty) return null;
+        var start = 0;
+        final sides = <String>[];
+        for (final m in signs) {
+          sides.add(part.substring(start, m.start).trim());
+          start = m.end;
+        }
+        sides.add(part.substring(start).trim());
+        // Neither `(x > 2` nor `f(x, y) > 1` cut in the middle
+        if (sides.any((s) =>
+            s.isEmpty ||
+            s.contains('=') ||
+            '('.allMatches(s).length != ')'.allMatches(s).length)) {
+          return null;
+        }
+        // `2 < x < 7` goes one way.
+        if (signs.map((m) => m[0]![0]).toSet().length > 1 ||
+            signs.length > 1 && signs.any((m) => m[0] == '!=')) {
+          return null;
+        }
+        for (final (i, m) in signs.indexed) {
+          all.add((sides[i], m[0]!, sides[i + 1]));
+        }
+        count += signs.length;
+      }
+      cases.add(all);
+    }
+    return count < 2 ? null : cases;
+  }
+
+  /// Whether [input] is more than one inequality.
+  static bool isJoined(String input) => _joined(input) != null;
+
+  static String _solveJoined(CalculatorEngine engine,
+      List<List<(String, String, String)>> cases, String variable) {
+    const unknown = 'Error: could not solve the inequality';
+    final cuts = <_Root>[];
+    final tests = <List<bool Function(double)>>[];
+    for (final all in cases) {
+      final holds = <bool Function(double)>[];
+      for (final (left, op, right) in all) {
+        final expr = '($left) - ($right)';
+        // `2 < 3` alone has no zeros and holds everywhere or nowhere.
+        final zeros = RegExp('(?<![A-Za-z_])$variable(?![A-Za-z_])').hasMatch(expr)
+            ? _realRoots(engine, expr, variable)
+            : <_Root>[];
+        final edges = _cuts(expr, variable);
+        if (zeros == null || edges == null) return unknown;
+        cuts.addAll([...zeros, ...edges]);
+        holds.add((x) {
+          bool same(_Root r) => (r.value - x).abs() <= 1e-10;
+          if (zeros.any(same) && !edges.any((e) => e.isOpen && same(e))) {
+            return op == '<=' || op == '>=';
+          }
+          if (edges.any((e) => e.isOpen && same(e))) return false;
+          final y = NumericFallbackEvaluator.evalNumeric(expr, {variable: x});
+          if (y == null || y.isNaN) return false;
+          return op == '!=' ? y != 0 : op[0] == '<' ? y < 0 : y > 0;
+        });
+      }
+      tests.add(holds);
+    }
+    bool holds(double x) => tests.any((all) => all.every((test) => test(x)));
+    cuts.sort((a, b) => a.value.compareTo(b.value));
+    final unique = <_Root>[];
+    for (final r in cuts) {
+      if (unique.isEmpty || (r.value - unique.last.value).abs() > 1e-10) {
+        unique.add(r);
+      }
+    }
+    final between = [
+      if (unique.isEmpty) holds(0) else holds(unique.first.value - 1),
+      for (var i = 0; i + 1 < unique.length; i++)
+        holds((unique[i].value + unique[i + 1].value) / 2),
+      if (unique.isNotEmpty) holds(unique.last.value + 1),
+    ];
+    // `x > 2 and x < 5` has no end at 1 or 7 that `x < 7` would leave.
+    final ends = <_Root>[], inside = [between.first], at = <bool>[];
+    for (final (i, r) in unique.indexed) {
+      final here = holds(r.value);
+      if (between[i] == between[i + 1] && here == between[i]) continue;
+      ends.add(r);
+      at.add(here);
+      inside.add(between[i + 1]);
+    }
+    return _compose(ends, inside, at, variable);
   }
 
   /// True if [input] contains an inequality operator (used by the
   /// calculator dispatch to route bare inequalities here).
   static bool looksLikeInequality(String input) =>
-      _splitOnOperator(input) != null;
+      _splitOnOperator(input) != null || isJoined(input);
+
+  /// `x^2 - 4 > 0` asks for all x, unless x is [known] and it is a question
+  /// with a yes or no.
+  static bool isOpen(String text, {bool Function(String)? known}) =>
+      looksLikeInequality(text) &&
+      (isJoined(text) ||
+          !RegExp(r'&|\||\b(?:and|or)\b', caseSensitive: false)
+              .hasMatch(text)) &&
+      !RegExp(r'<<|>>|\b(?:not|xor|if|piecewise|solve|where|mod)\b',
+              caseSensitive: false)
+          .hasMatch(text) &&
+      RegExp(r'(?<![A-Za-z_])(?<![A-Za-z_]\d+)[A-Za-z](?![A-Za-z_\d(])')
+          .allMatches(text)
+          .any((m) =>
+              !const {'e', 'E', 'I'}.contains(m[0]) &&
+              !(known?.call(m[0]!) ?? false));
 
   // --- helpers -----------------------------------------------------------
 
@@ -360,7 +494,7 @@ class InequalitySolver {
   }
 
   static String _render(
-      List<_Segment> segments, List<_Root> roots, String v, bool strict) {
+      List<_Segment> segments, List<_Root> roots, String v) {
     if (segments.isEmpty) return '$v ∈ ∅';
     if (segments.length == 1 &&
         segments.first.lo == null &&

@@ -17,6 +17,7 @@ import 'graphing_3d_screen.dart';
 import 'plane_analysis_screen.dart';
 import 'scene_3d_screen.dart';
 import 'statistics_screen.dart';
+import 'triangle_screen.dart';
 import 'sudoku_screen.dart';
 
 class AnalysisHubScreen extends StatelessWidget {
@@ -109,6 +110,20 @@ class AnalysisHubScreen extends StatelessWidget {
                       onTap: () {
                         Navigator.of(context).push(MaterialPageRoute(
                           builder: (context) => const ConicSectionScreen(),
+                        ));
+                      },
+                    ),
+                  ),
+                  _helpCard(
+                    context,
+                    helpKind: ModuleHelpKind.triangle,
+                    child: _ModuleCard(
+                      icon: Icons.change_history,
+                      title: t.moduleTriangle,
+                      subtitle: t.moduleTriangleSubtitle,
+                      onTap: () {
+                        Navigator.of(context).push(MaterialPageRoute(
+                          builder: (context) => const TriangleScreen(),
                         ));
                       },
                     ),

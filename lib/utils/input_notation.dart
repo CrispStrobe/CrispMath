@@ -8,6 +8,25 @@ import '../engine/ode_question.dart';
 import 'postfix_notation.dart';
 import 'spoken_math.dart';
 
+const _listWords = {
+  'mean': 'mean', 'average': 'mean', 'avg': 'mean', 'mittelwert': 'mean', //
+  'durchschnitt': 'mean', 'moyenne': 'mean', 'media': 'mean',
+  'median': 'median', 'médiane': 'median', 'mediana': 'median',
+  'mode': 'mode', 'modus': 'mode', 'moda': 'mode',
+  'stdev': 'stdev', 'standard deviation': 'stdev', 'standardabweichung': 'stdev',
+  'écart-type': 'stdev', 'desviación estándar': 'stdev',
+  'variance': 'var', 'varianz': 'var', 'varianza': 'var',
+  'min': 'min', 'minimum': 'min', 'mínimo': 'min', 'smallest': 'min',
+  'max': 'max', 'maximum': 'max', 'máximo': 'max', 'largest': 'max',
+  'sum': 'sum', 'total': 'sum', 'summe': 'sum', 'somme': 'sum', 'suma': 'sum',
+  'count': 'count', 'length': 'count', 'number': 'count', 'anzahl': 'count',
+  'product': 'product', 'sort': 'sort', 'range': 'range', //
+};
+final _ofName = RegExp(
+    '^\\s*(?:the\\s+|der\\s+|die\\s+)?(${_listWords.keys.map((w) => w.replaceAll(' ', r'\s+')).join('|')})'
+    r'\s+(of\s+|von\s+|de\s+)?(?:the\s+)?([A-Za-z_]\w*)\s*$',
+    caseSensitive: false);
+
 /// [source] in the notation of the app; the same text if nothing applies.
 ///
 /// [known] are the names that have a value, [functions] those the person has
@@ -57,13 +76,39 @@ String readNotation(String source,
   if (_asksAboutCurve.hasMatch(source)) {
     source = _Reader(known, functions)._curve(source.trim()) ?? source;
   }
+  // `let d = 8`
+  source = source.replaceFirst(
+      RegExp(r'^\s*(?:let|set|sei|soit|sea)\s+(?=[A-Za-z_]\w*(?:\([^()]*\))?\s*:?=)', caseSensitive: false), '');
+  // `net as % of gross`, `net as fraction of gross`
+  source = source.replaceFirstMapped(
+      RegExp(r'^\s*([A-Za-z_]\w*)\s+(?:as|in|als|en)\s+(?:an?\s+)?(?:(%|percent(?:age)?|prozent|pourcentage|porcentaje)|fraction|bruch)'
+          r'\s+(?:of|von|de)\s+([A-Za-z_]\w*)\s*$', caseSensitive: false),
+      (m) => '${m[1]}/${m[3]} to ${m[2] == null ? 'fraction' : '%'}');
+  // `stdev of data`, `max data`
+  if (_ofName.firstMatch(source) case final asked?
+      when known.contains(asked[3]) || anyFunction && asked[2] != null) {
+    source = '${_listWords[asked[1]!.toLowerCase().replaceAll(RegExp(r'\s+'), ' ')]}(${asked[3]})';
+  }
   final said = readPhrases(source, known: {...known, ...functions});
   if (said != source) source = said;
   // `3 x 4` and `3x4` are products as on paper; nobody means 3·x·4.
   if (!known.contains('x')) {
     source = source.replaceAll(
-        RegExp(r'(?<=\d)(?<!(?<![\w.])0)(?:\s+[xX]\s+|[xX])(?=\d)(?!\d+\s*[a-fA-F(])'),
+        // On a page `2x1` may have an x1 further up, which it knows itself.
+        RegExp(r'(?<=\d)(?<!(?<![\w.])0)(?:\s+[xX]\s+|[xX]'
+            '${anyFunction ? r'(?!\d(?![\w.]))' : ''}'
+            r')(?=\d)(?!\d+\s*[a-fA-F(])'),
         ' * ');
+    // `2 x (3 + 4)`, but not `2 x (x + 1)`
+    if (RegExp('[xX]').allMatches(source).length == 1) {
+      source = source.replaceAll(RegExp(r'(?<=[\d)])\s+[xX]\s+(?=\()'), ' * ');
+    }
+  }
+  // `x > 2 und x < 5`
+  if (RegExp('[<>≤≥]').hasMatch(source)) {
+    source = source.replaceAllMapped(
+        RegExp(r'(?<=[<>≤≥][^<>≤≥]*)\s(und|et|y|oder|ou|o)\s(?=[^<>≤≥]*[<>≤≥])'),
+        (m) => const {'und', 'et', 'y'}.contains(m[1]) ? ' and ' : ' or ');
   }
   // `3:4 = x:12`
   final ratio = RegExp(r'^\s*(\w+(?:\.\d+)?)\s*:\s*(\w+(?:\.\d+)?)\s*=\s*(\w+(?:\.\d+)?)\s*:\s*(\w+(?:\.\d+)?)\s*$')
@@ -350,6 +395,13 @@ class _Reader {
 
   /// `derivative of ln(x) at 2`, `diff x^2 at x = 3`
   String? _slope(String text) {
+    // `partial derivative of x^2 y with respect to x`
+    final partial = RegExp(
+            r'^(?:partial\s+)?(?:derivative|ableitung|dérivée(?:\s+partielle)?|derivada(?:\s+parcial)?)\s+(?:of|von|de)\s+(\S.*?)\s+'
+            r'(?:with\s+respect\s+to|wrt|nach|par\s+rapport\s+à|respecto\s+(?:a|de))\s+([A-Za-z])$',
+            caseSensitive: false)
+        .firstMatch(text);
+    if (partial != null) return 'diff(${_unwrapped(partial[1]!)}, ${partial[2]})';
     // `slope at x = 3 of x^2`
     text = text.replaceFirstMapped(
         RegExp(r'^(derivative|slope|gradient|steigung|ableitung|pente|pendiente)\s+'

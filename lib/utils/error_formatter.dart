@@ -113,6 +113,7 @@ class EngineErrorFormatter {
     if (message == 'could not be determined') return t.errorUndetermined;
     if (message == 'there are no asymptotes') return t.errorNoAsymptotes;
     if (message == 'there is no end of solutions') return t.errorEndless;
+    if (message == 'there is no such triangle') return t.triangleImpossible;
     if (message == 'nothing repeats') return t.errorNotPeriodic;
     if (message == 'there is no such point') return t.errorNoSuchPoint;
     if (message == 'no formula for this sum') return t.errorNoSumFormula;

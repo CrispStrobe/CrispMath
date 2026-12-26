@@ -82,6 +82,20 @@ class ExtendedCalculator {
       _run(input, scope, true) ??
       const CalcOutcome('Error: the expression has names without a value');
 
+  /// `[3, 5, 8, 1]` or a calculation with such lists as a list of values; null
+  /// for a matrix and anything else.
+  static String? listOf(String input, [CalcScope scope = const CalcScope()]) {
+    final text = plainText(input);
+    if (!RegExp(r'\[[^\[\];]*,[^\[\];]*\]').hasMatch(text) ||
+        RegExp(r'[;]|\[\s*\[').hasMatch(text)) {
+      return null;
+    }
+    final value = valueOf(text, scope: scope, force: true);
+    return value is ListValue && value.items.every((i) => i.plain is Quantity)
+        ? formatValue(value)
+        : null;
+  }
+
   /// The value behind [input] for tools that offer something to do with it;
   /// null when there is none. [force] also reads what the CAS would take.
   static CalcValue? valueOf(String input,

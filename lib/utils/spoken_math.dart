@@ -386,3 +386,10 @@ String readImaginary(String source, {Set<String> known = const {}}) {
   }
   return source.replaceAll(unit, 'I');
 }
+
+final _constantBefore = RegExp(r'(?<![A-Za-z_])(?:pi|π|e|tau|phi)\s+$');
+
+/// The sign that is missing before a value put in at [at]: `pi r` is `pi*(3)`,
+/// while `pi (3)` would be pi to three digits.
+String factorBefore(String text, int at) =>
+    _constantBefore.hasMatch(text.substring(0, at)) ? '*' : '';

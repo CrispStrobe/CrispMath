@@ -1,3 +1,24 @@
+## 26 December 2026 — Triangles, and names with a number before them
+
+- A triangle page in the Analysis hub: any three of the sides a, b, c and the angles A, B, C give
+  the others, with a drawing, area, perimeter, heights and radii. Where two triangles fit, both can
+  be shown. `triangle 3 4 5`, `solve triangle a=7, b=5, C=60°` and `right triangle 3 4` are answered
+  in the calculator and the notepad.
+- After `a = 5`, `2a` is 10; it came back as `2a` in the calculator and the notepad. `2 m` is twice
+  m where there is an m, and `5 m to cm` a length all the same. `A = pi r^2` failed.
+- The notepad solves equations and inequalities as the calculator does: `2x + 3 = 11`,
+  `x^2 - 4 > 0`. It counts with more digits than it shows: the square of `s = sqrt(2)` was
+  1.99999999999, and the sine of `alpha = 30°` not 0.5.
+- `x > 2 and x < 5`, `2 < x + 1 < 7` and `x < 1 or x > 4` are solved, and `2x - 1 <= 5`, which
+  failed for its coefficient.
+- `2x1` is twice x1 on a page that has one, and `3x4` still a product.
+- A list has a name: `data = [3, 5, 8, 1]`, then `mean(data)`, `stdev of data` or `data * 2`.
+- `a = 5; b = 6` stores both, and `let d = 8` and `net as % of gross` are read.
+- `100 net 19% vat`, `120 split 4 ways with 15% tip`, `savings 100 per month 5% 10 years`,
+  `(1,2,3) dot (4,5,6)`, `length of (3,4)`, `gcd of 12, 18, 30`, `how far at 80 km/h in 3 hours`,
+  `0.333... as fraction`, `gas mark 4 in C` and `2 dozen eggs` are read. In
+  `x^2 + 3x + 2 factor` the last word was taken for a letter.
+
 ## 26 December 2026 — The whole shape of a curve
 
 - The curve analysis begins with an overview: domain, range, symmetry, period and asymptotes,

@@ -24,7 +24,7 @@ import 'symbolic_expr.dart';
 import '../services/linear_system_arguments.dart';
 import '../utils/input_notation.dart';
 import 'curve_questions.dart';
-import '../utils/spoken_math.dart' show spellOutPi;
+import '../utils/spoken_math.dart' show factorBefore, spellOutPi;
 import '../services/integral_arguments.dart';
 
 part 'notepad_syntax.dart';
@@ -786,7 +786,8 @@ class NotepadEvaluator {
 
     // Build the line's scope view + free vars.
     final body = parsed.body ?? '';
-    final referencedNames = _unboundIdentifierWords(body);
+    final referencedNames =
+        _unboundIdentifierWords(body, isDefined: _everyName);
     var scope = indexedScope == null
         ? buildNotepadScope(doc,
             externalScope: externalScope,
@@ -972,7 +973,10 @@ class NotepadEvaluator {
       }
     }
     line.resultEvidence = evidence;
-    if (result.startsWith('Error: unknown words') &&
+    if ((result.startsWith('Error: unknown words') ||
+            // `length of rope`
+            result.startsWith('Error: unknown function') &&
+                RegExp(r'\s(?:of|von|de)\s').hasMatch(line.source)) &&
         !RegExp(r'[\d+*/^=(){}\[\]<>%$€£]').hasMatch(line.source)) {
       // `buy milk and bread` is a note, not a mistake.
       line.cachedResult = null;
@@ -992,6 +996,8 @@ class NotepadEvaluator {
       line.cachedFreeVars = freeVars
           .where((name) =>
               !_understood(name, result, line.source) &&
+              // `x = 4` has found it.
+              !RegExp('(?<![A-Za-z_])$name [=<>≤≥≠∈]').hasMatch(result) &&
               (!formalOutputNames.contains(name) ||
                   outputNames.contains(name)))
           .toList();

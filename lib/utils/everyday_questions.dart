@@ -5,6 +5,7 @@
 // `80 is what percent of 200`, `prime factors of 360`. Each becomes a formula
 // of the calculator language, so the history shows how it was understood.
 
+import '../engine/triangle_solver.dart';
 import 'worded_questions.dart';
 import 'world_time.dart';
 import '../engine/calc/calc_constants.dart';
@@ -52,6 +53,7 @@ String? readQuestion(String source,
       _percentages(s) ??
       _money(s) ??
       _bill(s) ??
+      _triangle(s) ??
       _shapes(s) ??
       _digits(s) ??
       _numbers(s) ??
@@ -66,7 +68,7 @@ String? readQuestion(String source,
 }
 
 /// No word, and still something to read: `1+2+...+9`, `1h 30m`.
-final _worthARead = RegExp(r'\d,\s*(?:\.{2,3}|…)\s*$|^-?\d[\d.]*\s*°?[cfCF] °?[cfCF]$|^\d*[.,]\d+(?:\.{3}|…)$|^P\s*\(|\d[CP]\d|°[CF]|\d:\d|\+\s*(?:\.{2,3}|…)|\d\s*[hm]\s*\d|:\s*\d{3}');
+final _worthARead = RegExp(r'\d,\s*(?:\.{2,3}|…)\s*$|\d\)\s*(?:x|×|·)\s*\(-?[\d.]+,|^-?\d[\d.]*\s*°?[cfCF] °?[cfCF]$|^\d*[.,]\d+(?:\.{3}|…)$|^P\s*\(|\d[CP]\d|°[CF]|\d:\d|\+\s*(?:\.{2,3}|…)|\d\s*[hm]\s*\d|:\s*\d{3}');
 final _word = RegExp("[$_l]{2,}|\\d['′]\\s*\\d");
 
 final _whatTime = _re("^(?:(?:the\\s+)?(?:current\\s+)?time(?:\\s+now)?|now|jetzt|uhrzeit|"
@@ -294,6 +296,10 @@ String? _dates(String s, DateTime now) {
     final year = int.parse(month[2] ?? '${now.year}'), m = _month(month[1]!);
     return '${_iso(DateTime.utc(year, m + 1))} - ${_iso(DateTime.utc(year, m))}';
   }
+  final inYear = _re('^(?:(?:how\\s+many|wie\\s?viele)\\s+)?(seconds|minutes|hours|days|sekunden|minuten|stunden|tage)\\s+(?:in|hat|has|does)\\s+(?:an?\\s+|ein(?:em)?\\s+)?(?:leap\\s*year|schaltjahr)(?:\\s+ha(?:ve|t))?\$').firstMatch(s);
+  if (inYear != null) {
+    return '366 days to ${const {'sekunden': 'seconds', 'minuten': 'minutes', 'stunden': 'hours', 'tage': 'days'}[inYear[1]!.toLowerCase()] ?? inYear[1]!.toLowerCase()}';
+  }
   final leap = _re('^(?:(?:is\\s+)?(\\d{4})\\s+(?:is\\s+)?(?:an?\\s+)?leap\\s*year|leap\\s*year\\s+(\\d{4})|'
               '(?:ist\\s+)?(\\d{4})\\s+(?:ein\\s+)?schaltjahr|schaltjahr\\s+(\\d{4}))\$')
       .firstMatch(s);
@@ -495,6 +501,14 @@ String? _money(String s) {
               '(?:for\\s+|over\\s+|über\\s+|auf\\s+|für\\s+|in\\s+|sur\\s+|pendant\\s+|a\\s+|por\\s+|en\\s+)?$years\$')
       .firstMatch(s);
   if (loan != null) return 'loan(${loan[1]}, ${loan[2]}%, ${term(loan, 3, 4)})';
+  // `100 per month at 5% for 10 years`
+  final monthly = _re('^(?:savings?\\s+|save\\s+|sparen\\s+)?(?:of\\s+)?$_amount\\s+(?:per|a|pro|par|im|al|/)\\s*(?:month|monat|mois|mes)\\s+'
+              '(?:(?:at|zu|mit|bei|à|al)\\s+)?$rate\\s+(?:(?:for|over|über|für|sur|pendant|por|durante)\\s+)?$years\$')
+      .firstMatch(s);
+  if (monthly != null) {
+    final n = '(${term(monthly, 3, 4)}*12)', by = '(${monthly[2]}/1200)';
+    return '${monthly[1]} * ((1 + $by)^$n - 1)/$by to 2 decimals';
+  }
   final savings = _re('^(?:invest\\s+)?$_amount\\s+(?:at|zu|mit|bei|à|al)\\s+$rate'
               '(?:\\s+(?:interest|zinsen|zins|p\\.?\\s?a\\.?|per\\s+year))?\\s+'
               '(?:for|over|über|für|sur|pendant|por|durante)\\s+$years\$')
@@ -522,6 +536,17 @@ String? _bill(String s) {
   if (exchanged != null) {
     return '${exchanged[1]} ${exchanged[4]} ${exchanged[5]}% to ${exchanged[3]}';
   }
+  // `100 net 19% vat`, `100 brutto 19% MwSt`, `tax 19% on 100`
+  final before = _re('^$_amount\\s+(net|netto|gross|brutto),?\\s+(?:(?:at|with|mit|\\+)\\s*)?$rate(?:\\s+$tax)?\$').firstMatch(s);
+  if (before != null) {
+    return before[2]!.toLowerCase().startsWith('n')
+        ? '${before[1]} + ${before[3]}%'
+        : '${before[1]} / (1 + ${before[3]}%)';
+  }
+  final taxed = _re('^$tax\\s+(?:of\\s+|von\\s+|de\\s+)?$rate\\s+(?:on|for|of|auf|für|sur|sobre)\\s+$_amount\$').firstMatch(s);
+  if (taxed != null) return '${taxed[1]}% of ${taxed[2]}';
+  final turned = _re('^$_amount\\s+split\\s+(\\d+)\\s+ways?(\\s.*)?\$').firstMatch(s);
+  if (turned != null) return _bill('split ${turned[1]} by ${turned[2]} ways${turned[3] ?? ''}');
   final split = _re('^(?:split|divide|teile|partager|dividir)\\s+$_amount\\s+'
               '(?:by|between|among|into|durch|unter|zwischen|par|entre|en)\\s+(\\d+)$people'
               '(?:,?\\s+(?:with|plus|incl(?:uding|\\.)?|mit|avec|con)?\\s*$rate(?:\\s+$extra)?)?\$')
@@ -621,6 +646,57 @@ List<(String, String)>? _lengths(String s) {
   ];
 }
 
+/// `triangle 3 4 5`, `solve triangle a=7, b=5, C=60°`, `right triangle 3 4`
+String? _triangle(String s) {
+  final m = _re('^(?:solve |löse |résou(?:s|dre) |resolver |resuelve )?(?:the |a |an |ein |das |le |un |el )?'
+          '(?:(right(?:[- ]angled)? |rechtwinkliges )?(triangle|dreieck|triángulo)( rectangle| rectángulo)?|'
+          '(law of (?:co)?sines|(?:ko)?sinussatz)) '
+          '(?:(?:with|mit|avec|con|of|sides?|seiten?|côtés?|lados?|legs?|sss|sas|asa|aas|ssa),? )*(.+)\$')
+      .firstMatch(s);
+  if (m == null) return null;
+  final right = m[1] != null || m[3] != null;
+  final rest = m[5]!
+      .replaceAll(RegExp(r'\s*=\s*'), '=')
+      .replaceAll(_re('alpha|α'), 'A')
+      .replaceAll(_re('beta|β'), 'B')
+      .replaceAll(_re('gamma|γ'), 'C');
+  final parts = rest
+      .split(RegExp(r'\s*[,;]\s+|\s*;\s*|\s+(?:and|und|et|y)\s+|\s+'))
+      .where((p) => p.isNotEmpty)
+      .toList();
+  const names = {'a', 'b', 'c', 'A', 'B', 'C'};
+  final given = <String, double>{};
+  final law = m[4] != null;
+  for (final (i, part) in parts.indexed) {
+    final v = RegExp(r'^(?:([a-cA-C])=)?(\d+(?:[.,]\d+)?|\d+/\d+)(?:°|deg)?$').firstMatch(part);
+    if (v == null || i > 2) return null;
+    final numbers = v[2]!.replaceFirst(',', '.').split('/').map(double.parse).toList();
+    final name = v[1] ?? (law ? const ['a', 'b', 'C'][i] : const ['a', 'b', 'c'][i]);
+    if (!names.contains(name) || given.containsKey(name)) return null;
+    given[name] = numbers.length == 1 ? numbers[0] : numbers[0] / numbers[1];
+  }
+  // `right triangle c = 5, a = 3` has its right angle across from c.
+  if (right && given.length == 2) given['C'] = 90;
+  if (given.length != 3) return null;
+  final (:found, :problem) = solveTriangle(given);
+  if (problem == TriangleProblem.tooFew) return null;
+  if (problem != null) return '"Error: there is no such triangle"';
+  String number(double v) => (v - v.roundToDouble()).abs() < 1e-9
+      ? '${v.round()}'
+      : v.toStringAsPrecision(6).replaceFirst(RegExp(r'\.?0+$'), '');
+  final area = switch (m[2]?.toLowerCase()) {
+    'dreieck' => 'Fläche',
+    'triángulo' => 'área',
+    _ => 'area',
+  };
+  return '"${found.map((t) => [
+        for (final n in triangleNames)
+          if (!given.containsKey(n))
+            '$n = ${number(t[n])}${n.compareTo('a') < 0 ? '°' : ''}',
+        '$area = ${number(t.area)}',
+      ].join(', ')).join(' ∨ ')}"';
+}
+
 String? _shapes(String s) {
   final long = _re('^(?:the\\s+)?(?:hypotenuse|hypoténuse|hipotenusa|pythagoras|pythagore|pitágoras)\\s+(?:(?:of|von|de|with|mit|avec|con)\\s+)?'
           '(?:(?:an?\\s+)?(?:right\\s+)?triangle\\s+(?:with\\s+)?)?(.*\\d.*)\$')
@@ -630,7 +706,10 @@ String? _shapes(String s) {
     return v == null || v.length != 2 ? null : 'sqrt(${v[0].$2}^2 + ${v[1].$2}^2)';
   }
   // `circle area 3`
-  final turned = s.replaceFirstMapped(
+  final last = _re('^(circle|sphere|square|rectangle|triangle|cube|cylinder|cone)\\s+(?:with\\s+)?(.*\\d.*?)\\s+'
+          '(area|surface(?:\\s+area)?|volume|circumference|perimeter|diagonal)\$')
+      .firstMatch(s);
+  final turned = last != null ? '${last[3]} ${last[1]} ${last[2]}' : s.replaceFirstMapped(
       _re('^(circle|sphere|square|rectangle|triangle|cube|cylinder|cone)\\s+'
           '(area|surface(?:\\s+area)?|volume|circumference|perimeter|diagonal)(?=\\s)'),
       (m) => '${m[2]} ${m[1]}');
@@ -858,10 +937,10 @@ String? _numbers(String s) {
   final pair = _re('^(?:the\\s+)?(?:(gcd|gcf|hcf|greatest\\s+common\\s+(?:divisor|factor)|'
               'highest\\s+common\\s+factor|ggt|größter\\s+gemeinsamer\\s+teiler|pgcd|mcd)|'
               'lcm|least\\s+common\\s+multiple|kgv|kleinstes\\s+gemeinsames\\s+vielfaches|'
-              'ppcm|mcm)\\s+(?:of|von|de)\\s+(\\d+)\\s*(?:,|and|und|et|y)\\s*(\\d+)\$')
+              'ppcm|mcm)\\s+(?:of|von|de)\\s+(\\d+(?:\\s*(?:,\\s*(?:(?:and|und|et|y)\\s)?|and|und|et|y)\\s*\\d+)+)\$')
       .firstMatch(s);
   if (pair != null) {
-    return '${pair[1] != null ? 'gcd' : 'lcm'}(${pair[2]}, ${pair[3]})';
+    return '${pair[1] != null ? 'gcd' : 'lcm'}(${RegExp(r'\d+').allMatches(pair[2]!).map((n) => n[0]).join(', ')})';
   }
   return null;
 }

@@ -9,6 +9,7 @@ enum ModuleHelpKind {
   curveSketching,
   planes,
   conicSections,
+  triangle,
   statistics,
   graphing3D,
   scene3D,

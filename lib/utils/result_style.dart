@@ -84,7 +84,11 @@ class ResultStyle {
     final trimmed = text.trim();
     if (_number.hasMatch(trimmed)) return _formatNumber(trimmed);
     // Quantities arrive with the default precision.
-    if (_isDefault) return text;
+    if (_isDefault) {
+      return trimmed.endsWith('%') && _number.hasMatch(trimmed.substring(0, trimmed.length - 1))
+          ? '${_formatNumber(trimmed.substring(0, trimmed.length - 1))}%'
+          : text;
+    }
     final m = _quantity.firstMatch(trimmed);
     return m == null ? text : '${_formatNumber(m[1]!)}${m[2]}';
   }

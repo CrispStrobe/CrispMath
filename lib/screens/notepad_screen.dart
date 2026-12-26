@@ -1530,7 +1530,7 @@ class NotepadScreenState extends State<NotepadScreen> {
       engine: _engine,
       // Lines below calculate with this text; the chosen format must not
       // round it.
-      formatNumber: const ResultStyle().format,
+      formatNumber: const ResultStyle(digits: ResultStyle.maxDigits).format,
       angleMode: () => _appState.angleMode,
       yieldLocalWork: false);
 

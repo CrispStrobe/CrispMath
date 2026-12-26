@@ -26,7 +26,8 @@ class NotepadLineParseCache {
 // belongs to that number, including decimal mantissas and signed exponents.
 const _notepadNumberToken = r'(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?';
 final _scopeIdentifierRegex = RegExp('$_notepadNumberToken|'
-    r'(?<![A-Za-z0-9_])[A-Za-z_][A-Za-z0-9_]*(?![A-Za-z0-9_])');
+    // `2a` is twice a; the number has been read by then.
+    r'(?<![A-Za-z_])[A-Za-z_][A-Za-z0-9_]*(?![A-Za-z0-9_])');
 final _scalarScopeValue = RegExp(r'^[+-]?\d+(?:\.\d+)?$');
 
 bool _isKnownNotepadCallee(String source, Match token) =>
@@ -659,6 +660,8 @@ String _preprocessNotepadBody(
   int? parameterOwner,
   Map<String, NotepadDocument>? allDocs,
 }) {
+  // An answer in words, `"A = 36.87°"`, keeps its letters.
+  if (_quotedAnswer.hasMatch(source)) return source;
   // Result values enter only after scalar substitution. A symbolic x produced
   // by a different row must not pick up an unrelated document scalar x here.
   var out = references.protect(source, parameterOwner: parameterOwner,
@@ -691,7 +694,9 @@ String _preprocessNotepadBody(
     final substituted = out.replaceAllMapped(_scopeIdentifierRegex, (match) {
       if (_isKnownNotepadCallee(out, match)) return match[0]!;
       final value = scope[match[0]];
-      return value == null ? match[0]! : '($value)';
+      return value == null
+          ? match[0]!
+          : '${factorBefore(out, match.start)}($value)';
     });
     return substituted;
   }
@@ -701,7 +706,7 @@ String _preprocessNotepadBody(
     if (!out.contains(name)) continue;
     out = out.replaceAllMapped(_scopeIdentifierRegex,
         (match) => match[0] == name && !_isKnownNotepadCallee(out, match)
-            ? '(${scope[name]!})'
+            ? '${factorBefore(out, match.start)}(${scope[name]!})'
             : match[0]!);
   }
   return out;
@@ -980,12 +985,69 @@ Set<String> identifierWordsIn(String source) {
 }
 
 /// Word spans owned by calculus operations, solve and inline unit syntax.
+final _equationLine = RegExp(r'^[^=<>!:,;"]+=[^=<>!:,;"]+$');
+final _singleLetter =
+    RegExp(r'(?<![A-Za-z_])(?![eEIi](?![A-Za-z_]))[A-Za-z](?![A-Za-z_\d(])');
+
+final _timesDigit = RegExp(r'(?<=(?<![A-Za-z_.\d])\d+(?:\.\d+)?)(?<!(?<![\w.])0)x(\d)(?![\w.])');
+final _quotedAnswer = RegExp(r'^\s*"[^"]*"\s*$');
+
+/// Takes every name for a defined one, to learn which ones a line may need.
+bool _everyName(String name) => true;
+
 /// Formal output variables stay visible to free-variable analysis. Positions let
 /// same name remain free in bounds, limit points or quantity magnitudes.
 Map<int, ({int end, String name, bool outputVariable})> _lexicalSyntaxBindings(
-    String source) {
+    String source, bool Function(String) isDefined) {
+  // `3 g` is three times g where the page has a g. `3 g + 1 kg` and
+  // `5 m to cm` stay lengths and weights.
+  if (_quotedAnswer.hasMatch(source)) {
+    return {
+      for (final m in _identifierWordMatches(source))
+        m.start: (end: m.end, name: m[0]!, outputVariable: false)
+    };
+  }
+  final lone = UnitExpressionEvaluator.loneQuantity.firstMatch(source);
+  if (lone != null && isDefined(lone[1]!)) return const {};
+  if (_timesDigit.hasMatch(source)) {
+    // `3x4` is a product, unless there is an x4.
+    final times = [
+      for (final m in _timesDigit.allMatches(source))
+        if (!isDefined(m[0]!)) m
+    ];
+    if (times.isNotEmpty) {
+      var rest = source;
+      for (final m in times.reversed) {
+        rest = rest.replaceRange(m.start, m.start + 1, '*');
+      }
+      return {
+        for (final e in _lexicalSyntaxBindings(rest, isDefined).entries)
+          e.key: e.value,
+        for (final m in times)
+          m.start: (end: m.end, name: '*${m[1]}', outputVariable: false),
+      };
+    }
+  }
+  // `x^2 = 4` asks for x, whatever the page says of x. Another letter without
+  // a value would be the one in question.
+  if (_equationLine.hasMatch(source) && !identical(isDefined, _everyName)) {
+    final letters = _singleLetter.allMatches(source).toList();
+    final wanted = [
+      for (final l in const ['x', 'y', 'z', 't', 'n', 'a', 'b', 'c'])
+        if (letters.any((m) => m[0] == l)) l,
+      for (final m in letters) m[0]!,
+    ].firstOrNull;
+    if (wanted != null && letters.every((m) => isDefined(m[0]!))) {
+      return {
+        for (final m in letters)
+          if (m[0] == wanted)
+            m.start: (end: m.end, name: wanted, outputVariable: false)
+      };
+    }
+  }
   final bindings = <int, ({int end, String name, bool outputVariable})>{
-    for (final span in UnitExpressionEvaluator.syntaxIdentifierSpans(source))
+    for (final span in UnitExpressionEvaluator.syntaxIdentifierSpans(
+        source.replaceFirst(RegExp(r'\sto\s(?=\s*\S+\s*$)'), ' in ')))
       span.start: (
         end: span.end,
         name: source.substring(span.start, span.end),
@@ -1111,10 +1173,11 @@ Map<int, ({int end, String name, bool outputVariable})> _lexicalSyntaxBindings(
 }
 
 Set<String> _unboundIdentifierWords(String source,
-    {bool includeOutputVariables = false,
+    {bool Function(String)? isDefined,
+    bool includeOutputVariables = false,
     bool excludeKnownCallees = false}) {
   source = _maskResultReferenceTokens(source);
-  final bindings = _lexicalSyntaxBindings(source);
+  final bindings = _lexicalSyntaxBindings(source, isDefined ?? (_) => false);
   return {
     for (final word in _identifierWordMatches(source))
       if ((!bindings.containsKey(word.start) ||
@@ -1171,7 +1234,7 @@ class _ProtectedSyntaxBindings {
 _ProtectedSyntaxBindings _protectLexicalSyntaxBindings(
     String source, Map<String, String> scope,
     {Set<String> excludedTokens = const {}}) {
-  final bindings = _lexicalSyntaxBindings(source);
+  final bindings = _lexicalSyntaxBindings(source, scope.containsKey);
   if (bindings.isEmpty) return _ProtectedSyntaxBindings(source, const {});
   final starts = bindings.keys.toList()..sort();
   final output = StringBuffer();
@@ -1213,6 +1276,7 @@ Set<String> dependenciesOfLine(
   final body = parsed.body;
   if (body == null) return const {};
   final words = _unboundIdentifierWords(body,
+      isDefined: scopeKeys.contains,
       excludeKnownCallees: excludeKnownCallees);
   if (parsed.kind == NotepadLineKind.plot) {
     // A plot's coordinate is lexical in its body, but range bounds are normal
@@ -1220,6 +1284,7 @@ Set<String> dependenciesOfLine(
     words.remove(parsed.name);
     for (final bound in parsed.imports) {
       words.addAll(_unboundIdentifierWords(bound,
+          isDefined: scopeKeys.contains,
           excludeKnownCallees: excludeKnownCallees));
     }
   }
@@ -1247,11 +1312,13 @@ Set<String> freeVariablesOfLine(
   // `"3 R 2"` is an answer in words.
   if (body == null || RegExp(r'^"[^"]*"$').hasMatch(body.trim())) return const {};
   final words = _unboundIdentifierWords(body,
+      isDefined: scopeKeys.contains,
       includeOutputVariables: true, excludeKnownCallees: true);
   if (parsed.kind == NotepadLineKind.plot) {
     words.remove(parsed.name);
     for (final bound in parsed.imports) {
       words.addAll(_unboundIdentifierWords(bound,
+          isDefined: scopeKeys.contains,
           includeOutputVariables: true, excludeKnownCallees: true));
     }
   }
