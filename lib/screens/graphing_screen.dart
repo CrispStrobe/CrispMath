@@ -736,8 +736,10 @@ class GraphingScreenState extends State<GraphingScreen>
   }
 
   final _chipKeys = <int, GlobalKey>{};
+  final _inputKey = GlobalKey();
 
-  /// Scrolls the name of the function in [slot], with its sliders, into view.
+  /// Scrolls the name of the function in [slot], with its sliders, into view,
+  /// or the input below the last one, for the next.
   void _showChip(int slot) =>
       WidgetsBinding.instance.addPostFrameCallback((_) {
         for (final edge in const [
@@ -748,6 +750,12 @@ class GraphingScreenState extends State<GraphingScreen>
           if (chip != null) {
             Scrollable.ensureVisible(chip, alignmentPolicy: edge);
           }
+        }
+        final input = mounted ? _inputKey.currentContext : null;
+        if (input != null &&
+            !_appState.graphFunctions.skip(slot + 1).any((f) => f.isNotEmpty)) {
+          Scrollable.ensureVisible(input,
+              alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
         }
       });
 
@@ -1990,7 +1998,7 @@ class GraphingScreenState extends State<GraphingScreen>
               ),
             ),
           if (functions.isEmpty) _examples(),
-          _functionInput(),
+          KeyedSubtree(key: _inputKey, child: _functionInput()),
         ],
       ),
     );
@@ -2311,7 +2319,7 @@ class GraphPainter extends CustomPainter {
   final Map<int, Map<String, double>> parameters;
 
   /// Non-cartesian plot mode (roadmap C5.2) and its expressions. In
-  /// [PlotMode.cartesian] these are ignored and the Y1..Y10 [functions]
+  /// [PlotMode.cartesian] these are ignored and the Y1..Y30 [functions]
   /// are plotted as before. Sampling is owned by [_SampledGraph], and the
   /// painter only transforms cached geometry for the current viewport.
   final PlotMode plotMode;

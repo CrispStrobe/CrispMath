@@ -8,7 +8,7 @@
 //   - theme mode (system/light/dark)
 //   - calculation history (capped at 200 entries)
 //   - user variables
-//   - graph function slots (Y1..Y10)
+//   - graph function slots (Y1..Y30)
 //
 // JSON-encoded for the collection fields so they stay readable in a prefs
 // dump and don't need a separate format-version field today.
@@ -285,7 +285,7 @@ class AppState extends ChangeNotifier {
   static const _kCrispAssistApiKey = 'crisp.copilot.apiKey';
   static const _kCrispAssistModel = 'crisp.copilot.model';
 
-  static const int _kGraphSlotCount = 10;
+  static const int _kGraphSlotCount = 30;
   static const int _kHistoryCap = 200;
 
   /// Maximum number of history entries kept in memory and on disk. Portable

@@ -249,9 +249,18 @@ void _crossings(
   final xMin = (request['xMin'] as num).toDouble();
   final xMax = (request['xMax'] as num).toDouble();
   final xs = [for (var i = 0; i <= 600; i++) xMin + (xMax - xMin) * i / 600];
+  // Every pair looks at the same places, so each curve is computed there once.
+  final values = {
+    if (functions.length > 1)
+      for (final MapEntry(:key, value: f) in functions.entries)
+        key: [
+          for (final x in xs)
+            switch (f(x)) { final y? when y.isFinite => y, _ => double.nan }
+        ]
+  };
   for (final MapEntry(key: i, value: f) in functions.entries) {
-    void add(double? Function(double) difference) {
-      final found = zerosAlong(difference, xs);
+    void add(double? Function(double) difference, [List<double>? values]) {
+      final found = zerosAlong(difference, xs, values: values);
       if (found.length > 40) return;
       for (final x in found) {
         final y = f(x);
@@ -263,10 +272,11 @@ void _crossings(
 
     for (final MapEntry(key: j, value: g) in functions.entries) {
       if (j <= i) continue;
+      final a = values[i]!, b = values[j]!;
       add((x) {
         final a = f(x), b = g(x);
         return a == null || b == null ? null : a - b;
-      });
+      }, [for (var k = 0; k < xs.length; k++) a[k] - b[k]]);
     }
     for (final side in equations.values) {
       add((x) {

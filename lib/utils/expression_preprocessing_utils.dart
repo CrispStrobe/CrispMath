@@ -811,7 +811,7 @@ class ExpressionPreprocessingUtils {
     return solveResult;
   }
 
-  /// Inlines user-defined `Y1`..`Y10` graph slots and named user
+  /// Inlines user-defined `Y1`..`Y30` graph slots and named user
   /// functions (e.g. `f(x) = x^2 + 1` typed in the calculator). Both
   /// share the same depth budget so compositions like `g(f(x))` work
   /// up to four nested expansions before the guard kicks in.
@@ -825,7 +825,7 @@ class ExpressionPreprocessingUtils {
     while (remaining > 0) {
       final before = out;
       out = _expandUserFunctions(out, appState);
-      out = _expandFunctions(out, appState, 1); // Y1..Y10
+      out = _expandFunctions(out, appState, 1); // Y1..Y30
       if (out == before) break;
       remaining--;
     }
@@ -1054,7 +1054,7 @@ class ExpressionPreprocessingUtils {
   static bool isReservedName(String token) => _reservedTokens.contains(token);
 
   /// Round 91: collects every identifier in [expression] that isn't a
-  /// reserved CAS token or a graph-slot reference (`Y1`..`Y10`). Used
+  /// reserved CAS token or a graph-slot reference (`Y1`..`Y30`). Used
   /// by the "Store result as function" menu item to decide whether the
   /// expression actually has a free parameter to bind on, and to pick
   /// a default `paramVar` for the new UserFunction.

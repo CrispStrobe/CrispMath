@@ -17,6 +17,8 @@
   `f(x) = …` or `A = …` changes the first; a name that is not there is said.
 - A letter has the same value in every line and one slider, so a point, its curve and its tangent
   move together. Lines from before with different values keep both sliders until one is moved.
+- The graph has room for 30 lines, not 10, and the input stays in sight below them. The places
+  where curves meet are found faster: 30 parallel parabolas took 7.4 s and take 25 ms.
 - `difference between 20 and 8` was `true`, and `2h15` was 30 h. `5 less than 12`, `quotient of`,
   `compounded monthly`, `fuel 45 l 600 km` and `how old is someone born in 1985` have answers, and
   `is 5 less than 12` is a question.

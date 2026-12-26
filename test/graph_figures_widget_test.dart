@@ -131,4 +131,27 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(Slider), findsNWidgets(2));
   });
+
+  testWidgets('there is room for more than ten lines, and they are kept',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await state.load(force: true);
+    final lines = [for (var i = 1; i <= 24; i++) 'x + $i'];
+    await pump(tester, lines);
+    expect(shown().length, 24);
+    expect(tester.takeException(), isNull);
+    // The input stays in sight, for the next line.
+    await tester.enterText(find.byType(TextField), 'x + 25');
+    await tester.pump();
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(shown().length, 25);
+    expect(tester.getRect(find.byType(TextField)).bottom,
+        lessThanOrEqualTo(800));
+    await state.load(force: true);
+    expect(shown().length, 25);
+    // Lines that call others with two digits
+    state.updateFunction(25, 'Y12 + 1');
+    expect(state.graphBody(25), contains('12'));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 }
