@@ -252,6 +252,42 @@ class FrLocalizations implements AppLocalizations {
   String get moduleConicsSubtitle =>
       'Cercles, ellipses, paraboles, hyperboles';
   @override
+  String get moduleTriangle => 'Triangle';
+  @override
+  String get moduleTriangleSubtitle => 'Tous les côtés et angles à partir de trois valeurs';
+  @override
+  String get trianglePrompt => 'Saisissez trois valeurs, dont au moins un côté. A est l’angle opposé à a.';
+  @override
+  String get triangleImpossible => 'Un tel triangle n’existe pas.';
+  @override
+  String get triangleConflict => 'Ces valeurs ne vont pas ensemble. Trois suffisent.';
+  @override
+  String get triangleTwo => 'Deux triangles conviennent :';
+  @override
+  String get triangleKind => 'Type';
+  @override
+  String get triangleAcute => 'Acutangle';
+  @override
+  String get triangleObtuse => 'Obtusangle';
+  @override
+  String get triangleRight => 'Rectangle';
+  @override
+  String get triangleIsosceles => 'Isocèle';
+  @override
+  String get triangleEquilateral => 'Équilatéral';
+  @override
+  String get triangleArea => 'Aire';
+  @override
+  String get trianglePerimeter => 'Périmètre';
+  @override
+  String get triangleHeights => 'Hauteurs';
+  @override
+  String get triangleInradius => 'Rayon du cercle inscrit';
+  @override
+  String get triangleCircumradius => 'Rayon du cercle circonscrit';
+  @override
+  String get trianglePlotLabel => 'Dessin du triangle';
+  @override
   String get moduleStatistics => 'Statistiques';
   @override
   String get moduleStatisticsSubtitle =>
@@ -1599,6 +1635,8 @@ class FrLocalizations implements AppLocalizations {
         return 'Analyse de plans';
       case ModuleHelpKind.conicSections:
         return 'Coniques';
+      case ModuleHelpKind.triangle:
+        return 'Triangle';
       case ModuleHelpKind.statistics:
         return 'Statistiques';
       case ModuleHelpKind.graphing3D:
@@ -1634,6 +1672,12 @@ class FrLocalizations implements AppLocalizations {
             'hyperbole, parabole ou dégénérée, et extrait centre, axes, '
             'foyers et excentricité. Utilise le discriminant '
             'B² − 4AC pour la classification.';
+      case ModuleHelpKind.triangle:
+        return 'Saisissez trois des côtés a, b, c et des angles A, B, C, dont '
+            'au moins un côté. Les autres apparaissent dans les champs '
+            'vides, avec un dessin, l’aire, les hauteurs et les rayons. Les '
+            'angles sont en degrés et opposés au côté de même lettre. Si '
+            'deux triangles conviennent, les deux sont proposés.';
       case ModuleHelpKind.statistics:
         return 'Statistiques descriptives (moyenne, médiane, variance, '
             '…), régression linéaire avec R² et résidus, lois normale '

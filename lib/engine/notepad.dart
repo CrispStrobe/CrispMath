@@ -116,6 +116,10 @@ class NotepadDocument {
   int _scopeRevision = 0;
   int get scopeRevision => _scopeRevision;
 
+  /// Changes to what is written, without results.
+  int _sourceRevision = 0;
+  int get sourceRevision => _sourceRevision;
+
   /// Notepad V2: when true, input fields render inline LaTeX via
   /// `LatexController` instead of plain monospace text. Persisted
   /// per-document so the user can toggle per doc.
@@ -129,7 +133,10 @@ class NotepadDocument {
     required List<NotepadLine> lines,
     this.useLatexInput = false,
   }) {
-    this.lines = _DocumentLines(lines, () => _scopeRevision++);
+    this.lines = _DocumentLines(lines, ({bool source = true}) {
+      _scopeRevision++;
+      if (source) _sourceRevision++;
+    });
   }
 
   /// Mint a fresh document with a generated id, current timestamps,
@@ -206,13 +213,13 @@ NotepadDocument duplicateNotepadDocument(NotepadDocument document,
 class NotepadLine {
   final String id;
   String _source;
-  final _scopeListeners = <void Function()>{};
+  final _scopeListeners = <void Function({bool source})>{};
   String get source => _source;
   set source(String value) {
     if (_source == value) return;
     _source = value;
     for (final listener in _scopeListeners.toList()) {
-      listener();
+      listener(source: true);
     }
   }
 
@@ -226,7 +233,7 @@ class NotepadLine {
     if (_cachedResult == value) return;
     _cachedResult = value;
     for (final listener in _scopeListeners.toList()) {
-      listener();
+      listener(source: false);
     }
   }
 
@@ -400,7 +407,7 @@ class _DocumentLines extends ListBase<NotepadLine> {
     }
   }
   final List<NotepadLine> _items;
-  final void Function() changed;
+  final void Function({bool source}) changed;
   final _references = HashMap<NotepadLine, int>.identity();
   void _attach(NotepadLine line) {
     final count = _references[line] ?? 0;

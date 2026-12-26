@@ -3,6 +3,7 @@
 // What could come next at the cursor, and what a result could be turned into.
 // One source for the calculator, the notepad and the buttons under a result.
 
+import '../../utils/written_names.dart';
 import '../function_reference.dart';
 import 'calc_constants.dart';
 import 'calc_evaluator.dart';
@@ -64,6 +65,30 @@ CompletionList? completeCalc(String text, int cursor,
   final target = _completeTarget(before, scope, prepare);
   if (target != null) return target.items.isEmpty ? null : target;
 
+  // `monthly re`: a name of several words
+  final own = {
+    for (final name in {...names, ...scope.variables.keys}) asWritten(name)
+  };
+  final further = <Completion>[];
+  var from = 0;
+  for (final name in own.where((n) => n.contains(' '))) {
+    final words = name.split(' ');
+    for (var n = words.length; n > 1; n--) {
+      final part = words.take(n).join(' ').toLowerCase();
+      final at = before.toLowerCase().lastIndexOf('${words.take(n - 1).join(' ')} '.toLowerCase());
+      if (at < 0 || at > 0 && RegExp(r'[\p{L}\p{N}_]', unicode: true).hasMatch(before[at - 1])) {
+        continue;
+      }
+      final typed = before.substring(at).toLowerCase();
+      if (!part.startsWith(typed)) continue;
+      if (typed == name.toLowerCase()) return null;
+      from = at;
+      further.add(Completion(name, name, CompletionKind.variable));
+      break;
+    }
+  }
+  if (further.isNotEmpty) return CompletionList(from, further.take(_limit).toList());
+
   // In `0xFF` and `1e5` the letters belong to the number.
   final tail = _numberTail.firstMatch(before)![0]!;
   if (RegExp(r'^0[xXbBoO]').hasMatch(tail)) return null;
@@ -95,7 +120,7 @@ CompletionList? completeCalc(String text, int cursor,
 
   final lower = typed.toLowerCase();
   bool begins(String name) => name.toLowerCase().startsWith(lower);
-  for (final name in {...names, ...scope.variables.keys}) {
+  for (final name in own) {
     if (begins(name)) {
       offer(0, name, Completion(name, name, CompletionKind.variable));
     }

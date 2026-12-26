@@ -143,8 +143,13 @@ class MathDisplayUtils {
   /// `nCr(10, 3)` in italics would be n times C times r. So are the names of
   /// functions upright, and units and words, which stand between spaces.
   static String _uprightWords(String latex) => latex
+      // `Größe`, whose accents would be drawn over an italic letter
       .replaceAllMapped(
-          RegExp(r'(?<![\\A-Za-z]|\\mathrm\{|\\text\{)(?:'
+          RegExp(r'(?<![\\A-Za-zÀ-ÖØ-öø-ÿ]|\\mathrm\{|\\text\{[^{}]*)'
+              r'(?=[A-Za-z]*[À-ÖØ-öø-ÿ])[A-Za-zÀ-ÖØ-öø-ÿ]{2,}'),
+          (m) => '\\text{${m[0]}}')
+      .replaceAllMapped(
+          RegExp(r'(?<![\\A-Za-zÀ-ÖØ-öø-ÿ]|\\mathrm\{|\\text\{)(?:'
               r'[A-Za-z]{3,}\d*(?=\()|(?:ln|lg|lb|re|im)(?=\()|'
               r'Ans(?![A-Za-z])|(?<=~)[A-Za-z]{2,}(?![A-Za-z(])|'
               r'[A-Za-z]{2,}(?=~)|(?<=\d~)[mshgLlVWKNJ](?![A-Za-z(]))'),

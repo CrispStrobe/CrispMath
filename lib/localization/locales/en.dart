@@ -247,6 +247,42 @@ class EnLocalizations implements AppLocalizations {
   String get moduleConicsSubtitle =>
       'Circles, ellipses, parabolas, hyperbolas';
   @override
+  String get moduleTriangle => 'Triangle';
+  @override
+  String get moduleTriangleSubtitle => 'All sides and angles from three values';
+  @override
+  String get trianglePrompt => 'Enter three values, at least one of them a side. A is the angle opposite a.';
+  @override
+  String get triangleImpossible => 'There is no such triangle.';
+  @override
+  String get triangleConflict => 'These values do not fit together. Three are enough.';
+  @override
+  String get triangleTwo => 'Two triangles fit:';
+  @override
+  String get triangleKind => 'Type';
+  @override
+  String get triangleAcute => 'Acute';
+  @override
+  String get triangleObtuse => 'Obtuse';
+  @override
+  String get triangleRight => 'Right-angled';
+  @override
+  String get triangleIsosceles => 'Isosceles';
+  @override
+  String get triangleEquilateral => 'Equilateral';
+  @override
+  String get triangleArea => 'Area';
+  @override
+  String get trianglePerimeter => 'Perimeter';
+  @override
+  String get triangleHeights => 'Heights';
+  @override
+  String get triangleInradius => 'Radius of the incircle';
+  @override
+  String get triangleCircumradius => 'Radius of the circumcircle';
+  @override
+  String get trianglePlotLabel => 'Drawing of the triangle';
+  @override
   String get moduleStatistics => 'Statistics';
   @override
   String get moduleStatisticsSubtitle =>
@@ -1572,6 +1608,8 @@ class EnLocalizations implements AppLocalizations {
         return 'Plane analysis';
       case ModuleHelpKind.conicSections:
         return 'Conic sections';
+      case ModuleHelpKind.triangle:
+        return 'Triangle';
       case ModuleHelpKind.statistics:
         return 'Statistics';
       case ModuleHelpKind.graphing3D:
@@ -1605,6 +1643,12 @@ class EnLocalizations implements AppLocalizations {
             'as ellipse, hyperbola, parabola, or degenerate, and extract '
             'centre, axes, foci, and eccentricity. Uses the discriminant '
             'B² − 4AC for the classification.';
+      case ModuleHelpKind.triangle:
+        return 'Type any three of the sides a, b, c and the angles A, B, C, at '
+            'least one of them a side. The others follow in the empty '
+            'fields, with a drawing, area, heights and radii. Angles are in '
+            'degrees and opposite the side of their letter. Where two '
+            'triangles fit, both can be chosen.';
       case ModuleHelpKind.statistics:
         return 'Descriptive statistics (mean, median, variance, …), '
             'linear regression with R² and residuals, the normal and '

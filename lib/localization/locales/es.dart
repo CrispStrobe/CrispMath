@@ -249,6 +249,42 @@ class EsLocalizations implements AppLocalizations {
   String get moduleConicsSubtitle =>
       'Círculos, elipses, parábolas, hipérbolas';
   @override
+  String get moduleTriangle => 'Triángulo';
+  @override
+  String get moduleTriangleSubtitle => 'Todos los lados y ángulos a partir de tres valores';
+  @override
+  String get trianglePrompt => 'Introduzca tres valores, al menos uno de ellos un lado. A es el ángulo opuesto a a.';
+  @override
+  String get triangleImpossible => 'No existe tal triángulo.';
+  @override
+  String get triangleConflict => 'Estos valores no encajan. Bastan tres.';
+  @override
+  String get triangleTwo => 'Hay dos triángulos posibles:';
+  @override
+  String get triangleKind => 'Tipo';
+  @override
+  String get triangleAcute => 'Acutángulo';
+  @override
+  String get triangleObtuse => 'Obtusángulo';
+  @override
+  String get triangleRight => 'Rectángulo';
+  @override
+  String get triangleIsosceles => 'Isósceles';
+  @override
+  String get triangleEquilateral => 'Equilátero';
+  @override
+  String get triangleArea => 'Área';
+  @override
+  String get trianglePerimeter => 'Perímetro';
+  @override
+  String get triangleHeights => 'Alturas';
+  @override
+  String get triangleInradius => 'Radio de la circunferencia inscrita';
+  @override
+  String get triangleCircumradius => 'Radio de la circunferencia circunscrita';
+  @override
+  String get trianglePlotLabel => 'Dibujo del triángulo';
+  @override
   String get moduleStatistics => 'Estadística';
   @override
   String get moduleStatisticsSubtitle =>
@@ -1592,6 +1628,8 @@ class EsLocalizations implements AppLocalizations {
         return 'Análisis de planos';
       case ModuleHelpKind.conicSections:
         return 'Cónicas';
+      case ModuleHelpKind.triangle:
+        return 'Triángulo';
       case ModuleHelpKind.statistics:
         return 'Estadística';
       case ModuleHelpKind.graphing3D:
@@ -1627,6 +1665,12 @@ class EsLocalizations implements AppLocalizations {
             'parábola o degenerada, y obtiene centro, ejes, focos y '
             'excentricidad. Usa el discriminante B² − 4AC para la '
             'clasificación.';
+      case ModuleHelpKind.triangle:
+        return 'Introduzca tres de los lados a, b, c y los ángulos A, B, C, al '
+            'menos uno de ellos un lado. Los demás aparecen en los campos '
+            'vacíos, con un dibujo, el área, las alturas y los radios. Los '
+            'ángulos están en grados y son opuestos al lado de su letra. Si '
+            'hay dos triángulos posibles, se pueden elegir ambos.';
       case ModuleHelpKind.statistics:
         return 'Estadística descriptiva (media, mediana, varianza, …), '
             'regresión lineal con R² y residuos, distribuciones normal '

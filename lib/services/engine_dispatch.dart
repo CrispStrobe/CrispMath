@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../engine/inequality_solver.dart';
 import '../engine/rational_domain.dart';
 import '../engine/result_evidence.dart';
 import '../engine/calculator_engine.dart';
@@ -67,6 +68,8 @@ String runEngineOp(CalculatorEngine engine, EngineOp op) {
         return curveAnswer(engine, op.arg1, op.arg2!, op.arg3 ?? 'x', op.arg4);
       case 'dsolve':
         return OdeQuestion.tidy(engine.solveOde(op.arg1));
+      case 'solve' when InequalitySolver.looksLikeInequality(op.arg1):
+        return engine.solveInequality(op.arg1, op.arg2!);
       case 'solve':
         return engine.solve(op.arg1, op.arg2!);
       case 'differentiate':

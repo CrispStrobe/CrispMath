@@ -5,6 +5,7 @@
 // library. No `print` calls — anything debug-worthy goes via assert/log
 // at the call site.
 
+import 'spoken_math.dart' show factorBefore;
 import 'package:flutter/foundation.dart';
 
 import '../engine/app_state.dart';
@@ -707,8 +708,15 @@ class ExpressionPreprocessingUtils {
   static String substituteVariables(String expression, AppState appState) {
     var result = substituteAns(expression, appState);
     for (final entry in appState.userVariables.entries) {
-      final pattern = RegExp(r'\b' + RegExp.escape(entry.key) + r'\b');
-      result = result.replaceAll(pattern, '(${entry.value})');
+      // `2a` is twice a, but `2e3` a number and `x2a` a name.
+      final pattern = RegExp(r'(?:\b(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+|(?![eE][+-]?\d))|\b)'
+          '(${RegExp.escape(entry.key)})(?![A-Za-z0-9_])');
+      result = result.replaceAllMapped(pattern, (m) {
+        final number = m[0]!.substring(0, m[0]!.length - m[1]!.length);
+        return number.isEmpty
+            ? '${factorBefore(result, m.start)}(${entry.value})'
+            : '$number*(${entry.value})';
+      });
     }
     return result;
   }
@@ -1002,6 +1010,11 @@ class ExpressionPreprocessingUtils {
       if (foundVariables.contains(p)) return p;
     }
     if (foundVariables.isNotEmpty) return foundVariables.first;
+    // `width * 2 = 8`
+    for (final m in RegExp(r'(?<![A-Za-z_])[A-Za-z_][A-Za-z0-9_]+(?![A-Za-z0-9_]|\s*\()')
+        .allMatches(equation)) {
+      if (!_reservedTokens.contains(m[0])) return m[0]!;
+    }
     return 'x';
   }
 

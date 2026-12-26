@@ -69,7 +69,7 @@ _Note _readNote(NotepadDocument doc, Set<String> external) {
   final firstCode = firstCodeLineIndexOf(doc);
   final lines = <int, ParsedNotepadLine>{
     for (var i = 0; i < doc.lines.length; i++)
-      i: classifyNotepadLine(doc.lines[i].source,
+      i: classifyNotepadLine(pageSource(doc, doc.lines[i].source),
           lineIndex: i, firstCodeLineIndex: firstCode)
   };
   final defined = {...external};

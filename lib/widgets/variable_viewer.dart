@@ -3,6 +3,7 @@
 // What is stored: variables, the user's functions and the graph functions.
 // A tap puts one into the input.
 
+import '../utils/written_names.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -59,10 +60,10 @@ class VariableViewer extends StatelessWidget {
                         appState.clearAllVariables)),
             for (final v in variables)
               _Entry(
-                '${v.key} = ${v.value}',
-                onTap: () => onVariableTap(v.key),
+                '${asWritten(v.key)} = ${v.value}',
+                onTap: () => onVariableTap(asWritten(v.key)),
                 trailing: _DeleteButton(
-                    tooltip: '${t.varViewerDeleteVariable} ${v.key}',
+                    tooltip: '${t.varViewerDeleteVariable} ${asWritten(v.key)}',
                     onPressed: () => appState.removeVariable(v.key)),
               ),
             if (variables.isEmpty)

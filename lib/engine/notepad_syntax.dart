@@ -26,7 +26,8 @@ class NotepadLineParseCache {
 // belongs to that number, including decimal mantissas and signed exponents.
 const _notepadNumberToken = r'(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?';
 final _scopeIdentifierRegex = RegExp('$_notepadNumberToken|'
-    r'(?<![A-Za-z0-9_])[A-Za-z_][A-Za-z0-9_]*(?![A-Za-z0-9_])');
+    // `2a` is twice a; the number has been read by then.
+    r'(?<![A-Za-z_])[A-Za-z_][A-Za-z0-9_]*(?![A-Za-z0-9_])');
 final _scalarScopeValue = RegExp(r'^[+-]?\d+(?:\.\d+)?$');
 
 bool _isKnownNotepadCallee(String source, Match token) =>
@@ -64,7 +65,7 @@ class _NumericScopeIndex {
     final firstCode = firstCodeLineIndexOf(doc);
     for (var i = 0; i < doc.lines.length; i++) {
       final line = doc.lines[i];
-      final parsed = classifyNotepadLine(line.source,
+      final parsed = classifyNotepadLine(pageSource(doc, line.source),
           lineIndex: i, firstCodeLineIndex: firstCode);
       if (parsed.isFunction ||
           parsed.kind == NotepadLineKind.flatzinc ||
@@ -121,7 +122,7 @@ class _NumericScopeIndex {
     }
 
     // Non-code rows never contribute an alias to buildNotepadScope.
-    final parsed = classifyNotepadLine(sources[index],
+    final parsed = classifyNotepadLine(pageSource(doc, sources[index]),
         lineIndex: index, firstCodeLineIndex: firstCodeLineIndexOf(doc));
     if (parsed.kind != NotepadLineKind.blank &&
         parsed.kind != NotepadLineKind.comment &&
@@ -330,6 +331,56 @@ const Set<String> kReservedNotepadNames = {
 /// is only legal when `lineIndex == firstCodeLineIndex`; everywhere
 /// else, `use ...` is reclassified as an expression so the engine
 /// surfaces a single, consistent "name `use` not defined" error.
+final _joinedName = RegExp(r'^\s*([A-Za-z]+(?:_[A-Za-z]+)+)\s*=(?!=)');
+final _pageNames = Expando<({int revision, Set<String> names})>();
+
+/// The identifiers of names such as `monthly rent` and `Größe` on this page.
+/// The label of an amount is one where another line has it, `Food per day: 40`.
+Set<String> writtenNamesOf(NotepadDocument doc) {
+  final kept = _pageNames[doc];
+  if (kept != null && kept.revision == doc.sourceRevision) return kept.names;
+  final names = <String>{}, labels = <String>{};
+  for (final line in doc.lines) {
+    final source = line.source;
+    if (source.contains('=')) {
+      if (writtenDefinition(source) case final defined?) {
+        final id = rememberName(defined.name);
+        if (!kReservedNotepadNames.contains(id)) names.add(id);
+        continue;
+      }
+      // `monthly_rent = 950` can be read out as well.
+      if (_joinedName.firstMatch(source) case final joined?) {
+        names.add(rememberName(joined[1]!));
+        continue;
+      }
+    }
+    if (source.contains(':')) {
+      final label = _labelOf(_stripComment(source).trim());
+      if (label != null && label.body.isNotEmpty && isWrittenName(label.label)) {
+        labels.add(rememberName(label.label));
+      }
+    }
+  }
+  if (labels.isNotEmpty) {
+    for (final line in doc.lines) {
+      if (labels.isEmpty) break;
+      final label = _labelOf(_stripComment(line.source).trim());
+      final text = label?.body ?? line.source;
+      final read = withIdentifiers(text, labels);
+      if (read == text) continue;
+      final used = identifierWordsIn(read);
+      names.addAll(labels.where(used.contains));
+      labels.removeAll(names);
+    }
+  }
+  _pageNames[doc] = (revision: doc.sourceRevision, names: names);
+  return names;
+}
+
+/// [source], a line of [doc], with identifiers for the names of the page.
+String pageSource(NotepadDocument doc, String source) =>
+    withIdentifiers(source, writtenNamesOf(doc));
+
 ParsedNotepadLine classifyNotepadLine(
   String source, {
   required int lineIndex,
@@ -527,9 +578,9 @@ Map<String, String> buildNotepadScope(
   final firstCode = firstCodeLineIndexOf(doc);
   for (var i = 0; i < doc.lines.length; i++) {
     final line = doc.lines[i];
-    final parsed = parseCache?.parse(line.source,
+    final parsed = parseCache?.parse(pageSource(doc, line.source),
             lineIndex: i, firstCodeLineIndex: firstCode) ??
-        classifyNotepadLine(line.source,
+        classifyNotepadLine(pageSource(doc, line.source),
             lineIndex: i, firstCodeLineIndex: firstCode);
     if (parsed.isFunction) {
       scope.remove(parsed.name);
@@ -659,6 +710,8 @@ String _preprocessNotepadBody(
   int? parameterOwner,
   Map<String, NotepadDocument>? allDocs,
 }) {
+  // An answer in words, `"A = 36.87°"`, keeps its letters.
+  if (_quotedAnswer.hasMatch(source)) return source;
   // Result values enter only after scalar substitution. A symbolic x produced
   // by a different row must not pick up an unrelated document scalar x here.
   var out = references.protect(source, parameterOwner: parameterOwner,
@@ -691,7 +744,9 @@ String _preprocessNotepadBody(
     final substituted = out.replaceAllMapped(_scopeIdentifierRegex, (match) {
       if (_isKnownNotepadCallee(out, match)) return match[0]!;
       final value = scope[match[0]];
-      return value == null ? match[0]! : '($value)';
+      return value == null
+          ? match[0]!
+          : '${factorBefore(out, match.start)}($value)';
     });
     return substituted;
   }
@@ -701,7 +756,7 @@ String _preprocessNotepadBody(
     if (!out.contains(name)) continue;
     out = out.replaceAllMapped(_scopeIdentifierRegex,
         (match) => match[0] == name && !_isKnownNotepadCallee(out, match)
-            ? '(${scope[name]!})'
+            ? '${factorBefore(out, match.start)}(${scope[name]!})'
             : match[0]!);
   }
   return out;
@@ -771,7 +826,7 @@ class _ProtectedResultReferences {
         throw const FormatException('A row cannot use its own result.');
       }
       final target = doc.lines[targetIndex];
-      final parsed = classifyNotepadLine(target.source,
+      final parsed = classifyNotepadLine(pageSource(doc, target.source),
           lineIndex: targetIndex, firstCodeLineIndex: firstCodeLineIndexOf(doc));
       if (!_isResultReferenceKind(parsed) ||
           (target.cachedResult?.startsWith(PlotSpec.prefix) ?? false)) {
@@ -849,7 +904,7 @@ String? _resolveAns(NotepadDocument doc, int lineIndex) {
   final firstCode = firstCodeLineIndexOf(doc);
   for (var i = lineIndex - 1; i >= 0; i--) {
     final line = doc.lines[i];
-    final parsed = classifyNotepadLine(line.source,
+    final parsed = classifyNotepadLine(pageSource(doc, line.source),
         lineIndex: i, firstCodeLineIndex: firstCode);
     if (!_isAnswerKind(parsed.kind)) continue;
     final value = line.cachedResult;
@@ -980,12 +1035,69 @@ Set<String> identifierWordsIn(String source) {
 }
 
 /// Word spans owned by calculus operations, solve and inline unit syntax.
+final _equationLine = RegExp(r'^[^=<>!:,;"]+=[^=<>!:,;"]+$');
+final _singleLetter =
+    RegExp(r'(?<![A-Za-z_])(?![eEIi](?![A-Za-z_]))[A-Za-z](?![A-Za-z_\d(])');
+
+final _timesDigit = RegExp(r'(?<=(?<![A-Za-z_.\d])\d+(?:\.\d+)?)(?<!(?<![\w.])0)x(\d)(?![\w.])');
+final _quotedAnswer = RegExp(r'^\s*"[^"]*"\s*$');
+
+/// Takes every name for a defined one, to learn which ones a line may need.
+bool _everyName(String name) => true;
+
 /// Formal output variables stay visible to free-variable analysis. Positions let
 /// same name remain free in bounds, limit points or quantity magnitudes.
 Map<int, ({int end, String name, bool outputVariable})> _lexicalSyntaxBindings(
-    String source) {
+    String source, bool Function(String) isDefined) {
+  // `3 g` is three times g where the page has a g. `3 g + 1 kg` and
+  // `5 m to cm` stay lengths and weights.
+  if (_quotedAnswer.hasMatch(source)) {
+    return {
+      for (final m in _identifierWordMatches(source))
+        m.start: (end: m.end, name: m[0]!, outputVariable: false)
+    };
+  }
+  final lone = UnitExpressionEvaluator.loneQuantity.firstMatch(source);
+  if (lone != null && isDefined(lone[1]!)) return const {};
+  if (_timesDigit.hasMatch(source)) {
+    // `3x4` is a product, unless there is an x4.
+    final times = [
+      for (final m in _timesDigit.allMatches(source))
+        if (!isDefined(m[0]!)) m
+    ];
+    if (times.isNotEmpty) {
+      var rest = source;
+      for (final m in times.reversed) {
+        rest = rest.replaceRange(m.start, m.start + 1, '*');
+      }
+      return {
+        for (final e in _lexicalSyntaxBindings(rest, isDefined).entries)
+          e.key: e.value,
+        for (final m in times)
+          m.start: (end: m.end, name: '*${m[1]}', outputVariable: false),
+      };
+    }
+  }
+  // `x^2 = 4` asks for x, whatever the page says of x. Another letter without
+  // a value would be the one in question.
+  if (_equationLine.hasMatch(source) && !identical(isDefined, _everyName)) {
+    final letters = _singleLetter.allMatches(source).toList();
+    final wanted = [
+      for (final l in const ['x', 'y', 'z', 't', 'n', 'a', 'b', 'c'])
+        if (letters.any((m) => m[0] == l)) l,
+      for (final m in letters) m[0]!,
+    ].firstOrNull;
+    if (wanted != null && letters.every((m) => isDefined(m[0]!))) {
+      return {
+        for (final m in letters)
+          if (m[0] == wanted)
+            m.start: (end: m.end, name: wanted, outputVariable: false)
+      };
+    }
+  }
   final bindings = <int, ({int end, String name, bool outputVariable})>{
-    for (final span in UnitExpressionEvaluator.syntaxIdentifierSpans(source))
+    for (final span in UnitExpressionEvaluator.syntaxIdentifierSpans(
+        source.replaceFirst(RegExp(r'\sto\s(?=\s*\S+\s*$)'), ' in ')))
       span.start: (
         end: span.end,
         name: source.substring(span.start, span.end),
@@ -1111,10 +1223,11 @@ Map<int, ({int end, String name, bool outputVariable})> _lexicalSyntaxBindings(
 }
 
 Set<String> _unboundIdentifierWords(String source,
-    {bool includeOutputVariables = false,
+    {bool Function(String)? isDefined,
+    bool includeOutputVariables = false,
     bool excludeKnownCallees = false}) {
   source = _maskResultReferenceTokens(source);
-  final bindings = _lexicalSyntaxBindings(source);
+  final bindings = _lexicalSyntaxBindings(source, isDefined ?? (_) => false);
   return {
     for (final word in _identifierWordMatches(source))
       if ((!bindings.containsKey(word.start) ||
@@ -1171,7 +1284,7 @@ class _ProtectedSyntaxBindings {
 _ProtectedSyntaxBindings _protectLexicalSyntaxBindings(
     String source, Map<String, String> scope,
     {Set<String> excludedTokens = const {}}) {
-  final bindings = _lexicalSyntaxBindings(source);
+  final bindings = _lexicalSyntaxBindings(source, scope.containsKey);
   if (bindings.isEmpty) return _ProtectedSyntaxBindings(source, const {});
   final starts = bindings.keys.toList()..sort();
   final output = StringBuffer();
@@ -1213,6 +1326,7 @@ Set<String> dependenciesOfLine(
   final body = parsed.body;
   if (body == null) return const {};
   final words = _unboundIdentifierWords(body,
+      isDefined: scopeKeys.contains,
       excludeKnownCallees: excludeKnownCallees);
   if (parsed.kind == NotepadLineKind.plot) {
     // A plot's coordinate is lexical in its body, but range bounds are normal
@@ -1220,6 +1334,7 @@ Set<String> dependenciesOfLine(
     words.remove(parsed.name);
     for (final bound in parsed.imports) {
       words.addAll(_unboundIdentifierWords(bound,
+          isDefined: scopeKeys.contains,
           excludeKnownCallees: excludeKnownCallees));
     }
   }
@@ -1247,11 +1362,13 @@ Set<String> freeVariablesOfLine(
   // `"3 R 2"` is an answer in words.
   if (body == null || RegExp(r'^"[^"]*"$').hasMatch(body.trim())) return const {};
   final words = _unboundIdentifierWords(body,
+      isDefined: scopeKeys.contains,
       includeOutputVariables: true, excludeKnownCallees: true);
   if (parsed.kind == NotepadLineKind.plot) {
     words.remove(parsed.name);
     for (final bound in parsed.imports) {
       words.addAll(_unboundIdentifierWords(bound,
+          isDefined: scopeKeys.contains,
           includeOutputVariables: true, excludeKnownCallees: true));
     }
   }
@@ -1324,7 +1441,7 @@ String _expandNotepadFunctionCalls(String input, NotepadDocument doc,
       <String, ({ParsedNotepadLine parsed, NotepadLine line, int index})>{};
   final first = firstCodeLineIndexOf(doc);
   for (var i = 0; i < doc.lines.length; i++) {
-    final parsed = classifyNotepadLine(doc.lines[i].source,
+    final parsed = classifyNotepadLine(pageSource(doc, doc.lines[i].source),
         lineIndex: i, firstCodeLineIndex: first);
     if (parsed.isFunction) {
       definitions[parsed.name!] = (parsed: parsed, line: doc.lines[i], index: i);
@@ -1452,7 +1569,7 @@ Set<String> notepadScopeNames(NotepadDocument doc,
       buildNotepadScope(doc, externalScope: externalScope).keys.toSet();
   final firstCode = firstCodeLineIndexOf(doc);
   for (var i = 0; i < doc.lines.length; i++) {
-    final parsed = classifyNotepadLine(doc.lines[i].source,
+    final parsed = classifyNotepadLine(pageSource(doc, doc.lines[i].source),
         lineIndex: i, firstCodeLineIndex: firstCode);
     if (parsed.isFunction) names.add(parsed.name!);
   }

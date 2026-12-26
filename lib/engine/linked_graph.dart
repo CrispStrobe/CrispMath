@@ -37,7 +37,7 @@ LinkedGraphResolution resolveLinkedGraph(NotepadDocument? doc, String lineId,
   }
   final line = doc.lines[index];
   final first = firstCodeLineIndexOf(doc);
-  final parsed = classifyNotepadLine(line.source,
+  final parsed = classifyNotepadLine(pageSource(doc, line.source),
       lineIndex: index, firstCodeLineIndex: first);
   if (![
     NotepadLineKind.expression,
@@ -74,7 +74,7 @@ LinkedGraphResolution resolveLinkedGraph(NotepadDocument? doc, String lineId,
   final scope = buildNotepadScope(doc, externalScope: imports);
   for (var i = index - 1; i >= 0; i--) {
     final previous = doc.lines[i];
-    final previousKind = classifyNotepadLine(previous.source,
+    final previousKind = classifyNotepadLine(pageSource(doc, previous.source),
         lineIndex: i, firstCodeLineIndex: first).kind;
     if (previousKind == NotepadLineKind.plot ||
         previousKind == NotepadLineKind.heading ||
@@ -96,7 +96,7 @@ LinkedGraphResolution resolveLinkedGraph(NotepadDocument? doc, String lineId,
     if (l.cachedError == null) continue;
     scope.remove('line${i + 1}');
     final p =
-        classifyNotepadLine(l.source, lineIndex: i, firstCodeLineIndex: first);
+        classifyNotepadLine(pageSource(doc, l.source), lineIndex: i, firstCodeLineIndex: first);
     if (p.kind == NotepadLineKind.assignment) scope.remove(p.name);
   }
   if (parsed.isFunction && parsed.parameters!.length != 1) {
@@ -142,7 +142,7 @@ String? linkedVariableLine(NotepadDocument? document, String variable) {
   final first = firstCodeLineIndexOf(document);
   for (var i = document.lines.length - 1; i >= 0; i--) {
     final line = document.lines[i];
-    final parsed = classifyNotepadLine(line.source,
+    final parsed = classifyNotepadLine(pageSource(document, line.source),
         lineIndex: i, firstCodeLineIndex: first);
     if (parsed.kind == NotepadLineKind.assignment && parsed.name == variable) {
       return line.id;

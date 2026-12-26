@@ -71,6 +71,62 @@ String? _written(String s) {
   final wrong = _re('^(?:percent(?:age)?|relative) error (?:of )?$_number (?:vs\\.?|versus|and|from|to|for) $_number\$')
       .firstMatch(s);
   if (wrong != null) return 'abs(${wrong[1]} - ${wrong[2]}) / ${wrong[2]} to percent';
+  // `2 dozen eggs`
+  final dozen = _re(r'^(\d+(?:\.\d+)?|an?) ?(?:dozen|dutzend|douzaines?|docenas?)(?: (?:of |de )?[a-zà-ÿ]{3,})?$').firstMatch(s);
+  if (dozen != null) return '${int.tryParse(dozen[1]!) ?? (dozen[1]!.startsWith('a') ? 1 : dozen[1])} * 12';
+  // `permutations of 5 2`, `combinations of 5 and 2`
+  final choose = _re(r'^(?:number of )?(permutations?|combinations?|permutationen|kombinationen|combinaisons?|permutaciones|combinaciones) (?:(?:of|von|de) )?(\d+)(?:,| and| und| et| y| choose| taken)? (\d+)$').firstMatch(s);
+  if (choose != null) {
+    return '${choose[1]!.toLowerCase().startsWith('p') ? 'nPr' : 'nCr'}(${choose[2]}, ${choose[3]})';
+  }
+  final often = _re(r'^(?:the )?(?:mode|modus|modalwert|moda) (?:of |von |de )?((?:-?\d+(?:\.\d+)?(?:, ?| and | ))+-?\d+(?:\.\d+)?)$').firstMatch(s);
+  if (often != null) return 'mode(${often[1]!.split(_re(', ?| and | ')).join(', ')})';
+  // `(1,2,3) dot (4,5,6)`, `length of (3,4)`, `unit vector (3,4)`
+  const entries = r'((?:-?\d+(?:\.\d+)?, ?)+-?\d+(?:\.\d+)?)';
+  final product = _re('^(?:vectors? )?[(\\[]$entries[)\\]] ?(dot|·|cross|x|×) ?(?:vector )?[(\\[]$entries[)\\]]\$').firstMatch(s);
+  if (product != null) {
+    final name = _re('dot|·').hasMatch(product[2]!) ? 'dot' : 'cross';
+    return '$name([${product[1]}], [${product[3]}])';
+  }
+  final vector = _re('^(?:(unit vector|einheitsvektor)|(?:length|magnitude|norm|betrag|länge|norme|longueur|módulo)) (?:(?:of|von|de|in direction) )?(?:(?:the )?vector )?[(\\[]$entries[)\\]]\$').firstMatch(s);
+  if (vector != null) {
+    final v = '[${vector[2]}]';
+    return vector[1] == null ? 'norm($v)' : '$v/norm($v)';
+  }
+  // `x^2 + 3x + 2 factor`, `sqrt 50 simplified`
+  final after = _re(r'^(.*[\dx)]) (factor(?:ed|i[sz]ed?)?|expand(?:ed)?|simplif(?:y|ied)|faktorisieren?|faktorisiert|vereinfacht|ausmultipliziert)$').firstMatch(s);
+  if (after != null && !_re(r'[a-z]{3,} [a-z]{3,}').hasMatch(after[1]!)) {
+    final how = after[2]!.toLowerCase();
+    final f = after[1]!.replaceFirstMapped(_re(r'^sqrt (\S+)$'), (m) => 'sqrt(${m[1]})');
+    if (!f.contains('x')) return f;
+    return how.startsWith('fa')
+        ? 'factor($f)'
+        : how.startsWith('exp') || how.startsWith('aus')
+            ? 'expand($f)'
+            : 'simplify($f)';
+  }
+  // `product of 3, 9, 4`
+  final times = _re(r'^(?:the )?(?:product|produkt|produit|producto) (?:of|von|de) (-?\d+(?:\.\d+)?(?:(?:, ?| and | und | et | y )-?\d+(?:\.\d+)?)+)$').firstMatch(s);
+  if (times != null) return times[1]!.split(_re(', ?| and | und | et | y ')).map((n) => '($n)').join('*');
+  // `how far at 80 km/h in 3 hours`
+  final far = _re(r'^(?:how far|distance|wie weit)(?: (?:do|can|would|will) (?:i|you|we) (?:get|go|travel|drive))? (?:at|with|mit|bei) (\d+(?:[.,]\d+)? ?(?:km/h|kmh|mph|m/s)) (?:in|for|during) (\d+(?:[.,]\d+)? ?[a-z]+)$').firstMatch(s);
+  if (far != null) return '${far[1]!.replaceFirst('kmh', 'km/h')} * ${far[2]} to ${far[1]!.contains('mph') ? 'mi' : far[1]!.contains('m/s') ? 'm' : 'km'}';
+  // `0.333... as fraction`: the last digits repeat
+  final again = _re(r'^(\d*)\.(\d*?)(\d+?)\3{2,}\d?(?:\.{3}|…)(?: (?:as|to|als|in)(?: an?)? (?:fraction|bruch))?$').firstMatch(s);
+  if (again != null) {
+    final zeros = '0' * again[2]!.length, nines = '9' * again[3]!.length;
+    final whole = again[1]!.isEmpty ? '0' : again[1]!;
+    return '($whole${again[2]}${again[3]} - $whole${again[2]})/$nines$zeros to fraction';
+  }
+  // Gas mark 1 is 275 °F, and each one more 25 °F.
+  final gas = _re(r'^(?:gas (?:mark )?|gasstufe )(\d{1,2})(?: (?:in|to|as) (?:°?([cf])|celsius|fahrenheit))?$').firstMatch(s);
+  if (gas != null) {
+    final n = int.parse(gas[1]!);
+    if (n > 0 && n < 11) {
+      final hot = 250 + 25 * n;
+      return gas[2]?.toLowerCase() == 'f' || s.endsWith('fahrenheit') ? '$hot °F' : '$hot °F to °C to 0 decimals';
+    }
+  }
   // `12/18 in lowest terms`
   final reduced = _re(r'^(?:(?:simplify|reduce|kürze) )?(-?\d+ ?/ ?\d+) (?:(?:in|to|as) (?:(?:its|the) )?(?:lowest|simplest) (?:terms|form)|simplified|reduced|gekürzt)$').firstMatch(s);
   if (reduced != null) return reduced[1];

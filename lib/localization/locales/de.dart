@@ -252,6 +252,42 @@ class DeLocalizations implements AppLocalizations {
   String get moduleConicsSubtitle =>
       'Kreise, Ellipsen, Parabeln, Hyperbeln';
   @override
+  String get moduleTriangle => 'Dreieck';
+  @override
+  String get moduleTriangleSubtitle => 'Alle Seiten und Winkel aus drei Werten';
+  @override
+  String get trianglePrompt => 'Geben Sie drei Werte ein, mindestens eine Seite. A ist der Winkel gegenüber von a.';
+  @override
+  String get triangleImpossible => 'Ein solches Dreieck gibt es nicht.';
+  @override
+  String get triangleConflict => 'Diese Werte passen nicht zusammen. Drei genügen.';
+  @override
+  String get triangleTwo => 'Zwei Dreiecke passen:';
+  @override
+  String get triangleKind => 'Art';
+  @override
+  String get triangleAcute => 'Spitzwinklig';
+  @override
+  String get triangleObtuse => 'Stumpfwinklig';
+  @override
+  String get triangleRight => 'Rechtwinklig';
+  @override
+  String get triangleIsosceles => 'Gleichschenklig';
+  @override
+  String get triangleEquilateral => 'Gleichseitig';
+  @override
+  String get triangleArea => 'Flächeninhalt';
+  @override
+  String get trianglePerimeter => 'Umfang';
+  @override
+  String get triangleHeights => 'Höhen';
+  @override
+  String get triangleInradius => 'Inkreisradius';
+  @override
+  String get triangleCircumradius => 'Umkreisradius';
+  @override
+  String get trianglePlotLabel => 'Zeichnung des Dreiecks';
+  @override
   String get moduleStatistics => 'Statistik';
   @override
   String get moduleStatisticsSubtitle =>
@@ -1596,6 +1632,8 @@ class DeLocalizations implements AppLocalizations {
         return 'Ebenenanalyse';
       case ModuleHelpKind.conicSections:
         return 'Kegelschnitte';
+      case ModuleHelpKind.triangle:
+        return 'Dreieck';
       case ModuleHelpKind.statistics:
         return 'Statistik';
       case ModuleHelpKind.graphing3D:
@@ -1631,6 +1669,12 @@ class DeLocalizations implements AppLocalizations {
             'Parabel oder entartet und liefert Mittelpunkt, Achsen, '
             'Brennpunkte und Exzentrizität. Nutzt die Diskriminante '
             'B² − 4AC zur Klassifizierung.';
+      case ModuleHelpKind.triangle:
+        return 'Geben Sie drei der Seiten a, b, c und Winkel A, B, C ein, '
+            'mindestens eine Seite. Die übrigen erscheinen in den leeren '
+            'Feldern, dazu Zeichnung, Flächeninhalt, Höhen und Radien. '
+            'Winkel sind in Grad und liegen der Seite mit ihrem Buchstaben '
+            'gegenüber. Passen zwei Dreiecke, sind beide wählbar.';
       case ModuleHelpKind.statistics:
         return 'Deskriptive Statistik (Mittel, Median, Varianz, …), '
             'lineare Regression mit R² und Residuen, Normal- und '

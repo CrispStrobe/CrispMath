@@ -1,5 +1,6 @@
 import '../engine/calc/calc_convert.dart' show hasMeaning, mixesTimes;
 import '../utils/spoken_math.dart';
+import '../utils/written_names.dart';
 import '../utils/logarithms.dart';
 import '../engine/result_evidence.dart';
 import '../engine/calc/calc_hint.dart';
@@ -820,6 +821,12 @@ class CalculatorScreenState extends State<CalculatorScreen>
     }
     if (_plotRequest(numbers.text) != null) return nothing;
     final text = _readNotation(closeBrackets(numbers.text));
+    // `triangle 3 4 5` has been answered in words.
+    if (RegExp(r'^\s*"([^"]*)"\s*$').firstMatch(text) case final words?) {
+      return words[1]!.startsWith('Error')
+          ? wrong(words[1]!, ours: true)
+          : shown(words[1]!);
+    }
     // `extrema(…)` takes a search, which is for the finished input.
     if (readCurveCall(text.trim(), (_) => 'x') != null) return nothing;
     // `5 km to` still waits for its unit and is no product with a name "to".
@@ -847,7 +854,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
         if (extended != null) {
           return extended.isError
               ? wrong(extended.text, ours: true)
-              : shown(extended.text);
+              : shown(rateAsTyped(text, extended.text) ?? extended.text);
         }
       }
       // The preview runs on the UI thread between keystrokes. Work the
@@ -1766,14 +1773,38 @@ class CalculatorScreenState extends State<CalculatorScreen>
       // `d/dx x^2`, `x + y = 3, x - y = 1`: calculated in the notation of the
       // app, shown as typed.
       final trimmed = _readNotation(expression).trim();
+      // `triangle 1 2 5` has been read, and there is none.
+      if (RegExp(r'^"(Error: [^"]*)"$').firstMatch(trimmed) case final none?) {
+        setState(() {
+          _record(expression, none[1]!);
+          _finishSubmittedInput();
+        });
+        return;
+      }
 
       // `=(?!=)` keeps `name == value` out of the assignment route —
       // that's a relational predicate (round 110) and gets rewritten
       // to `Eq(...)` below.
       final assignmentMatch =
-          RegExp(r'^([a-zA-Z][a-zA-Z0-9]*)\s*=(?!=)\s*(.+)$')
+          RegExp(r'^([a-zA-Z][a-zA-Z0-9_]*)\s*=(?!=)\s*(.+)$')
               .firstMatch(trimmed);
       if (assignmentMatch != null) {
+        // `a = 5; b = 6`
+        final several = [
+          for (final part in trimmed.split(';'))
+            RegExp(r'^\s*([a-zA-Z][a-zA-Z0-9_]*)\s*=(?!=)\s*([^;=]+)$')
+                .firstMatch(part)
+        ];
+        if (several.length > 1 && several.every((m) => m != null)) {
+          final typed = expression.split(';');
+          for (var i = 0; i < several.length; i++) {
+            if (!mounted) return;
+            await _handleAssignment(
+                (typed.elementAtOrNull(i) ?? several[i]![0]!).trim(),
+                several[i]!);
+          }
+          return;
+        }
         await _handleAssignment(expression, assignmentMatch);
         return;
       }
@@ -1804,6 +1835,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
       // evaluate path on the space-padded form.
       var converted = convertedExpression
           .trim()
+          .replaceAll(RegExp(r'\bpi\s+(?=\()'), 'pi*')
           .replaceAllMapped(RegExp(r'\b([a-zA-Z/]+)\s+\('), (m) => '${m[1]}(');
       converted =
           ExpressionPreprocessingUtils.substituteAns(converted, _appState);
@@ -1906,9 +1938,16 @@ class CalculatorScreenState extends State<CalculatorScreen>
       // Inline unit arithmetic: `5 km + 3 m`, `100 km in mph`, etc.
       // Runs before the normal dispatcher so SymEngine never sees raw
       // unit symbols (which it would mis-parse as variables).
+      // In `5 m to cm`, m is a unit whatever has been stored.
+      final changed = RegExp(r'^\s*[\d.]+\s*([A-Za-z]\w*)\s+to\s+\S+\s*$')
+          .firstMatch(converted);
       final unitResult = mixesTimes(converted)
           ? null
-          : UnitExpressionEvaluator.tryEvaluate(converted);
+          : UnitExpressionEvaluator.tryEvaluate(
+              changed != null &&
+                      _appState.userVariables.containsKey(changed[1])
+                  ? converted.replaceFirst(RegExp(r'\sto\s'), ' in ')
+                  : converted);
 
       // Number bases, constants with units, statistics, finance, dates,
       // `where` and `to` conversions. Declines anything symbolic.
@@ -1918,7 +1957,8 @@ class CalculatorScreenState extends State<CalculatorScreen>
           if (!mounted) return;
           setState(() {
             _record(
-                LatexConversionUtils.latexToReadable(expression), extended.text,
+                LatexConversionUtils.latexToReadable(expression),
+                rateAsTyped(trimmed, extended.text) ?? extended.text,
                 ansValue: extended.raw, resultEvidence: extended.evidence);
             _finishSubmittedInput(justCalculated: true, clearPreview: true);
           });
@@ -2131,15 +2171,8 @@ class CalculatorScreenState extends State<CalculatorScreen>
     });
   }
 
-  bool _looksLikeOpenInequality(String text) =>
-      InequalitySolver.looksLikeInequality(text) &&
-      !RegExp(r'<<|>>|&|\||\b(?:and|or|not|xor|if|piecewise|solve|where|mod)\b',
-              caseSensitive: false)
-          .hasMatch(text) &&
-      RegExp(r'(?<![A-Za-z_\d])[A-Za-z](?![A-Za-z_\d(])').allMatches(text).any(
-          (m) =>
-              !_kReservedLetters.contains(m[0]) &&
-              !_appState.userVariables.containsKey(m[0]));
+  bool _looksLikeOpenInequality(String text) => InequalitySolver.isOpen(text,
+      known: _appState.userVariables.containsKey);
 
   /// Letters that have a number get it, but not the [variable] in question.
   String _withNumbers(String text, String variable) {
@@ -2312,7 +2345,37 @@ class CalculatorScreenState extends State<CalculatorScreen>
     return true;
   }
 
-  String _readNotation(String text) => _isDate(text.trim())
+  /// `monthly rent = 950` and what is calculated with it later
+  String _readNames(String text) {
+    if (text.contains('"')) return text;
+    // `first number = 3; second number = 5`
+    if (text.contains(';') && text.contains('=')) {
+      return text.split(';').map(_readName).join(';');
+    }
+    return _readName(text);
+  }
+
+  String _readName(String text) {
+    final known = _appState.userVariables.keys;
+    final defined = writtenDefinition(text);
+    return defined == null
+        ? withIdentifiers(text, known)
+        : '${rememberName(defined.name)}${withIdentifiers(defined.rest, known)}';
+  }
+
+  String _readNotation(String input) {
+    final text = _readNames(input);
+    // `3 g` is three times g once there is a g.
+    final lone = UnitExpressionEvaluator.loneQuantity.firstMatch(text);
+    if (lone != null && _appState.userVariables.containsKey(lone[1])) {
+      return '${text.substring(0, text.lastIndexOf(lone[1]!)).trim()}*${lone[1]}';
+    }
+    return _readNotationOf(text);
+  }
+
+  String _readNotationOf(String text) => _isDate(text.trim()) ||
+          // `start`, a stored date
+          _isDate(_appState.userVariables[text.trim()] ?? '')
       // Not two subtractions
       ? '${text.trim()} + 0 days'
       : readNotation(text,
@@ -2340,15 +2403,34 @@ class CalculatorScreenState extends State<CalculatorScreen>
   Future<void> _handleAssignment(
       String originalExpression, RegExpMatch match) async {
     final name = match.group(1)!;
+    // As it was written, `monthly rent`
+    final shown = writtenDefinition(originalExpression)?.name ?? name;
     final valueExpression = match.group(2)!;
     try {
       // `d = 5 km`, `m = mean([1, 2, 6])`, `mask = 0xFF`
-      final extended = _evaluateExtended(valueExpression);
+      final date = _isDate(valueExpression.trim());
+      final extended =
+          _evaluateExtended(date ? '$valueExpression + 0 days' : valueExpression);
       if (extended != null && !extended.isError) {
-        _appState.setVariable(name, extended.raw ?? extended.text);
+        // `7 L/100 km` is no area.
+        final text = date
+            ? valueExpression.trim()
+            : rateAsTyped(valueExpression, extended.text) ?? extended.text;
+        _appState.setVariable(
+            name, text == extended.text ? extended.raw ?? text : text);
         setState(() {
           _record(
-              originalExpression, "Stored $name = ${extended.text}");
+              originalExpression, "Stored $shown = $text");
+          _finishSubmittedInput(justCalculated: true);
+        });
+        return;
+      }
+      // `data = [3, 5, 8, 1]`
+      final list = ExtendedCalculator.listOf(valueExpression, _appState.calcScope);
+      if (list != null) {
+        _appState.setVariable(name, list);
+        setState(() {
+          _record(originalExpression, 'Stored $shown = $list');
           _finishSubmittedInput(justCalculated: true);
         });
         return;
@@ -2375,10 +2457,20 @@ class CalculatorScreenState extends State<CalculatorScreen>
           ExpressionPreprocessingUtils.normalizeComplexResult(evaluatedValue);
 
       if (normalizedValue != "Error" && !normalizedValue.contains("Error")) {
-        _appState.setVariable(name, normalizedValue);
+        // `s = sqrt(2)` keeps the root: s^2 is 2, not 1.99999999999999.
+        final closed = substitutedValue.trim();
+        _appState.setVariable(
+            name,
+            normalizedValue.contains('.') &&
+                    closed.length <= 60 &&
+                    !closed.contains('.') &&
+                    RegExp(r'^(?:\d+|pi|e|sqrt|cbrt|[-+*/^() ])+$')
+                        .hasMatch(closed)
+                ? closed
+                : normalizedValue);
         setState(() {
           _record(
-              originalExpression, "Stored $name = $normalizedValue");
+              originalExpression, "Stored $shown = $normalizedValue");
           _finishSubmittedInput(justCalculated: true);
         });
       } else {

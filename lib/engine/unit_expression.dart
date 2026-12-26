@@ -38,6 +38,10 @@ class UnitExpressionEvaluator {
   static final _syntaxNumber =
       RegExp(r'(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?');
 
+  /// `3 g` and nothing else
+  static final loneQuantity = RegExp(
+      r'^\s*(?:\d+(?:\.\d*)?|\.\d+)\s*([A-Za-z_][A-Za-z0-9_]*)\s*$');
+
   /// Identifier spans owned by recognized inline unit syntax. Magnitude
   /// identifiers remain worksheet references; placeholder 1 only validates
   /// their grammar positions and is never an evaluation result.

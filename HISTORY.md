@@ -1,3 +1,42 @@
+## 26 December 2026 — Names as people write them
+
+- `monthly rent = 950`, then `12 monthly rent`: a name may have several words, accents (`Größe`),
+  Greek letters (`β`) and small numbers (`v₀`), in the calculator and the notepad. On a page the
+  label of an amount is one, too: `Food per day: 40 €`, then `food per day * 7`. Suggestions and
+  the list of variables show names as they were written.
+- In the notepad `70 kg / (1.80 m)^2` was 38.9 instead of 21.6, and `(3 km + 200 m) * 2` was wrong:
+  units were read without the parentheses.
+- In the calculator `start = 2027-03-01` was stored as 2023, two subtractions. It is a date now, and
+  so is `start = 10 July 2027`; `days until start` is answered in the calculator and the notepad.
+- Square and cubic units and speeds are read in words: `5 square meters in cm^2`,
+  `20 Quadratmeter`, `100 Kilometer pro Stunde in m/s`, `5 mètres carrés en cm^2`. `2 pouces en cm`
+  is 5.08; it was the inch of the French king.
+- `100 g/day` and `8 L / 100 km` keep their units. They were given in kg/s and m².
+- `1 kWh to W*h`, `1 kPa to N/cm^2` and `5 J to N*m` give the unit that was asked for; they came back
+  in J and Pa.
+- On a computer the calculator's suggestions open where the text is, not at the other end.
+
+## 26 December 2026 — Triangles, and names with a number before them
+
+- A triangle page in the Analysis hub: any three of the sides a, b, c and the angles A, B, C give
+  the others, with a drawing, area, perimeter, heights and radii. Where two triangles fit, both can
+  be shown. `triangle 3 4 5`, `solve triangle a=7, b=5, C=60°` and `right triangle 3 4` are answered
+  in the calculator and the notepad.
+- After `a = 5`, `2a` is 10; it came back as `2a` in the calculator and the notepad. `2 m` is twice
+  m where there is an m, and `5 m to cm` a length all the same. `A = pi r^2` failed.
+- The notepad solves equations and inequalities as the calculator does: `2x + 3 = 11`,
+  `x^2 - 4 > 0`. It counts with more digits than it shows: the square of `s = sqrt(2)` was
+  1.99999999999, and the sine of `alpha = 30°` not 0.5.
+- `x > 2 and x < 5`, `2 < x + 1 < 7` and `x < 1 or x > 4` are solved, and `2x - 1 <= 5`, which
+  failed for its coefficient.
+- `2x1` is twice x1 on a page that has one, and `3x4` still a product.
+- A list has a name: `data = [3, 5, 8, 1]`, then `mean(data)`, `stdev of data` or `data * 2`.
+- `a = 5; b = 6` stores both, and `let d = 8` and `net as % of gross` are read.
+- `100 net 19% vat`, `120 split 4 ways with 15% tip`, `savings 100 per month 5% 10 years`,
+  `(1,2,3) dot (4,5,6)`, `length of (3,4)`, `gcd of 12, 18, 30`, `how far at 80 km/h in 3 hours`,
+  `0.333... as fraction`, `gas mark 4 in C` and `2 dozen eggs` are read. In
+  `x^2 + 3x + 2 factor` the last word was taken for a letter.
+
 ## 26 December 2026 — The whole shape of a curve
 
 - The curve analysis begins with an overview: domain, range, symmetry, period and asymptotes,

@@ -1,3 +1,4 @@
+import '../engine/inequality_solver.dart';
 import '../engine/calc/calc_convert.dart' show hasMeaning, mixesTimes;
 import '../utils/input_notation.dart' show isPlainComplex, isPolarForm;
 import '../utils/spoken_math.dart';
@@ -178,19 +179,32 @@ class NotepadDispatcher {
     if (currencyResult != null) return ComputedResult(currencyResult, null);
 
     // Try the unit evaluator first against the LaTeX-stripped
-    // body and again with all parens stripped — Phase 2's Ans
+    // body and again without the parens around a quantity — Phase 2's Ans
     // substitution wraps the previous-line result in parens (so
     // `Ans + 1` binds correctly for arithmetic), but the unit
     // tokenizer doesn't grok parens (PLAN V6 deferred), so
-    // `(8 km) in miles` would otherwise fail. Stripping all parens
-    // is safe for the unit fallback since unit expressions don't
-    // use parens for grouping in V1.
+    // `(8 km) in miles` would otherwise fail. Those of `(1.8 m)^2` and
+    // `(3 km + 200 m) * 2` have a meaning and are left to the calculator.
     final times = mixesTimes(preNative);
     var unitResult =
         times ? null : UnitExpressionEvaluator.tryEvaluate(preNative);
     if (unitResult == null && !times && preNative.contains('(')) {
-      final stripped = preNative.replaceAll('(', '').replaceAll(')', '');
-      unitResult = UnitExpressionEvaluator.tryEvaluate(stripped);
+      final stripped = preNative.replaceAllMapped(
+          RegExp(r'(?<![\w)])\(\s*([\d.]+(?:[eE][+-]?\d+)?[^-+*/()=<>,]*)\)(?!\s*[\^²³!(\d])'),
+          // `(2) kPa` is a stored number with a unit.
+          (m) => RegExp(r'^\s*[A-Za-zµ°]').hasMatch(preNative.substring(m.end)) &&
+                  double.tryParse(m[1]!.trim()) == null
+              ? m[0]!
+              : m[1]!);
+      if (!stripped.contains('(')) {
+        unitResult = UnitExpressionEvaluator.tryEvaluate(stripped);
+      }
+    }
+    // An angle comes back as a number without a unit and with few digits.
+    if (unitResult != null &&
+        unitResult.endsWith(' ') &&
+        RegExp(r'°|\bdeg').hasMatch(preNative)) {
+      unitResult = null;
     }
     // Everything the unit route cannot read: constants with units, statistics,
     // number bases, `where`, `to` conversions, …
@@ -200,7 +214,13 @@ class NotepadDispatcher {
         : null;
     if (extended != null && (unitResult == null || !extended.isError)) {
       return ComputedResult(
-          formatNumber(extended.text), extended.evidence);
+          formatNumber(rateAsTyped(preNative, extended.text) ?? extended.text),
+          extended.evidence);
+    }
+    // `[3, 5, 8, 1]`, also times two
+    if (unitResult == null && preNative.contains('[')) {
+      final list = ExtendedCalculator.listOf(ifFolded ?? preprocessed);
+      if (list != null) return ComputedResult(list, null);
     }
     if (unitResult != null) {
       return ComputedResult(
@@ -287,10 +307,13 @@ class NotepadDispatcher {
 
   static String _normalize(String source) {
     final text = readLogarithms(LatexConversionUtils.fromLatex(source))
+        .replaceAll(RegExp(r'\bpi\s+(?=\()'), 'pi*')
         .replaceAllMapped(
             RegExp(r'\b([a-zA-Z/]+)\s+\('), (m) => '${m[1]}(');
     // The limits in `solvewithin(…, x > 0)` stay as they are.
-    return readCurveCall(text, (_) => 'x') != null
+    return readCurveCall(text, (_) => 'x') != null ||
+            InequalitySolver.isOpen(text) ||
+            RegExp(r'^\s*solve\s*\(').hasMatch(text)
         ? text
         : ExpressionPreprocessingUtils.preprocessLogicalOperators(text);
   }
@@ -373,7 +396,8 @@ class NotepadDispatcher {
         final variable = ExpressionPreprocessingUtils.detectVariable(equation);
         // One-argument solve retains its existing variable inference and
         // equation folding; explicit declarations use the shared parser above.
-        if (equation.contains('=')) {
+        if (equation.contains('=') &&
+            !InequalitySolver.looksLikeInequality(equation)) {
           final eqParts = equation.split('=');
           if (eqParts.length == 2) {
             final leftSide = eqParts[0].trim();
@@ -385,6 +409,19 @@ class NotepadDispatcher {
         }
         op = EngineOp('solve', _native(equation), variable);
       }
+    } else if (InequalitySolver.isOpen(trimmed)) {
+      // `x^2 - 4 > 0`, `2 < x + 1 < 7`
+      op = EngineOp('solve', _native(trimmed),
+          ExpressionPreprocessingUtils.detectVariable(trimmed));
+    } else if (_equation.firstMatch(trimmed) case final equation?
+        when !trimmed.startsWith('"')) {
+      // `2x + 3 = 11` asks for x; without a letter it is right or wrong.
+      return _hasLetter.hasMatch(trimmed) || _hasName(trimmed)
+          ? await _maybeDispatchCas('solve($trimmed)', plain: plain)
+          : ComputedResult(
+              await evaluateExpression(
+                  'Eq(${_native(equation[1]!)}, ${_native(equation[2]!)})'),
+              null);
     } else if (_isCasCall(trimmed, 'limit')) {
       final args = _splitCasArgs(trimmed);
       if (args.length != 3) return null;
@@ -466,6 +503,15 @@ class NotepadDispatcher {
       return ComputedResult('Error: $e', null);
     }
   }
+
+  static final _equation = RegExp(r'^([^=<>!:,;]+)=([^=<>!:,;]+)$');
+  static final _hasLetter =
+      RegExp(r'(?<![A-Za-z_])(?![eEIi](?![A-Za-z_]))[A-Za-z](?![A-Za-z_\d(])');
+
+  /// `width * 2 = 8` has a name nobody has defined.
+  static bool _hasName(String text) => RegExp(r'[A-Za-z_]\w+(?!\w|\s*\()')
+      .allMatches(text)
+      .any((m) => !ExpressionPreprocessingUtils.isReservedName(m[0]!));
 
   bool _isCasCall(String src, String name) {
     return src.startsWith('$name(') && src.endsWith(')');

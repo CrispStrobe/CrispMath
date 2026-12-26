@@ -146,6 +146,9 @@ class _NotepadResultColumn extends StatelessWidget {
       ? line.cachedResult ?? shown
       : shown;
 
+  /// The sides and angles of a triangle: as text they take a second line.
+  static final _anglesInRow = RegExp(r'°, .*°, ');
+
   static final _amount = RegExp(r'^(?:-?\d+(?:\.\d+)?(?:\s+[^\d\s=+*/^(-][^=+*^(]*)?|'
       r'-?\d+:\d\d(?::\d\d)?(?: \([\d-]+\))?|\d{4}-\d\d-\d\d(?:[T ][\d:]+)?)$');
 
@@ -197,7 +200,7 @@ class _NotepadResultColumn extends StatelessWidget {
     try {
       // Digit groups and `× 10⁶` are typeset already, and an amount such as
       // `900 EUR` is no formula.
-      body = drawn == null && (date != null || shown != res || _amount.hasMatch(res))
+      body = drawn == null && (date != null || shown != res || _amount.hasMatch(res) || _anglesInRow.hasMatch(res))
           ? Text(shown, style: style, textAlign: textAlign)
           : Math.tex(
               latex,

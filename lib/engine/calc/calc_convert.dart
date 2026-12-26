@@ -199,7 +199,12 @@ CalcValue convertValue(
       // Counting units (`to dozen`, `to ppm`) and pure constants (`to pi`).
       return show('${formatNum(asNum(q) / unit.n)} $text');
     }
-    return convertTo(q, unit.unit);
+    final asked = convertTo(q, unit.unit);
+    // `to N/cm^2` and `to W*h` ask for these units and not for Pa and J.
+    return unit.unit.factors.length < 2 ||
+            '${tidyUnit(asked).unit}' == '${asked.unit}'
+        ? asked
+        : show(formatQuantity(asked));
   }
   final ratio = multiplyQuantities(q, unit, divide: true);
   if (!ratio.dim.isNone) {

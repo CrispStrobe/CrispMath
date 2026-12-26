@@ -75,6 +75,7 @@ class CalcSuggestions extends StatefulWidget {
     this.prepare,
     this.onAccepted,
     this.above = false,
+    this.fromRight = false,
     this.keys,
   });
 
@@ -97,8 +98,11 @@ class CalcSuggestions extends StatefulWidget {
   /// only what the user typed to its own `onChanged`.
   final ValueChanged<String>? onAccepted;
 
-  /// Open upwards, ending at the right edge of the field.
+  /// Open upwards.
   final bool above;
+
+  /// Below or above the right end of the field, for text that is written there.
+  final bool fromRight;
   final SuggestionKeys? keys;
 
   @override
@@ -272,8 +276,10 @@ class _CalcSuggestionsState extends State<CalcSuggestions> {
       child: CompositedTransformFollower(
         link: _link,
         showWhenUnlinked: false,
-        targetAnchor: widget.above ? Alignment.topRight : Alignment.bottomLeft,
-        followerAnchor: widget.above ? Alignment.bottomRight : Alignment.topLeft,
+        targetAnchor:
+            Alignment(widget.fromRight ? 1 : -1, widget.above ? -1 : 1),
+        followerAnchor:
+            Alignment(widget.fromRight ? 1 : -1, widget.above ? 1 : -1),
         // Part of the text field, so that a click does not take its focus.
         child: TextFieldTapRegion(
           child: Material(
