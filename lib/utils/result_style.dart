@@ -175,7 +175,8 @@ class ResultStyle {
   static final RegExp _asWritten = RegExp(r'["…′″]|\d{4}-\d\d|\d:\d|\b0[xbo]');
 
   /// [text] for the eye. Dates, other number bases and quoted text stay.
-  String show(String text) {
+  /// With [typed] a power of ten stays `1.5e+20`, which can be typed.
+  String show(String text, {bool typed = false}) {
     if (_asWritten.hasMatch(text)) return text;
     // Rounded here only: stored results are calculated with.
     final z = _complex.firstMatch(text.trim());
@@ -198,11 +199,11 @@ class ResultStyle {
       }
     }
     // `0.1 cm⁻¹`, `6.67e-11 m³/(kg·s²)`
-    if (text.contains('^') && RegExp(r'^\S+ [A-Za-zµμΩ°/·()²³^\d-]+$').hasMatch(text)) {
+    if (!typed && text.contains('^') && RegExp(r'^\S+ [A-Za-zµμΩ°/·()²³^\d-]+$').hasMatch(text)) {
       text = text.replaceAllMapped(
           RegExp(r'(?<=[A-Za-zµμΩ])\^(-?\d+)(?![\d.])'), (m) => _superscript(m[1]!));
     }
-    final powers = notation != ResultNotation.automatic;
+    final powers = !typed && RegExp(r'\d[eE][+-]?\d').hasMatch(text);
     if (!powers && !decimalComma && grouping == DigitGrouping.none) return text;
     // `x = 1.5, x = 2` would be unreadable with commas inside the numbers.
     final source = decimalComma ? text.replaceAll(',', ';') : text;
@@ -218,7 +219,7 @@ class ResultStyle {
   /// groups, which other programs do not read.
   String copy(String text) => !decimalComma || text.contains(',')
       ? text
-      : const ResultStyle(decimalComma: true).show(text);
+      : const ResultStyle(decimalComma: true).show(text, typed: true);
 
   String _group(String digits) {
     if (grouping == DigitGrouping.none || digits.length < 4) return digits;

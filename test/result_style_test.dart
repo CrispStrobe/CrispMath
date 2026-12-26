@@ -140,7 +140,13 @@ void main() {
     test('powers of ten', () {
       expect(scientific.show('1.5e+6'), '1.5 × 10⁶');
       expect(scientific.show('-1.5e-12 m'), '-1.5 × 10⁻¹² m');
-      expect(const ResultStyle().show('1.5e+6'), '1.5e+6');
+      expect(const ResultStyle().show('8.98e+13 J'), '8.98 × 10¹³ J');
+      // Hexadecimal digits and Euler's number are none.
+      expect(const ResultStyle().show('0x1e3'), '0x1e3');
+      expect(const ResultStyle().show('2e'), '2e');
+      // What is copied can be typed.
+      expect(const ResultStyle().copy('1.5e+6'), '1.5e+6');
+      expect(german.copy('1.5e+6 cm^-1'), '1,5e+6 cm^-1');
     });
 
     test('a shown number with several separators reads back', () {

@@ -2384,7 +2384,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
           text,
           (word) =>
               hasMeaning(word) || _appState.userVariables.containsKey(word));
-      if (counted != text) return _inNotation(counted);
+      if (counted != text) return _readNotationOf(counted);
     }
     if (_unknownWords(read).isEmpty &&
         !RegExp(r'\btriple\s').hasMatch(read)) {
@@ -2392,8 +2392,19 @@ class CalculatorScreenState extends State<CalculatorScreen>
     }
     // `2 weeks after start`, `price with 19% tax`
     final values = withValues(text, _appState.userVariables);
-    if (values == text) return read;
-    final again = readNotation(values);
+    if (values != text) {
+      final again = readNotation(values);
+      if (_unknownWords(again).isEmpty) return again;
+    }
+    // `gas 45 L at 1.75 €/L`: the words are what the amount is for.
+    final amount = withoutAmountLabel(
+        text,
+        (word) =>
+            hasMeaning(word) ||
+            _appState.userVariables.containsKey(word) ||
+            correctedInput(word, 'Error: unknown words: $word') != null);
+    if (amount == null) return read;
+    final again = _readNotationOf(amount);
     return _unknownWords(again).isEmpty ? again : read;
   }
 

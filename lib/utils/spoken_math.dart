@@ -21,7 +21,7 @@ final _worth = _word(
     'carré|cuadrado|root|quadratwurzel|wurzel|racine|raíz|raiz|half|hälfte|moitié|mitad|'
     r'double|triple|dreifache|twice|doppelte|percent|prozent|pourcent|cent|ciento|off|on|auf|'
     'rabatt|von|de|average|mean|median|sum|durchschnitt|mittelwert|summe|'
-    'moyenne|somme|promedio|media|suma|what|calculate|compute|wie|was|combien|'
+    'moyenne|somme|promedio|media|suma|what|how|calculate|compute|wie|was|combien|'
     'cuánto|cuanto|third|quarter|drittel|viertel|tiers|quart|tercio|cuarto');
 final _money = RegExp(
     r'^(.*[\d.)]\s*)([A-Za-z]{3})(\s+(?:to|in|as|nach|en|à|a)\s+|\s*(?:->|→)\s*)([A-Za-z]{3})$');
@@ -42,6 +42,17 @@ String plainValues(String source) => source.replaceAllMapped(
     RegExp(r'(?<![\w)])\((\d{4}-\d\d-\d\d|[\d.]+(?: ?[A-Za-zµ°€$£][\w°²³/^]*)?)\)(?!\s*[\^²³!(\w])'
         r'|(?<![\w)])\((\d{4}-\d\d-\d\d|[\d.]+(?: ?[A-Za-zµ°€$£][\w°²³/^]*)?)\)(?=\s+[a-z]{2})'),
     (m) => m[1] ?? m[2]!);
+
+/// `gas 45 L * 1.75 €/L` without the words before the amount, or null if there
+/// are none. Only before an amount with a unit or a currency: `sqt 9` is a
+/// misspelling. [isKnown] tells words that mean something.
+String? withoutAmountLabel(String source, bool Function(String) isKnown) {
+  final m = RegExp('^\\s*((?:[$_l]{2,}\\s+)+)([\$€£¥]?\\s?\\d.*)\$').firstMatch(source);
+  if (m == null || !RegExp('\\d\\s?[$_l\$€£¥°]|[\$€£¥]').hasMatch(m[2]!)) return null;
+  return m[1]!.trim().split(RegExp(r'\s+')).any((w) => isKnown(w) || _worth.hasMatch(w))
+      ? null
+      : m[2];
+}
 
 /// `180 € / 4 nights`: what is counted, in a product or quotient, is left out.
 /// [isKnown] tells names and units.

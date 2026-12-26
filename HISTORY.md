@@ -12,6 +12,11 @@
 - `sin(x) = 1/2 in degrees` and `sin(x°) = 1/2` give 30 + 360n and 150 + 360n; so does `sin(x) = 1/2`
   in a calculator set to degrees, which answered in radians. `sin θ = 0.5` and `2 theta + 1 = 5` are
   solved, and Greek letters are drawn as such.
+- Words before an amount are what it is for, in the calculator as in the notepad: `lunch 12.50 €`,
+  `dinner 40 € / 4 people`, `gas 45 L at 1.75 €/L`. `save 100 monthly for 10 years at 5%` and
+  `how much is 15% of 80`.
+- Large and small results are shown as `8.99 × 10¹³` and not as `8.99e+13`; copied text stays as
+  other programs read it.
 - `solve for r: A = pi r^2` and `solve for x, y: x + y = 3, x - y = 1`. The notepad took the words
   before the colon for a label.
 - Names in sentences: `price with 19% tax`, `triple price`, `2 weeks after start`, `workdays between

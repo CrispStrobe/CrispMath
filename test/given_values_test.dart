@@ -7,6 +7,7 @@ import 'package:crisp_math/utils/input_notation.dart';
 import 'package:crisp_math/utils/result_latex.dart';
 import 'package:crisp_math/utils/result_style.dart';
 import 'package:crisp_math/utils/spoken_math.dart';
+import 'package:crisp_math/utils/written_names.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 String ask(String s) => ExtendedCalculator.evaluate(readNotation(s)).text;
@@ -122,6 +123,21 @@ void main() {
     expect(say('triple price'), '240 EUR');
     expect(say('half price'), '40 EUR');
     expect(ask('tripleProduct([1,0,0],[0,1,0],[0,0,1])'), '1');
+  });
+
+  test('amounts with words before them, and savings', () {
+    bool known(String w) => const {'price', 'sin'}.contains(w);
+    expect(withoutAmountLabel('gas 45 L * 1.75 €/L', known), '45 L * 1.75 €/L');
+    expect(withoutAmountLabel('lunch 12.50 €', known), '12.50 €');
+    // Nothing says that these are amounts, and those words mean something.
+    for (final s in ['foo 3', 'price 3 €', 'sin 3 cm', 'half 80 €']) {
+      expect(withoutAmountLabel(s, known), isNull, reason: s);
+    }
+    expect(ask('45 L at 1.75 €/L'), '78.75 EUR');
+    expect(ask('save 100 monthly for 10 years at 5%'), '15528.23');
+    expect(ask('how much is 15% of 80'), '12');
+    expect(writtenDefinition('volume of a cylinder r=3 h=5'), isNull);
+    expect(writtenDefinition('monthly rent = 950'), isNotNull);
   });
 
   test('graphs with a range and several conditions in words', () {

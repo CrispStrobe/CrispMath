@@ -564,6 +564,13 @@ String? _plainUnit(String word) {
 // === Money =================================================================
 
 String? _interest(String s) {
+  // `45 L at 1.75 €/L`
+  final priced = _re(r'^(\d+(?:\.\d+)? ?([a-z]+)) (?:at|à|a|zu|für|for|@) ((?:[$€£] ?)?\d+(?:\.\d+)? ?(?:[$€£]|eur|usd|gbp|chf)? ?(?:/|per|pro|par|por) ?([a-z]+))$')
+      .firstMatch(s);
+  if (priced != null && RegExp(r'[$€£]|eur|usd|gbp|chf', caseSensitive: false).hasMatch(priced[3]!)) {
+    final per = priced[3]!.replaceFirst(_re(' ?(?:per|pro|par|por) ?'), '/');
+    return '${priced[1]} * $per';
+  }
   const amount = r'([$€£]?\s?\d+(?:\.\d+)?(?:\s?(?:[$€£]|EUR|USD|GBP|CHF)(?![a-z]))?)';
   const rate = '$_number ?(?:%|percent|prozent)';
   const years = r'(\d+(?:\.\d+)?) ?(?:years?|yrs?|jahre?n?|ans|années|años)';
@@ -581,6 +588,18 @@ String? _interest(String s) {
               '(?: at)? $rate,?(?: (?:for|over))? $years\$')
       .firstMatch(s);
   if (monthly != null) return 'loan(${monthly[1]}, ${monthly[2]}%, ${monthly[3]})';
+  // `save 100 monthly for 10 years at 5%`, `100 a month at 5% for 10 years`
+  final saved = _re('^(?:sav(?:e|ing)|invest(?:ing)?|spare|sparen|sparplan|épargner|ahorrar)?:? ?$amount '
+              r'(?:monthly|per month|a month|each month|every month|monatlich|im monat|pro monat|par mois|al mes)'
+              ',? (?:(?:for |over |für |pendant |durante )?$years,? (?:at |with |zu |mit |bei |à |al )?$rate|'
+              '(?:at |with |zu |mit |bei |à |al )?$rate,? (?:for |over |für |pendant |durante )?$years)\$')
+      .firstMatch(s);
+  if (saved != null) {
+    final n = saved[2] ?? saved[5]!, r = saved[3] ?? saved[4]!;
+    return double.parse(r) == 0
+        ? '${saved[1]} * 12 * $n'
+        : '${saved[1]} * ((1 + $r/1200)^(12*$n) - 1) / ($r/1200) to 2 decimals';
+  }
   final twice = _re('^(?:how long (?:does it take )?to |time to |years to )?double (?:$amount |money |your money )?(?:at|with) $rate\$')
       .firstMatch(s);
   if (twice != null) return '(ln(2)/ln(1 + ${twice[2]}/100)) years to 2 decimals';
