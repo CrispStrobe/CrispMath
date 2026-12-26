@@ -10,7 +10,6 @@ import 'package:flutter/foundation.dart';
 
 import '../engine/matrix_operation_names.dart';
 import '../engine/app_state.dart';
-import '../engine/graph_expression.dart';
 import '../engine/cas_result_format.dart';
 import '../engine/vector_math.dart';
 import 'logarithms.dart';
@@ -939,7 +938,7 @@ class ExpressionPreprocessingUtils {
         if (funcIndex < 0 || funcIndex >= appState.graphFunctions.length) {
           return match.group(0)!;
         }
-        final funcBody = GraphExpression.bodyOf(appState.graphFunctions[funcIndex]) ?? '';
+        final funcBody = appState.graphBody(funcIndex) ?? '';
         if (funcBody.isEmpty) return match.group(0)!;
         final variable = detectVariable(funcBody);
         final substitutedBody = funcBody.replaceAll(variable, '($argValue)');
@@ -956,7 +955,7 @@ class ExpressionPreprocessingUtils {
         if (funcIndex < 0 || funcIndex >= appState.graphFunctions.length) {
           return match.group(0)!;
         }
-        final funcBody = GraphExpression.bodyOf(appState.graphFunctions[funcIndex]) ?? '';
+        final funcBody = appState.graphBody(funcIndex) ?? '';
         if (funcBody.isEmpty) return match.group(0)!;
         return '($funcBody)';
       } catch (_) {

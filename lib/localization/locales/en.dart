@@ -131,6 +131,8 @@ class EnLocalizations implements AppLocalizations {
   String get graphErrorNoVariable =>
       'There is neither an x nor a y in it, so there is nothing to draw';
   @override
+  String graphErrorNoFunction(String name) => 'There is no function $name yet. Type $name(x) = x^2 for one';
+  @override
   String graphErrorNoPoint(String names) => 'There is no point $names yet. Type A = (1, 2) for one';
   @override
   String get graphLength => 'length';

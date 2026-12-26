@@ -134,6 +134,8 @@ class DeLocalizations implements AppLocalizations {
   String get graphErrorNoVariable =>
       'Darin kommt weder x noch y vor, es gibt also nichts zu zeichnen';
   @override
+  String graphErrorNoFunction(String name) => 'Eine Funktion $name gibt es noch nicht. $name(x) = x^2 legt eine an';
+  @override
   String graphErrorNoPoint(String names) => 'Einen Punkt $names gibt es noch nicht. A = (1, 2) legt einen an';
   @override
   String get graphLength => 'Länge';

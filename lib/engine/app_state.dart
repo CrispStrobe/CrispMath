@@ -30,6 +30,7 @@ import 'linked_graph.dart';
 import 'notepad_plot.dart';
 import 'currency_evaluator.dart';
 import 'graph_expression.dart';
+import 'graph_references.dart';
 import 'graph_viewport.dart';
 import 'result_evidence.dart';
 import 'scene_3d/scene_object.dart';
@@ -1811,8 +1812,9 @@ class AppState extends ChangeNotifier {
     }
     // Match the finite interval limits accepted by the graph view.
     GraphBounds(xMin, xMax, -1, 1);
-    final expression = GraphExpression.bodyOf(
-            LatexConversionUtils.fromLatex(graphFunctions[slot])) ??
+    final expression = GraphExpression.bodyOf(LatexConversionUtils.fromLatex(
+            GraphReferences(graphFunctions, functionParameters)
+                .expand(graphFunctions[slot], slot: slot))) ??
         '';
     if (expression.isEmpty) throw StateError('Choose a nonempty graph.');
     final document = NotepadDocument.fresh(name: name)..lines.clear();
@@ -1940,6 +1942,12 @@ class AppState extends ChangeNotifier {
       }
     }
   }
+
+  /// The function of x in [slot], with others that it uses written out.
+  String? graphBody(int slot) => slot < 0 || slot >= graphFunctions.length
+      ? null
+      : GraphExpression.bodyOf(GraphReferences(graphFunctions, functionParameters)
+          .expand(graphFunctions[slot], slot: slot));
 
   String getGraphFunction(int index) {
     if (index >= 0 && index < graphFunctions.length) {

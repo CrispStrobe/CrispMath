@@ -116,6 +116,7 @@ abstract class AppLocalizations {
   String get graphErrorEmpty;
   String get graphErrorUnbalanced;
   String get graphErrorNoVariable;
+  String graphErrorNoFunction(String name);
   String graphErrorNoPoint(String names);
   String get graphLength;
   String get figurePoint;

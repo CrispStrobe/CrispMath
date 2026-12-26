@@ -448,7 +448,13 @@ class GraphExpression {
 
   /// How the slot keeps [typed]: a function as its body, since its name is
   /// `Y1`, everything else as an equation with room around its sign.
-  static String stored(String input) {
+  ///
+  /// With [named], `f(x) = x^2` keeps its name: others can use it.
+  static String stored(String input, {String? named}) {
+    if (named != null) {
+      final body = stored(input);
+      return GraphExpression.read(input).problem == null ? '$named(x) = $body' : body;
+    }
     final typed = _plainWords(input);
     final read = GraphExpression.read(typed);
     if (read.problem != null) return typed;
@@ -482,6 +488,7 @@ class GraphExpression {
   static final _name = RegExp(r'(?<![A-Za-z_\d.])[A-Za-z_]\w*|(?<=\d)[A-Za-z_]\w*');
   static bool _isCall(String text, Match m) =>
       m.end < text.length && text[m.end] == '(';
+  static bool isFunctionName(String name) => _functions.contains(name);
   static bool _known(String name) =>
       const {'pi', 'e', 'E', 'inf', 'theta', 'tau', 'phi'}.contains(name) ||
       RegExp(r'^Y\d+$').hasMatch(name) ||

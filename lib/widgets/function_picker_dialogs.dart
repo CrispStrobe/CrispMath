@@ -139,7 +139,8 @@ class FunctionPickerDialogs {
                     for (final (i, body) in appState.graphFunctions.indexed)
                       if (GraphExpression.bodyOf(body) != null)
                         ListTile(
-                          title: Text('Y${i + 1}(x) = $body'),
+                          title: Text(
+                              'Y${i + 1}(x) = ${GraphExpression.stored(body)}'),
                           onTap: () =>
                               Navigator.of(context).pop('Y${i + 1}(|)'),
                         ),

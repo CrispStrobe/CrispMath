@@ -34,6 +34,18 @@ async def fill_fields(page,inputs):
     return readback
 
 
+async def choose_distribution(page,kind):
+    """A tap while the tab is still sliding in does nothing, as for a person."""
+    chip=page.get_by_role('checkbox',name=kind,exact=True)
+    for _ in range(4):
+        await real_click(page,chip)
+        try:
+            await expect(chip).to_be_checked(timeout=1500)
+            return
+        except AssertionError:pass
+    raise AssertionError(f'{kind} could not be chosen')
+
+
 async def visible_row(page,label,expected):
     for _ in range(16):
         nodes=await page.locator('flt-semantics').evaluate_all("""els=>els.flatMap(el=>{
@@ -122,7 +134,7 @@ async def check_modules(args):
                         else:
                             await real_click(page,page.get_by_label(tab,exact=True),horizontal=True)
                             for first,kind in (('n (trials)','Binomial'),('Degrees of freedom ν','Student t')):
-                                if first in inputs:await real_click(page,page.get_by_role('checkbox',name=kind,exact=True))
+                                if first in inputs:await choose_distribution(page,kind)
                             item['inputsReadBack']=await fill_fields(page,inputs)
                             if tab=='Descriptive':
                                 await real_click(page,page.get_by_role('button',name='Full precision',exact=True))

@@ -135,6 +135,8 @@ class FrLocalizations implements AppLocalizations {
   String get graphErrorNoVariable =>
       'Il n’y a ni x ni y dedans, donc rien à tracer';
   @override
+  String graphErrorNoFunction(String name) => 'Il n’y a pas encore de fonction $name. $name(x) = x^2 en crée une';
+  @override
   String graphErrorNoPoint(String names) => 'Il n’y a pas encore de point $names. A = (1, 2) en crée un';
   @override
   String get graphLength => 'longueur';

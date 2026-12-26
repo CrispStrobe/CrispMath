@@ -100,4 +100,35 @@ void main() {
     expect(shown().last, 'triangle(A, B, C)');
     expect(find.textContaining('Area '), findsOneWidget);
   });
+
+  testWidgets('a letter is the same everywhere and has one slider',
+      (tester) async {
+    await pump(tester, ['f(x) = x^2', 'P = (a, f(a))', "f(a) + f'(a)*(x - a)"]);
+    expect(find.byType(Slider), findsOneWidget);
+    // The point is pulled along its curve, and the tangent goes with it.
+    final finger = await tester.startGesture(at(tester, 1, 1));
+    await finger.moveTo(at(tester, 2, 2));
+    await tester.pump();
+    await finger.moveTo(at(tester, 3, 5));
+    await tester.pump();
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(state.functionParameters[1], {'a': 3});
+    expect(state.functionParameters[2], {'a': 3});
+    expect(shown()[1], 'P = (a, f(a))');
+  });
+
+  testWidgets('a new line takes the value that its letter has',
+      (tester) async {
+    await pump(tester, ['a*x', 'x^2']);
+    state.setParameter(0, 'a', 4);
+    state.updateFunction(2, 'a + x');
+    await tester.pumpAndSettle();
+    expect(state.functionParameters[2], {'a': 4});
+    expect(find.byType(Slider), findsOneWidget);
+    // From before letters were shared: both have to be seen.
+    state.setParameter(2, 'a', 7);
+    await tester.pumpAndSettle();
+    expect(find.byType(Slider), findsNWidgets(2));
+  });
 }

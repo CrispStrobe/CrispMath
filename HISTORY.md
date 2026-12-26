@@ -11,6 +11,12 @@
   equation of a line. Where a curve meets a line or a circle there is a point as for two curves.
 - The menu in front of the input draws a point, segment, line, triangle or circle at once, with
   points that are there already or with new ones to be pulled.
+- Functions keep their names and can use each other: with `f(x) = x^2/4` there are `f(x - 3) + 1`,
+  `f'(x)`, `y < f(x)`, `Y1 + Y2` and the point `(a, f(a))` on the curve. `tangent to f at a` and
+  `normal to x^2 at 1` are lines. These were dead entries, `f'(x)` with a slider for f. A second
+  `f(x) = …` or `A = …` changes the first; a name that is not there is said.
+- A letter has the same value in every line and one slider, so a point, its curve and its tangent
+  move together. Lines from before with different values keep both sliders until one is moved.
 - `difference between 20 and 8` was `true`, and `2h15` was 30 h. `5 less than 12`, `quotient of`,
   `compounded monthly`, `fuel 45 l 600 km` and `how old is someone born in 1985` have answers, and
   `is 5 less than 12` is a question.

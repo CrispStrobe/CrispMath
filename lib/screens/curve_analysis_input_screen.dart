@@ -205,8 +205,8 @@ class _CurveAnalysisInputScreenState extends State<CurveAnalysisInputScreen>
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final functions = [
-      for (final (i, f) in _appState.graphFunctions.indexed)
-        if (GraphExpression.bodyOf(f) case final body?) (i, body),
+      for (var i = 0; i < _appState.graphFunctions.length; i++)
+        if (_appState.graphBody(i) case final body?) (i, body),
     ];
     final keypad = typesOnKeyboard ? _appState.calculatorKeypad : _editing;
     return Scaffold(

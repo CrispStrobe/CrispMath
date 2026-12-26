@@ -132,6 +132,8 @@ class EsLocalizations implements AppLocalizations {
   String get graphErrorNoVariable =>
       'No contiene ni x ni y, así que no hay nada que dibujar';
   @override
+  String graphErrorNoFunction(String name) => 'Todavía no hay una función $name. $name(x) = x^2 crea una';
+  @override
   String graphErrorNoPoint(String names) => 'Todavía no hay un punto $names. A = (1, 2) crea uno';
   @override
   String get graphLength => 'longitud';
