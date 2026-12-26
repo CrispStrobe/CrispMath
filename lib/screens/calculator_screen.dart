@@ -841,6 +841,17 @@ class CalculatorScreenState extends State<CalculatorScreen>
       if (RegExp(r'(?<![<>=!])=(?!=)').hasMatch(expr)) return nothing;
       final source =
           ExpressionPreprocessingUtils.substituteAns(expr, _appState);
+      // `2 A` and `A + A` with a matrix behind the name are no algebra.
+      final put = ExpressionPreprocessingUtils.substituteVariables(source, _appState);
+      if (put != source && put.contains('Matrix(')) {
+        if (put.length > 400) return nothing;
+        final result = _engine.evaluate(
+            ExpressionPreprocessingUtils.preprocessNativeExpression(
+                ExpressionPreprocessingUtils.preprocessExpression(put, _appState)));
+        return result.startsWith('Error')
+            ? wrong(result, ours: true)
+            : shown(matrixInLine(result));
+      }
       if (_engine.tryEvaluatePrecisionCall(source) == null) {
         final unit = mixesTimes(source)
             ? null

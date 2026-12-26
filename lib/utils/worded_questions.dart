@@ -672,6 +672,41 @@ String? _motion(String s) {
   if (speed != null) {
     return '${speed[1]} ${speed[2]} / (${speed[3]} ${_plainUnit(speed[4]!) ?? speed[4]})';
   }
+  // `pace 10 km 50 min`, `10 km in 50 min pace`
+  final pace = _re('^(?:(?:my |running )?(?:pace|tempo|allure|ritmo)(?: of| for| von| bei| de)? )$_number ?(km|miles?|mi) (?:in |en )?$_number ?(h|hours?|min|minutes?|minuten?)\$')
+          .firstMatch(s) ??
+      _re('^$_number ?(km|miles?|mi) (?:in|en) $_number ?(h|hours?|min|minutes?|minuten?) (?:pace|tempo|allure|ritmo)\$').firstMatch(s);
+  if (pace != null) {
+    final far = pace[2]!.toLowerCase().startsWith('m') ? 'mi' : 'km';
+    return '${pace[3]} ${pace[4]!.toLowerCase().startsWith('h') ? 'h' : 'min'} / (${pace[1]} $far) to min/$far';
+  }
+  // `40 h/week * 25 €/h`: hours over weeks would be a mere number.
+  final wage = _re('^$_number ?(?:h|hours?|stunden?|heures?|horas?) ?(?:/|per|a|an|pro|die|par|por|a la) ?'
+          r'(day|week|month|year|tag|woche|monat|jahr|jour|semaine|mois|an|día|semana|mes|año) ?(?:\*|x|×|at|à|for|zu|für|a) ?'
+          '([\$€£¥]? ?\\d+(?:[.,]\\d+)? ?(?:[\$€£¥]|[A-Z]{3})?) ?(?:/|per|an|pro|die|par|por|la) ?(?:h|hour|stunde|heure|hora)\$')
+      .firstMatch(s);
+  if (wage != null && RegExp(r'[$€£¥]|[A-Z]{3}').hasMatch(wage[3]!)) {
+    const spans = {
+      'day': 'day|tag|jour|día', 'week': 'week|woche|semaine|semana', //
+      'month': 'month|monat|mois|mes', 'year': 'year|jahr|an|año',
+    };
+    final span = spans.entries
+        .firstWhere((e) => e.value.split('|').contains(wage[2]!.toLowerCase()))
+        .key;
+    return '${wage[1]} * ${wage[3]!.trim()}/$span';
+  }
+  final digits = _digits(s);
+  if (digits != null) return digits;
+  // `correlation 1 2 3, 2 4 7`
+  const list = r'[\[(]?((?:-?\d+(?:\.\d+)?[ ,]+)+-?\d+(?:\.\d+)?)[\])]?';
+  final pairs = _re('^(?:the )?(?:correlation|korrelation|corrélation|correlación)(?: coefficient)?(?: of| between| von| zwischen| de| entre)? '
+              '$list ?(?:;| and | und | et | y |, ) ?$list\$')
+          .firstMatch(s);
+  if (pairs != null) {
+    List<String> items(String t) => [for (final m in RegExp(r'-?\d+(?:\.\d+)?').allMatches(t)) m[0]!];
+    final x = items(pairs[1]!), y = items(pairs[2]!);
+    if (x.length == y.length) return 'pearson([${x.join(', ')}], [${y.join(', ')}])';
+  }
   // `6.5 l/100km for 450 km`
   final fuel = _re('^$_number ?l ?/ ?100 ?km (?:for|over|für|auf|pour|para|sur) $_number ?km\$').firstMatch(s);
   if (fuel != null) return '${fuel[1]} L/100 km * ${fuel[2]} km';
@@ -680,4 +715,23 @@ String? _motion(String s) {
       _re('^(?:slope|grade|steigung|gefälle) $_number ?% (?:in|to) (?:degrees|deg|°|grad)\$').firstMatch(s);
   if (steep != null) return 'atan(${steep[1]}/100) to deg';
   return null;
+}
+
+/// `number of digits in 2^100`, `last digit of 7^100`, `Quersumme von 12345`
+String? _digits(String s) {
+  const of = '(?:in|of|von|de|del|du)';
+  final count = _re('^(?:(?:the )?(?:number|count) of digits|how many digits(?: (?:are|does|has))?|(?:anzahl der|wie viele) (?:stellen|ziffern)|'
+          'nombre de chiffres|número de (?:cifras|dígitos)) ?$of? (.+?)(?: have)?\$')
+      .firstMatch(s);
+  if (count != null && RegExp(r'\d').hasMatch(count[1]!)) return 'count(integerDigits(${count[1]}))';
+  final last = _re('^(?:the )?(?:last|letzte[n]?|dernier|último)s? (?:(\\d+|two|three) )?(?:digits?|stellen?|ziffern?|chiffres?|dígitos?) $of (.+)\$')
+      .firstMatch(s);
+  if (last != null && RegExp(r'\d').hasMatch(last[2]!)) {
+    final n = switch (last[1]?.toLowerCase()) {
+      null => 1, 'two' => 2, 'three' => 3, final t => int.parse(t) };
+    return n < 1 || n > 20 ? null : 'mod(${last[2]}, ${'1'.padRight(n + 1, '0')})';
+  }
+  final sum = _re('^(?:the )?(?:(?:sum of (?:the )?digits|digit(?:al)? sum|cross sum|quersumme|somme des chiffres|suma de (?:las cifras|los dígitos))) ?$of? (.+)\$')
+      .firstMatch(s);
+  return sum == null || !RegExp(r'\d').hasMatch(sum[1]!) ? null : 'digitSum(${sum[1]})';
 }

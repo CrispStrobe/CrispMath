@@ -5,9 +5,11 @@ import 'package:crisp_math/engine/app_state.dart';
 import 'package:crisp_math/engine/calc/calc_evaluator.dart';
 import 'package:crisp_math/engine/result_evidence.dart';
 import 'package:crisp_math/screens/calculator_screen.dart';
+import 'package:crisp_math/services/engine_service.dart';
 import 'package:crisp_math/services/notepad_dispatcher.dart';
 import 'package:crisp_math/widgets/calculator_input_bar.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_math_fork/flutter_math.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -67,6 +69,41 @@ void main() {
     // A right-hand side with a free name still becomes a graph function.
     await submit(tester, 'q = x^2 + 1');
     expect(AppState().getVariable('q'), isNull);
+  });
+
+  testWidgets('a matrix can be stored and used', (tester) async {
+    await open(tester);
+    expect(await submit(tester, 'A = [[1,2],[3,4]]'), startsWith('Stored A = '));
+    // Drawn, without the word that the engine wants.
+    expect(find.byType(Math), findsOneWidget);
+    expect(find.textContaining('Matrix('), findsNothing);
+    // The worker is a real isolate.
+    addTearDown(EngineService.shutdownForTest);
+    Future<String> worker(String expression) async {
+      final before = AppState().history.length;
+      await submit(tester, expression);
+      for (var i = 0; i < 200 && AppState().history.length == before; i++) {
+        await tester.runAsync(
+            () => Future<void>.delayed(const Duration(milliseconds: 50)));
+        await tester.pump();
+      }
+      await tester.pumpAndSettle();
+      return AppState().history.first.result;
+    }
+
+    expect(await worker('A * A - 2 A'), 'Matrix([[5, 6], [9, 14]])');
+    expect(await worker('A * [5,6]'), '[17, 39]');
+    final bar =
+        tester.widget<CalculatorInputBar>(find.byType(CalculatorInputBar));
+    bar.controller.setEditingValue(const TextEditingValue(
+        text: '2A + A', selection: TextSelection.collapsed(offset: 6)));
+    await tester.pumpAndSettle(const Duration(milliseconds: 300));
+    // Was `3A`.
+    expect(
+        tester
+            .widget<CalculatorInputBar>(find.byType(CalculatorInputBar))
+            .resultPreview,
+        '[[3, 6], [9, 12]]');
   });
 
   testWidgets('Ans keeps the value behind a notation', (tester) async {

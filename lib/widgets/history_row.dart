@@ -164,15 +164,16 @@ class _HistoryRowState extends State<HistoryRow> {
 
   /// A matrix with its rows below each other. A wide one scrolls.
   Widget _matrix(
-          List<List<String>> cells, String shown, ColorScheme scheme) =>
+          List<List<String>> cells, String shown, ColorScheme scheme,
+          {String? name}) =>
       SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
           child: Math.tex(
-            '= ${matrixLatex(cells, show: widget.style.show)}',
+            '${name == null ? '' : r'\text{' '$name} '}= ${matrixLatex(cells, show: widget.style.show)}',
             textStyle: TextStyle(fontSize: 20, color: scheme.onSurface),
-            onErrorFallback: (_) => Text('= $shown',
+            onErrorFallback: (_) => Text(name == null ? '= $shown' : shown,
                 style: TextStyle(fontSize: 18, color: scheme.onSurface)),
           ),
         ),
@@ -259,7 +260,11 @@ class _HistoryRowState extends State<HistoryRow> {
         ? null
         : '${t.settingsAngleMode}: ${_angleName(angle, t)}';
 
-    final matrix = isValue ? matrixResultCells(result) : null;
+    // `A = ` and the matrix that is kept under that name
+    final stored = RegExp(r'^Stored (.+?) = (\[\[.*|Matrix\(.*)$').firstMatch(result);
+    final matrix = isValue || stored != null
+        ? matrixResultCells(stored?[2] ?? result)
+        : null;
     final latex = isValue && matrix == null
         ? resultLatex(result,
             show: (text) => widget.style.show(widget.style.format(text)))
@@ -269,7 +274,7 @@ class _HistoryRowState extends State<HistoryRow> {
     Widget value = flag != null
         ? BooleanChip(value: flag)
         : matrix != null
-            ? _matrix(matrix, shown, scheme)
+            ? _matrix(matrix, matrixInLine(shown), scheme, name: stored?[1])
         : latex != null
             ? _formula(equation ? latex : '=$latex', '= $shown', scheme)
         : FittedResultText(

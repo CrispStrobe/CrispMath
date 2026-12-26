@@ -75,6 +75,17 @@ String _halves(String source, Set<String> known) {
     return source;
   }
   RegExp re(String s) => RegExp('(?<![$_l\\d_.])$s', caseSensitive: false);
+  // `three quarters of 80`, `drei Viertel von 80`, `trois quarts d'heure`
+  source = source.replaceAllMapped(_severalParts, (m) {
+    int at(List<String> names, String s) =>
+        names.indexWhere((n) => n.split('|').contains(s.toLowerCase()));
+    final whole = (m[3] ?? '').trim().isEmpty;
+    // `5 quarts in L` are no quarters.
+    if (int.tryParse(m[1]!) != null && whole) return m[0]!;
+    final n = int.tryParse(m[1]!) ?? at(_partCounts, m[1]!) + 2;
+    final fraction = '$n/${at(_parts, m[2]!) + 3}';
+    return m[4] != null ? '$fraction ' : whole ? fraction : '$fraction * ';
+  });
   const small = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
   String number(String s) {
     final at = small.indexOf(s.toLowerCase());
@@ -96,7 +107,21 @@ String _halves(String source, Set<String> known) {
           '0.5 ');
 }
 
-final _half = RegExp('half|quarter|halbe[rsn]?|anderthalb|eineinhalb|demie?|medi[ao]', caseSensitive: false);
+const _partCounts = [
+  'two|zwei|deux|dos', 'three|drei|trois|tres', 'four|vier|quatre|cuatro', //
+  'five|fünf|cinq|cinco', 'six|sechs|seis', 'seven|sieben|sept|siete',
+];
+const _parts = [
+  'thirds|drittel|tiers|tercios', 'quarters|fourths|viertel|quarts|cuartos', //
+  'fifths|fünftel|cinquièmes|quintos', 'sixths|sechstel|sixièmes|sextos',
+  'sevenths|siebtel|septièmes|séptimos', 'eighths|achtel|huitièmes|octavos',
+];
+final _severalParts = RegExp(
+    '(?<![$_l\\d_.])(${_partCounts.join('|')}|\\d(?=\\s))[\\s-]?(${_parts.join('|')})(?![$_l])'
+    "(?:(\\s+(?:of|von|der|des|de)\\s+(?=[\\d(\$€£])|\\s*\$)|((?:\\s+of)?\\s+(?:an?\\s+|de\\s+|d['’])?(?=[$_l]{2})))",
+    caseSensitive: false);
+
+final _half = RegExp('half|${_parts.join('|')}|quarter|halbe[rsn]?|anderthalb|eineinhalb|demie?|medi[ao]', caseSensitive: false);
 
 /// [source] with phrases as formulas. [known] are names with a value, which
 /// are never taken for words.

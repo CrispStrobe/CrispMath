@@ -437,6 +437,16 @@ String? _dates(String s, DateTime now) {
   final ago = _re('^$_spanOfDays\\s+ago\$').firstMatch(w) ??
       _re("^(?:vor|il\\s+y\\s+a|hace)\\s+$_spanOfDays\$").firstMatch(w);
   if (ago != null) return 'today - ${_count(ago[1]!)} ${_unit(ago[2]!)}';
+  // `2 hours from now`, `in 45 min`, `vor 3 Stunden`
+  const hours = r'(\d+(?:[.,]\d+)?|an?|one|eine?[mnr]?|une?|una?)\s*(h|hours?|min|minutes?|stunden?|minuten?|heures?|horas?|minutos?)';
+  final soon = _re('^$hours\\s+(?:from\\s+now|later)\$').firstMatch(w) ??
+      _re('^(?:in|dans|en|dentro\\s+de)\\s+$hours\$').firstMatch(w);
+  final gone = _re('^$hours\\s+ago\$').firstMatch(w) ??
+      _re("^(?:vor|il\\s+y\\s+a|hace)\\s+$hours\$").firstMatch(w);
+  if (soon ?? gone case final m?) {
+    final unit = m[2]!.toLowerCase().startsWith('m') ? 'min' : 'h';
+    return 'now ${soon != null ? '+' : '-'} ${_count(m[1]!)} $unit';
+  }
   final later = _re('^$_spanOfDays\\s+(?:from\\s+(?:now|today)|later)\$').firstMatch(w) ??
       _re('^(?:in|dans|en|dentro\\s+de|today\\s+in|today\\s+dans|today\\s+en)\\s+'
               '$_spanOfDays\$')
@@ -583,6 +593,14 @@ String? _money(String s) {
 
 /// Bills and taxes: `split 86.40 by 4 with 15% tip`, `119 incl 19% VAT`.
 String? _bill(String s) {
+  // `2 dozen eggs at 0.30 €`, `2 dozen eggs at 3 € a dozen`
+  final dozens = _re('^(\\d+|an?|half\\s+a|ein|une?|una)\\s+(?:dozens?|dutzend|douzaines?|docenas?)\\s+(?:(?:of|de|d\')\\s*)?(?:(?!at\\b)[$_l]{3,}\\s+)*'
+          '(?:at|à|@|zu|je|a|\\*|x|×)\\s+$_amount(?:\\s+(each|apiece|a\\s+piece|je\\s+stück)|\\s*(?:to|a|per|the|/|das|pro|la)\\s*(dozen|dutzend|douzaine|docena))?\$')
+      .firstMatch(s);
+  if (dozens != null) {
+    final n = dozens[1]!.toLowerCase().startsWith('half') ? '0.5' : int.tryParse(dozens[1]!) == null ? '1' : dozens[1]!;
+    return dozens[4] != null ? '$n * ${dozens[2]}' : '$n * 12 * ${dozens[2]}';
+  }
   // `3 pizzas à 9 €`, `2 coffees at 3.50 each`
   final each = _re('^(\\d+)\\s+(?:[$_l]{3,}\\s+)+(?:(?:à|@|at|je|zu\\s+je|a)\\s+$_amount(?:\\s+(?:each|apiece|a\\s+piece))?|'
               '$_amount\\s+(?:each|apiece|a\\s+piece|pro\\s+stück|chacune?|cada\\s+un[oa]))\$')
@@ -607,6 +625,8 @@ String? _bill(String s) {
     return '${exchanged[1]} ${exchanged[4]} ${exchanged[5]}% to ${exchanged[3]}';
   }
   // `100 net 19% vat`, `100 brutto 19% MwSt`, `tax 19% on 100`
+  final without = _re('^$_amount,?\\s+(?:incl(?:uding|\\.)?|inkl(?:usive|\\.)?|with|mit|avec|con|gross|brutto)\\s+$rate(?:\\s+$tax)?,?\\s+(?:to\\s+|in\\s+)?(?:net|netto|ht|neto)\$').firstMatch(s);
+  if (without != null) return '${without[1]} / (1 + ${without[2]}%)';
   final before = _re('^$_amount\\s+(net|netto|gross|brutto),?\\s+(?:(?:at|with|mit|\\+)\\s*)?$rate(?:\\s+$tax)?\$').firstMatch(s);
   if (before != null) {
     return before[2]!.toLowerCase().startsWith('n')

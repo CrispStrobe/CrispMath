@@ -8,6 +8,7 @@
 import 'spoken_math.dart' show factorBefore;
 import 'package:flutter/foundation.dart';
 
+import '../engine/matrix_operation_names.dart';
 import '../engine/app_state.dart';
 import '../engine/graph_expression.dart';
 import '../engine/cas_result_format.dart';
@@ -146,6 +147,33 @@ class ExpressionPreprocessingUtils {
     return result;
   }
 
+  /// `[[1, 2], [3, 4]]` as in other programs, as `Matrix([[1, 2], [3, 4]])`.
+  static String _namedMatrices(String s) {
+    if (!s.contains('[[') && !RegExp(r'\[\s*\[').hasMatch(s)) return s;
+    final out = StringBuffer();
+    var from = 0;
+    for (final m in RegExp(r'\[\s*\[').allMatches(s)) {
+      if (m.start < from) continue;
+      // An argument of a function that wants lists stays as it is.
+      final before = s.substring(0, m.start).trimRight();
+      final call = RegExp(r'([A-Za-z]\w*)\s*\($').firstMatch(before)?[1];
+      if (before.endsWith(',') ||
+          call != null && !kMatrixUnaryOperationNames.contains(call)) {
+        continue;
+      }
+      var depth = 0, end = m.start;
+      for (; end < s.length; end++) {
+        if ('(['.contains(s[end])) depth++;
+        if (')]'.contains(s[end]) && --depth == 0) break;
+      }
+      if (end >= s.length) break;
+      out.write('${s.substring(from, m.start)}Matrix(${s.substring(m.start, end + 1)})');
+      from = end + 1;
+    }
+    out.write(s.substring(from));
+    return '$out';
+  }
+
   static String _preprocessNativeExpressionInternal(String expression) {
     var p = expression;
 
@@ -180,6 +208,8 @@ class ExpressionPreprocessingUtils {
       }
       return match.group(0)!;
     });
+
+    p = _namedMatrices(p);
 
     // German decimal comma -> period. Only at bracket depth 0: inside
     // brackets a comma separates arguments or matrix rows, and rewriting

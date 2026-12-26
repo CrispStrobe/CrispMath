@@ -488,4 +488,39 @@ void main() {
     // A name somebody uses is not a word.
     expect(readPhrases('half * 2', known: {'half'}), 'half * 2');
   });
+
+  test('parts, dozens, wages, digits, paces and hours', () {
+    answers({
+      'three quarters of 80': '60',
+      '2 thirds of 90': '60',
+      'drei Viertel von 80': '60',
+      'zwei Drittel': '0.666666666666667',
+      'drei viertel Liter in ml': '750 mL',
+      'three quarters of an hour in min': '45 min',
+      "trois quarts d'heure en min": '45 min',
+      'tres cuartos de 80': '60',
+      // These are no quarters.
+      '5 quarts in L': '4.73176473 L',
+      // Was the price of two.
+      '2 dozen eggs at 0.30 €': '7.2 EUR',
+      '2 dozen eggs at 3 € a dozen': '6 EUR',
+      'half a dozen eggs at 0.30 €': '1.8 EUR',
+      '40 h/week * 25 €/h': '1000 EUR/wk',
+      '8 hours per day at \$20 per hour': '160 USD/d',
+      'pace 10 km in 50 min': '5 min/km',
+      '119 € inkl. 19% MwSt netto': '100 EUR',
+      'number of digits in 2^100': '31',
+      'how many digits in 100!': '158',
+      'last digit of 7^101': '7',
+      'last 3 digits of 2^20': '576',
+      'Quersumme von 12345': '15',
+      'correlation of 1,2,3 and 2,4,7': '0.993399267798783',
+    });
+    expect(answer('2 hours from now'), '2026-03-10 16:30');
+    expect(answer('in 45 min'), '2026-03-10 15:15');
+    expect(answer('vor 2 Stunden'), '2026-03-10 12:30');
+    // The price of all of them, or of each? It does not say.
+    expect(answer('a dozen roses for 24 €'), startsWith('Error'));
+    expect(readQuestion('correlation 1 2 3, 2 4', today: day), isNull);
+  });
 }

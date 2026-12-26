@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:crisp_math/engine/matrix_evaluator.dart';
 import 'package:crisp_math/engine/calculator_engine.dart';
+import 'package:crisp_math/utils/expression_preprocessing_utils.dart';
 
 void main() {
   final engine = CalculatorEngine();
@@ -121,6 +122,38 @@ void main() {
         expect(MatrixEvaluator.tryEvaluate(source, engine), want,
             reason: source);
       }
+    });
+
+    test('vectors beside a matrix, and factors without a sign', () {
+      for (final (source, want) in [
+        ('$a*[5, 6]', '[17, 39]'),
+        ('($a)*([5, 6])', '[17, 39]'),
+        // A row on the left
+        ('[5, 6]*$a', '[23, 34]'),
+        ('($a*$b)*[5, 6]', '[16, 38]'),
+        ('Matrix([[1, 2, 3], [4, 5, 6]])*[1, 0, 2]', '[7, 16]'),
+        ('2 $a', 'Matrix([[2, 4], [6, 8]])'),
+        ('2 ($a)', 'Matrix([[2, 4], [6, 8]])'),
+      ]) {
+        expect(MatrixEvaluator.tryEvaluate(source, engine), want, reason: source);
+      }
+      for (final source in ['$a*[1, 2, 3]', '$a+[5, 6]', '[1, 2, 3]*$a']) {
+        expect(MatrixEvaluator.tryEvaluate(source, engine), startsWith('Error'),
+            reason: source);
+      }
+    });
+
+    test('brackets alone are a matrix', () {
+      String read(String s) =>
+          ExpressionPreprocessingUtils.preprocessNativeExpression(s);
+      expect(read('[[1,2],[3,4]]'), 'Matrix([[1,2],[3,4]])');
+      expect(read('det([[1,2],[3,4]])'), 'det(Matrix([[1,2],[3,4]]))');
+      expect(read('2*[[1,2],[3,4]] + [ [0,1],[1,0]]'),
+          '2*Matrix([[1,2],[3,4]]) + Matrix([ [0,1],[1,0]])');
+      // Once is enough, and lists for other functions stay lists.
+      expect(read('Matrix([[1,2],[3,4]])'), 'Matrix([[1,2],[3,4]])');
+      expect(read('corrp([[1,2],[3,4]])'), 'corrp([[1,2],[3,4]])');
+      expect(read('[1,2]'), '[1,2]');
     });
 
     test('what has no meaning is refused', () {

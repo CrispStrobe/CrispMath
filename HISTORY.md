@@ -23,6 +23,13 @@
   `from 9:15 to 17:45`; `speed of sound`, `distance to the moon`. A label may resemble a unit
   (`trip 450 km / 5 h`), not a function (`sqt 9 cm`). The notepad gives a derivative at a point
   as a number, also where there is no computer algebra.
+- `2 dozen eggs at 0.30 €` was the price of two, `three quarters of 80` was 80 in the notepad and
+  `number of digits in 2^100` the number itself. `40 h/week * 25 €/h` is 1000 € a week and not
+  5.95 € an hour. `pace 10 km in 50 min`, `last digit of 7^101`, `Quersumme von 12345`,
+  `2 hours from now`, `119 € inkl. 19% MwSt netto`, `correlation 1 2 3, 2 4 7`.
+- A matrix has a name: `A = [[1,2],[3,4]]` and then `det(A)`, `2 A`, `A * A - 2 A`, `A * [5,6]`,
+  `eigenvalues(A)`, in the calculator and in the notepad. It could not be stored without the word
+  `Matrix`, and the preview of `A + A` was `2A`. What is stored is drawn as a matrix.
 - Large and small results are shown as `8.99 × 10¹³` and not as `8.99e+13`; copied text stays as
   other programs read it.
 - `solve for r: A = pi r^2` and `solve for x, y: x + y = 3, x - y = 1`. The notepad took the words
