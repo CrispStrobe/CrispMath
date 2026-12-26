@@ -599,6 +599,10 @@ final List<CalcFunction> listFunctions = [
   fn('cross', 'Lists', 'cross(a, b)', 'Vector product.', 'cross([1, 0, 0], [0, 1, 0])', '[0, 0, 1]', (env, a) => _cross(env, _list(a[0]), _list(a[1])), legacy: true),
   fn('tripleProduct|triple', 'Lists', 'tripleProduct(a, b, c)', 'a · (b × c)', 'tripleProduct([1, 0, 0], [0, 1, 0], [0, 0, 1])', '1', (env, a) => _dot(env, _list(a[0]), _cross(env, _list(a[1]), _list(a[2])))),
   fn('norm|magnitude', 'Lists', 'norm(list[, p])', 'Euclidean length, or the p-norm.', 'norm([3, 4])', '5', (env, a) => a[0] is ListValue ? _norm(env, a[0] as ListValue, a.length > 1 ? asNum(a[1]) : null) : env.callByName('abs', [a[0]]), legacy: true),
+  fn('unit', 'Lists', 'unit(list)', 'The vector of length 1 in the same direction.', 'unit([3, 4])', '[0.6, 0.8]', (env, a) {
+    final v = _list(a[0]);
+    return env.binary('/', v, _norm(env, v));
+  }, legacy: true),
   fn('multiply|times|hadamard', 'Lists', 'multiply(a, b, …)', 'Element-by-element product.', 'multiply([1, 2], [3, 4])', '[3, 8]', (env, a) => a.reduce((x, y) => env.binary('.*', x, y).plain)),
   fn('divide|rdivide', 'Lists', 'divide(a, b)', 'Element-by-element quotient.', 'divide([6, 8], [2, 4])', '[3, 2]', (env, a) => env.binary('./', a[0], a[1])),
   fn('pow|raise|power', 'Lists', 'pow(a, b)', 'Element-by-element power.', 'pow([2, 3], 2)', '[4, 9]', (env, a) => env.binary('.^', a[0], a[1])),

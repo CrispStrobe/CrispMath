@@ -191,9 +191,15 @@ class MathDisplayUtils {
   }
 }
 
+/// `[[1, 2], [3, 4]]` for `Matrix([[1, 2], [3, 4]])`, on a single line
+String matrixInLine(String s) => s.replaceAllMapped(
+    RegExp(r'Matrix\((\[\[[^()]*\]\])\)'), (m) => m[1]!);
+
 /// The cells of a result such as `Matrix([[1, 2], [3, 4]])`, or null.
 List<List<String>>? matrixResultCells(String result) {
-  final text = result.trim();
+  var text = result.trim();
+  // As the calculator language writes it
+  if (text.startsWith('[[') && text.endsWith(']]')) text = 'Matrix($text)';
   if (!text.startsWith('Matrix([') || !text.endsWith('])')) return null;
   final rows = <List<String>>[];
   var depth = 0, from = 0;

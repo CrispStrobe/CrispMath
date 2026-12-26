@@ -1,3 +1,56 @@
+## 26 December 2026 — Formulas with their values
+
+- `F = m a, m = 5 kg, a = 2 m/s^2` is 10 N, and `V = I R, V = 12 V, R = 4 Ω` is 3 A: the unknown may
+  stand anywhere in the formula. `kinetic energy 5 kg 10 m/s`, `density 500 g / 200 cm^3`, `power
+  230 V 10 A` and others go by the units.
+- `1/(10 cm)` was 0.1 cm and `1/(2 Hz)` 0.5 Hz in the calculator language, which read them without
+  the parentheses. They are 0.1 cm⁻¹ and 0.5 s. `1/2 in` stays half an inch.
+- Names that are units as well. On a page with `m = 5 kg`, `h = 3 m` became 15 kg, `9.81 m/s^2` lost
+  its metres, and with an h `50 km/h * 2 h` was wrong; the calculator divided `3 m/s^2` by a stored
+  s. A number with a unit after it keeps the unit, `2m` and `1/2 m v^2` take the mass. `E` and `I`
+  can be defined in the notepad: `E = m g h`, `I = 3 A`.
+- `sin(x) = 1/2 in degrees` and `sin(x°) = 1/2` give 30 + 360n and 150 + 360n; so does `sin(x) = 1/2`
+  in a calculator set to degrees, which answered in radians. `sin θ = 0.5` and `2 theta + 1 = 5` are
+  solved, and Greek letters are drawn as such.
+- Words before an amount are what it is for, in the calculator as in the notepad: `lunch 12.50 €`,
+  `dinner 40 € / 4 people`, `gas 45 L at 1.75 €/L`. `save 100 monthly for 10 years at 5%` and
+  `how much is 15% of 80`.
+- Areas and ranges with `or`: `x < 2 or x > 3`, `x^2 for x < 1 or x > 2`. `and` binds tighter, a
+  comma is for all. An alternative without a value (`y < sqrt(x)` left of zero) does not hide the
+  others. `f(t) = t^2 for t < 1` kept its range in `t`, which became a slider.
+- `half a cup`, `an hour and a half`, `eine halbe Stunde`, `une demi-heure`; `60 € for 4 people`,
+  `80 € per person * 3`; `3rd friday of january 2027`, `days until thanksgiving`;
+  `from 9:15 to 17:45`; `speed of sound`, `distance to the moon`. A label may resemble a unit
+  (`trip 450 km / 5 h`), not a function (`sqt 9 cm`). The notepad gives a derivative at a point
+  as a number, also where there is no computer algebra.
+- `2 dozen eggs at 0.30 €` was the price of two, `three quarters of 80` was 80 in the notepad and
+  `number of digits in 2^100` the number itself. `40 h/week * 25 €/h` is 1000 € a week and not
+  5.95 € an hour. `pace 10 km in 50 min`, `last digit of 7^101`, `Quersumme von 12345`,
+  `2 hours from now`, `119 € inkl. 19% MwSt netto`, `correlation 1 2 3, 2 4 7`.
+- A matrix has a name: `A = [[1,2],[3,4]]` and then `det(A)`, `2 A`, `A * A - 2 A`, `A * [5,6]`,
+  `eigenvalues(A)`, in the calculator and in the notepad. It could not be stored without the word
+  `Matrix`, and the preview of `A + A` was `2A`. What is stored is drawn as a matrix.
+- Sums and products with dots go on as they began: `1 + 1/2 + 1/3 + ... + 1/10`,
+  `1 + 2 + 4 + ... + 1024`, `1 * 2 * 3 * ... * 10`; one that never arrives at its last term is
+  refused. `product of 1 to 5`, `3 significant figures of 1234.5`. `60 beats / 1 min` was
+  multiplied by the minute. What is stored reads `v = [5, 6]`, without the word.
+- The notepad answers `x^2 = 2, x > 0`, as the calculator did; it took the question for an
+  inequality. `10 apples / 4` is `2.5 apples`.
+- Every example of the function reference was tried in the calculator and the notepad.
+  `solvewithin(…)`, `unit([3, 4])` and `sqrt(3, 30)` did not work as it shows them; its answers
+  for an `rref`, a t-test and two χ² tests were wrong. Eigenvalues are `2 + i`, not `2 + 1i`.
+  A notepad line about `10 apples` no longer calls them a free variable.
+- Large and small results are shown as `8.99 × 10¹³` and not as `8.99e+13`; copied text stays as
+  other programs read it.
+- `solve for r: A = pi r^2` and `solve for x, y: x + y = 3, x - y = 1`. The notepad took the words
+  before the colon for a label.
+- Names in sentences: `price with 19% tax`, `triple price`, `2 weeks after start`, `workdays between
+  start and end`, which counted all days on a page, and `180 € / 4 nights`.
+- `first 10 primes`, `primes between 10 and 50`, `is 144 a perfect square`, `arithmetic sequence 3, 7,
+  11`, `z score 85 mean 70 sd 10`, `half life 5 years 100 g after 12 years`, `ratio 24:36`.
+- In the graph `sin x from 0 to pi`, `y < x^2 and y < 4`. `x < 2 or x > 3` is refused; it was drawn
+  as something else.
+
 ## 26 December 2026 — Names as people write them
 
 - `monthly rent = 950`, then `12 monthly rent`: a name may have several words, accents (`Größe`),

@@ -310,7 +310,8 @@ class InequalitySolver {
       (isJoined(text) ||
           !RegExp(r'&|\||\b(?:and|or)\b', caseSensitive: false)
               .hasMatch(text)) &&
-      !RegExp(r'<<|>>|\b(?:not|xor|if|piecewise|solve|where|mod)\b',
+      // `solvewithin(x^2 = 2, x > 0)`: the limits of a question
+      !RegExp(r'<<|>>|\b(?:not|xor|if|piecewise|solve|solvewithin|minpoint|maxpoint|extrema|where|mod)\b',
               caseSensitive: false)
           .hasMatch(text) &&
       RegExp(r'(?<![A-Za-z_])(?<![A-Za-z_]\d+)[A-Za-z](?![A-Za-z_\d(])')

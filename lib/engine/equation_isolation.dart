@@ -73,6 +73,17 @@ abstract final class EquationIsolation {
     }
   }
 
+  /// The solution of a sine written in degrees as a number, null for others.
+  static String? inDegrees(String root) {
+    final m = RegExp(r'^(.*180\*a(?:sin|cos|tan)\(.*?)( \+ \d+\*n)?$').firstMatch(root);
+    if (m == null) return null;
+    final tree = SymbolicCalculus.read(m[1]!);
+    final value = tree == null ? null : SymbolicCalculus.value(tree, const {});
+    return value == null || !value.isFinite
+        ? null
+        : '${double.parse(value.toStringAsPrecision(10))}${m[2] ?? ''}';
+  }
+
   /// `pi/6 + 2*pi*n`: where it starts, then the turns.
   static String _written(SymExpr root, String n) {
     if (!containsSymbol(root, n)) return SymbolicCalculus.show(root);

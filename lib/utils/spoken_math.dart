@@ -19,19 +19,109 @@ final _worth = _word(
     'plus|minus|moins|menos|times|multiplied|mal|fois|por|divided|geteilt|'
     'divisé|dividido|entre|power|hoch|puissance|elevado|squared|cubed|quadrat|'
     'carré|cuadrado|root|quadratwurzel|wurzel|racine|raíz|raiz|half|hälfte|moitié|mitad|'
-    r'double|twice|doppelte|percent|prozent|pourcent|cent|ciento|off|on|auf|'
+    r'double|triple|dreifache|twice|doppelte|percent|prozent|pourcent|cent|ciento|off|on|auf|'
     'rabatt|von|de|average|mean|median|sum|durchschnitt|mittelwert|summe|'
-    'moyenne|somme|promedio|media|suma|what|calculate|compute|wie|was|combien|'
+    'moyenne|somme|promedio|media|suma|what|how|calculate|compute|wie|was|combien|'
     'cuánto|cuanto|third|quarter|drittel|viertel|tiers|quart|tercio|cuarto');
 final _money = RegExp(
     r'^(.*[\d.)]\s*)([A-Za-z]{3})(\s+(?:to|in|as|nach|en|à|a)\s+|\s*(?:->|→)\s*)([A-Za-z]{3})$');
 final _warmth = RegExp(
     r'^\s*([-−+]?\d+(?:[.,]\d+)?)\s*°?\s*([FCKfck])(\s+(?:to|in|as|nach|en|à|a)\s+|\s*(?:->|→)\s*)°?\s*([FCKfck])(\s+to\s+\d{1,2}\s+(?:decimals?|digits?))?\s*$');
 
+/// [source] with values in place of the names that have one, for a sentence
+/// such as `2 weeks after start` or `price with 19% tax`.
+String withValues(String source, Map<String, String> values) =>
+    values.isEmpty
+        ? source
+        : plainValues(source.replaceAllMapped(
+            RegExp(r'(?<![\w.\\])[A-Za-z_]\w*(?![\w(])'),
+            (m) => values[m[0]] == null ? m[0]! : '(${values[m[0]]})'));
+
+/// `(80 EUR)` as `80 EUR`: brackets around a single value
+String plainValues(String source) => source.replaceAllMapped(
+    RegExp(r'(?<![\w)])\((\d{4}-\d\d-\d\d|[\d.]+(?: ?[A-Za-zµ°€$£][\w°²³/^]*)?)\)(?!\s*[\^²³!(\w])'
+        r'|(?<![\w)])\((\d{4}-\d\d-\d\d|[\d.]+(?: ?[A-Za-zµ°€$£][\w°²³/^]*)?)\)(?=\s+[a-z]{2})'),
+    (m) => m[1] ?? m[2]!);
+
+/// `gas 45 L * 1.75 €/L` without the words before the amount, or null if there
+/// are none. Only before an amount with a unit or a currency: `sqt 9` is a
+/// misspelling. [isKnown] tells words that mean something.
+String? withoutAmountLabel(String source, bool Function(String) isKnown) {
+  final m = RegExp('^\\s*((?:[$_l]{2,}\\s+)+)([\$€£¥]?\\s?\\d.*)\$').firstMatch(source);
+  if (m == null || !RegExp('\\d\\s?[$_l\$€£¥°]|[\$€£¥]').hasMatch(m[2]!)) return null;
+  return m[1]!.trim().split(RegExp(r'\s+')).any((w) => isKnown(w) || _worth.hasMatch(w))
+      ? null
+      : m[2];
+}
+
+/// `180 € / 4 nights`: what is counted, in a product or quotient, is left out.
+/// [isKnown] tells names and units.
+String withoutCounted(String source, bool Function(String) isKnown) =>
+    RegExp(r'[*/×÷]').hasMatch(source)
+        ? source.replaceAllMapped(
+            RegExp(r'(?<=(?<![A-Za-z_\d.])\d+(?:\.\d+)?)\s+([^\W\d_][A-Za-zÀ-ÿ]{2,})(?=\s*(?:[*/×÷]|$))'),
+            (m) => isKnown(m[1]!) ? m[0]! : '')
+        : source;
+
 const _operand = r'(\d+(?:[.,]\d+)*%?|[A-Za-z]\w*|\([^()]*\))';
 const _of = r'(?:of|von|vom|aus|der|de|del|du|des)';
 
 String _to(String word) => word.trim() == 'in' ? 'in' : 'to';
+
+/// `half a cup`, `an hour and a half`, `eine halbe Stunde`, `une demi-heure`,
+/// `medio litro` with their numbers: as units know them.
+String _halves(String source, Set<String> known) {
+  if (!_half.hasMatch(source) || _half.allMatches(source).any((m) => known.contains(m[0]))) {
+    return source;
+  }
+  RegExp re(String s) => RegExp('(?<![$_l\\d_.])$s', caseSensitive: false);
+  // `three quarters of 80`, `drei Viertel von 80`, `trois quarts d'heure`
+  source = source.replaceAllMapped(_severalParts, (m) {
+    int at(List<String> names, String s) =>
+        names.indexWhere((n) => n.split('|').contains(s.toLowerCase()));
+    final whole = (m[3] ?? '').trim().isEmpty;
+    // `5 quarts in L` are no quarters.
+    if (int.tryParse(m[1]!) != null && whole) return m[0]!;
+    final n = int.tryParse(m[1]!) ?? at(_partCounts, m[1]!) + 2;
+    final fraction = '$n/${at(_parts, m[2]!) + 3}';
+    return m[4] != null ? '$fraction ' : whole ? fraction : '$fraction * ';
+  });
+  const small = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+  String number(String s) {
+    final at = small.indexOf(s.toLowerCase());
+    return at >= 0 ? '${at + 1}' : int.tryParse(s) == null ? '1' : s;
+  }
+
+  return source
+      // `2 and a half hours`, `an hour and a half`, `2 heures et demie`
+      .replaceAllMapped(re('(\\d+|an?|${small.join('|')})\\s+and\\s+a\\s+(half|quarter)(?:\\s+(?=[$_l]{2})|\\s*\$)'),
+          (m) => '${number(m[1]!)}.${m[2]!.toLowerCase() == 'half' ? '5' : '25'} ')
+      .replaceAllMapped(
+          re('(\\d+|an?|une?|${small.join('|')})\\s+([$_l]{3,})\\s+(?:and\\s+a\\s+(half|quarter)|et\\s+demie?|y\\s+medi[ao])(?![$_l])'),
+          (m) => '${number(m[1]!)}.${m[3]?.toLowerCase() == 'quarter' ? '25' : '5'} ${m[2]}')
+      .replaceAllMapped(re('(half|(?:a\\s+)?quarter)\\s+(?:of\\s+)?an?\\s+(?!(?:million|billion|trillion|dozen)(?![$_l]))(?=[$_l]{2})'),
+          (m) => m[1]!.toLowerCase() == 'half' ? '0.5 ' : '0.25 ')
+      .replaceAll(re('(?:anderthalb|eineinhalb)\\s+(?=[$_l]{3})'), '1.5 ')
+      .replaceAll(
+          re('(?:(?:eine[rs]?|ein|une?)\\s+)?(?:halbe[rsn]?\\s+|demie?[- ]|medi[ao]\\s+(?=litro|hora|kilo|metro))(?=[$_l]{3})'),
+          '0.5 ');
+}
+
+const _partCounts = [
+  'two|zwei|deux|dos', 'three|drei|trois|tres', 'four|vier|quatre|cuatro', //
+  'five|fünf|cinq|cinco', 'six|sechs|seis', 'seven|sieben|sept|siete',
+];
+const _parts = [
+  'thirds|drittel|tiers|tercios', 'quarters|fourths|viertel|quarts|cuartos', //
+  'fifths|fünftel|cinquièmes|quintos', 'sixths|sechstel|sixièmes|sextos',
+  'sevenths|siebtel|septièmes|séptimos', 'eighths|achtel|huitièmes|octavos',
+];
+final _severalParts = RegExp(
+    '(?<![$_l\\d_.])(${_partCounts.join('|')}|\\d(?=\\s))[\\s-]?(${_parts.join('|')})(?![$_l])'
+    "(?:(\\s+(?:of|von|der|des|de)\\s+(?=[\\d(\$€£])|\\s*\$)|((?:\\s+of)?\\s+(?:an?\\s+|de\\s+|d['’])?(?=[$_l]{2})))",
+    caseSensitive: false);
+
+final _half = RegExp('half|${_parts.join('|')}|quarter|halbe[rsn]?|anderthalb|eineinhalb|demie?|medi[ao]', caseSensitive: false);
 
 /// [source] with phrases as formulas. [known] are names with a value, which
 /// are never taken for words.
@@ -47,7 +137,9 @@ String readPhrases(String source, {Set<String> known = const {}}) {
       // `1'000'000`, as written in Switzerland
       .replaceAll(RegExp(r'''(?<=(?<![\d.])\d{1,3}(?:['’]\d{3})*)['’](?=\d{3}(?!\d|\s*["″]))'''), '')
       .replaceFirst(RegExp(r'(?<=^\s*[A-Za-z]\w*(?:\([^()]*\))?\s*):='), '=');
-  source = readLocalWords(source, known: known);
+  source = readLocalWords(_halves(source, known), known: known);
+  // Before `triple` is taken for the triple product
+  source = source.replaceFirst(RegExp(r'^\s*triple\s+(?=[\d$€£][^,]*$)', caseSensitive: false), '3 * ');
   final question = readQuestion(source, known: known);
   if (question != null) source = question;
   source = _mixedNumbers(source);
@@ -170,6 +262,7 @@ String readPhrases(String source, {Set<String> known = const {}}) {
           (m) => 'sqrt(${m[1]})');
   for (final (words, factor) in const [
     ('half|hälfte|moitié|mitad', '1/2'),
+    ('triple|dreifache|das\\s+dreifache', '3'),
     ('double|twice|doppelte|das\\s+doppelte|doble', '2'),
     ('(?:a\\s+|one\\s+|ein\\s+|un\\s+)?(?:third|drittel|tiers|tercio)', '1/3'),
     ('(?:a\\s+|one\\s+|ein\\s+|un\\s+)?(?:quarter|viertel|quart|cuarto)', '1/4'),
@@ -177,7 +270,7 @@ String readPhrases(String source, {Set<String> known = const {}}) {
     s = s.replaceAllMapped(
         RegExp(
             '(?<![$_l\\d_])(?:$words)\\s+(?:$_of\\s+(?=[\\w(])'
-            '${factor == '2' ? '|(?=[\\d(])' : ''})',
+            '${factor == '2' || factor == '3' || words.startsWith('half') ? '|(?=[\\d(])' : ''})',
             caseSensitive: false),
         (_) => '$factor * ');
   }

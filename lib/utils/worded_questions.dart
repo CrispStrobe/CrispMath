@@ -4,9 +4,11 @@
 // in grams`, `line through (1,2) and (3,8)`, `gravity on mars`. Like those of
 // everyday_questions.dart they become input of the calculator language.
 
+import '../engine/calc/calc_convert.dart' show hasMeaning;
 import '../engine/calc/calc_datasets.dart';
 import '../engine/calc/calc_units.dart';
 import '../engine/polynomial.dart' show Rational;
+import 'physics_questions.dart';
 
 final _patterns = <String, RegExp>{};
 RegExp _re(String pattern) =>
@@ -23,6 +25,8 @@ String? readWordedQuestion(String s) =>
     _interest(s) ??
     _counting(s) ??
     _motion(s) ??
+    readPhysics(s) ??
+    _named(s) ??
     _written(s);
 
 // === Numbers and how they are written ======================================
@@ -189,6 +193,24 @@ String? _written(String s) {
     final b = BigInt.parse(division[2] ?? division[4] ?? division[6]!);
     return b == BigInt.zero ? '$a/0' : '"${a ~/ b} R ${a % b}"';
   }
+  final all = _re(r'^(?:the )?(sum|product|summe|produkt|somme|produit|suma|producto) (?:of |from |von |de |der |des |del )*(?:(?:all |the )?(?:whole |natural )?(?:numbers|integers|zahlen|nombres|números) )?(?:from |von |de )?(-?\d{1,6}) (?:to|bis|à|a|hasta) (-?\d{1,6})$')
+      .firstMatch(s);
+  if (all != null && int.parse(all[2]!) <= int.parse(all[3]!)) {
+    return '${all[1]!.toLowerCase().startsWith('p') ? 'product' : 'sum'}(k, k, ${all[2]}, ${all[3]})';
+  }
+  // `60 beats / 1 min`, `84 / 3 people`
+  final counted = _re(r'^(\d+(?:\.\d+)?) ([a-zäöüéèñ]{3,}) ?/ ?(\d+(?:\.\d+)?) ?([a-z]+)$').firstMatch(s);
+  if (counted != null &&
+      _plainUnit(counted[2]!) == null &&
+      CalcUnits.byName(counted[2]!) == null &&
+      !hasMeaning(counted[2]!) &&
+      (_plainUnit(counted[4]!) != null || CalcUnits.byName(counted[4]!) != null)) {
+    // Not in hertz
+    final unit = _plainUnit(counted[4]!) ?? counted[4];
+    return '${counted[1]} / (${counted[3]} $unit) to 1/$unit';
+  }
+  final heads = _re(r'^(\d+(?:\.\d+)?) ?/ ?(\d+) (?:people|persons|friends|guests|kids|personen|leute|personnes|personas)$').firstMatch(s);
+  if (heads != null) return '${heads[1]} / ${heads[2]}';
   final first = _re(r'^(?:the )?sum of (?:the )?first (\d+) (natural |whole |positive |even |odd |square |)(numbers|integers|squares|cubes)$')
       .firstMatch(s);
   if (first != null) {
@@ -214,17 +236,75 @@ String? _written(String s) {
   return null;
 }
 
+/// `first 10 primes`, `is 144 a perfect square`, `ratio 24:36`
+String? _named(String s) {
+  final first = _re(r'^(?:the |list )?first (\d{1,3}) (?:primes?(?: numbers)?)$').firstMatch(s) ??
+      _re(r'^(?:die )?ersten (\d{1,3}) primzahlen$').firstMatch(s);
+  if (first != null) {
+    final n = int.parse(first[1]!);
+    if (n < 1) return null;
+    return '[${_primes().take(n).join(', ')}]';
+  }
+  final range = _re(r'^(?:the |all |list )?(?:primes|prime numbers|primzahlen|nombres premiers|números primos) '
+          r'(?:between|from|zwischen|von|entre|de) (\d{1,6}) (?:and|to|und|bis|et|à|y|a) (\d{1,6})$')
+      .firstMatch(s);
+  if (range != null) {
+    final from = int.parse(range[1]!), to = int.parse(range[2]!);
+    if (to < from || to - from > 2000) return null;
+    return '[${_primes().skipWhile((p) => p < from).takeWhile((p) => p <= to).join(', ')}]';
+  }
+  final square = _re(r'^(?:is )?(\d{1,15}) (?:is )?(?:an? )?(?:perfect )?(square|cube)(?: number)?$').firstMatch(s);
+  if (square != null && _re('is|perfect').hasMatch(s)) {
+    return square[2]!.toLowerCase() == 'square'
+        ? 'round(sqrt(${square[1]}))^2 == ${square[1]}'
+        : 'round(cbrt(${square[1]}))^3 == ${square[1]}';
+  }
+  final whole = _re(r'^is (\d{1,9}) (?:an? )?perfect(?: number)?$').firstMatch(s);
+  if (whole != null) return 'sum(divisors(${whole[1]})) == 2*${whole[1]}';
+  final ratio = _re(r'^(?:the |simplify )?(?:ratio|verhältnis)(?: (?:of|von))? (\d{1,12}) ?(?::|/|to|and|zu|und) ?(\d{1,12})$').firstMatch(s);
+  if (ratio != null && int.parse(ratio[2]!) != 0) return '${ratio[1]}/${ratio[2]}';
+  // `3 is to 4 as x is to 12`
+  final like = _re(r'^(\S+) is to (\S+) as (\S+) is to (\S+)$').firstMatch(s);
+  if (like != null) return '${like[1]}/${like[2]} = ${like[3]}/${like[4]}';
+  final form = _re(r'^(?:scientific notation|wissenschaftliche schreibweise)(?: (?:of|for|von))?:? (\S*\d\S*)$').firstMatch(s);
+  if (form != null) return '${form[1]} to sci';
+  final roman = _re(r'^(?:the )?(?:roman numerals?|römische zahl)(?: (?:of|for|von|für))? (\d{1,4})$').firstMatch(s);
+  if (roman != null) return '${roman[1]} to roman';
+  final score = _re(r'^z[- ]?score(?: (?:of|for))? (-?[\d.]+),? (?:with )?(?:mean|average|mu|μ) ?=? ?(-?[\d.]+),?(?: and)? (?:sd|stdev|std|sigma|σ|standard deviation) ?=? ?([\d.]+)$').firstMatch(s);
+  if (score != null) return '(${score[1]} - (${score[2]}))/${score[3]}';
+  final normal = _re(r'^(?:the )?(?:standard )?normal (?:cdf|distribution)(?: (?:of|at|for))? (-?[\d.]+)$').firstMatch(s);
+  if (normal != null) return 'normcdf(${normal[1]})';
+  // `half life 5 years 100 g after 12 years`
+  final decay = _re('^half[- ]?life(?: (?:of|is))? $_number ([a-z]+),? (?:with |and |of )?$_number ?([a-z%]+)?(?: left)? (?:after|in) $_number ([a-z]+)\$').firstMatch(s);
+  if (decay != null) {
+    return '${decay[3]} ${decay[4] ?? ''} * 0.5^((${decay[5]} ${decay[6]})/(${decay[1]} ${decay[2]}))';
+  }
+  return null;
+}
+
+Iterable<int> _primes() sync* {
+  for (var n = 2;; n++) {
+    var prime = true;
+    for (var d = 2; d * d <= n && prime; d++) {
+      prime = n % d != 0;
+    }
+    if (prime) yield n;
+  }
+}
+
 /// `1, 3, 5, 7, ...` and `next number in 2, 4, 8, 16`: how it goes on, if the
 /// rule is plain enough.
 String? _sequence(String s) {
-  final m = _re(r'^(?:(?:what is |what comes )?(?:the )?next (?:numbers?|terms?)? ?(?:in|of|after)?:? ?(?:the )?(?:sequence|series)?:? ?)?'
+  final m = _re(r'^(?:(?:what is |what comes )?(?:the )?next (?:numbers?|terms?)? ?(?:in|of|after)?:? ?(?:the )?(?:sequence|series)?:? ?|'
+              r'(?:the )?(?:(?:arithmetic|geometric|number) (?:sequence|series|progression)|(?:arithmetische|geometrische)? ?folge|zahlenfolge):? ?)?'
               r'((?:-?\d+(?:\.\d+)?, ?){2,}-?\d+(?:\.\d+)?),? ?(\.{2,3}|…|\?)?$')
       .firstMatch(s);
   // `10th term of 3, 7, 11`, `sum of the first 10 terms of 3, 7, 11`
   final far = _re(r'^(?:the )?(?:(\d+)(?:st|nd|rd|th)? term|sum of (?:the )?first (\d+) terms) (?:of|in) (?:the )?(?:sequence|series)?:? ?'
           r'((?:-?\d+(?:\.\d+)?, ?){2,}-?\d+(?:\.\d+)?),? ?(?:\.{2,3}|…)?$')
       .firstMatch(s);
-  if (far == null && (m == null || m[2] == null && !_re('next').hasMatch(s))) {
+  if (far == null &&
+      (m == null || m[2] == null && !_re('next|sequence|series|folge').hasMatch(s))) {
     return null;
   }
   final given = [
@@ -503,6 +583,13 @@ String? _plainUnit(String word) {
 // === Money =================================================================
 
 String? _interest(String s) {
+  // `45 L at 1.75 €/L`
+  final priced = _re(r'^(\d+(?:\.\d+)? ?([a-z]+)) (?:at|à|a|zu|für|for|@) ((?:[$€£] ?)?\d+(?:\.\d+)? ?(?:[$€£]|eur|usd|gbp|chf)? ?(?:/|per|pro|par|por) ?([a-z]+))$')
+      .firstMatch(s);
+  if (priced != null && RegExp(r'[$€£]|eur|usd|gbp|chf', caseSensitive: false).hasMatch(priced[3]!)) {
+    final per = priced[3]!.replaceFirst(_re(' ?(?:per|pro|par|por) ?'), '/');
+    return '${priced[1]} * $per';
+  }
   const amount = r'([$€£]?\s?\d+(?:\.\d+)?(?:\s?(?:[$€£]|EUR|USD|GBP|CHF)(?![a-z]))?)';
   const rate = '$_number ?(?:%|percent|prozent)';
   const years = r'(\d+(?:\.\d+)?) ?(?:years?|yrs?|jahre?n?|ans|années|años)';
@@ -520,6 +607,18 @@ String? _interest(String s) {
               '(?: at)? $rate,?(?: (?:for|over))? $years\$')
       .firstMatch(s);
   if (monthly != null) return 'loan(${monthly[1]}, ${monthly[2]}%, ${monthly[3]})';
+  // `save 100 monthly for 10 years at 5%`, `100 a month at 5% for 10 years`
+  final saved = _re('^(?:sav(?:e|ing)|invest(?:ing)?|spare|sparen|sparplan|épargner|ahorrar)?:? ?$amount '
+              r'(?:monthly|per month|a month|each month|every month|monatlich|im monat|pro monat|par mois|al mes)'
+              ',? (?:(?:for |over |für |pendant |durante )?$years,? (?:at |with |zu |mit |bei |à |al )?$rate|'
+              '(?:at |with |zu |mit |bei |à |al )?$rate,? (?:for |over |für |pendant |durante )?$years)\$')
+      .firstMatch(s);
+  if (saved != null) {
+    final n = saved[2] ?? saved[5]!, r = saved[3] ?? saved[4]!;
+    return double.parse(r) == 0
+        ? '${saved[1]} * 12 * $n'
+        : '${saved[1]} * ((1 + $r/1200)^(12*$n) - 1) / ($r/1200) to 2 decimals';
+  }
   final twice = _re('^(?:how long (?:does it take )?to |time to |years to )?double (?:$amount |money |your money )?(?:at|with) $rate\$')
       .firstMatch(s);
   if (twice != null) return '(ln(2)/ln(1 + ${twice[2]}/100)) years to 2 decimals';
@@ -592,6 +691,41 @@ String? _motion(String s) {
   if (speed != null) {
     return '${speed[1]} ${speed[2]} / (${speed[3]} ${_plainUnit(speed[4]!) ?? speed[4]})';
   }
+  // `pace 10 km 50 min`, `10 km in 50 min pace`
+  final pace = _re('^(?:(?:my |running )?(?:pace|tempo|allure|ritmo)(?: of| for| von| bei| de)? )$_number ?(km|miles?|mi) (?:in |en )?$_number ?(h|hours?|min|minutes?|minuten?)\$')
+          .firstMatch(s) ??
+      _re('^$_number ?(km|miles?|mi) (?:in|en) $_number ?(h|hours?|min|minutes?|minuten?) (?:pace|tempo|allure|ritmo)\$').firstMatch(s);
+  if (pace != null) {
+    final far = pace[2]!.toLowerCase().startsWith('m') ? 'mi' : 'km';
+    return '${pace[3]} ${pace[4]!.toLowerCase().startsWith('h') ? 'h' : 'min'} / (${pace[1]} $far) to min/$far';
+  }
+  // `40 h/week * 25 €/h`: hours over weeks would be a mere number.
+  final wage = _re('^$_number ?(?:h|hours?|stunden?|heures?|horas?) ?(?:/|per|a|an|pro|die|par|por|a la) ?'
+          r'(day|week|month|year|tag|woche|monat|jahr|jour|semaine|mois|an|día|semana|mes|año) ?(?:\*|x|×|at|à|for|zu|für|a) ?'
+          '([\$€£¥]? ?\\d+(?:[.,]\\d+)? ?(?:[\$€£¥]|[A-Z]{3})?) ?(?:/|per|an|pro|die|par|por|la) ?(?:h|hour|stunde|heure|hora)\$')
+      .firstMatch(s);
+  if (wage != null && RegExp(r'[$€£¥]|[A-Z]{3}').hasMatch(wage[3]!)) {
+    const spans = {
+      'day': 'day|tag|jour|día', 'week': 'week|woche|semaine|semana', //
+      'month': 'month|monat|mois|mes', 'year': 'year|jahr|an|año',
+    };
+    final span = spans.entries
+        .firstWhere((e) => e.value.split('|').contains(wage[2]!.toLowerCase()))
+        .key;
+    return '${wage[1]} * ${wage[3]!.trim()}/$span';
+  }
+  final digits = _digits(s);
+  if (digits != null) return digits;
+  // `correlation 1 2 3, 2 4 7`
+  const list = r'[\[(]?((?:-?\d+(?:\.\d+)?[ ,]+)+-?\d+(?:\.\d+)?)[\])]?';
+  final pairs = _re('^(?:the )?(?:correlation|korrelation|corrélation|correlación)(?: coefficient)?(?: of| between| von| zwischen| de| entre)? '
+              '$list ?(?:;| and | und | et | y |, ) ?$list\$')
+          .firstMatch(s);
+  if (pairs != null) {
+    List<String> items(String t) => [for (final m in RegExp(r'-?\d+(?:\.\d+)?').allMatches(t)) m[0]!];
+    final x = items(pairs[1]!), y = items(pairs[2]!);
+    if (x.length == y.length) return 'pearson([${x.join(', ')}], [${y.join(', ')}])';
+  }
   // `6.5 l/100km for 450 km`
   final fuel = _re('^$_number ?l ?/ ?100 ?km (?:for|over|für|auf|pour|para|sur) $_number ?km\$').firstMatch(s);
   if (fuel != null) return '${fuel[1]} L/100 km * ${fuel[2]} km';
@@ -600,4 +734,23 @@ String? _motion(String s) {
       _re('^(?:slope|grade|steigung|gefälle) $_number ?% (?:in|to) (?:degrees|deg|°|grad)\$').firstMatch(s);
   if (steep != null) return 'atan(${steep[1]}/100) to deg';
   return null;
+}
+
+/// `number of digits in 2^100`, `last digit of 7^100`, `Quersumme von 12345`
+String? _digits(String s) {
+  const of = '(?:in|of|von|de|del|du)';
+  final count = _re('^(?:(?:the )?(?:number|count) of digits|how many digits(?: (?:are|does|has))?|(?:anzahl der|wie viele) (?:stellen|ziffern)|'
+          'nombre de chiffres|número de (?:cifras|dígitos)) ?$of? (.+?)(?: have)?\$')
+      .firstMatch(s);
+  if (count != null && RegExp(r'\d').hasMatch(count[1]!)) return 'count(integerDigits(${count[1]}))';
+  final last = _re('^(?:the )?(?:last|letzte[n]?|dernier|último)s? (?:(\\d+|two|three) )?(?:digits?|stellen?|ziffern?|chiffres?|dígitos?) $of (.+)\$')
+      .firstMatch(s);
+  if (last != null && RegExp(r'\d').hasMatch(last[2]!)) {
+    final n = switch (last[1]?.toLowerCase()) {
+      null => 1, 'two' => 2, 'three' => 3, final t => int.parse(t) };
+    return n < 1 || n > 20 ? null : 'mod(${last[2]}, ${'1'.padRight(n + 1, '0')})';
+  }
+  final sum = _re('^(?:the )?(?:(?:sum of (?:the )?digits|digit(?:al)? sum|cross sum|quersumme|somme des chiffres|suma de (?:las cifras|los dígitos))) ?$of? (.+)\$')
+      .firstMatch(s);
+  return sum == null || !RegExp(r'\d').hasMatch(sum[1]!) ? null : 'digitSum(${sum[1]})';
 }

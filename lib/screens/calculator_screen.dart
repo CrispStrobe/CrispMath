@@ -841,6 +841,17 @@ class CalculatorScreenState extends State<CalculatorScreen>
       if (RegExp(r'(?<![<>=!])=(?!=)').hasMatch(expr)) return nothing;
       final source =
           ExpressionPreprocessingUtils.substituteAns(expr, _appState);
+      // `2 A` and `A + A` with a matrix behind the name are no algebra.
+      final put = ExpressionPreprocessingUtils.substituteVariables(source, _appState);
+      if (put != source && put.contains('Matrix(')) {
+        if (put.length > 400) return nothing;
+        final result = _engine.evaluate(
+            ExpressionPreprocessingUtils.preprocessNativeExpression(
+                ExpressionPreprocessingUtils.preprocessExpression(put, _appState)));
+        return result.startsWith('Error')
+            ? wrong(result, ours: true)
+            : shown(matrixInLine(result));
+      }
       if (_engine.tryEvaluatePrecisionCall(source) == null) {
         final unit = mixesTimes(source)
             ? null
@@ -2367,18 +2378,62 @@ class CalculatorScreenState extends State<CalculatorScreen>
     final text = _readNames(input);
     // `3 g` is three times g once there is a g.
     final lone = UnitExpressionEvaluator.loneQuantity.firstMatch(text);
-    if (lone != null && _appState.userVariables.containsKey(lone[1])) {
+    if (lone != null &&
+        _appState.userVariables.containsKey(lone[1]) &&
+        !UnitExpressionEvaluator.staysUnit(
+            text, _appState.userVariables[lone[1]])) {
       return '${text.substring(0, text.lastIndexOf(lone[1]!)).trim()}*${lone[1]}';
     }
     return _readNotationOf(text);
   }
 
-  String _readNotationOf(String text) => _isDate(text.trim()) ||
+  String _readNotationOf(String text) {
+    final read = _inNotation(text);
+    // `180 € / 4 nights`, but `5 apples * 3` stays algebra.
+    if (RegExp('[€\$£¥]').hasMatch(text)) {
+      final counted = withoutCounted(
+          text,
+          (word) =>
+              hasMeaning(word) || _appState.userVariables.containsKey(word));
+      if (counted != text) return _readNotationOf(counted);
+    }
+    if (_unknownWords(read).isEmpty &&
+        !RegExp(r'\btriple\s').hasMatch(read)) {
+      return read;
+    }
+    // `2 weeks after start`, `price with 19% tax`
+    final values = withValues(text, _appState.userVariables);
+    if (values != text) {
+      final again = readNotation(values);
+      if (_unknownWords(again).isEmpty) return again;
+    }
+    // `gas 45 L at 1.75 €/L`: the words are what the amount is for.
+    final amount = withoutAmountLabel(
+        text,
+        (word) =>
+            hasMeaning(word) ||
+            _appState.userVariables.containsKey(word) ||
+            // `sqt 9 cm`; `trip` and `rent` are no functions
+            const {
+              'sqrt', 'sin', 'cos', 'tan', 'log', 'abs', 'exp', 'round', 'max', //
+              'min', 'mean', 'median', 'average', 'factorial',
+            }.contains(correctedInput('$word(1)', 'Error: unknown function $word')
+                ?.replaceFirst('(1)', '')) &&
+                !RegExp(r'[€$£¥]').hasMatch(text));
+    if (amount == null) return read;
+    final again = _readNotationOf(amount);
+    return _unknownWords(again).isEmpty ? again : read;
+  }
+
+  String _inNotation(String text) => _isDate(text.trim()) ||
           // `start`, a stored date
           _isDate(_appState.userVariables[text.trim()] ?? '')
       // Not two subtractions
       ? '${text.trim()} + 0 days'
-      : readNotation(text,
+      : readNotation(
+          _appState.angleMode == CalcAngleMode.degrees
+              ? trigInDegrees(text, always: true) ?? text
+              : text,
           known: _appState.userVariables.keys.toSet(),
           functions: _appState.userFunctions.keys.toSet());
 

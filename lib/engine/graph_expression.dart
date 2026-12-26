@@ -72,11 +72,7 @@ class GraphExpression {
             ? '(${values[m[0]] ?? 1.0})'
             : m[0]!);
     return GraphExpression._(kind, [for (final p in parts) put(p, limit: false)],
-        conditions: [
-          for (final c in conditions)
-            GraphCondition(put(c.formula), c.strict,
-                low: put(c.low), high: put(c.high))
-        ],
+        conditions: [for (final c in conditions) c.map(put)],
         strict: strict,
         problem: problem,
         words: words);
@@ -86,7 +82,7 @@ class GraphExpression {
   String get text => conditions.isEmpty
       ? parts.single
       : '${parts.single} {${[
-          for (final c in conditions) '${c.low} ${c.strict ? '<' : '<='} ${c.high}'
+          for (final c in conditions) c.text
         ].join(', ')}}';
 
   static final _cache = <String, GraphExpression>{};
@@ -108,9 +104,54 @@ class GraphExpression {
   static final _gap = RegExp(r'(?:^|[({,+\-*/^<>≤≥=])\s*[*/^,)<>≤≥]'
       r'|,\s*$|\.\.|(?<!\d)\.(?!\d)');
 
-  static GraphExpression _read(String typed) {
+  static final _either = RegExp(
+      r'(?<=[<>≤≥][^<>≤≥]*?)\s+(?:or|oder|ou|o|\|\||∨)\s+(?=[^<>≤≥]*[<>≤≥])');
+  static final _both = RegExp(
+      r'(?<=[<>≤≥][^<>≤≥]*?)\s+(?:and|und|et|&&?|∧)\s+(?=[^<>≤≥]*[<>≤≥])');
+  static final _or = RegExp(r'\s(or|oder|ou)\s');
+  static final _span = RegExp(
+      r'^\s*(?:plot\s+|graph\s+)?(.*\S)\s*,?\s+(?:from|von|de|desde|between|zwischen|entre)\s+(?:([a-z]|theta|θ)\s*=\s*)?'
+      r'(\S.*?)\s+(?:to|bis|à|a|hasta|and|und|et|y)\s+(\S.*?)\s*$',
+      caseSensitive: false);
+
+  /// `-2`, `2pi`, `sqrt(2)`, not `a`
+  static bool _isPlace(String s) =>
+      RegExp(r'^(?:[-+*/^().\d\s√π∞]|pi|inf|sqrt|e)+$').hasMatch(s);
+
+  /// `sin x from 0 to pi` with its range in braces, `y < 4 and y > x` with a
+  /// comma.
+  static String _plainWords(String typed) {
+    if (_span.firstMatch(typed) case final m?
+        when _isPlace(m[3]!) &&
+            _isPlace(m[4]!) &&
+            (double.tryParse(m[3]!) ?? double.negativeInfinity) <
+                (double.tryParse(m[4]!) ?? double.infinity)) {
+      final body = m[1]!;
+      final variable = m[2] ??
+          (RegExp(r'(?<![A-Za-z])x(?![A-Za-z])').hasMatch(body) ||
+                  RegExp(r'\dx(?![A-Za-z])').hasMatch(body)
+              ? 'x'
+              : RegExp('theta|θ').hasMatch(body)
+                  ? 'theta'
+                  : RegExp(r'(?<![A-Za-z])t(?![A-Za-z])').hasMatch(body)
+                      ? 't'
+                      : 'x');
+      return '$body {${m[3]} <= $variable <= ${m[4]}}';
+    }
+    // Beside an `or` it stays: `and` binds tighter, a comma is for all.
+    return _either.hasMatch(typed)
+        ? typed.replaceAll(_either, ' or ').replaceAll(_both, ' and ')
+        : typed.replaceAll(_both, ', ');
+  }
+
+  static GraphExpression _read(String input) {
+    final typed = _plainWords(input);
     // `x^2 for x > 0`: the word belongs to the range.
     final ranged = _range(typed).$2.isNotEmpty;
+    // Not `2 or x`, a product
+    if (_or.firstMatch(typed.replaceAll(_either, ', ')) case final m?) {
+      return _wrong(GraphProblem.unknownWords, [m[1]!]);
+    }
     // They would become sliders.
     final between = RegExp(r'(?<=[\s)\d])(?:from|to|von|bis|desde|hasta)(?=[\s(\d-])')
         .allMatches(typed);
@@ -119,7 +160,7 @@ class GraphExpression {
           {for (final m in between) m[0]!}.toList());
     }
     final strange = unknownWords(
-        readNotation(typed),
+        readNotation(typed.replaceAll(_either, ', ').replaceAll(_both, ', ')),
         (w) =>
             _known(w) ||
             ranged && _rangeWord.hasMatch(' $w ') ||
@@ -149,6 +190,9 @@ class GraphExpression {
       if (parts.any((p) => _uses(p, 'x') || _uses(p, 'y')) ||
           moves && pairs.length > 1) {
         return _wrong(GraphProblem.unreadable);
+      }
+      if (moves && conditions.any((c) => c.any.isNotEmpty)) {
+        return _wrong(GraphProblem.unknownWords, ['or']);
       }
       return GraphExpression._(
           moves ? GraphKind.parametric : GraphKind.points, parts,
@@ -188,6 +232,9 @@ class GraphExpression {
     if (RegExp(r'^(?:y|Y\d*)$').hasMatch(left) && !_uses(right, 'y')) {
       return _function(right, 'x', conditions);
     }
+    if ((left == 'r' || left == 'theta') && conditions.any((c) => c.any.isNotEmpty)) {
+      return _wrong(GraphProblem.unknownWords, ['or']);
+    }
     if (left == 'r' && !_uses(right, 'x') && !_uses(right, 'y')) {
       return GraphExpression._(GraphKind.polar, [right], conditions: conditions);
     }
@@ -214,9 +261,7 @@ class GraphExpression {
       body = body.replaceAll(_only(variable), 'x');
       conditions = [
         for (final c in conditions)
-          GraphCondition(c.formula.replaceAll(_only(variable), 'x'), c.strict,
-              low: c.low.replaceAll(_only(variable), 'x'),
-              high: c.high.replaceAll(_only(variable), 'x'))
+          c.map((text) => text.replaceAll(_only(variable), 'x'))
       ];
     }
     return GraphExpression._(GraphKind.function, [body],
@@ -243,7 +288,8 @@ class GraphExpression {
 
   /// How the slot keeps [typed]: a function as its body, since its name is
   /// `Y1`, everything else as an equation with room around its sign.
-  static String stored(String typed) {
+  static String stored(String input) {
+    final typed = _plainWords(input);
     final read = GraphExpression.read(typed);
     if (read.problem != null) return typed;
     if (!read.isFunction) {
@@ -258,7 +304,9 @@ class GraphExpression {
     if (dense(body) == dense(typed)) return typed.trim();
     if (read.conditions.isEmpty) return body;
     final (_, limits) = _range(_symbols(typed));
-    return '$body {${limits.map((l) => l.trim().replaceAllMapped(RegExp(r'\s*(<=|>=|<|>)\s*'), (m) => ' ${m[1]} ')).join(', ')}}';
+    final whole = '$body {${limits.map((l) => l.trim().replaceAllMapped(RegExp(r'\s*(<=|>=|<|>)\s*'), (m) => ' ${m[1]} ')).join(', ')}}';
+    // `t^2 for t < 1` is a function of x by now, and so is its range.
+    return '${read.parameters}' == '${GraphExpression.read(whole).parameters}' ? whole : read.text;
   }
 
   /// The function of x in a slot, without its range; null if there is none.
@@ -316,6 +364,15 @@ class GraphExpression {
 
   /// `0 < x < 3` as x − 0 and 3 − x; null for what is no comparison.
   static List<GraphCondition>? _conditions(String text) {
+    if (_either.hasMatch(text)) {
+      final any = <List<GraphCondition>>[];
+      for (final part in text.split(_either)) {
+        final all = [for (final one in part.split(_both)) _conditions(one)];
+        if (all.contains(null)) return null;
+        any.add([for (final one in all) ...one!]);
+      }
+      return [GraphCondition.anyOf(any)];
+    }
     final sign = RegExp('<=|>=|<|>');
     final sides = _split(text, sign);
     if (sides.length < 2 || sides.any((s) => s.trim().isEmpty)) return null;
@@ -441,7 +498,55 @@ class GraphExpression {
 
 /// [formula] is not negative where it holds: `high - low`.
 class GraphCondition {
-  const GraphCondition(this.formula, this.strict, {this.low = '', this.high = ''});
-  final String formula, low, high;
+  const GraphCondition(this.formula, this.strict, {this.low = '', this.high = ''})
+      : any = const [];
+
+  /// `x < 1 or x > 2 and y < 4`: one of these, with all that it consists of.
+  GraphCondition.anyOf(this.any)
+      : formula = [for (final all in any) for (final c in all) c.formula].join(', '),
+        strict = any.any((all) => all.any((c) => c.strict)),
+        low = '',
+        high = '';
+
+  /// Empty for a single comparison.
+  final List<List<GraphCondition>> any;
+
+  /// Positive, or zero, where it holds. Of several alternatives this is every
+  /// formula and only good for its names; [compile] calculates.
+  final String formula;
+  final String low, high;
   final bool strict;
+
+  String get text => any.isEmpty
+      ? '$low ${strict ? '<' : '<='} $high'
+      : any.map((all) => all.map((c) => c.text).join(' and ')).join(' or ');
+
+  GraphCondition map(String Function(String) change) => any.isEmpty
+      ? GraphCondition(change(formula), strict, low: change(low), high: change(high))
+      : GraphCondition.anyOf([
+          for (final all in any) [for (final c in all) c.map(change)]
+        ]);
+
+  /// The function that is positive, or zero, where this holds. An alternative
+  /// without a value, `y < sqrt(x)` left of zero, does not hide the others.
+  double? Function(Map<String, double>) compile(
+      double? Function(Map<String, double>) Function(String) compile) {
+    if (any.isEmpty) return compile(formula);
+    final read = [
+      for (final all in any) [for (final c in all) c.compile(compile)]
+    ];
+    return (at) {
+      double? most;
+      for (final all in read) {
+        var least = double.infinity;
+        for (final f in all) {
+          final v = f(at);
+          least = v == null || v.isNaN ? double.nan : v < least ? v : least;
+          if (least.isNaN) break;
+        }
+        if (!least.isNaN && (most == null || least > most)) most = least;
+      }
+      return most;
+    };
+  }
 }

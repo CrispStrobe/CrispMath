@@ -1394,7 +1394,7 @@ class FunctionReferences {
         ),
         FunctionRefExample(
           input: 'sqrt(3, 30)',
-          expected: '1.73205080756887729352744634150',
+          expected: '1.732050807568877293527446341506',
           hint: 'Useful for verification — `sqrt(3, N)` should agree with '
               '`pi_precision` digits derived independently.',
         ),
@@ -1615,7 +1615,7 @@ class FunctionReferences {
       examples: [
         FunctionRefExample(
           input: 'rref(Matrix([[1, 2, 5], [3, 4, 11]]))',
-          expected: 'Matrix([[1, 0, -1], [0, 1, 3]])',
+          expected: 'Matrix([[1, 0, 1], [0, 1, 2]])',
           hint: 'In CrispMath, `rref` runs Gauss–Jordan in Dart and calls '
               'SymEngine\'s `simplify()` per cell update. The bridge '
               'doesn\'t expose `rref` directly, so the algorithm walks '
@@ -1778,7 +1778,7 @@ class FunctionReferences {
         ),
         FunctionRefExample(
           input: 'data = [74, 78, 81, 69, 76, 80, 77], μ₀ = 70',
-          expected: 't ≈ 4.0, df = 6, p ≈ 0.007',
+          expected: 't ≈ 4.21, df = 6, p ≈ 0.006',
           hint: 'The sample sits clearly above μ₀ = 70, so the test rejects '
               'H₀ (mean = 70) at α = 0.05. Compare with `paired_t`, which is a '
               'one-sample t on the difference vector.',
@@ -1924,7 +1924,7 @@ class FunctionReferences {
       examples: [
         FunctionRefExample(
           input: 'table = [[10, 20], [15, 25]]',
-          expected: 'χ² ≈ 0.06, df = 1, p ≈ 0.81',
+          expected: 'χ² ≈ 0.13, df = 1, p ≈ 0.72',
           hint:
               'In CrispMath, `chiSquareIndependence` computes expected counts '
               'from row × column marginals (E_ij = row_i · col_j / total), '
@@ -1933,7 +1933,7 @@ class FunctionReferences {
         ),
         FunctionRefExample(
           input: 'table = [[8, 2], [1, 9]]',
-          expected: 'χ² ≈ 7.2, df = 1, p ≈ 0.007',
+          expected: 'χ² ≈ 9.9, df = 1, p ≈ 0.0017',
           hint: 'Strong off-diagonal concentration → low p. For sparse 2×2 '
               'tables prefer `fisher_exact`, which doesn\'t rely on the '
               'large-sample chi-squared approximation.',
@@ -3025,9 +3025,9 @@ class FunctionReferences {
       runnable: false,
       examples: [
         FunctionRefExample(
-          input: 'γ',
+          input: 'EulerGamma',
           expected: '≈ 0.5772156649',
-          hint: 'Inserts `EulerGamma`; for γ to a chosen number of digits use '
+          hint: 'The γ key inserts `EulerGamma`; for γ to a chosen number of digits use '
               'the γ(N) key (eulergamma_precision).',
         ),
       ],

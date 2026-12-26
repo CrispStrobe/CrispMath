@@ -451,4 +451,110 @@ void main() {
     expect(readQuestion('Date', today: day), isNull);
     expect(readQuestion('time flies', today: day), isNull);
   });
+
+  test('halves, heads, weekdays of a month and distances', () {
+    answers({
+      'half a cup in ml': '118.29411825 mL',
+      'half an hour in min': '30 min',
+      'a quarter of an hour in min': '15 min',
+      'an hour and a half in min': '90 min',
+      '2 and a half hours in min': '150 min',
+      'two and a half': '2.5',
+      'eine halbe Stunde in min': '30 min',
+      'anderthalb Stunden in min': '90 min',
+      'une demi-heure en min': '30 min',
+      '2 heures et demie en min': '150 min',
+      'medio litro en ml': '500 mL',
+      'half of 30': '15',
+      'half life 5 years 100 g after 12 years': '18.9464570814 g',
+      '60 € for 4 people': '15 EUR',
+      '80 € per person * 3': '240 EUR',
+      '80 € per person for 3 people': '240 EUR',
+      'from 9:15 to 17:45': '8:30',
+      // From a calendar: 1 January 2027 is a Friday, 1 May 2026 too.
+      '3rd friday of january 2027': '2027-01-15',
+      'last friday of january 2027': '2027-01-29',
+      'letzter Freitag im Januar 2027': '2027-01-29',
+      '2nd sunday in may': '2026-05-10',
+      // 26 November 2026
+      'days until thanksgiving': '261 days',
+      'speed of sound': '343.2 m/s',
+      'how far is the moon': '384400 km',
+    });
+    // The Sun's light is 499 s old.
+    expect(answer('distance to the sun / speed of light in s'), startsWith('499.004'));
+    // There is no fifth Monday in February 2027.
+    expect(readQuestion('5th monday of february 2027', today: day), isNull);
+    // A name somebody uses is not a word.
+    expect(readPhrases('half * 2', known: {'half'}), 'half * 2');
+  });
+
+  test('parts, dozens, wages, digits, paces and hours', () {
+    answers({
+      'three quarters of 80': '60',
+      '2 thirds of 90': '60',
+      'drei Viertel von 80': '60',
+      'zwei Drittel': '0.666666666666667',
+      'drei viertel Liter in ml': '750 mL',
+      'three quarters of an hour in min': '45 min',
+      "trois quarts d'heure en min": '45 min',
+      'tres cuartos de 80': '60',
+      // These are no quarters.
+      '5 quarts in L': '4.73176473 L',
+      // Was the price of two.
+      '2 dozen eggs at 0.30 €': '7.2 EUR',
+      '2 dozen eggs at 3 € a dozen': '6 EUR',
+      'half a dozen eggs at 0.30 €': '1.8 EUR',
+      '40 h/week * 25 €/h': '1000 EUR/wk',
+      '8 hours per day at \$20 per hour': '160 USD/d',
+      'pace 10 km in 50 min': '5 min/km',
+      '119 € inkl. 19% MwSt netto': '100 EUR',
+      'number of digits in 2^100': '31',
+      'how many digits in 100!': '158',
+      'last digit of 7^101': '7',
+      'last 3 digits of 2^20': '576',
+      'Quersumme von 12345': '15',
+      'correlation of 1,2,3 and 2,4,7': '0.993399267798783',
+    });
+    expect(answer('2 hours from now'), '2026-03-10 16:30');
+    expect(answer('in 45 min'), '2026-03-10 15:15');
+    expect(answer('vor 2 Stunden'), '2026-03-10 12:30');
+    // The price of all of them, or of each? It does not say.
+    expect(answer('a dozen roses for 24 €'), startsWith('Error'));
+    expect(readQuestion('correlation 1 2 3, 2 4', today: day), isNull);
+  });
+
+  test('sums and products with dots go on as they began', () {
+    answers({
+      '1 + 1/2 + 1/3 + ... + 1/10': '2.92896825396825',
+      '1 + 1/3 + 1/5 + ... + 1/99': '2.93777484847491',
+      '1 + 2 + 4 + ... + 1024': '2047',
+      '1 + 1/2 + 1/4 + ... + 1/1024': '1.9990234375',
+      '1 - 1/2 + 1/3 - ... - 1/8': '0.634523809523809',
+      '1 + 4 + 9 + ... + 100': '385',
+      '100 + 98 + 96 + ... + 2': '2550',
+      '1 * 2 * 3 * ... * 10': '3628800',
+      '2 * 4 * 6 * ... * 10': '3840',
+      'product of 1 to 5': '120',
+      'Summe von 1 bis 100': '5050',
+    });
+    // They never arrive there, or with the other sign.
+    for (final s in [
+      '1 + 4 + 9 + ... + 101', '1 + 2 + 4 + ... + 1000', '1 + 1/0 + 1/3 + ... + 1/5', //
+      '1 - 1/2 + 1/3 - ... + 1/8', '1 + 2 + 4 + 9 + ... + 1024', '2 * 3 * 5 * ... * 11',
+    ]) {
+      expect(readQuestion(s, today: day), isNull, reason: s);
+    }
+  });
+
+  test('things per time, among people, and significant figures', () {
+    answers({
+      // Was `60*beats*min`.
+      '60 beats / 1 min': '60 1/min',
+      '300 pages / 5 days': '60 1/day',
+      '84 / 3 people': '28',
+      '100 km / 2 h': '50 km/h',
+      '3 significant figures of 1234.5': '1230',
+    });
+  });
 }

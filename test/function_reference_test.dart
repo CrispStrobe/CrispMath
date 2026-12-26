@@ -9,6 +9,7 @@
 // its own seeAlso pointers — the v1 carve-out is removed.
 
 import 'package:crisp_math/engine/function_reference.dart';
+import 'package:crisp_math/engine/hypothesis_tests.dart';
 import 'package:crisp_math/engine/worked_examples.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -221,5 +222,20 @@ void main() {
         'logic',
       });
     });
+  });
+
+  test('the answers of the reference to statistical tests hold', () {
+    String shown(String id, String input) => FunctionReferences.all
+        .firstWhere((f) => f.id == id)
+        .examples
+        .firstWhere((e) => e.input == input)
+        .expected;
+    // Were 0.06, 0.81 and 7.2, 0.007.
+    final a = HypothesisTests.chiSquareIndependence([[10, 20], [15, 25]]);
+    expect(shown('chi2_independence', 'table = [[10, 20], [15, 25]]'),
+        'χ² ≈ ${a.statistic.toStringAsFixed(2)}, df = 1, p ≈ ${a.pValue.toStringAsFixed(2)}');
+    final b = HypothesisTests.chiSquareIndependence([[8, 2], [1, 9]]);
+    expect(shown('chi2_independence', 'table = [[8, 2], [1, 9]]'),
+        'χ² ≈ ${b.statistic.toStringAsFixed(1)}, df = 1, p ≈ ${b.pValue.toStringAsFixed(4)}');
   });
 }

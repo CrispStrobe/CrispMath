@@ -173,7 +173,7 @@ CalcValue convertValue(
   final span = const {
     'days': 'd', 'weeks': 'wk', 'months': 'month', 'years': 'yr', //
   }[key];
-  if (span != null && _subtractsDates(source) && !q.isPlain) {
+  if (span != null && _subtractsDates(source, env) && !q.isPlain) {
     final n = convertTo(q, UnitExpr.of(CalcUnits.byName(span)!));
     final text = formatNum(n.n, digits: 4);
     return ShownValue(
@@ -334,12 +334,13 @@ bool mixesTimes(String text) =>
     !RegExp(r'\s(?:to|in|as)\s|->|→').hasMatch(text) &&
     {for (final m in _timeWord.allMatches(text)) m[1]![0]}.length > 1;
 
-bool _subtractsDates(CalcNode n) =>
-    n is BinaryNode && n.op == '-' && _isDate(n.left) && _isDate(n.right);
-bool _isDate(CalcNode n) =>
+bool _subtractsDates(CalcNode n, CalcEnv env) =>
+    n is BinaryNode && n.op == '-' && _isDate(n.left, env) && _isDate(n.right, env);
+bool _isDate(CalcNode n, CalcEnv env) =>
     n is DateNode ||
     n is NameNode &&
-        const {'today', 'now', 'tomorrow', 'yesterday'}.contains(n.name);
+        (const {'today', 'now', 'tomorrow', 'yesterday'}.contains(n.name) ||
+            RegExp(r'^\d{4}-\d\d-\d\d$').hasMatch(env.scope.variables[n.name] ?? ''));
 
 const _weekdays = {
   'weekday': ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],

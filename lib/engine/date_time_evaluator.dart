@@ -253,7 +253,7 @@ class DateTimeEvaluator {
   static final _isoDateRe = RegExp(r'^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$');
 
   static final _daysBetweenRe = RegExp(
-    r'days?\s+(?:between|from)\s+(.+?)\s+(?:and|to)\s+(.+)',
+    r'^(?:how\s+many\s+)?days?\s+(?:between|from)\s+(.+?)\s+(?:and|to)\s+(.+)',
     caseSensitive: false,
   );
 

@@ -1,5 +1,7 @@
+import 'package:crisp_math/engine/inequality_solver.dart';
 import 'package:crisp_math/services/notepad_dispatcher.dart';
 import 'package:crisp_math/services/engine_op.dart';
+import 'package:crisp_math/utils/input_notation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -29,6 +31,34 @@ void main() {
     // `3x²` is for the page and no engine reads it.
     expect(ops.last.arg1, isNot(contains('²')));
     expect(ops.last.arg1, contains('(2)'));
+  });
+  test('a derivative at a point is a number without computer algebra', () async {
+    final asked = <String>[];
+    final dispatcher = NotepadDispatcher(
+        formatNumber: (value) => value,
+        evaluateExpression: (e) async {
+          asked.add(e);
+          return '12';
+        },
+        runOperation: (op) async => op.kind == 'differentiate'
+            ? '3*x^2'
+            : 'Error: simplify requires native library');
+    expect(await dispatcher.evaluate('subst(diff(x^3, x), x, 2)'), '12');
+    expect(asked.single, contains('(2)'));
+    // With a letter left there is no number.
+    expect(await dispatcher.evaluate('subst(diff(x^3, x), x, a)'),
+        startsWith('Error'));
+    expect(asked, hasLength(1));
+  });
+  test('a question with limits is no inequality', () {
+    for (final s in ['solvewithin(x^2 = 2, x > 0)', 'maxpoint(x^2, x < 3)']) {
+      expect(InequalitySolver.isOpen(s), isFalse, reason: s);
+    }
+    expect(InequalitySolver.isOpen('x^2 > 2'), isTrue);
+    // Was put into itself, although the reference shows it like this.
+    const call = 'solvewithin(sin(x) = 1/2, 0 <= x <= 2pi)';
+    expect(readNotation(call), call);
+    expect(readNotation('x^2 = 4, x > 0'), 'solvewithin(x^2 = 4, x > 0)');
   });
   test('calendar literals and differences retain priority over integer sums',
       () async {

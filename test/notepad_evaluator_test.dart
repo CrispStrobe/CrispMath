@@ -514,6 +514,16 @@ void main() {
   });
 
   group('dependenciesOfLine + freeVariablesOfLine', () {
+    test('things that are counted and functions of the library are not free', () {
+      Set<String> free(String s) => freeVariablesOfLine(
+          classifyNotepadLine(s, lineIndex: 0, firstCodeLineIndex: 0), {});
+      expect(free('10 apples / 4'), isEmpty);
+      expect(free('unit([3, 4])'), isEmpty);
+      expect(free('2 x + 1'), {'x'});
+      expect(free('10 * apples'), {'apples'});
+      expect(free('(2 foo)^2'), {'foo'});
+    });
+
     test('expression with one in-scope ref', () {
       final parsed = classify('tax * 2', lineIndex: 1, firstCodeLineIndex: 0);
       expect(dependenciesOfLine(parsed, {'tax'}), {'tax'});

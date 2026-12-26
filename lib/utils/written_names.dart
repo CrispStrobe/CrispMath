@@ -75,7 +75,12 @@ String asWritten(String id) =>
 /// identifier or no name: `x y = 5`, `solve y = 3`, `2 pi = 6`.
 ({String name, String rest})? writtenDefinition(String source) {
   final m = _definition.firstMatch(source);
-  if (m == null || !isWrittenName(m[2]!)) return null;
+  // `volume of a cylinder r=3 h=5` gives measures.
+  if (m == null ||
+      !isWrittenName(m[2]!) ||
+      RegExp(r'[^=<>!:]=[^=]').hasMatch(m[3]!.replaceFirst('=', ''))) {
+    return null;
+  }
   return (name: m[2]!, rest: m[3]!);
 }
 

@@ -296,6 +296,10 @@ class _Parser {
   static const _symbols = {
     'pi': r'\pi', 'EulerGamma': r'\gamma', 'infinity': r'\infty', //
     'oo': r'\infty', 'inf': r'\infty',
+    'alpha': r'\alpha', 'beta': r'\beta', 'gamma': r'\gamma', //
+    'delta': r'\delta', 'theta': r'\theta', 'lambda': r'\lambda',
+    'mu': r'\mu', 'sigma': r'\sigma', 'tau': r'\tau', 'phi': r'\varphi',
+    'omega': r'\omega',
   };
 
   String _name(String name) {
@@ -378,7 +382,7 @@ class _Parser {
             tall: true);
     }
     final inner = args.map((a) => a.latex).join(r',\,');
-    final drawn = _upright.contains(name) ? '\\$name' : _name(name);
+    final drawn = _upright.contains(name) ? '\\$name' : (const {'gamma': r'\Gamma', 'beta': r'\mathrm{B}'}[name] ?? _name(name));
     return _Part('$drawn${_bracketed(inner, tall)}', tall: tall);
   }
 

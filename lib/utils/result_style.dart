@@ -175,8 +175,16 @@ class ResultStyle {
   static final RegExp _asWritten = RegExp(r'["…′″]|\d{4}-\d\d|\d:\d|\b0[xbo]');
 
   /// [text] for the eye. Dates, other number bases and quoted text stay.
-  String show(String text) {
+  /// With [typed] a power of ten stays `1.5e+20`, which can be typed.
+  String show(String text, {bool typed = false}) {
     if (_asWritten.hasMatch(text)) return text;
+    // `{0 + 1i, 2 - 1i}`, eigenvalues
+    if (text.startsWith('{') && text.contains('1i')) {
+      text = text
+          .replaceAll(RegExp(r'(?<![\d.])1i\b'), 'i')
+          .replaceAll(RegExp(r'(?<![\d.])0 \+ (?=i\b)'), '')
+          .replaceAll(RegExp(r'(?<![\d.])0 - (?=i\b)'), '-');
+    }
     // Rounded here only: stored results are calculated with.
     final z = _complex.firstMatch(text.trim());
     if (z != null) {
@@ -188,6 +196,14 @@ class ResultStyle {
     if (counted != null && !const {'pi', 'inf', 'oo'}.contains(counted[2])) {
       return '${show(counted[1]!)} ${counted[2]}';
     }
+    // `5*apples/2`, a share of them
+    final share = RegExp(r'^(-?\d+)\*([A-Za-z]{3,})/(\d+)$').firstMatch(text.trim());
+    if (share != null && !typed && share[3] != '0' && !const {'inf'}.contains(share[2])) {
+      return '${show(format('${int.parse(share[1]!) / int.parse(share[3]!)}'))} ${share[2]}';
+    }
+    // `60 1/min` is 60 a minute.
+    final rate = RegExp(r'^(-?[\d.]+(?:e[-+]?\d+)?) 1/([A-Za-z]+)$').firstMatch(text.trim());
+    if (rate != null && !typed) return '${show(rate[1]!)}/${rate[2]}';
     // Money has cents.
     final money = _money.firstMatch(text.trim());
     if (money != null && CurrencyEvaluator.knownCodes.contains(money[2])) {
@@ -197,7 +213,12 @@ class ResultStyle {
         text = '${value.toStringAsFixed(yen ? 0 : 2)} ${money[2]}';
       }
     }
-    final powers = notation != ResultNotation.automatic;
+    // `0.1 cm⁻¹`, `6.67e-11 m³/(kg·s²)`
+    if (!typed && text.contains('^') && RegExp(r'^\S+ [A-Za-zµμΩ°/·()²³^\d-]+$').hasMatch(text)) {
+      text = text.replaceAllMapped(
+          RegExp(r'(?<=[A-Za-zµμΩ])\^(-?\d+)(?![\d.])'), (m) => _superscript(m[1]!));
+    }
+    final powers = !typed && RegExp(r'\d[eE][+-]?\d').hasMatch(text);
     if (!powers && !decimalComma && grouping == DigitGrouping.none) return text;
     // `x = 1.5, x = 2` would be unreadable with commas inside the numbers.
     final source = decimalComma ? text.replaceAll(',', ';') : text;
@@ -213,7 +234,7 @@ class ResultStyle {
   /// groups, which other programs do not read.
   String copy(String text) => !decimalComma || text.contains(',')
       ? text
-      : const ResultStyle(decimalComma: true).show(text);
+      : const ResultStyle(decimalComma: true).show(text, typed: true);
 
   String _group(String digits) {
     if (grouping == DigitGrouping.none || digits.length < 4) return digits;

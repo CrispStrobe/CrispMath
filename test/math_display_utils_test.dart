@@ -110,7 +110,15 @@ void main() {
       expect(matrixResultCells('Matrix([[f(1, 2)]])'), [
         ['f(1, 2)']
       ]);
+      // As the calculator language writes it
+      expect(matrixResultCells('[[1, 2], [3, 4]]'), [
+        ['1', '2'],
+        ['3', '4']
+      ]);
+      expect(matrixInLine('Stored A = Matrix([[1, 2], [3, 4]])'),
+          'Stored A = [[1, 2], [3, 4]]');
       for (final no in [
+        '[[1, 2], [3]]',
         'Matrix([[1, 2], [3]])',
         'Matrix([[1]]) + Matrix([[2]])',
         'Matrix([])',

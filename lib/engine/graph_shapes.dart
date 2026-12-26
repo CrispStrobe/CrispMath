@@ -75,7 +75,7 @@ GraphShape graphShape(
     return v != null && v.isFinite ? v : null;
   }
 
-  final limits = [for (final c in expression.conditions) function(c.formula)];
+  final limits = [for (final c in expression.conditions) c.compile(function)];
   bool inside(Iterable<GraphFunctionOf> limits, double x, double y) =>
       limits.every((f) => (at(f, x, y) ?? -1) >= 0);
 

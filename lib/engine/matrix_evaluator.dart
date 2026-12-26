@@ -29,8 +29,10 @@ class MatrixEvaluator {
   /// look like one of the supported matrix patterns (caller should fall
   /// back to the regular scalar evaluator).
   static String? tryEvaluate(String expression, CalculatorEngine engine) {
-    final s = expression.trim();
-    if (!s.contains('Matrix(')) return null;
+    if (!expression.contains('Matrix(')) return null;
+    // `2 A` and `(1+1)A`, with the matrix behind the name
+    final s = expression.trim().replaceAllMapped(
+        RegExp(r'(?<=[\d)\]])\s*(?=\(?Matrix\()'), (_) => '*');
 
     // 1. Unary calls: det / inv / transpose / rref of Matrix(...)
     for (final op in kMatrixUnaryOperationNames) {
@@ -62,7 +64,13 @@ class MatrixEvaluator {
     // 4. Anything longer, such as `2*A + B` or `det(A*B)`.
     try {
       final value = _reduce(s, engine, 0);
-      if (value == null || _looksLikeMatrix(value)) return value;
+      if (value == null ||
+          _looksLikeMatrix(value) ||
+          _isVector(value) ||
+          // Eigenvalues and eigenvectors are finished.
+          RegExp(r'^(?:\{|λ_)').hasMatch(value)) {
+        return value;
+      }
       return engine.evaluate(value);
     } on FormatException catch (e) {
       return 'Error: ${e.message}';
@@ -76,6 +84,9 @@ class MatrixEvaluator {
   static String? _reduce(String source, CalculatorEngine engine, int depth) {
     var s = source.trim();
     if (s.isEmpty || depth > 40) return null;
+    if (s.startsWith('(') && s.endsWith(')') && _isVector(s.substring(1, s.length - 1).trim())) {
+      s = s.substring(1, s.length - 1).trim();
+    }
     if (!s.contains('Matrix(') || _looksLikeMatrix(s)) return s;
     String? part(String text) => _reduce(text, engine, depth + 1);
 
@@ -126,6 +137,19 @@ class MatrixEvaluator {
     final left = part(s.substring(0, at)), right = part(s.substring(at + 1));
     if (left == null || right == null) return null;
     final op = s[at];
+    // `A * [5, 6]`: a vector is a column on the right and a row on the left.
+    if (_looksLikeMatrix(left) && _isVector(right) ||
+        _isVector(left) && _looksLikeMatrix(right)) {
+      if (op != '*') {
+        throw const FormatException('a matrix and a vector can only be multiplied');
+      }
+      final column = _isVector(right);
+      final items = _topLevel(column ? right : left);
+      final product = _cells(column
+          ? _times(left, _literal([for (final x in items) [x]]), engine)
+          : _times(_literal([items]), right, engine));
+      return '[${column ? product.map((r) => r.single).join(', ') : product.single.join(', ')}]';
+    }
     switch ((_looksLikeMatrix(left), _looksLikeMatrix(right))) {
       case (false, false):
         return '($left)$op($right)';
@@ -149,6 +173,27 @@ class MatrixEvaluator {
             ? 'number $op matrix is not defined'
             : 'a matrix and a number cannot be added');
     }
+  }
+
+  /// `[5, 6]`, not `[[1, 2], [3, 4]]`
+  static bool _isVector(String s) =>
+      s.startsWith('[') &&
+      s.endsWith(']') &&
+      s.indexOf('[', 1) < 0 &&
+      s.indexOf(']') == s.length - 1 &&
+      s.length > 2;
+
+  static List<String> _topLevel(String vector) {
+    final out = <String>[];
+    var level = 0, from = 1;
+    for (var i = 1; i < vector.length - 1; i++) {
+      if (vector[i] == '(') level++;
+      if (vector[i] == ')') level--;
+      if (vector[i] != ',' || level != 0) continue;
+      out.add(vector.substring(from, i).trim());
+      from = i + 1;
+    }
+    return out..add(vector.substring(from, vector.length - 1).trim());
   }
 
   static List<List<String>> _cells(String literal) {

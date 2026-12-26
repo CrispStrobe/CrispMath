@@ -479,6 +479,15 @@ class CalculatorEngine {
       lastResultEvidence = const ResultEvidence(
           ResultAccuracy.exact, ComputationMethod.symbolicEvaluation);
       if (isolated.isEmpty) return '$symbol = (no real solutions)';
+      // `17.4576 + 360*n`: nobody reads degrees from `180*asin(3/10)/pi`.
+      final degrees = isolated.map(EquationIsolation.inDegrees).toList();
+      if (!degrees.contains(null)) {
+        lastResultEvidence = const ResultEvidence(
+            ResultAccuracy.approximate, ComputationMethod.symbolicEvaluation);
+        return degrees.length == 1
+            ? '$symbol ≈ ${degrees.single}'
+            : '$symbol ≈ {${degrees.join(', ')}}';
+      }
       return isolated.length == 1
           ? '$symbol = ${isolated.single}'
           : '$symbol = {${isolated.join(', ')}}';
@@ -1259,6 +1268,12 @@ class CalculatorEngine {
         return 'Error: precision must be in 1..10000';
       }
       return getSqrt2WithPrecision(n);
+    }
+
+    // sqrt(3, N)
+    m = RegExp(r'^sqrt\s*\(\s*(\d+)\s*,\s*(\d+)\s*\)$').firstMatch(trimmed);
+    if (m != null) {
+      return evalfPrecision('sqrt(${m[1]})', int.tryParse(m[2]!) ?? 0);
     }
 
     // isprime / nextprime / prevprime: single arbitrary-precision

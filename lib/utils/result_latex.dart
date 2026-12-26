@@ -14,7 +14,9 @@ const _functions = {
   'cbrt', 'abs', 'sign', 'pi', 'oo', 'gamma', 'factorial', 'erf',
 };
 
-final RegExp _solution = RegExp(r'^([A-Za-z]) (=|≈) (.+)$');
+final RegExp _solution = RegExp('^([A-Za-z]|${_greek.join('|')}) (=|≈) (.+)\$');
+
+const _greek = {'theta', 'alpha', 'beta', 'phi', 'omega', 'lambda'};
 
 /// LaTeX for [result], or null if plain text says it better.
 String? resultLatex(String result, {String Function(String)? show}) {
@@ -111,7 +113,8 @@ String? resultLatex(String result, {String Function(String)? show}) {
     final drawn = draw(text);
     return drawn == null || !text.contains('≠') ? drawn : '$drawn${_whole(text, 'x')}';
   }
-  final (name, list) = (solution[1]!, solution[3]!);
+  final list = solution[3]!;
+  final name = _greek.contains(solution[1]) ? formulaLatex(solution[1]!)! : solution[1]!;
   final sign = solution[2] == '=' ? '=' : r'\approx ';
   if (!list.startsWith('{') || !list.endsWith('}')) {
     if (list.contains(',')) return draw(text);
@@ -163,7 +166,7 @@ bool speaksForItself(String result) =>
 
 /// `n ∈ ℤ` for the solutions of a periodic equation.
 String _whole(String list, String unknown) {
-  final n = RegExp(r'\*([nkm])(?=$|[,}])').firstMatch(list)?[1];
+  final n = RegExp(r'(?:\*|\b(?:30|45|60|72|90|120|180|360|720))([nkm])(?=$|[,}])').firstMatch(list)?[1];
   return n == null || n == unknown ? '' : '\\quad ($n\\in\\mathbb{Z})';
 }
 
@@ -193,6 +196,7 @@ bool _isSymbolic(String text) {
   return RegExp(r'[A-Za-z_][A-Za-z_0-9]*').allMatches(text).every((m) =>
       m[0]!.length == 1 ||
       _functions.contains(m[0]) ||
+      _greek.contains(m[0]) ||
       RegExp(r'^[A-Za-z]_?\d$').hasMatch(m[0]!) ||
       // `1.5e` of `1.5e-7`
       m.start > 0 && RegExp(r'\d').hasMatch(text[m.start - 1]) &&

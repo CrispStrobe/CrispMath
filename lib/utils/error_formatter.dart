@@ -31,6 +31,8 @@ class EngineErrorFormatter {
       raw.endsWith(' = (no solutions)') || raw.endsWith(' = (no real solutions)');
 
   static String format(String raw, AppLocalizations t) {
+    // `v = [5, 6]` says it all; `Stored Y1` needs the word.
+    if (RegExp(r'^Stored [^=()]+ = .').hasMatch(raw)) return raw.substring(7);
     if (raw.startsWith('Stored ')) return t.historyStored(raw.substring(7));
     if (raw.startsWith('Defined ')) return t.historyDefined(raw.substring(8));
     if (raw.endsWith(' = (no solutions)')) return t.resultNoSolution;
