@@ -4,6 +4,8 @@
 // in grams`, `line through (1,2) and (3,8)`, `gravity on mars`. Like those of
 // everyday_questions.dart they become input of the calculator language.
 
+import 'number_separators.dart' show readNumbers;
+import 'number_words.dart';
 import '../engine/calc/calc_convert.dart' show hasMeaning;
 import '../engine/calc/calc_datasets.dart';
 import '../engine/calc/calc_units.dart';
@@ -31,6 +33,8 @@ String? readWordedQuestion(String s) =>
 
 // === Numbers and how they are written ======================================
 
+final _amountUnit = _re(r'^(?:kg|kilos?|g|grams?|gramm|mg|lbs?|pounds?|pfund|oz|ounces?|l|liters?|litres?|ml|cl|gal|gallons?|m|cm|mm|km|miles?|mi|ft|feet|yd|h|hours?|stunden?|min|minutes?|minuten?|days?|tage?)$');
+
 const _ordinals = {
   'third': 3, 'dritte': 3, 'fourth': 4, 'vierte': 4, 'fifth': 5, //
   'fünfte': 5, 'sixth': 6, 'sechste': 6, 'seventh': 7, 'eighth': 8,
@@ -45,7 +49,7 @@ const _places = {
 /// `5th root of 32`, `17/5 as mixed number`, `round 2.56 to nearest tenth`
 String? _written(String s) {
   final root = _re('^(?:the )?(?:(\\d+)(?:st|nd|rd|th|te|\\.|e|ª|ᵉ)|(${_ordinals.keys.join('|')})) '
-          r'(?:root|wurzel|racine|raíz) (?:of|von|aus|de) (\d[\d.]*|\([^()]+\))$')
+          r'(?:root|wurzel|racine|raíz) (?:(?:of|von|aus|de) )?(\d[\d.]*|\([^()]+\))$')
       .firstMatch(s);
   if (root != null) {
     return 'root(${root[3]}, ${root[1] ?? _ordinals[root[2]!.toLowerCase()]})';
@@ -115,6 +119,67 @@ String? _written(String s) {
   // `how far at 80 km/h in 3 hours`
   final far = _re(r'^(?:how far|distance|wie weit)(?: (?:do|can|would|will) (?:i|you|we) (?:get|go|travel|drive))? (?:at|with|mit|bei) (\d+(?:[.,]\d+)? ?(?:km/h|kmh|mph|m/s)) (?:in|for|during) (\d+(?:[.,]\d+)? ?[a-z]+)$').firstMatch(s);
   if (far != null) return '${far[1]!.replaceFirst('kmh', 'km/h')} * ${far[2]} to ${far[1]!.contains('mph') ? 'mi' : far[1]!.contains('m/s') ? 'm' : 'km'}';
+  // `12345 in words`, `80 en toutes lettres`
+  final written = _re(r'^(?:(?:write|spell)(?: out)? )?(-?\d[\d.,]*) (?:(?:in|as|to) (words)|in (worten)|en (?:toutes )?(lettres)|en (letras|palabras))$').firstMatch(s) ??
+      _re(r'^spell(?: out)? (-?\d[\d.,]*)$').firstMatch(s);
+  if (written != null) {
+    final number = readNumbers(written[1]!);
+    String? asked(int i) => written.groupCount < i ? null : written[i];
+    final words = number.problem != null
+        ? null
+        : numberInWords(number.text.replaceFirst(',', '.'),
+            asked(3) != null ? 'de' : asked(4) != null ? 'fr' : asked(5) != null ? 'es' : 'en');
+    if (words != null) return '"$words"';
+  }
+  // `1/x + 1/(x+1) as one fraction`
+  final joined = _re(r'^(?:(?:write|combine) )?(.*[a-z].*?) (?:(?:as|into|to) (?:one|a (?:single|common)) fraction|als (?:ein(?:en)? )?(?:gemeinsame[rn]? )?bruch|en una sola fracción|en une seule fraction)$').firstMatch(s);
+  if (joined != null && joined[1]!.contains('/')) return 'simplify(${joined[1]})';
+  // `if 3 kg cost 12 €, how much is 5 kg`, `3 Äpfel kosten 2 €, was kosten 7`
+  final three = _re('^(?:if |when |wenn |si )?(\\d+(?:\\.\\d+)?) ?([a-zà-öø-ÿ]+)? (?:costs?|are|is|kosten|kostet|coûtent|coûte|cuestan|cuesta) '
+          '([€\$£]? ?\\d+(?:[.,]\\d+)? ?(?:[€\$£]|[a-z]{3})?),? '
+          '(?:(?:then |dann )?(?:how much|what|was|wie ?viel|combien|cuánto) (?:(?:do|does|is|are|will|would|for|about|kosten|kostet|coûtent|coûte|cuestan|cuesta) )*)?'
+          '(\\d+(?:\\.\\d+)?)(?: ?([a-zà-öø-ÿ]+))??(?: (?:costs?|kosten))?\$')
+      .firstMatch(s);
+  if (three != null) {
+    final one = three[2], other = three[5] ?? one;
+    final measured = one != null && other != null && _amountUnit.hasMatch(one) && _amountUnit.hasMatch(other);
+    String amount(String n, String? unit) => measured ? '($n $unit)' : n;
+    if (measured || one == null || !_amountUnit.hasMatch(other!)) {
+      return '${three[3]} / ${amount(three[1]!, one)} * ${amount(three[4]!, other)}';
+    }
+  }
+  // `1920x1080 aspect ratio`
+  final screen = _re(r'^(?:(?:aspect ratio|seitenverhältnis)(?: (?:of|for|von))? )?(\d{2,5}) ?[x×:] ?(\d{2,5})(?: (?:aspect ratio|seitenverhältnis))?$').firstMatch(s);
+  if (screen != null && _re('aspect|seitenv').hasMatch(s)) {
+    final a = int.parse(screen[1]!), b = int.parse(screen[2]!), d = a.gcd(b);
+    if (d > 0) return '"${a ~/ d}:${b ~/ d}"';
+  }
+  // `1.75 m to ft in`, `1000000 s in days hours minutes`
+  final mixed = _re(r'^(.*\d.*?) (to|in|as|nach) ((?:(?:ft|feet|foot|yd|yards?|in|inch(?:es)?|lbs?|pounds?|oz|ounces?|weeks?|days?|d|hours?|h|min|minutes?|s|seconds?)(?:, ?(?:and )?| and | |$)){2,})$').firstMatch(s);
+  if (mixed != null) {
+    return '${mixed[1]} to ${mixed[3]!.trim().split(_re(', ?(?:and )?| and | ')).join(' + ')}';
+  }
+  // `2/3 als Dezimalzahl`
+  final decimal = _re(r'^(.*\d.*) (?:as a|als|en|como|comme) (?:decimal(?: number)?|dezimal(?:zahl|bruch)|kommazahl|nombre décimal|número decimal)$').firstMatch(s);
+  if (decimal != null) return '${decimal[1]} to decimal';
+  // Drinks: `12 oz in ml`
+  final ounces = _re(r'^(\d[\d.]*) ?oz (to|in|as|en) (ml|cl|l|liters?|litres?|cups?)$').firstMatch(s);
+  if (ounces != null) return '${ounces[1]} fl_oz to ${ounces[3]}';
+  // `10k parallel 4.7k`, resistors
+  final beside = _re(r'^\d[\d.]*(?: ?(?:k|m)?(?: ?ohms?|Ω|Ω)?)?(?: ?(?:\|\||∥|parallel(?: (?:to|with|zu|mit))?) ?\d[\d.]*(?: ?(?:k|m)?(?: ?ohms?|Ω|Ω)?)?)+$').hasMatch(s);
+  if (beside) {
+    final parts = s.split(_re(r' ?(?:\|\||∥|parallel(?: (?:to|with|zu|mit))?) ?')).map((p) => p
+        .replaceFirst(RegExp(r' ?k$'), '*1000')
+        .replaceFirst(RegExp(r' ?M$'), '*10^6'));
+    return 'parallel(${parts.join(', ')})';
+  }
+  if (_re(r'^(?:the )?root \d[\d.]*$').hasMatch(s)) return 'sqrt(${s.split(' ').last})';
+  // `10 permute 3`
+  final order = _re(r'^(\d+) (?:permute|pick|permutations? of) (\d+)$').firstMatch(s);
+  if (order != null) return 'nPr(${order[1]}, ${order[2]})';
+  // `binomial n=10 p=0.5 k=3`
+  final tries = _re(r'^binomial(?: distribution)?,? n ?= ?(\d+),? p ?= ?(\d*\.?\d+ ?%?),? (?:k|x) ?= ?(\d+)$').firstMatch(s);
+  if (tries != null) return 'binompmf(${tries[3]}, ${tries[1]}, ${tries[2]})';
   // `0.333... as fraction`: the last digits repeat
   final again = _re(r'^(\d*)\.(\d*?)(\d+?)\3{2,}\d?(?:\.{3}|…)(?: (?:as|to|als|in)(?: an?)? (?:fraction|bruch))?$').firstMatch(s);
   if (again != null) {
@@ -594,12 +659,12 @@ String? _interest(String s) {
   const rate = '$_number ?(?:%|percent|prozent)';
   const years = r'(\d+(?:\.\d+)?) ?(?:years?|yrs?|jahre?n?|ans|années|años)';
   // The interest alone; `1000 at 5% for 10 years` is what it grows to.
-  final earned = _re('^(compound|simple) interest(?: (?:on|of|for))? $amount,?(?: at)? $rate,?'
-              '(?: (?:for|over))? $years\$')
+  final earned = _re('^(?:(compound|simple) )?(?:interest|zinsen|intérêts|intereses)(?: (?:on|of|for|auf|für|von|sur|sobre|de))? $amount,?(?: (?:at|bei|zu|mit|à|al))? $rate,?'
+              '(?: (?:for|over|für|über|in|pendant|sur|durante|en))? $years\$')
       .firstMatch(s);
   if (earned != null) {
     final [p, r, n] = [for (var i = 2; i < 5; i++) earned[i]!];
-    return earned[1]!.toLowerCase() == 'simple'
+    return earned[1]?.toLowerCase() == 'simple'
         ? '$p * $r/100 * $n to 2 decimals'
         : '$p * ((1 + $r/100)^$n - 1) to 2 decimals';
   }
@@ -691,12 +756,24 @@ String? _motion(String s) {
   if (speed != null) {
     return '${speed[1]} ${speed[2]} / (${speed[3]} ${_plainUnit(speed[4]!) ?? speed[4]})';
   }
+  // `marathon in 4 hours pace`, `40 min for 5 miles`
+  s = s.replaceFirstMapped(_re(r'\b(half[- ]?|halb)?marathon\b'), (m) => m[1] == null ? '42.195 km' : '21.0975 km');
+  final run = _re('^$_number ?(h|hours?|min|minutes?|minuten?) (?:for|für|pour|para) $_number ?(km|miles?|mi)(?: (?:pace|tempo|allure|ritmo))?\$').firstMatch(s);
+  if (run != null) s = '${run[3]} ${run[4]} in ${run[1]} ${run[2]} pace';
   // `pace 10 km 50 min`, `10 km in 50 min pace`
   final pace = _re('^(?:(?:my |running )?(?:pace|tempo|allure|ritmo)(?: of| for| von| bei| de)? )$_number ?(km|miles?|mi) (?:in |en )?$_number ?(h|hours?|min|minutes?|minuten?)\$')
           .firstMatch(s) ??
       _re('^$_number ?(km|miles?|mi) (?:in|en) $_number ?(h|hours?|min|minutes?|minuten?) (?:pace|tempo|allure|ritmo)\$').firstMatch(s);
   if (pace != null) {
     final far = pace[2]!.toLowerCase().startsWith('m') ? 'mi' : 'km';
+    // `5:41 min/km`, as a watch shows it
+    final seconds = (double.parse(pace[3]!) *
+            (pace[4]!.toLowerCase().startsWith('h') ? 3600 : 60) /
+            double.parse(pace[1]!));
+    if (seconds.isFinite && seconds.round() % 60 != 0) {
+      final s = seconds.round();
+      return '"${s ~/ 60}:${'${s % 60}'.padLeft(2, '0')} min/$far"';
+    }
     return '${pace[3]} ${pace[4]!.toLowerCase().startsWith('h') ? 'h' : 'min'} / (${pace[1]} $far) to min/$far';
   }
   // `40 h/week * 25 €/h`: hours over weeks would be a mere number.

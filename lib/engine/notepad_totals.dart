@@ -279,6 +279,10 @@ extension on NotepadEvaluator {
     if (m != null) {
       final words = m[1]!.trim().split(RegExp(r'\s+'));
       if (words.any((w) => _questionWord.hasMatch(w) || isKnown(w))) return null;
+      // `Steuer von 119` asks for more than 119.
+      if (const {'of', 'from', 'von', 'vom', 'aus', 'de', 'du', 'on', 'auf'}.contains(words.last.toLowerCase())) {
+        return null;
+      }
       rest = m[2]!;
       // `Shirt 20% off 80 €` has brackets by now; `sqt (9)` came with them.
       if (rest.startsWith('(') && typed.contains('(')) return null;

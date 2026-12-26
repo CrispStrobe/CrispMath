@@ -36,6 +36,16 @@
   multiplied by the minute. What is stored reads `v = [5, 6]`, without the word.
 - The notepad answers `x^2 = 2, x > 0`, as the calculator did; it took the question for an
   inequality. `10 apples / 4` is `2.5 apples`.
+- `12345 in words`, also `in Worten`, `en toutes lettres` and `en letras`. The rule of three:
+  `if 3 kg cost 12 €, how much is 5 kg`. `x^2 + y with x = 3, y = 2`, `1/x + 1/(x+1) as one
+  fraction`, `20% off 80 plus 19% tax`, `1.75 m in ft in`, `1920x1080 aspect ratio`,
+  `10 permute 3`. `0.(3)` is 1/3 and was 0; `1/half a million` was 2,500,000; `sum k=1 to 10
+  of k^2` was stored under the name `sum k`.
+- `Wurzel 16` was 16 on a notepad page and `square root 16` a product of names; both are 4.
+  `10k parallel 4.7k`, `interest on 1000 at 3% for 5 years`, `100 MHz wavelength`, `12 oz in ml`
+  and `marathon in 4 hours pace`, which is `5:41 min/km`.
+- Words, a pace and lengths in feet and inches are text on a notepad page and no formula in
+  italics; `r` in `2 pi r with r = 3` is not called free.
 - Every example of the function reference was tried in the calculator and the notepad.
   `solvewithin(…)`, `unit([3, 4])` and `sqrt(3, 30)` did not work as it shows them; its answers
   for an `rref`, a t-test and two χ² tests were wrong. Eigenvalues are `2 + i`, not `2 + 1i`.

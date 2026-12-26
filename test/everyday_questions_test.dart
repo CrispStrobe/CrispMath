@@ -7,6 +7,7 @@ import 'package:crisp_math/engine/calculator_engine.dart';
 import 'package:crisp_math/utils/everyday_questions.dart';
 import 'package:crisp_math/utils/input_notation.dart';
 import 'package:crisp_math/utils/spoken_math.dart';
+import 'package:crisp_math/utils/written_names.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final day = DateTime(2026, 3, 10, 14, 30);
@@ -556,5 +557,72 @@ void main() {
       '100 km / 2 h': '50 km/h',
       '3 significant figures of 1234.5': '1230',
     });
+  });
+
+  test('a number is shared by all of what comes after the sign', () {
+    const cases = {
+      // Was 2500000.
+      '1/half a million': '1/(1/2 * 10^6)',
+      '3 / a third of 6': '3 / (1/3 * 6)',
+      '12 / three quarters': '12 / (3/4)',
+      '0.(3)': '(3/9)',
+      '2.(142857)': '(2142855/999999)',
+    };
+    cases.forEach((s, formula) => expect(readPhrases(s), formula, reason: s));
+    expect(readPhrases('2.5(3)'), '2.5(3)');
+    expect(readPhrases('12345 in words'), startsWith('"twelve'));
+  });
+
+  test('taxes after a discount, shared tips and places', () {
+    answers({
+      '20% off 80 plus 19% tax': '76.16',
+      'tip 18% on 64.50 split 3': '25.37',
+      '3.14159 rounded to 2 places': '3.14',
+      '10 permute 3': '720',
+      'binomial n=10 p=0.5 k=3': '0.1171875',
+    });
+  });
+
+  test('the rule of three, mixed units and the shape of a screen', () {
+    answers({
+      'if 3 kg cost 12 €, how much is 5 kg': '20 EUR',
+      '500 g cost 3 €, 2 kg': '12 EUR',
+      '3 apples cost 6 €, how much do 7 cost': '14 EUR',
+      '3 Äpfel kosten 6 €, was kosten 7 Äpfel': '14 EUR',
+      '1000000 s in days hours minutes': '11 d + 13 h + 46.6666666667 min',
+      '1920x1080 aspect ratio': '16:9',
+      '19% MwSt auf 250 €': '47.5 EUR',
+      '10% Rabatt auf 80': '72',
+      '10k parallel 4.7k': '3197.27891156463',
+      '40 min for 5 miles': '8 min/mi',
+      'marathon in 4 hours pace': '5:41 min/km',
+      '2/3 als Dezimalzahl': '0.666666666666667',
+      '12 oz in ml': '354.88235475 mL',
+      '100 MHz wavelength': '2.99792458 m',
+      'square root 16': '4',
+      'what is the square root of 144': '12',
+      'root 16': '4',
+      '10k || 4.7k': '3197.27891156463',
+      'interest on 1000 at 3% for 5 years': '159.27',
+      'Zinsen auf 1000 € bei 3% für 5 Jahre': '159.27 EUR',
+      'Wurzel 16': '4',
+      '4th root 81': '3',
+    });
+  });
+
+  test('values behind a formula', () {
+    const cases = {
+      '2 pi r with r = 3': '2 pi r where r = 3',
+      'x^2 + y with x = 3, y = 2': 'x^2 + y where x = 3 and y = 2',
+      'x^2 + y mit x = 3 und y = 2': 'x^2 + y where x = 3 and y = 2',
+      // Its own questions
+      'x^2 = a for x = 2': null,
+      'price 80 with x = 3': null,
+      'x^2 with z = 3': null,
+    };
+    cases.forEach((s, read) => expect(readNotation(s).contains(' where '), read != null, reason: s));
+    expect(readNotation('x^2 + y with x = 3, y = 2'), cases['x^2 + y with x = 3, y = 2']);
+    expect(readNotation('sum k=1 to 10 of k^2'), 'sum(k^2, k, 1, 10)');
+    expect(writtenDefinition('sum k = 1 to 10 of k^2'), isNull);
   });
 }

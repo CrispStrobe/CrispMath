@@ -96,4 +96,13 @@ void main() {
       expect(speaksForItself(s), isFalse, reason: s);
     }
   });
+
+  test('words, times and lengths are no formulas', () {
+    for (final s in ['forty-five', 'twelve thousand', 'zwölf', '5:41 min/km', '5 ft + 8.9 in', 'sunrise']) {
+      expect(isPlainText(s), isTrue, reason: s);
+    }
+    for (final s in ['x + y', 'x', 'pi', 'theta', '2 - x', 'sin(x)', '5:4', 'x = 3', 'a b']) {
+      expect(isPlainText(s), isFalse, reason: s);
+    }
+  });
 }

@@ -45,6 +45,10 @@ final _joining = RegExp(
 
 /// [s] as a calculation, or null if it names no such quantity.
 String? readPhysics(String s) {
+  // `100 MHz wavelength`
+  s = s.replaceFirstMapped(
+      _re(r'^(\d[\d.]* ?(?:[kMGT]?Hz|[mnµ]?m|cm|km)) (wavelength|frequency|wellenlänge|frequenz|fréquence|frecuencia)$'),
+      (m) => '${m[2]} ${m[1]}');
   for (final (names, formulas, unit) in _formulas) {
     final m = _re('^(?:calculate |find |what is )?(?:the |die |der |das |la |le |el )?(?:$names)(?=[\\s:=])(.*\\d.*)\$')
         .firstMatch(s);

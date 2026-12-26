@@ -164,6 +164,16 @@ bool speaksForItself(String result) =>
         .hasMatch(result) ||
     _places(result) != null;
 
+/// Whether [result] is words, a time or lengths in several units, and no
+/// formula: `forty-five`, `5:41 min/km`, `5 ft + 8.9 in`.
+bool isPlainText(String result) {
+  final text = result.trim();
+  return RegExp(r'^[\p{L}]{2,}(?:[ -][\p{L}]{2,})+$', unicode: true).hasMatch(text) ||
+      RegExp(r'^[\p{L}]{4,}$', unicode: true).hasMatch(text) && !_greek.contains(text) ||
+      RegExp(r'^\d+:\d\d [a-z]').hasMatch(text) ||
+      RegExp(r'^-?[\d.]+ [A-Za-zµ]+(?: \+ [\d.]+ [A-Za-zµ]+)+$').hasMatch(text);
+}
+
 /// `n ∈ ℤ` for the solutions of a periodic equation.
 String _whole(String list, String unknown) {
   final n = RegExp(r'(?:\*|\b(?:30|45|60|72|90|120|180|360|720))([nkm])(?=$|[,}])').firstMatch(list)?[1];
