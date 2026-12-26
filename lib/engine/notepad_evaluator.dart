@@ -25,7 +25,7 @@ import '../services/linear_system_arguments.dart';
 import '../utils/input_notation.dart';
 import '../utils/written_names.dart';
 import 'curve_questions.dart';
-import '../utils/spoken_math.dart' show factorBefore, spellOutPi;
+import '../utils/spoken_math.dart' show factorBefore, plainValues, spellOutPi;
 import '../services/integral_arguments.dart';
 
 part 'notepad_syntax.dart';
@@ -924,6 +924,20 @@ class NotepadEvaluator {
     }
 
     var (result, evidence) = await compute(preprocessed);
+    if (result.startsWith('Error') && _anyWord.hasMatch(preprocessed)) {
+      // `2 weeks after start`, now that start is a date
+      final values = plainValues(preprocessed);
+      final read = readNotation(values);
+      if (read != values && line.source == dispatchedSource) {
+        cancellation?.check();
+        final (value, how) = await compute(read);
+        if (!value.startsWith('Error')) {
+          (result, evidence) = (value, how);
+          final names = _unboundIdentifierWords(read);
+          freeVars.removeWhere((name) => !names.contains(name));
+        }
+      }
+    }
     if (result.startsWith('Error') || _labelledDebit.hasMatch(line.source)) {
       // `Lunch 12.50 €`: the words are what the amount is for.
       final amount = _withoutLabel(
@@ -1005,6 +1019,7 @@ class NotepadEvaluator {
     }
   }
 
+  static final _anyWord = RegExp(r'[A-Za-zÀ-ÿ]{3}');
   static final _valueWithUnit =
       RegExp(r'^-?[\d.]+(?:e[+-]?\d+)?(?:$|:\d| (?![-+*/=<>])(?!.* [-+*=<>] ))|^\d{4}-\d\d-\d\d(?: \d|$)');
 

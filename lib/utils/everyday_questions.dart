@@ -449,7 +449,7 @@ String? _dates(String s, DateTime now) {
 
 // === Percentages ===========================================================
 
-const _amount = r'([$€£¥]?\s?-?\d+(?:[.,]\d+)*(?:\s?[$€£¥])?)';
+const _amount = r'([$€£¥]?\s?-?\d+(?:[.,]\d+)*(?:\s?[$€£¥]|\s(?:EUR|USD|GBP|CHF|JPY)\b)?)';
 const _pct = r'(?:%|per\s?cent|percent(?:age)?|prozent|pour\s?cent(?:age)?|'
     r'por\s?ciento|porcentaje)';
 const _what = '(?:what|which|wie\\s?viel|welche[rs]?|combien\\s+de|quel|qu[ée]|cu[áa]nto)';

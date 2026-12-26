@@ -479,6 +479,15 @@ class CalculatorEngine {
       lastResultEvidence = const ResultEvidence(
           ResultAccuracy.exact, ComputationMethod.symbolicEvaluation);
       if (isolated.isEmpty) return '$symbol = (no real solutions)';
+      // `17.4576 + 360*n`: nobody reads degrees from `180*asin(3/10)/pi`.
+      final degrees = isolated.map(EquationIsolation.inDegrees).toList();
+      if (!degrees.contains(null)) {
+        lastResultEvidence = const ResultEvidence(
+            ResultAccuracy.approximate, ComputationMethod.symbolicEvaluation);
+        return degrees.length == 1
+            ? '$symbol ≈ ${degrees.single}'
+            : '$symbol ≈ {${degrees.join(', ')}}';
+      }
       return isolated.length == 1
           ? '$symbol = ${isolated.single}'
           : '$symbol = {${isolated.join(', ')}}';

@@ -519,9 +519,16 @@ class CalcParser {
         }
         final dividend = left;
         final divisorStart = _i;
+        final unit = op == '/' ? _perUnit(left) : null;
+        if (unit != null) {
+          left = BinaryNode('/', left, unit);
+          return;
+        }
         var right = _unary();
         final fraction = dividend is NumberNode &&
-            _tokens[divisorStart - 2].type == _T.number;
+            _tokens[divisorStart - 2].type == _T.number &&
+            // not `1/(10 cm)`, which is a reciprocal length
+            _tokens[divisorStart].type == _T.number;
         if (op == '/' && !fraction && _isBareQuantity(right)) {
           right = _rate(right);
         }
@@ -559,6 +566,29 @@ class CalcParser {
       }
       return left;
     }
+  }
+
+  /// The s of `9.81 m/s^2` and the h of `50 km/h` right after a unit: seconds
+  /// and hours, even where there is an s or an h.
+  CalcNode? _perUnit(CalcNode quantity) {
+    if (!(_endsWithUnit(quantity) || _unitEnd == _i - 1) ||
+        _t.type != _T.name ||
+        _t.spaced ||
+        _tokens[_i - 1].spaced ||
+        !const {'s', 'h', 'min', 's2', 's3'}.contains(_t.text) ||
+        !isVariable(_t.text)) {
+      return null;
+    }
+    final unit = _unitAt(_t.text)!;
+    _noteUnit(_t);
+    _i++;
+    CalcNode name = NameNode(unit.$1, asUnit: true);
+    if (unit.$2 != 1) name = BinaryNode('^', name, NumberNode(Num.int(unit.$2)));
+    if (_isOp('^')) {
+      _i++;
+      name = BinaryNode('^', name, _signedPower());
+    }
+    return name;
   }
 
   /// `10 GB / 5 MB/s`: the unit written in one piece after a divisor is one
@@ -662,6 +692,13 @@ class CalcParser {
       if (_wordOperators.contains(_t.text) && _startsOperand(1)) break;
       if (_peek().text == '(' && !_peek().spaced && isFunction(_t.text)) break;
       if (!_t.spaced && isVariable(_t.text)) break;
+      // `1/2 m v^2` with an m and a v
+      if (isVariable(_t.text) &&
+          _peek().type == _T.name &&
+          _peek().text != _t.text &&
+          isVariable(_peek().text)) {
+        break;
+      }
       if (!afterNumber && (isVariable(_t.text) || !_isUnitContext(left))) break;
       _noteUnit(_t);
       _i++;
@@ -710,7 +747,11 @@ class CalcParser {
   /// The units of time in the source: `h`, `min`.
   final Set<String> timeUnits = {};
 
+  /// The token after the last unit
+  int _unitEnd = -1;
+
   void _noteUnit(_Token t) {
+    _unitEnd = _i + 1;
     if (_timeUnits[t.text] case final String unit) timeUnits.add(unit);
     if (t.text.length > 1 ||
         !RegExp('[A-Za-z]').hasMatch(t.text) ||

@@ -2367,18 +2367,45 @@ class CalculatorScreenState extends State<CalculatorScreen>
     final text = _readNames(input);
     // `3 g` is three times g once there is a g.
     final lone = UnitExpressionEvaluator.loneQuantity.firstMatch(text);
-    if (lone != null && _appState.userVariables.containsKey(lone[1])) {
+    if (lone != null &&
+        _appState.userVariables.containsKey(lone[1]) &&
+        !UnitExpressionEvaluator.staysUnit(
+            text, _appState.userVariables[lone[1]])) {
       return '${text.substring(0, text.lastIndexOf(lone[1]!)).trim()}*${lone[1]}';
     }
     return _readNotationOf(text);
   }
 
-  String _readNotationOf(String text) => _isDate(text.trim()) ||
+  String _readNotationOf(String text) {
+    final read = _inNotation(text);
+    // `180 € / 4 nights`, but `5 apples * 3` stays algebra.
+    if (RegExp('[€\$£¥]').hasMatch(text)) {
+      final counted = withoutCounted(
+          text,
+          (word) =>
+              hasMeaning(word) || _appState.userVariables.containsKey(word));
+      if (counted != text) return _inNotation(counted);
+    }
+    if (_unknownWords(read).isEmpty &&
+        !RegExp(r'\btriple\s').hasMatch(read)) {
+      return read;
+    }
+    // `2 weeks after start`, `price with 19% tax`
+    final values = withValues(text, _appState.userVariables);
+    if (values == text) return read;
+    final again = readNotation(values);
+    return _unknownWords(again).isEmpty ? again : read;
+  }
+
+  String _inNotation(String text) => _isDate(text.trim()) ||
           // `start`, a stored date
           _isDate(_appState.userVariables[text.trim()] ?? '')
       // Not two subtractions
       ? '${text.trim()} + 0 days'
-      : readNotation(text,
+      : readNotation(
+          _appState.angleMode == CalcAngleMode.degrees
+              ? trigInDegrees(text, always: true) ?? text
+              : text,
           known: _appState.userVariables.keys.toSet(),
           functions: _appState.userFunctions.keys.toSet());
 

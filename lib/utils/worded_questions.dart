@@ -7,6 +7,7 @@
 import '../engine/calc/calc_datasets.dart';
 import '../engine/calc/calc_units.dart';
 import '../engine/polynomial.dart' show Rational;
+import 'physics_questions.dart';
 
 final _patterns = <String, RegExp>{};
 RegExp _re(String pattern) =>
@@ -23,6 +24,8 @@ String? readWordedQuestion(String s) =>
     _interest(s) ??
     _counting(s) ??
     _motion(s) ??
+    readPhysics(s) ??
+    _named(s) ??
     _written(s);
 
 // === Numbers and how they are written ======================================
@@ -214,17 +217,75 @@ String? _written(String s) {
   return null;
 }
 
+/// `first 10 primes`, `is 144 a perfect square`, `ratio 24:36`
+String? _named(String s) {
+  final first = _re(r'^(?:the |list )?first (\d{1,3}) (?:primes?(?: numbers)?)$').firstMatch(s) ??
+      _re(r'^(?:die )?ersten (\d{1,3}) primzahlen$').firstMatch(s);
+  if (first != null) {
+    final n = int.parse(first[1]!);
+    if (n < 1) return null;
+    return '[${_primes().take(n).join(', ')}]';
+  }
+  final range = _re(r'^(?:the |all |list )?(?:primes|prime numbers|primzahlen|nombres premiers|números primos) '
+          r'(?:between|from|zwischen|von|entre|de) (\d{1,6}) (?:and|to|und|bis|et|à|y|a) (\d{1,6})$')
+      .firstMatch(s);
+  if (range != null) {
+    final from = int.parse(range[1]!), to = int.parse(range[2]!);
+    if (to < from || to - from > 2000) return null;
+    return '[${_primes().skipWhile((p) => p < from).takeWhile((p) => p <= to).join(', ')}]';
+  }
+  final square = _re(r'^(?:is )?(\d{1,15}) (?:is )?(?:an? )?(?:perfect )?(square|cube)(?: number)?$').firstMatch(s);
+  if (square != null && _re('is|perfect').hasMatch(s)) {
+    return square[2]!.toLowerCase() == 'square'
+        ? 'round(sqrt(${square[1]}))^2 == ${square[1]}'
+        : 'round(cbrt(${square[1]}))^3 == ${square[1]}';
+  }
+  final whole = _re(r'^is (\d{1,9}) (?:an? )?perfect(?: number)?$').firstMatch(s);
+  if (whole != null) return 'sum(divisors(${whole[1]})) == 2*${whole[1]}';
+  final ratio = _re(r'^(?:the |simplify )?(?:ratio|verhältnis)(?: (?:of|von))? (\d{1,12}) ?(?::|/|to|and|zu|und) ?(\d{1,12})$').firstMatch(s);
+  if (ratio != null && int.parse(ratio[2]!) != 0) return '${ratio[1]}/${ratio[2]}';
+  // `3 is to 4 as x is to 12`
+  final like = _re(r'^(\S+) is to (\S+) as (\S+) is to (\S+)$').firstMatch(s);
+  if (like != null) return '${like[1]}/${like[2]} = ${like[3]}/${like[4]}';
+  final form = _re(r'^(?:scientific notation|wissenschaftliche schreibweise)(?: (?:of|for|von))?:? (\S*\d\S*)$').firstMatch(s);
+  if (form != null) return '${form[1]} to sci';
+  final roman = _re(r'^(?:the )?(?:roman numerals?|römische zahl)(?: (?:of|for|von|für))? (\d{1,4})$').firstMatch(s);
+  if (roman != null) return '${roman[1]} to roman';
+  final score = _re(r'^z[- ]?score(?: (?:of|for))? (-?[\d.]+),? (?:with )?(?:mean|average|mu|μ) ?=? ?(-?[\d.]+),?(?: and)? (?:sd|stdev|std|sigma|σ|standard deviation) ?=? ?([\d.]+)$').firstMatch(s);
+  if (score != null) return '(${score[1]} - (${score[2]}))/${score[3]}';
+  final normal = _re(r'^(?:the )?(?:standard )?normal (?:cdf|distribution)(?: (?:of|at|for))? (-?[\d.]+)$').firstMatch(s);
+  if (normal != null) return 'normcdf(${normal[1]})';
+  // `half life 5 years 100 g after 12 years`
+  final decay = _re('^half[- ]?life(?: (?:of|is))? $_number ([a-z]+),? (?:with |and |of )?$_number ?([a-z%]+)?(?: left)? (?:after|in) $_number ([a-z]+)\$').firstMatch(s);
+  if (decay != null) {
+    return '${decay[3]} ${decay[4] ?? ''} * 0.5^((${decay[5]} ${decay[6]})/(${decay[1]} ${decay[2]}))';
+  }
+  return null;
+}
+
+Iterable<int> _primes() sync* {
+  for (var n = 2;; n++) {
+    var prime = true;
+    for (var d = 2; d * d <= n && prime; d++) {
+      prime = n % d != 0;
+    }
+    if (prime) yield n;
+  }
+}
+
 /// `1, 3, 5, 7, ...` and `next number in 2, 4, 8, 16`: how it goes on, if the
 /// rule is plain enough.
 String? _sequence(String s) {
-  final m = _re(r'^(?:(?:what is |what comes )?(?:the )?next (?:numbers?|terms?)? ?(?:in|of|after)?:? ?(?:the )?(?:sequence|series)?:? ?)?'
+  final m = _re(r'^(?:(?:what is |what comes )?(?:the )?next (?:numbers?|terms?)? ?(?:in|of|after)?:? ?(?:the )?(?:sequence|series)?:? ?|'
+              r'(?:the )?(?:(?:arithmetic|geometric|number) (?:sequence|series|progression)|(?:arithmetische|geometrische)? ?folge|zahlenfolge):? ?)?'
               r'((?:-?\d+(?:\.\d+)?, ?){2,}-?\d+(?:\.\d+)?),? ?(\.{2,3}|…|\?)?$')
       .firstMatch(s);
   // `10th term of 3, 7, 11`, `sum of the first 10 terms of 3, 7, 11`
   final far = _re(r'^(?:the )?(?:(\d+)(?:st|nd|rd|th)? term|sum of (?:the )?first (\d+) terms) (?:of|in) (?:the )?(?:sequence|series)?:? ?'
           r'((?:-?\d+(?:\.\d+)?, ?){2,}-?\d+(?:\.\d+)?),? ?(?:\.{2,3}|…)?$')
       .firstMatch(s);
-  if (far == null && (m == null || m[2] == null && !_re('next').hasMatch(s))) {
+  if (far == null &&
+      (m == null || m[2] == null && !_re('next|sequence|series|folge').hasMatch(s))) {
     return null;
   }
   final given = [

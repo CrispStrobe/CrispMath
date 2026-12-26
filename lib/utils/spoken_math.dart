@@ -19,7 +19,7 @@ final _worth = _word(
     'plus|minus|moins|menos|times|multiplied|mal|fois|por|divided|geteilt|'
     'divisé|dividido|entre|power|hoch|puissance|elevado|squared|cubed|quadrat|'
     'carré|cuadrado|root|quadratwurzel|wurzel|racine|raíz|raiz|half|hälfte|moitié|mitad|'
-    r'double|twice|doppelte|percent|prozent|pourcent|cent|ciento|off|on|auf|'
+    r'double|triple|dreifache|twice|doppelte|percent|prozent|pourcent|cent|ciento|off|on|auf|'
     'rabatt|von|de|average|mean|median|sum|durchschnitt|mittelwert|summe|'
     'moyenne|somme|promedio|media|suma|what|calculate|compute|wie|was|combien|'
     'cuánto|cuanto|third|quarter|drittel|viertel|tiers|quart|tercio|cuarto');
@@ -27,6 +27,30 @@ final _money = RegExp(
     r'^(.*[\d.)]\s*)([A-Za-z]{3})(\s+(?:to|in|as|nach|en|à|a)\s+|\s*(?:->|→)\s*)([A-Za-z]{3})$');
 final _warmth = RegExp(
     r'^\s*([-−+]?\d+(?:[.,]\d+)?)\s*°?\s*([FCKfck])(\s+(?:to|in|as|nach|en|à|a)\s+|\s*(?:->|→)\s*)°?\s*([FCKfck])(\s+to\s+\d{1,2}\s+(?:decimals?|digits?))?\s*$');
+
+/// [source] with values in place of the names that have one, for a sentence
+/// such as `2 weeks after start` or `price with 19% tax`.
+String withValues(String source, Map<String, String> values) =>
+    values.isEmpty
+        ? source
+        : plainValues(source.replaceAllMapped(
+            RegExp(r'(?<![\w.\\])[A-Za-z_]\w*(?![\w(])'),
+            (m) => values[m[0]] == null ? m[0]! : '(${values[m[0]]})'));
+
+/// `(80 EUR)` as `80 EUR`: brackets around a single value
+String plainValues(String source) => source.replaceAllMapped(
+    RegExp(r'(?<![\w)])\((\d{4}-\d\d-\d\d|[\d.]+(?: ?[A-Za-zµ°€$£][\w°²³/^]*)?)\)(?!\s*[\^²³!(\w])'
+        r'|(?<![\w)])\((\d{4}-\d\d-\d\d|[\d.]+(?: ?[A-Za-zµ°€$£][\w°²³/^]*)?)\)(?=\s+[a-z]{2})'),
+    (m) => m[1] ?? m[2]!);
+
+/// `180 € / 4 nights`: what is counted, in a product or quotient, is left out.
+/// [isKnown] tells names and units.
+String withoutCounted(String source, bool Function(String) isKnown) =>
+    RegExp(r'[*/×÷]').hasMatch(source)
+        ? source.replaceAllMapped(
+            RegExp(r'(?<=(?<![A-Za-z_\d.])\d+(?:\.\d+)?)\s+([^\W\d_][A-Za-zÀ-ÿ]{2,})(?=\s*(?:[*/×÷]|$))'),
+            (m) => isKnown(m[1]!) ? m[0]! : '')
+        : source;
 
 const _operand = r'(\d+(?:[.,]\d+)*%?|[A-Za-z]\w*|\([^()]*\))';
 const _of = r'(?:of|von|vom|aus|der|de|del|du|des)';
@@ -48,6 +72,8 @@ String readPhrases(String source, {Set<String> known = const {}}) {
       .replaceAll(RegExp(r'''(?<=(?<![\d.])\d{1,3}(?:['’]\d{3})*)['’](?=\d{3}(?!\d|\s*["″]))'''), '')
       .replaceFirst(RegExp(r'(?<=^\s*[A-Za-z]\w*(?:\([^()]*\))?\s*):='), '=');
   source = readLocalWords(source, known: known);
+  // Before `triple` is taken for the triple product
+  source = source.replaceFirst(RegExp(r'^\s*triple\s+(?=[\d$€£][^,]*$)', caseSensitive: false), '3 * ');
   final question = readQuestion(source, known: known);
   if (question != null) source = question;
   source = _mixedNumbers(source);
@@ -170,6 +196,7 @@ String readPhrases(String source, {Set<String> known = const {}}) {
           (m) => 'sqrt(${m[1]})');
   for (final (words, factor) in const [
     ('half|hälfte|moitié|mitad', '1/2'),
+    ('triple|dreifache|das\\s+dreifache', '3'),
     ('double|twice|doppelte|das\\s+doppelte|doble', '2'),
     ('(?:a\\s+|one\\s+|ein\\s+|un\\s+)?(?:third|drittel|tiers|tercio)', '1/3'),
     ('(?:a\\s+|one\\s+|ein\\s+|un\\s+)?(?:quarter|viertel|quart|cuarto)', '1/4'),
@@ -177,7 +204,7 @@ String readPhrases(String source, {Set<String> known = const {}}) {
     s = s.replaceAllMapped(
         RegExp(
             '(?<![$_l\\d_])(?:$words)\\s+(?:$_of\\s+(?=[\\w(])'
-            '${factor == '2' ? '|(?=[\\d(])' : ''})',
+            '${factor == '2' || factor == '3' || words.startsWith('half') ? '|(?=[\\d(])' : ''})',
             caseSensitive: false),
         (_) => '$factor * ');
   }

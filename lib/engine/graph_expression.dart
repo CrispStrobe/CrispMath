@@ -108,9 +108,49 @@ class GraphExpression {
   static final _gap = RegExp(r'(?:^|[({,+\-*/^<>≤≥=])\s*[*/^,)<>≤≥]'
       r'|,\s*$|\.\.|(?<!\d)\.(?!\d)');
 
-  static GraphExpression _read(String typed) {
+  static final _or = RegExp(r'[<>≤≥].*\s(or|oder|ou|o)\s.*[<>≤≥]');
+  static final _span = RegExp(
+      r'^\s*(?:plot\s+|graph\s+)?(.*\S)\s*,?\s+(?:from|von|de|desde|between|zwischen|entre)\s+(?:([a-z]|theta|θ)\s*=\s*)?'
+      r'(\S.*?)\s+(?:to|bis|à|a|hasta|and|und|et|y)\s+(\S.*?)\s*$',
+      caseSensitive: false);
+
+  /// `-2`, `2pi`, `sqrt(2)`, not `a`
+  static bool _isPlace(String s) =>
+      RegExp(r'^(?:[-+*/^().\d\s√π∞]|pi|inf|sqrt|e)+$').hasMatch(s);
+
+  /// `sin x from 0 to pi` with its range in braces, `y < 4 and y > x` with a
+  /// comma.
+  static String _plainWords(String typed) {
+    if (_span.firstMatch(typed) case final m?
+        when _isPlace(m[3]!) &&
+            _isPlace(m[4]!) &&
+            (double.tryParse(m[3]!) ?? double.negativeInfinity) <
+                (double.tryParse(m[4]!) ?? double.infinity)) {
+      final body = m[1]!;
+      final variable = m[2] ??
+          (RegExp(r'(?<![A-Za-z])x(?![A-Za-z])').hasMatch(body) ||
+                  RegExp(r'\dx(?![A-Za-z])').hasMatch(body)
+              ? 'x'
+              : RegExp('theta|θ').hasMatch(body)
+                  ? 'theta'
+                  : RegExp(r'(?<![A-Za-z])t(?![A-Za-z])').hasMatch(body)
+                      ? 't'
+                      : 'x');
+      return '$body {${m[3]} <= $variable <= ${m[4]}}';
+    }
+    if (!RegExp('[<>≤≥]').hasMatch(typed)) return typed;
+    return typed.replaceAll(
+        RegExp(r'(?<=[<>≤≥][^<>≤≥]*?)\s+(?:and|und|et|&&?|∧)\s+(?=[^<>≤≥]*[<>≤≥])'), ', ');
+  }
+
+  static GraphExpression _read(String input) {
+    final typed = _plainWords(input);
     // `x^2 for x > 0`: the word belongs to the range.
     final ranged = _range(typed).$2.isNotEmpty;
+    // Not `2 or x`, a product
+    if (_or.firstMatch(typed) case final m?) {
+      return _wrong(GraphProblem.unknownWords, [m[1]!]);
+    }
     // They would become sliders.
     final between = RegExp(r'(?<=[\s)\d])(?:from|to|von|bis|desde|hasta)(?=[\s(\d-])')
         .allMatches(typed);
@@ -243,7 +283,8 @@ class GraphExpression {
 
   /// How the slot keeps [typed]: a function as its body, since its name is
   /// `Y1`, everything else as an equation with room around its sign.
-  static String stored(String typed) {
+  static String stored(String input) {
+    final typed = _plainWords(input);
     final read = GraphExpression.read(typed);
     if (read.problem != null) return typed;
     if (!read.isFunction) {

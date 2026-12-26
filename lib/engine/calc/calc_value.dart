@@ -207,10 +207,20 @@ Quantity tidyUnit(Quantity q) {
     return Quantity(q.base);
   }
   if (unit.single != null) return q;
+  // `sqrt(100 J / (2 kg))` is a speed.
+  if (unit.factors.length > 1 &&
+      unit.factors.any((f) => f.$2 % Dim.one60 != 0) &&
+      baseUnits(dim).factors.every((f) => f.$2 % Dim.one60 == 0)) {
+    return tidyUnit(convertTo(q, baseUnits(dim)));
+  }
   if (unit.factors.length == 1) {
     final (u, e) = unit.factors.single;
     if (e == -Dim.one60 && u.dim == Dim.base(2)) {
       return convertTo(q, UnitExpr.of(CalcUnits.byName('Hz')!));
+    }
+    // `1/(2 Hz)` is half a second.
+    if (e == -Dim.one60 && u.dim == CalcUnits.byName('Hz')!.dim) {
+      return convertTo(q, UnitExpr.of(CalcUnits.byName('s')!));
     }
     return q;
   }

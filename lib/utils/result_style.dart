@@ -197,6 +197,11 @@ class ResultStyle {
         text = '${value.toStringAsFixed(yen ? 0 : 2)} ${money[2]}';
       }
     }
+    // `0.1 cm⁻¹`, `6.67e-11 m³/(kg·s²)`
+    if (text.contains('^') && RegExp(r'^\S+ [A-Za-zµμΩ°/·()²³^\d-]+$').hasMatch(text)) {
+      text = text.replaceAllMapped(
+          RegExp(r'(?<=[A-Za-zµμΩ])\^(-?\d+)(?![\d.])'), (m) => _superscript(m[1]!));
+    }
     final powers = notation != ResultNotation.automatic;
     if (!powers && !decimalComma && grouping == DigitGrouping.none) return text;
     // `x = 1.5, x = 2` would be unreadable with commas inside the numbers.

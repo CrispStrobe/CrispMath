@@ -42,6 +42,20 @@ class UnitExpressionEvaluator {
   static final loneQuantity = RegExp(
       r'^\s*(?:\d+(?:\.\d*)?|\.\d+)\s*([A-Za-z_][A-Za-z0-9_]*)\s*$');
 
+  /// A number with a unit, `5 kg` or `9.81 m/s^2`
+  static final quantity = RegExp(
+      r'^\(?[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?\s*[A-Za-zµμΩ°%€$£][^+=<>,;\d]*(?:[\^²³]\s*-?\d?[^+=<>,;]*)?\)?$');
+
+  /// Whether `3 m` in [source] is a length even though m has the [value]
+  /// `5 kg`. With `m = 4` it is twelve, and so is `3m` always.
+  static bool staysUnit(String source, String? value) =>
+      value != null &&
+      quantity.hasMatch(value.trim()) &&
+      RegExp(r'^\s*[\d.]+\s').hasMatch(source) &&
+      _tryMatchUnitAt(source.trim(), RegExp(r'[A-Za-z_]').firstMatch(source.trim())!.start,
+              _symbolsLongestFirst)
+          ?.endIndex == source.trim().length;
+
   /// Identifier spans owned by recognized inline unit syntax. Magnitude
   /// identifiers remain worksheet references; placeholder 1 only validates
   /// their grammar positions and is never an evaluation result.

@@ -441,7 +441,8 @@ ParsedNotepadLine classifyNotepadLine(
     return ParsedNotepadLine.flatzinc(body);
   }
   final code = _stripComment(source).trim();
-  final label = _labelOf(code);
+  // `solve for r: A = pi r^2`
+  final label = asksToSolve(code) ? null : _labelOf(code);
   if (label != null && !_totalWords.containsKey(label.label.toLowerCase())) {
     if (label.body.isEmpty) return ParsedNotepadLine.comment();
     // The label names the value, `Rent * 12`.
@@ -522,7 +523,7 @@ ParsedNotepadLine classifyNotepadLine(
     final name = asgMatch.group(1)!;
     final body = asgMatch.group(2)!.trim();
     if ((!kReservedNotepadNames.contains(name) ||
-            _definableNames.contains(name)) &&
+            _definableNames.contains(name) || name == 'E' || name == 'I') &&
         body.isNotEmpty) {
       return ParsedNotepadLine.assignment(name, body);
     }
@@ -740,7 +741,9 @@ String _preprocessNotepadBody(
   final matches = _scopeIdentifierRegex.allMatches(out).toList();
   if (matches.every((match) =>
       scope[match[0]] == null ||
-      _scalarScopeValue.hasMatch(scope[match[0]]!))) {
+      _scalarScopeValue.hasMatch(scope[match[0]]!) ||
+      // The m of `9.81 m/s^2` is no name.
+      UnitExpressionEvaluator.quantity.hasMatch(scope[match[0]]!))) {
     final substituted = out.replaceAllMapped(_scopeIdentifierRegex, (match) {
       if (_isKnownNotepadCallee(out, match)) return match[0]!;
       final value = scope[match[0]];
@@ -1042,13 +1045,30 @@ final _singleLetter =
 final _timesDigit = RegExp(r'(?<=(?<![A-Za-z_.\d])\d+(?:\.\d+)?)(?<!(?<![\w.])0)x(\d)(?![\w.])');
 final _quotedAnswer = RegExp(r'^\s*"[^"]*"\s*$');
 
+final _afterNumber = RegExp(r'(?<=(?<![A-Za-z_\d.])[\d.]+ )([A-Za-z]+)(?![A-Za-z_\d(])');
+final _perTime = RegExp(
+    r'(?<=\d\s?)(nm|µm|mm|cm|dm|km|m|mi|ft|kg|g|mg|L|l|kWh|J|N)/(h|s|min)(?![A-Za-z_\d(])');
+
+/// Whether the letter from [start] is one of several in a row that all have
+/// a value: `m g h`, `1/2 m v^2`.
+bool _besideName(
+    String source, int start, int end, bool Function(String) isDefined) {
+  final word = source.substring(start, end);
+  if (word.length > 1 || !isDefined(word) || identical(isDefined, _everyName)) return false;
+  final before = RegExp(r'(?<![\w.])([A-Za-z])(?:\^\d+)?\s+$')
+      .firstMatch(source.substring(0, start))?[1];
+  final after = RegExp(r'^\s+([A-Za-z])(?!\w)').firstMatch(source.substring(end))?[1];
+  return [before, after].any((n) => n != null && n != word && isDefined(n));
+}
+
 /// Takes every name for a defined one, to learn which ones a line may need.
 bool _everyName(String name) => true;
 
 /// Formal output variables stay visible to free-variable analysis. Positions let
 /// same name remain free in bounds, limit points or quantity magnitudes.
 Map<int, ({int end, String name, bool outputVariable})> _lexicalSyntaxBindings(
-    String source, bool Function(String) isDefined) {
+    String source, bool Function(String) isDefined,
+    {Map<String, String> values = const {}}) {
   // `3 g` is three times g where the page has a g. `3 g + 1 kg` and
   // `5 m to cm` stay lengths and weights.
   if (_quotedAnswer.hasMatch(source)) {
@@ -1058,7 +1078,11 @@ Map<int, ({int end, String name, bool outputVariable})> _lexicalSyntaxBindings(
     };
   }
   final lone = UnitExpressionEvaluator.loneQuantity.firstMatch(source);
-  if (lone != null && isDefined(lone[1]!)) return const {};
+  if (lone != null &&
+      isDefined(lone[1]!) &&
+      !UnitExpressionEvaluator.staysUnit(source, values[lone[1]])) {
+    return const {};
+  }
   if (_timesDigit.hasMatch(source)) {
     // `3x4` is a product, unless there is an x4.
     final times = [
@@ -1098,12 +1122,29 @@ Map<int, ({int end, String name, bool outputVariable})> _lexicalSyntaxBindings(
   final bindings = <int, ({int end, String name, bool outputVariable})>{
     for (final span in UnitExpressionEvaluator.syntaxIdentifierSpans(
         source.replaceFirst(RegExp(r'\sto\s(?=\s*\S+\s*$)'), ' in ')))
-      span.start: (
+      if (!_besideName(source, span.start, span.end, isDefined))
+        span.start: (
         end: span.end,
         name: source.substring(span.start, span.end),
         outputVariable: false,
       ),
   };
+  // `50 km/h * 90 min` and `5 m/s^2`: hours and seconds, right after a unit
+  for (final m in _perTime.allMatches(source)) {
+    for (final (group, start) in [(1, m.start), (2, m.end - m[2]!.length)]) {
+      bindings.putIfAbsent(start,
+          () => (end: start + m[group]!.length, name: m[group]!, outputVariable: false));
+    }
+  }
+  // `5 m/s * 3 s`, where `s = 100 m`: as `3 s` alone
+  for (final m in _afterNumber.allMatches(source)) {
+    if (!UnitExpressionEvaluator.staysUnit('1 ${m[1]}', values[m[1]]) ||
+        _besideName(source, m.start, m.end, isDefined)) {
+      continue;
+    }
+    bindings.putIfAbsent(
+        m.start, () => (end: m.end, name: m[1]!, outputVariable: false));
+  }
   if (!source.contains('integrate') && !source.contains('limit') &&
       !source.contains('solve') && !source.contains('diff') &&
       !source.contains('d/dx') && !source.contains('series') &&
@@ -1284,7 +1325,7 @@ class _ProtectedSyntaxBindings {
 _ProtectedSyntaxBindings _protectLexicalSyntaxBindings(
     String source, Map<String, String> scope,
     {Set<String> excludedTokens = const {}}) {
-  final bindings = _lexicalSyntaxBindings(source, scope.containsKey);
+  final bindings = _lexicalSyntaxBindings(source, scope.containsKey, values: scope);
   if (bindings.isEmpty) return _ProtectedSyntaxBindings(source, const {});
   final starts = bindings.keys.toList()..sort();
   final output = StringBuffer();

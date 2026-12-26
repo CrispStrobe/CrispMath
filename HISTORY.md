@@ -1,3 +1,26 @@
+## 26 December 2026 — Formulas with their values
+
+- `F = m a, m = 5 kg, a = 2 m/s^2` is 10 N, and `V = I R, V = 12 V, R = 4 Ω` is 3 A: the unknown may
+  stand anywhere in the formula. `kinetic energy 5 kg 10 m/s`, `density 500 g / 200 cm^3`, `power
+  230 V 10 A` and others go by the units.
+- `1/(10 cm)` was 0.1 cm and `1/(2 Hz)` 0.5 Hz in the calculator language, which read them without
+  the parentheses. They are 0.1 cm⁻¹ and 0.5 s. `1/2 in` stays half an inch.
+- Names that are units as well. On a page with `m = 5 kg`, `h = 3 m` became 15 kg, `9.81 m/s^2` lost
+  its metres, and with an h `50 km/h * 2 h` was wrong; the calculator divided `3 m/s^2` by a stored
+  s. A number with a unit after it keeps the unit, `2m` and `1/2 m v^2` take the mass. `E` and `I`
+  can be defined in the notepad: `E = m g h`, `I = 3 A`.
+- `sin(x) = 1/2 in degrees` and `sin(x°) = 1/2` give 30 + 360n and 150 + 360n; so does `sin(x) = 1/2`
+  in a calculator set to degrees, which answered in radians. `sin θ = 0.5` and `2 theta + 1 = 5` are
+  solved, and Greek letters are drawn as such.
+- `solve for r: A = pi r^2` and `solve for x, y: x + y = 3, x - y = 1`. The notepad took the words
+  before the colon for a label.
+- Names in sentences: `price with 19% tax`, `triple price`, `2 weeks after start`, `workdays between
+  start and end`, which counted all days on a page, and `180 € / 4 nights`.
+- `first 10 primes`, `primes between 10 and 50`, `is 144 a perfect square`, `arithmetic sequence 3, 7,
+  11`, `z score 85 mean 70 sd 10`, `half life 5 years 100 g after 12 years`, `ratio 24:36`.
+- In the graph `sin x from 0 to pi`, `y < x^2 and y < 4`. `x < 2 or x > 3` is refused; it was drawn
+  as something else.
+
 ## 26 December 2026 — Names as people write them
 
 - `monthly rent = 950`, then `12 monthly rent`: a name may have several words, accents (`Größe`),

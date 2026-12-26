@@ -6,6 +6,7 @@
 
 import 'everyday_questions.dart';
 import '../engine/ode_question.dart';
+import 'given_values.dart';
 import 'postfix_notation.dart';
 import 'spoken_math.dart';
 
@@ -42,6 +43,21 @@ String readNotation(String source,
   if (source.trim().isEmpty || source.length > 2000) return source;
   if (_differential(source.trim()) case final equation?) return equation;
   if (readPostfix(source, names: known) case final infix?) return infix;
+  if (readGivenValues(source) case final asked?) return asked;
+  // `solve for r: A = pi r^2`, `löse nach x auf: 2x = 4`
+  // `solve for x, y: x + y = 3, x - y = 1`
+  source = source.replaceFirst(_solvesSystem, '');
+  if (_solvesFor.firstMatch(source) case final m?) {
+    source = 'solve ${m[2]!.trim()} for ${m[1]}';
+  }
+  if (trigInDegrees(source) case final equation?) source = equation;
+  if (_greekUnknown(source, known) case final asked?) return asked;
+  // `sin(30°) = x`: a calculation
+  if (RegExp(r'^\s*([^=<>]*\d[^=<>]*)=\s*([a-z]|\?)?\s*$').firstMatch(source) case final m?
+      when !known.contains(m[2]) &&
+          RegExp(r'^(?:[\d\s.+\-*/^()°√π%]|sqrt|a?(?:sin|cos|tan)|ln|log|pi)+$').hasMatch(m[1]!)) {
+    source = m[1]!.trim();
+  }
   // `start = 10 July 2027`
   if (_defines.firstMatch(source) case final m?) {
     if (readWrittenDay(m[2]!) case final day?) return '${m[1]}$day';
@@ -264,6 +280,62 @@ String _bareCalls(String s, Set<String> taken) {
 }
 
 /// `y'' = -y` and `dy/dt = 2y, y(0) = 3` without `dsolve(…)`
+/// `sin(x) = 1/2 in degrees`, `cos(2x°) = 0.5`: with the angle in radians,
+/// so that the solutions are the degrees. [always] is for a calculator that
+/// is set to degrees.
+String? trigInDegrees(String text, {bool always = false}) {
+  final asked = RegExp(r'^(.*[^<>=!]=[^=].*?),?\s+(?:in|to|als|en|as)\s+(?:degrees?|deg|grad|degrés|grados|°)\s*$',
+          caseSensitive: false)
+      .firstMatch(text);
+  final marked = RegExp(r'(?<![A-Za-z])(sin|cos|tan)\s*\(([^()]*[a-zα-ω][^()]*?)\s*°\s*\)');
+  final equation = asked?[1] ?? (text.contains(RegExp(r'[^<>=!]=[^=]')) ? text : null);
+  if (equation == null ||
+      RegExp(r'^\s*(?!sin\b|cos\b|tan\b)[A-Za-z]\w*(\([a-z]\w*\))?\s*=').hasMatch(equation)) {
+    return null;
+  }
+  final plain = RegExp(r'(?<![A-Za-z])(sin|cos|tan)\s*(?:\(([^()°]*[a-zα-ω][^()°]*)\)|([a-zα-ω])(?![\w(]))');
+  String turned(Match m) => '${m[1]}((${m[2] ?? m[3]})*pi/180)';
+  final found = asked == null && !always
+      ? equation.replaceAllMapped(marked, (m) => '${m[1]}((${m[2]})*pi/180)')
+      : equation.replaceAllMapped(marked, (m) => '${m[1]}(${m[2]})').replaceAllMapped(plain, turned);
+  return found == equation ? null : found;
+}
+
+/// `solve for r: A = pi r^2`, where the colon ends no label
+bool asksToSolve(String source) =>
+    _solvesFor.hasMatch(source) || _solvesSystem.hasMatch(source);
+final _solvesSystem = RegExp(
+    r'^\s*(?:solve\s+for|löse\s+nach|résoudre\s+pour|resolver\s+para)\s+[a-z](?:\s*(?:,|and|und|et|y)\s*[a-z])+\s*(?:auf\b)?\s*[:,]\s*(?=.*=.*=)',
+    caseSensitive: false);
+
+/// `sin(θ) = 0.5`, `2 theta + 1 = 5`
+String? _greekUnknown(String source, Set<String> known) {
+  final sides = source.split('=');
+  if (sides.length != 2 || source.contains(RegExp(r'[<>≤≥:;,]|^\s*\w+\s*='))) return null;
+  final found = {
+    for (final m in RegExp(r'(?<![A-Za-z])(?:theta|alpha|beta|phi|omega|lambda)(?![A-Za-z])|[θαβφϕωλ]')
+        .allMatches(source))
+      const {'θ': 'theta', 'α': 'alpha', 'β': 'beta', 'φ': 'phi', 'ϕ': 'phi', //
+          'ω': 'omega', 'λ': 'lambda'}[m[0]] ?? m[0]!
+  };
+  if (found.length != 1 || known.contains(found.single)) return null;
+  final name = found.single;
+  final text = source
+      .replaceAll(RegExp('[θαβφϕωλ]'), name)
+      .replaceAllMapped(RegExp('(sin|cos|tan)\\s*\\(?\\s*(\\d*)\\s*$name(?:\\s*(°))?(?:\\s*\\))?'),
+          (m) => '${m[1]}(${m[2]!.isEmpty ? '' : '${m[2]}*'}$name${m[3] ?? ''})')
+      .replaceAllMapped(RegExp('(\\d)\\s*(?=$name)'), (m) => '${m[1]}*');
+  if (text.replaceAll(name, '').contains(RegExp('(?<!s|c|t)(?:[a-z](?![a-z(])|[A-Z])')) &&
+      !text.contains('pi')) {
+    return null;
+  }
+  return 'solve(${trigInDegrees(text) ?? text}, $name)';
+}
+
+final _solvesFor = RegExp(
+    r'^\s*(?:solve\s+for|löse\s+nach|résoudre\s+pour|resolver\s+para)\s+([A-Za-zα-ω]\w*)\s*(?:auf\b)?\s*[:,]?\s+(?:in\s+)?([^,;:]+=[^=][^:]*)$',
+    unicode: true, caseSensitive: false);
+
 String? _differential(String text) {
   if (!text.contains('=') || !_tick.hasMatch(text) || text.startsWith('dsolve')) {
     return null;
