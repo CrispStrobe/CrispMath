@@ -134,6 +134,20 @@ class DeLocalizations implements AppLocalizations {
   String get graphErrorNoVariable =>
       'Darin kommt weder x noch y vor, es gibt also nichts zu zeichnen';
   @override
+  String graphErrorNoPoint(String names) => 'Einen Punkt $names gibt es noch nicht. A = (1, 2) legt einen an';
+  @override
+  String get graphLength => 'Länge';
+  @override
+  String get figurePoint => 'Punkt';
+  @override
+  String get figureSegment => 'Strecke';
+  @override
+  String get figureLine => 'Gerade';
+  @override
+  String get figureTriangle => 'Dreieck';
+  @override
+  String get figureCircle => 'Kreis';
+  @override
   String get graphErrorUnreadable =>
       'Das lässt sich nicht zeichnen. Versuche y = 2x + 1, x^2 + y^2 = 9 oder (3, 4)';
   @override

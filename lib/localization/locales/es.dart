@@ -132,6 +132,20 @@ class EsLocalizations implements AppLocalizations {
   String get graphErrorNoVariable =>
       'No contiene ni x ni y, así que no hay nada que dibujar';
   @override
+  String graphErrorNoPoint(String names) => 'Todavía no hay un punto $names. A = (1, 2) crea uno';
+  @override
+  String get graphLength => 'longitud';
+  @override
+  String get figurePoint => 'punto';
+  @override
+  String get figureSegment => 'segmento';
+  @override
+  String get figureLine => 'recta';
+  @override
+  String get figureTriangle => 'triángulo';
+  @override
+  String get figureCircle => 'circunferencia';
+  @override
   String get graphErrorUnreadable =>
       'No se puede dibujar. Prueba y = 2x + 1, x^2 + y^2 = 9 o (3, 4)';
   @override

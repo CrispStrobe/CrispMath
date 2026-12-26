@@ -3,20 +3,24 @@
 // What somebody wants to see when they type into the graph. `y = 2x + 1` and
 // `f(x) = 2x + 1` are functions, `x = 3` is a line, `x^2 + y^2 = 25` a circle,
 // `y > x` an area, `(3, 4)` a point, `r = 2cos(t)` and `(cos(t), sin(t))` are
-// curves. A range in braces, `x^2 {0 < x < 3}`, limits any of them.
+// curves. A range in braces, `x^2 {0 < x < 3}`, limits any of them. A point
+// with a name, `A = (3, 4)`, can be used: `segment(A, B)`, `A.x`.
 
 import '../utils/input_notation.dart';
 import '../utils/spoken_math.dart';
 import 'symbolic_calculus.dart';
 import 'symbolic_expr.dart' show kKnownConstants, kKnownFunctions;
 
-enum GraphKind { function, equation, area, polar, parametric, points }
+enum GraphKind { function, equation, area, polar, parametric, points, figure }
+
+enum GraphFigure { segment, line, ray, vector, polygon, circle }
 
 enum GraphProblem { unknownWords, noVariable, unreadable }
 
 class GraphExpression {
   const GraphExpression._(this.kind, this.parts,
-      {this.conditions = const [], this.strict = false, this.problem, this.words = const []});
+      {this.conditions = const [], this.strict = false, this.problem, this.words = const [],
+      this.name, this.figure, this.spelled});
 
   final GraphKind kind;
 
@@ -33,6 +37,16 @@ class GraphExpression {
   final GraphProblem? problem;
   final List<String> words;
 
+  /// `A` of the point `A = (1, 2)`
+  final String? name;
+
+  /// What to do with the points in [parts]. A circle has its centre and its
+  /// radius there, or its centre and a point, or three points.
+  final GraphFigure? figure;
+
+  /// `segment(A, B)`, however it was typed.
+  final String? spelled;
+
   bool get isFunction => kind == GraphKind.function;
 
   /// The names that are no parameters.
@@ -41,7 +55,7 @@ class GraphExpression {
         GraphKind.equation || GraphKind.area => const {'x', 'y'},
         GraphKind.polar => const {'t', 'theta'},
         GraphKind.parametric => const {'t', 'theta'},
-        GraphKind.points => const {},
+        GraphKind.points || GraphKind.figure => const {},
       };
 
   /// Letters without a value: they get a slider.
@@ -51,8 +65,17 @@ class GraphExpression {
       // `x^2 {y < 4}` is about the value of the function.
       for (final c in conditions) ..._letters(c.formula).where((n) => n != 'y'),
     };
-    return names.toList()..sort();
+    return names.where((n) => !_coordinate.hasMatch(n)).toList()..sort();
   }
+
+  static final _coordinate = RegExp(r'^[A-Z]\d?_[xy]$');
+
+  /// `A_x` and the like: the points with a name that this depends on.
+  Set<String> get coordinates => {
+        for (final text in [...parts, for (final c in conditions) c.formula])
+          for (final m in _name.allMatches(text))
+            if (_coordinate.hasMatch(m[0]!)) m[0]!
+      };
 
   Iterable<String> _letters(String text) => [
         for (final m in _name.allMatches(text))
@@ -62,7 +85,11 @@ class GraphExpression {
 
   /// With numbers for the [parameters]; 1 where [values] has none.
   GraphExpression withValues(Map<String, double> values) {
-    final names = parameters;
+    final names = [
+      ...parameters,
+      // Without its point there is nothing to see.
+      ...coordinates.where(values.containsKey)
+    ];
     if (names.isEmpty) return this;
     String put(String text, {bool limit = true}) => text.replaceAllMapped(
         _name,
@@ -75,7 +102,10 @@ class GraphExpression {
         conditions: [for (final c in conditions) c.map(put)],
         strict: strict,
         problem: problem,
-        words: words);
+        words: words,
+        name: name,
+        figure: figure,
+        spelled: spelled);
   }
 
   /// A function with its limits, as [read] understands it.
@@ -144,8 +174,135 @@ class GraphExpression {
         : typed.replaceAll(_both, ', ');
   }
 
+  static const _figures = {
+    GraphFigure.segment: 'line segment|segment|strecke|segmento',
+    GraphFigure.line: 'straight line|line|gerade|droite|recta',
+    GraphFigure.ray: 'ray|strahl|halbgerade|demi-droite|semirrecta',
+    GraphFigure.vector: 'vector|vektor|vecteur|arrow|pfeil',
+    GraphFigure.polygon: 'polygon|vieleck|polygone|polígono|poligono|triangle|'
+        'dreieck|triángulo|triangulo|quadrilateral|viereck|quadrilatère|cuadrilátero',
+    GraphFigure.circle: 'circle|kreis|cercle|círculo|circulo|circunferencia',
+    null: 'midpoint|middle|mitte|mittelpunkt|milieu|punto medio',
+  };
+  static final _figureWord = {
+    for (final MapEntry(:key, :value) in _figures.entries)
+      key: RegExp('^\\s*(?:([A-Z]\\d?|[a-z])\\s*[=:]\\s*)?(?:the\\s+|draw\\s+)?($value)(?![\\p{L}\\d_])\\s*(.*?)\\s*\$',
+          caseSensitive: false, unicode: true)
+  };
+  static final _pointName = RegExp(r'^(?:(?!Y\d)[A-Z]\d?\s*)+$');
+
+  /// `segment(A, B)`, `triangle ABC`, `circle around (1, 2) with radius 3`
+  static GraphExpression? _figure(String typed) {
+    for (final MapEntry(key: figure, value: word) in _figureWord.entries) {
+      final m = word.firstMatch(typed);
+      if (m == null || m[3]!.isEmpty) continue;
+      var rest = _symbols(m[3]!);
+      final wrapped = _enclosed(rest);
+      if (wrapped) {
+        rest = rest.substring(1, rest.length - 1);
+      } else {
+        // The words between the points, never within one.
+        final out = StringBuffer();
+        for (final part in rest.splitMapJoin(RegExp(r'\([^()]*\)'),
+            onMatch: (m) => '\u0000${m[0]}\u0000',
+            onNonMatch: (s) => s).split('\u0000')) {
+          out.write(part.startsWith('(')
+              ? part
+              : part
+                  .replaceAll(
+                      RegExp(r'(?<!\p{L})(?:to|and|und|nach|bis|zu|et|à|y|hasta|(?:(?:with|mit|avec|con|de)\s+)?(?:radius|rayon|radio)(?:\s*=|\s+of|\s+r\s*=)?|r\s*=)(?!\p{L})',
+                          caseSensitive: false, unicode: true),
+                      ',')
+                  .replaceAll(
+                      RegExp(r'(?<!\p{L})(?:from|of|with|the|its|von|vom|through|durch|between|zwischen|mit|avec|con|center|centre|centered|mittelpunkt|centro|um|den|die|around|about|at|autour|de|du|par|por|desde|entre|points?|punkte?|puntos?)(?!\p{L})',
+                          caseSensitive: false, unicode: true),
+                      ' '));
+        }
+        rest = '$out';
+      }
+      final items = [
+        for (final s in _split(rest, RegExp('[,;]')))
+          if (s.trim().isNotEmpty) s.trim()
+      ];
+      final wrong = wrapped ? _wrong(GraphProblem.unreadable) : null;
+      final points = <(String, String)>[], shown = <String>[], numbers = <String>[];
+      for (final item in items) {
+        if (_pointName.hasMatch(item)) {
+          for (final p in RegExp(r'[A-Z]\d?').allMatches(item)) {
+            points.add(('${p[0]}_x', '${p[0]}_y'));
+            shown.add(p[0]!);
+          }
+        } else if (_points(item) case [final (String, String) pair]) {
+          points.add((formula(_dotted(pair.$1)), formula(_dotted(pair.$2))));
+          shown.add('(${pair.$1.trim()}, ${pair.$2.trim()})');
+        } else {
+          numbers.add(formula(_dotted(item)));
+          shown.add(item);
+        }
+      }
+      // Only a circle has a number, and that at the end.
+      if (figure == GraphFigure.vector && points.isEmpty && numbers.length == 2) {
+        points.add((numbers[0], numbers[1]));
+        shown
+          ..clear()
+          ..add('(${items[0]}, ${items[1]})');
+        numbers.clear();
+      }
+      if (figure == GraphFigure.vector && points.length == 1 ||
+          figure == GraphFigure.circle && points.isEmpty && numbers.length == 1) {
+        points.insert(0, ('0', '0'));
+        shown.insert(0, '(0, 0)');
+      }
+      final fits = switch (figure) {
+        GraphFigure.polygon => points.length > 2 && numbers.isEmpty,
+        GraphFigure.circle => points.length == 1 && numbers.length == 1 ||
+            (points.length == 2 || points.length == 3) && numbers.isEmpty,
+        _ => points.length == 2 && numbers.isEmpty,
+      };
+      final parts = [for (final (x, y) in points) ...[x, y], ...numbers];
+      if (!fits || parts.any((p) => p.isEmpty || _uses(p, 'x') || _uses(p, 'y') || _uses(p, 't'))) {
+        return wrong;
+      }
+      final strange = {
+        for (final p in parts)
+          for (final m in _name.allMatches(p))
+            if (m[0]!.length > 2 && !_known(m[0]!)) m[0]!
+      };
+      if (strange.isNotEmpty) return _wrong(GraphProblem.unknownWords, [...strange]);
+      final name = m[1] != null && _pointName.hasMatch(m[1]!) ? m[1] : null;
+      final spelled = '${m[2]}(${shown.join(', ')})';
+      if (figure == null) {
+        final [a, b] = points;
+        return GraphExpression._(
+            GraphKind.points, ['(${a.$1} + ${b.$1})/2', '(${a.$2} + ${b.$2})/2'],
+            name: name,
+            spelled: name == null ? spelled : '$name = $spelled');
+      }
+      return GraphExpression._(GraphKind.figure, parts,
+          figure: figure, spelled: spelled);
+    }
+    return null;
+  }
+
+  /// `(…)` with nothing before or behind this one bracket
+  static bool _enclosed(String s) {
+    if (!s.startsWith('(')) return false;
+    var depth = 0;
+    for (var i = 0; i < s.length; i++) {
+      if (s[i] == '(') depth++;
+      if (s[i] == ')' && --depth == 0) return i == s.length - 1;
+    }
+    return false;
+  }
+
+  /// `A.x` as `A_x`
+  static String _dotted(String s) => s.replaceAllMapped(
+      RegExp(r'(?<![A-Za-z\d_])((?!Y\d)[A-Z]\d?)\.([xy])(?![A-Za-z\d_])'),
+      (m) => '${m[1]}_${m[2]}');
+
   static GraphExpression _read(String input) {
-    final typed = _plainWords(input);
+    if (_figure(input) case final figure?) return figure;
+    final typed = _dotted(_plainWords(input));
     // `x^2 for x > 0`: the word belongs to the range.
     final ranged = _range(typed).$2.isNotEmpty;
     // Not `2 or x`, a product
@@ -196,6 +353,9 @@ class GraphExpression {
       }
       return GraphExpression._(
           moves ? GraphKind.parametric : GraphKind.points, parts,
+          name: moves || pairs.length > 1
+              ? null
+              : RegExp(r'^\s*((?!Y\d)[A-Z]\d?)\s*[=:]?\s*\(').firstMatch(text)?[1],
           conditions: conditions);
     }
 
@@ -292,6 +452,7 @@ class GraphExpression {
     final typed = _plainWords(input);
     final read = GraphExpression.read(typed);
     if (read.problem != null) return typed;
+    if (read.spelled case final text?) return text;
     if (!read.isFunction) {
       return typed
           .trim()
@@ -324,6 +485,7 @@ class GraphExpression {
   static bool _known(String name) =>
       const {'pi', 'e', 'E', 'inf', 'theta', 'tau', 'phi'}.contains(name) ||
       RegExp(r'^Y\d+$').hasMatch(name) ||
+      _coordinate.hasMatch(name) ||
       _functions.contains(name);
   static RegExp _only(String name) =>
       RegExp('(?<![A-Za-z_])$name(?![A-Za-z_\\d(])');
@@ -347,7 +509,7 @@ class GraphExpression {
 
   /// `(1, 2), (3, 4)`
   static List<(String, String)>? _points(String text) {
-    final named = RegExp(r'^\s*[A-Z]\s*=?\s*(?=\()').firstMatch(text);
+    final named = RegExp(r'^\s*[A-Z]\d?\s*[=:]?\s*(?=\()').firstMatch(text);
     final items = _split(text.substring(named?.end ?? 0), RegExp('[,;]'));
     final out = <(String, String)>[];
     for (final item in items) {

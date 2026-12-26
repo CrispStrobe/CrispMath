@@ -1,0 +1,103 @@
+import 'package:crisp_math/engine/app_state.dart';
+import 'package:crisp_math/localization/app_localizations.dart';
+import 'package:crisp_math/screens/graphing_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  final state = AppState();
+
+  Future<void> pump(WidgetTester tester, List<String> functions) async {
+    SharedPreferences.setMockInitialValues({});
+    for (var i = 0; i < state.graphFunctions.length; i++) {
+      state.clearFunction(i);
+    }
+    for (final (i, f) in functions.indexed) {
+      state.updateFunction(i, f);
+    }
+    await tester.binding.setSurfaceSize(const Size(1200, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(const MaterialApp(
+      locale: Locale('en'),
+      localizationsDelegates: [AppLocalizationsDelegate()],
+      supportedLocales: [Locale('en')],
+      home: GraphingScreen(),
+    ));
+    await tester.pumpAndSettle();
+  }
+
+  Rect plot(WidgetTester tester) => tester.getRect(find.byWidgetPredicate(
+      (w) => w is CustomPaint && w.painter is GraphPainter));
+
+  /// 25 pixels are one unit.
+  Offset at(WidgetTester tester, double x, double y) =>
+      plot(tester).center + Offset(25 * x, -25 * y);
+
+  List<String> shown() => [
+        for (final f in state.graphFunctions)
+          if (f.isNotEmpty) f
+      ];
+
+  testWidgets('a point is pulled, and the figure and its size follow',
+      (tester) async {
+    await pump(tester, ['A = (0, 0)', 'B = (3, 4)', 'segment(A, B)']);
+    expect(find.text('length 5'), findsOneWidget);
+    final finger = await tester.startGesture(at(tester, 3, 4));
+    await finger.moveTo(at(tester, 5, 8));
+    await tester.pump();
+    await finger.moveTo(at(tester, 6, 8));
+    await tester.pump();
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(shown(), ['A = (0, 0)', 'B = (6, 8)', 'segment(A, B)']);
+    expect(find.text('length 10'), findsOneWidget);
+    // All of it is one change.
+    await tester.tap(find.byIcon(Icons.undo));
+    await tester.pumpAndSettle();
+    expect(shown()[1], 'B = (3, 4)');
+  });
+
+  testWidgets('beside a point the plot moves, and the point stays',
+      (tester) async {
+    await pump(tester, ['A = (0, 0)']);
+    final finger = await tester.startGesture(at(tester, 3, 3));
+    await finger.moveTo(at(tester, 5, 5));
+    await tester.pump();
+    await finger.moveTo(at(tester, 6, 6));
+    await tester.pump();
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(shown(), ['A = (0, 0)']);
+    final painter = tester
+        .widget<CustomPaint>(find.byWidgetPredicate(
+            (w) => w is CustomPaint && w.painter is GraphPainter))
+        .painter! as GraphPainter;
+    expect(painter.offset, isNot(Offset.zero));
+  });
+
+  testWidgets('a long press puts a point there, with the next free letter',
+      (tester) async {
+    await pump(tester, ['A = (0, 0)']);
+    await tester.longPressAt(at(tester, 4, -2));
+    await tester.pumpAndSettle();
+    expect(shown(), ['A = (0, 0)', 'B = (4, -2)']);
+    // Where there is one already, no second one.
+    await tester.longPressAt(at(tester, 4, -2));
+    await tester.pumpAndSettle();
+    expect(shown(), hasLength(2));
+  });
+
+  testWidgets('the menu draws a triangle with the points that are there',
+      (tester) async {
+    await pump(tester, ['A = (0, 0)', 'B = (3, 4)']);
+    await tester.tap(find.byKey(const ValueKey('graph-plot-mode')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Triangle'));
+    await tester.pumpAndSettle();
+    expect(shown(), hasLength(4));
+    expect(shown()[2], startsWith('C = ('));
+    expect(shown().last, 'triangle(A, B, C)');
+    expect(find.textContaining('Area '), findsOneWidget);
+  });
+}

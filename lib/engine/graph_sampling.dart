@@ -2,6 +2,7 @@ import '../utils/logarithms.dart';
 import 'dart:math' as math;
 
 import 'graph_expression.dart';
+import 'graph_figures.dart';
 import 'graph_shapes.dart';
 import 'graph_tools.dart';
 import 'numeric_fallback.dart';
@@ -151,6 +152,11 @@ GraphSamples sampleGraph(
         if (side != null) {
           equations[i] = (x, y) => side.evaluate({'x': x, 'y': y});
         }
+      }
+      if (read.problem == null && read.figure != null) {
+        final numbers = figureValues(read);
+        final side = numbers == null ? null : figureSide(read.figure!, numbers);
+        if (side != null) equations[i] = side;
       }
       shapes.add(read.problem != null
           ? const GraphShape()

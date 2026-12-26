@@ -1,3 +1,20 @@
+## 26 December 2026 — Geometry in the graph
+
+- A point has a name, `A = (1, 2)`, and `segment(A, B)`, `line(A, B)`, `ray AB`, `triangle ABC`,
+  `polygon(…)`, `vector(A, B)`, `circle(A, 3)`, `circle(A, B)`, the circle through three points and
+  `M = midpoint(A, B)` use it, in four languages and also as `line through (1,2) and (3,5)`.
+  `A.x` and `A.y` can stand in any formula. These were dead entries before, some with sliders for
+  A and B.
+- Points can be pulled with the mouse or a finger, and everything that uses them follows. A point
+  `(a, a^2)` moves its slider. A long press puts a new point there. One pull is one step to undo.
+- The list shows the length of a segment, the area of a polygon, the radius of a circle and the
+  equation of a line. Where a curve meets a line or a circle there is a point as for two curves.
+- The menu in front of the input draws a point, segment, line, triangle or circle at once, with
+  points that are there already or with new ones to be pulled.
+- `difference between 20 and 8` was `true`, and `2h15` was 30 h. `5 less than 12`, `quotient of`,
+  `compounded monthly`, `fuel 45 l 600 km` and `how old is someone born in 1985` have answers, and
+  `is 5 less than 12` is a question.
+
 ## 26 December 2026 — Formulas with their values
 
 - `F = m a, m = 5 kg, a = 2 m/s^2` is 10 N, and `V = I R, V = 12 V, R = 4 Ω` is 3 A: the unknown may

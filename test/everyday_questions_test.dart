@@ -610,6 +610,33 @@ void main() {
     });
   });
 
+  test('sums in words, comparisons and durations', () {
+    answers({
+      'difference between 20 and 8': '12',
+      'difference between 5 km and 300 m': '4.7 km',
+      'Differenz von 8 und 20': '12',
+      'quotient of 20 and 4': '5',
+      '20 less than 50': '30',
+      '5 mehr als 12': '17',
+      '20% more than 80': '96',
+      // With `is` it is a question.
+      'is 5 less than 12': 'true',
+      'is 5 greater than 12': 'false',
+      'is 3 km more than 2 miles': 'false',
+      '1000 at 5% for 10 years compounded monthly': '1647.01',
+      '1000 at 5% for 10 years compounded annually': '1628.89',
+      'fuel 45 l 600 km': '7.5 L/100 km',
+      '2h15': '2 h 15 min',
+      '2h15 + 1h50': '4 h 5 min',
+      '17h15 - 8h30': '8 h 45 min',
+      '100 km / 1h20': '75 km/h',
+      'speed 100 km in 1 h 20 min': '75 km/h',
+      'percent difference between 80 and 100': '25%',
+    });
+    expect(readQuestion('how old is someone born in 1985', today: DateTime(2026, 12, 26)), '"40–41"');
+    expect(readPhrases('2h15', known: {'h'}), '2h15');
+  });
+
   test('values behind a formula', () {
     const cases = {
       '2 pi r with r = 3': '2 pi r where r = 3',

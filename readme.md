@@ -110,6 +110,9 @@ included.
   slots; vector fields from the menu.
 - **Interaction** — pan, pinch/scroll zoom, drag or arrow-key tracing,
   root/extrema annotations, parameter sliders, and a 20-change undo history.
+- **Geometry** — points with names that can be pulled, and segments, lines, rays,
+  vectors, polygons and circles through them (`triangle ABC`, `circle(A, 3)`),
+  with their lengths and areas.
 - **Analysis** — editable axis bounds, reading values off a curve, exporting a
   sampled value table (CSV/TSV), and fitting finite samples where the outer 2%
   of samples is trimmed so isolated poles do not dominate the range.
@@ -352,7 +355,7 @@ docs/                # audits, findings and per-release evidence
 
 The repository treats behaviour, not compilation, as the deliverable:
 
-- **<!-- AUTO:test_file_count -->361<!-- /AUTO:test_file_count --> test files** across unit, widget, integration and native suites.
+- **<!-- AUTO:test_file_count -->363<!-- /AUTO:test_file_count --> test files** across unit, widget, integration and native suites.
 - **789 accumulated math cases** audited independently across native Linux,
   WebAssembly and packaged macOS, plus 52 round-eleven references exercised
   through real desktop and phone UI checks — see `docs/round11-math-audit-52.md`.

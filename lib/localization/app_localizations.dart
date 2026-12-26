@@ -116,6 +116,13 @@ abstract class AppLocalizations {
   String get graphErrorEmpty;
   String get graphErrorUnbalanced;
   String get graphErrorNoVariable;
+  String graphErrorNoPoint(String names);
+  String get graphLength;
+  String get figurePoint;
+  String get figureSegment;
+  String get figureLine;
+  String get figureTriangle;
+  String get figureCircle;
   String get graphErrorUnreadable;
   /// Examples for the empty input of the graph.
   String get graphInputHint;

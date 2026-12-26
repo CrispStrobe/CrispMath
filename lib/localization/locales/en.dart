@@ -131,6 +131,20 @@ class EnLocalizations implements AppLocalizations {
   String get graphErrorNoVariable =>
       'There is neither an x nor a y in it, so there is nothing to draw';
   @override
+  String graphErrorNoPoint(String names) => 'There is no point $names yet. Type A = (1, 2) for one';
+  @override
+  String get graphLength => 'length';
+  @override
+  String get figurePoint => 'point';
+  @override
+  String get figureSegment => 'segment';
+  @override
+  String get figureLine => 'line';
+  @override
+  String get figureTriangle => 'triangle';
+  @override
+  String get figureCircle => 'circle';
+  @override
   String get graphErrorUnreadable =>
       'This cannot be drawn. Try y = 2x + 1, x^2 + y^2 = 9 or (3, 4)';
   @override

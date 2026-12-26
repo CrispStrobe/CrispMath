@@ -47,6 +47,12 @@ String? readQuestion(String source,
       .replaceFirst(RegExp(r'\s*[?？]+$'), '')
       .replaceAll(RegExp(r'\s+'), ' ')
       .replaceAll('’', "'");
+  // `is 5 less than 12` asks, `5 less than 12` is a sum.
+  final than = _re(r'^(?:is|ist|est-ce que|es) (\S+(?: [a-zµ/]+)?) (?:(less|smaller|fewer|lower|kleiner|weniger|inférieur|menor)|more|greater|larger|bigger|higher|größer|mehr|supérieur|mayor) (?:than|als|à|que) (\S+(?: [a-zµ/]+)?)$')
+      .firstMatch(s);
+  if (than != null && RegExp(r'^[\d.(√-]').hasMatch(than[1]!)) {
+    return '${than[1]} ${than[2] == null ? '>' : '<'} ${than[3]}';
+  }
   final read = readWorldTime(s, now) ??
       _clock(s) ??
       _dates(s, now) ??
@@ -426,6 +432,15 @@ String? _dates(String s, DateTime now) {
   if (_re(r'^(?:(?:current\s+)?unix\s*(?:time(?:stamp)?)?|(?:current\s+)?(?:epoch(?:\s+time)?|timestamp))$').hasMatch(s)) {
     return '${now.millisecondsSinceEpoch ~/ 1000}';
   }
+  // Without the day it is one of two.
+  final year = _re(r'^(?:how old (?:is|are|am|would|will)?(?: (?:i|you|he|she|they|someone|somebody|a person|be|if))* ?,?(?:who (?:is|was) |was |were )?|age (?:of |if )?(?:someone )?)?born in (?:the year )?(\d{4})$')
+          .firstMatch(s) ??
+      _re(r'^wie alt (?:ist|bin|wäre)(?: (?:ich|man|jemand|wer))?,? ?(?:der |wer )?(?:(?:im jahr|in) )?(\d{4}) geboren(?: (?:ist|wurde|bin))?$')
+          .firstMatch(s);
+  if (year != null) {
+    final n = now.year - int.parse(year[1]!);
+    if (n > 0 && n < 150) return '"${n - 1}–$n"';
+  }
   final age = _re('^(?:age|alter|âge|edad|how\\s+old(?:\\s+(?:is|am\\s+i))?|born|geboren|né|née|nacido)\\s*'
               "(?:,?\\s*(?:of|from|if|born|geboren|von|de|né|when|on|am|le|el|i|was|someone|vom)\\s+)*$_day\$")
       .firstMatch(_written(s, now, past: true));
@@ -535,7 +550,7 @@ String? _percentages(String s) {
           .firstMatch(s) ??
       _re('^(?:from\\s+|von\\s+|de\\s+)?$_amount\\s+(?:to|auf|à|a)\\s+$_amount\\s+(?:in|as|en)\\s+$_pct\$')
           .firstMatch(s) ??
-      _re('^$_pct\\s+(?:change|increase|decrease|difference|growth)\\s+$_amount\\s+(?:to|and)\\s+$_amount\$')
+      _re('^$_pct\\s+(?:change|increase|decrease|difference|growth)\\s+(?:between\\s+|from\\s+)?$_amount\\s+(?:to|and)\\s+$_amount\$')
           .firstMatch(s) ??
       _re('^(?:from\\s+)?$_amount\\s+to\\s+$_amount\\s+$_pct\\s+(?:change|increase|decrease)\$')
           .firstMatch(s);

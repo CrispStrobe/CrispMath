@@ -135,6 +135,20 @@ class FrLocalizations implements AppLocalizations {
   String get graphErrorNoVariable =>
       'Il n’y a ni x ni y dedans, donc rien à tracer';
   @override
+  String graphErrorNoPoint(String names) => 'Il n’y a pas encore de point $names. A = (1, 2) en crée un';
+  @override
+  String get graphLength => 'longueur';
+  @override
+  String get figurePoint => 'point';
+  @override
+  String get figureSegment => 'segment';
+  @override
+  String get figureLine => 'droite';
+  @override
+  String get figureTriangle => 'triangle';
+  @override
+  String get figureCircle => 'cercle';
+  @override
   String get graphErrorUnreadable =>
       'Impossible à tracer. Essayez y = 2x + 1, x^2 + y^2 = 9 ou (3, 4)';
   @override

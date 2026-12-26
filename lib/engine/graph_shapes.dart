@@ -8,6 +8,7 @@ import 'dart:math' as math;
 
 import '../utils/logarithms.dart';
 import 'graph_expression.dart';
+import 'graph_figures.dart';
 import 'numeric_fallback.dart';
 
 typedef GraphPoint = ({double x, double y});
@@ -18,7 +19,8 @@ class GraphShape {
       {this.lines = const [],
       this.areas = const [],
       this.points = const [],
-      this.dashed = false});
+      this.dashed = false,
+      this.arrow = false});
 
   final List<List<GraphPoint>> lines;
   final List<List<GraphPoint>> areas;
@@ -26,6 +28,9 @@ class GraphShape {
 
   /// An edge that does not belong to its area.
   final bool dashed;
+
+  /// Whether there is a head at the end of each line.
+  final bool arrow;
 
   bool get isEmpty => lines.isEmpty && areas.isEmpty && points.isEmpty;
 
@@ -41,6 +46,7 @@ class GraphShape {
         'areas': [for (final a in areas) _flat(a)],
         'points': _flat(points),
         'dashed': dashed,
+        'arrow': arrow,
       };
 
   factory GraphShape.fromJson(Map<String, dynamic> json) => GraphShape(
@@ -48,6 +54,7 @@ class GraphShape {
         areas: [for (final a in json['areas'] as List) _pairs(a)],
         points: _pairs(json['points']),
         dashed: json['dashed'] == true,
+        arrow: json['arrow'] == true,
       );
 }
 
@@ -82,6 +89,10 @@ GraphShape graphShape(
   switch (expression.kind) {
     case GraphKind.function:
       return const GraphShape();
+
+    case GraphKind.figure:
+      return figureShape(expression,
+          xMin: xMin, xMax: xMax, yMin: yMin, yMax: yMax);
 
     case GraphKind.points:
       final values = [

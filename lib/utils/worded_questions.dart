@@ -116,6 +116,30 @@ String? _written(String s) {
   // `product of 3, 9, 4`
   final times = _re(r'^(?:the )?(?:product|produkt|produit|producto) (?:of|von|de) (-?\d+(?:\.\d+)?(?:(?:, ?| and | und | et | y )-?\d+(?:\.\d+)?)+)$').firstMatch(s);
   if (times != null) return times[1]!.split(_re(', ?| and | und | et | y ')).map((n) => '($n)').join('*');
+  // `difference between 20 and 8`, `quotient of 20 and 4`, `5 less than 12`
+  const value = r'(-?\d+(?:\.\d+)?(?: ?(?:[$€£]|[a-zµ]+(?:/[a-z]+)?))?)';
+  final two = _re('^(?:the )?(?:(difference|differenz|unterschied|différence|diferencia)|(?:quotient|ratio|cociente)) '
+          '(?:between|of|zwischen|von|aus|entre|de) $value (?:and|und|et|y) $value\$')
+      .firstMatch(s);
+  if (two != null) {
+    return two[1] == null
+        ? '(${two[2]}) / (${two[3]})'
+        : 'abs((${two[2]}) - (${two[3]}))';
+  }
+  final than = _re('^(\\d+(?:\\.\\d+)? ?%|$value) (?:(more|greater|mehr|de plus|más)|less|fewer|smaller|weniger|de moins|menos) (?:than|als|que) $value\$')
+      .firstMatch(s);
+  if (than != null) {
+    final share = than[1]!.contains('%');
+    final sign = than[3] == null ? '-' : '+';
+    return share
+        ? '${than[4]} $sign ${than[1]}'
+        : '(${than[4]}) $sign (${than[1]})';
+  }
+  // `45 l 600 km fuel consumption`
+  final fuel = _re(r'^(?:(?:the )?(?:fuel|gas|petrol)(?: (?:consumption|economy|usage))?|consumption|(?:sprit|benzin|kraftstoff)?verbrauch|consommation|consumo)[: ] ?(?:of |von |de )?'
+          r'(\d+(?:\.\d+)?) ?(?:l|liters?|litres?|litros?) (?:(?:on|for|per|in|over|auf|für|pour|sur|en|por|,|/) ?)?(\d+(?:\.\d+)?) ?km$')
+      .firstMatch(s);
+  if (fuel != null) return '${fuel[1]} L / (${fuel[2]} km) to L/100km';
   // `how far at 80 km/h in 3 hours`
   final far = _re(r'^(?:how far|distance|wie weit)(?: (?:do|can|would|will) (?:i|you|we) (?:get|go|travel|drive))? (?:at|with|mit|bei) (\d+(?:[.,]\d+)? ?(?:km/h|kmh|mph|m/s)) (?:in|for|during) (\d+(?:[.,]\d+)? ?[a-z]+)$').firstMatch(s);
   if (far != null) return '${far[1]!.replaceFirst('kmh', 'km/h')} * ${far[2]} to ${far[1]!.contains('mph') ? 'mi' : far[1]!.contains('m/s') ? 'm' : 'km'}';
@@ -658,6 +682,19 @@ String? _interest(String s) {
   const amount = r'([$€£]?\s?\d+(?:\.\d+)?(?:\s?(?:[$€£]|EUR|USD|GBP|CHF)(?![a-z]))?)';
   const rate = '$_number ?(?:%|percent|prozent)';
   const years = r'(\d+(?:\.\d+)?) ?(?:years?|yrs?|jahre?n?|ans|années|años)';
+  // `1000 at 5% for 10 years compounded monthly`
+  final often = _re('^(?:(compound interest|interest)(?: (?:on|of))? )?$amount,? (?:at |with )?$rate,? (?:for |over )?$years,? '
+          r'(?:compound(?:ed|ing) )(annually|yearly|semi-?annually|quarterly|monthly|weekly|daily)$')
+      .firstMatch(s);
+  if (often != null) {
+    final n = switch (often[5]!.toLowerCase()[0]) {
+      'q' => 4, 'm' => 12, 'w' => 52, 'd' => 365, 's' => 2, _ => 1, //
+    };
+    final growth = '(1 + ${often[3]}/${100 * n})^($n*${often[4]})';
+    return often[1] == null
+        ? '${often[2]} * $growth to 2 decimals'
+        : '${often[2]} * ($growth - 1) to 2 decimals';
+  }
   // The interest alone; `1000 at 5% for 10 years` is what it grows to.
   final earned = _re('^(?:(compound|simple) )?(?:interest|zinsen|intérêts|intereses)(?: (?:on|of|for|auf|für|von|sur|sobre|de))? $amount,?(?: (?:at|bei|zu|mit|à|al))? $rate,?'
               '(?: (?:for|over|für|über|in|pendant|sur|durante|en))? $years\$')
@@ -750,11 +787,16 @@ String? _motion(String s) {
     return null;
   }
   // `speed 150 km in 2 h`
+  // One amount of time
+  final asked = s;
+  s = s.replaceAllMapped(_re(r'(\d+) h(?:ours?)? (\d+) min(?:utes?)?(?![a-z])'),
+      (m) => '${int.parse(m[1]!) * 60 + int.parse(m[2]!)} min');
   final speed = _re('^(?:average )?(?:speed|geschwindigkeit|vitesse|velocidad)(?: of| for| von| de)? '
               '$_number ?(km|m|miles?|mi) (?:in|en) $_number ?(h|hours?|min|minutes?|s|seconds?|stunden?|minuten?|sekunden?)\$')
       .firstMatch(s);
   if (speed != null) {
-    return '${speed[1]} ${speed[2]} / (${speed[3]} ${_plainUnit(speed[4]!) ?? speed[4]})';
+    return '${speed[1]} ${speed[2]} / (${speed[3]} ${_plainUnit(speed[4]!) ?? speed[4]})'
+        '${asked == s ? '' : speed[2]!.startsWith('k') ? ' to km/h' : speed[2] == 'm' ? ' to m/s' : ' to mph'}';
   }
   // `marathon in 4 hours pace`, `40 min for 5 miles`
   s = s.replaceFirstMapped(_re(r'\b(half[- ]?|halb)?marathon\b'), (m) => m[1] == null ? '42.195 km' : '21.0975 km');

@@ -132,6 +132,12 @@ final _half = RegExp('half|${_parts.join('|')}|quarter|halbe[rsn]?|anderthalb|ei
 /// are never taken for words.
 String readPhrases(String source, {Set<String> known = const {}}) {
   if (source.length > 300) return source;
+  // `2h15`, as a duration is written in French and on tickets
+  if (!known.contains('h')) {
+    source = source.replaceAllMapped(
+        RegExp(r'(?<![\w.,])(\d{1,3})\s?h\s?([0-5]\d)(?:\s?(?:min|mn|m))?(?![\w.,])'),
+        (m) => '${m[1]} h ${int.parse(m[2]!)} min');
+  }
   // `1_000`, `x := 7`, `5 + 3 =`, `=5+3`
   // `y =` is a definition that is not finished.
   source = source
