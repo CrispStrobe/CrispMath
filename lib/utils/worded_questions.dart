@@ -4,6 +4,7 @@
 // in grams`, `line through (1,2) and (3,8)`, `gravity on mars`. Like those of
 // everyday_questions.dart they become input of the calculator language.
 
+import '../engine/calc/calc_convert.dart' show hasMeaning;
 import '../engine/calc/calc_datasets.dart';
 import '../engine/calc/calc_units.dart';
 import '../engine/polynomial.dart' show Rational;
@@ -192,6 +193,24 @@ String? _written(String s) {
     final b = BigInt.parse(division[2] ?? division[4] ?? division[6]!);
     return b == BigInt.zero ? '$a/0' : '"${a ~/ b} R ${a % b}"';
   }
+  final all = _re(r'^(?:the )?(sum|product|summe|produkt|somme|produit|suma|producto) (?:of |from |von |de |der |des |del )*(?:(?:all |the )?(?:whole |natural )?(?:numbers|integers|zahlen|nombres|números) )?(?:from |von |de )?(-?\d{1,6}) (?:to|bis|à|a|hasta) (-?\d{1,6})$')
+      .firstMatch(s);
+  if (all != null && int.parse(all[2]!) <= int.parse(all[3]!)) {
+    return '${all[1]!.toLowerCase().startsWith('p') ? 'product' : 'sum'}(k, k, ${all[2]}, ${all[3]})';
+  }
+  // `60 beats / 1 min`, `84 / 3 people`
+  final counted = _re(r'^(\d+(?:\.\d+)?) ([a-zäöüéèñ]{3,}) ?/ ?(\d+(?:\.\d+)?) ?([a-z]+)$').firstMatch(s);
+  if (counted != null &&
+      _plainUnit(counted[2]!) == null &&
+      CalcUnits.byName(counted[2]!) == null &&
+      !hasMeaning(counted[2]!) &&
+      (_plainUnit(counted[4]!) != null || CalcUnits.byName(counted[4]!) != null)) {
+    // Not in hertz
+    final unit = _plainUnit(counted[4]!) ?? counted[4];
+    return '${counted[1]} / (${counted[3]} $unit) to 1/$unit';
+  }
+  final heads = _re(r'^(\d+(?:\.\d+)?) ?/ ?(\d+) (?:people|persons|friends|guests|kids|personen|leute|personnes|personas)$').firstMatch(s);
+  if (heads != null) return '${heads[1]} / ${heads[2]}';
   final first = _re(r'^(?:the )?sum of (?:the )?first (\d+) (natural |whole |positive |even |odd |square |)(numbers|integers|squares|cubes)$')
       .firstMatch(s);
   if (first != null) {

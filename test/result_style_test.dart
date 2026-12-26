@@ -137,7 +137,23 @@ void main() {
       }
     });
 
-    test('powers of ten', () {
+    test('i stands alone', () {
+    const style = ResultStyle();
+    expect(style.show('{0 + 1i, 0 - 1i}'), '{i, -i}');
+    expect(style.show('{2 + 1i, 2 - 1i}'), '{2 + i, 2 - i}');
+    expect(style.show('{10 + 1i, 2 - 11i}'), '{10 + i, 2 - 11i}');
+  });
+
+  test('so many in a minute', () {
+    const style = ResultStyle();
+    expect(style.show('5*apples/2'), '2.5 apples');
+    expect(style.show('5*apples/2', typed: true), '5*apples/2');
+    expect(style.show('60 1/min'), '60/min');
+    // What is copied can be typed.
+    expect(style.show('60 1/min', typed: true), '60 1/min');
+  });
+
+  test('powers of ten', () {
       expect(scientific.show('1.5e+6'), '1.5 × 10⁶');
       expect(scientific.show('-1.5e-12 m'), '-1.5 × 10⁻¹² m');
       expect(const ResultStyle().show('8.98e+13 J'), '8.98 × 10¹³ J');

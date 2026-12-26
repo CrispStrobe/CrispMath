@@ -1420,6 +1420,12 @@ Set<String> freeVariablesOfLine(
           id != 'Ans' &&
           !(_spanWords.contains(id) &&
               RegExp('\\d\\s+$id(?!\\w)').hasMatch(body)) &&
+          // `unit([3, 4])`
+          !(calcFunctions.containsKey(id) && RegExp('\\b$id\\(').hasMatch(body)) &&
+          // `10 apples / 4` counts apples.
+          !(id.length > 2 &&
+              !body.contains(RegExp(r'[=^(]')) &&
+              RegExp('\\d\\s+$id(?!\\w)').hasMatch(body)) &&
           // The imaginary unit, unless the note defines it
           id != 'i' &&
           !(parsed.parameters?.contains(id) ?? false))

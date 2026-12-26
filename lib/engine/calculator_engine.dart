@@ -1270,6 +1270,12 @@ class CalculatorEngine {
       return getSqrt2WithPrecision(n);
     }
 
+    // sqrt(3, N)
+    m = RegExp(r'^sqrt\s*\(\s*(\d+)\s*,\s*(\d+)\s*\)$').firstMatch(trimmed);
+    if (m != null) {
+      return evalfPrecision('sqrt(${m[1]})', int.tryParse(m[2]!) ?? 0);
+    }
+
     // isprime / nextprime / prevprime: single arbitrary-precision
     // integer argument (sign allowed, though prevprime errors on
     // small / negative input).

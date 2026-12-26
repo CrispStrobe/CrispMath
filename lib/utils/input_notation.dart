@@ -780,6 +780,8 @@ class _Reader {
 
   /// `solve sin(x) = 1/2 between 0 and 2pi`, `x^2 = 4, x > 0`
   String? _within(RegExpMatch asked) {
+    // The call itself, as the reference has it
+    if (RegExp(r'^\s*solvewithin\s*\(').hasMatch(asked.input)) return null;
     final equation = _unwrapped(asked[2]!.trim()), range = asked[3]!.trim();
     final left = equation.split('=').first.trim();
     // `f(x) = x^2 for 0 < x < 3` is a function.

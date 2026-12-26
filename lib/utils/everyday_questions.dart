@@ -68,7 +68,7 @@ String? readQuestion(String source,
 }
 
 /// No word, and still something to read: `1+2+...+9`, `1h 30m`.
-final _worthARead = RegExp(r'\d,\s*(?:\.{2,3}|…)\s*$|\d\)\s*(?:x|×|·)\s*\(-?[\d.]+,|^-?\d[\d.]*\s*°?[cfCF] °?[cfCF]$|^\d*[.,]\d+(?:\.{3}|…)$|^P\s*\(|\d[CP]\d|°[CF]|\d:\d|\+\s*(?:\.{2,3}|…)|\d\s*[hm]\s*\d|:\s*\d{3}');
+final _worthARead = RegExp(r'\d,\s*(?:\.{2,3}|…)\s*$|\d\)\s*(?:x|×|·)\s*\(-?[\d.]+,|^-?\d[\d.]*\s*°?[cfCF] °?[cfCF]$|^\d*[.,]\d+(?:\.{3}|…)$|^P\s*\(|\d[CP]\d|°[CF]|\d:\d|[-+*×·]\s*(?:\.{2,3}|…)|\d\s*[hm]\s*\d|:\s*\d{3}');
 final _word = RegExp("[$_l]{2,}|\\d['′]\\s*\\d");
 
 final _whatTime = _re("^(?:(?:the\\s+)?(?:current\\s+)?time(?:\\s+now)?|now|jetzt|uhrzeit|"
@@ -855,6 +855,92 @@ String? _shapes(String s) {
   };
 }
 
+// === Sums with dots ========================================================
+
+/// `1 + 1/2 + 1/3 + ... + 1/10`, `1 + 2 + 4 + ... + 1024`, `1 - 1/2 + 1/3 - … - 1/8`,
+/// `1 * 2 * 3 * ... * 10`: the terms go on as they began and have to end at
+/// the last one.
+String? _dots(String s) {
+  const term = r'\d{1,9}(?:/\d{1,9})?';
+  final m = RegExp('^(-?$term(?:\\s*[-+]\\s*$term)+)\\s*[-+]\\s*(?:\\.{2,3}|…)\\s*([-+])\\s*($term)\$')
+      .firstMatch(s);
+  if (m == null) {
+    final times = RegExp(r'^((?:\d{1,6}\s*[*x×·]\s*){2,})(?:\.{2,3}|…)\s*[*x×·]\s*(\d{1,6})$').firstMatch(s);
+    if (times == null) return null;
+    final at = [for (final n in RegExp(r'\d+').allMatches(times[1]!)) int.parse(n[0]!)];
+    final step = at[1] - at[0], z = int.parse(times[2]!);
+    if (step <= 0 || z <= at.last || (z - at[0]) % step != 0) return null;
+    for (var i = 1; i < at.length; i++) {
+      if (at[i] - at[i - 1] != step) return null;
+    }
+    return 'product($step*k + ${at[0]}, k, 0, ${(z - at[0]) ~/ step})';
+  }
+  final signs = <int>[], tops = <int>[], bottoms = <int>[];
+  void take(String sign, String text) {
+    final parts = text.split('/');
+    signs.add(sign == '-' ? -1 : 1);
+    tops.add(int.parse(parts[0]));
+    bottoms.add(parts.length == 1 ? 1 : int.parse(parts[1]));
+  }
+
+  for (final t in RegExp('([-+]?)\\s*($term)').allMatches(m[1]!)) {
+    take(t[1]!, t[2]!);
+  }
+  take(m[2]!, m[3]!);
+  if (bottoms.contains(0)) return null;
+  final n = signs.length - 1;
+  final turning = signs[1] != signs[0];
+  // How far it is to the last term, and the terms as a formula of k
+  (int, String)? row(List<int> a) {
+    final step = a[1] - a[0], z = a[n];
+    final first = [for (var i = 0; i < n; i++) a[i]];
+    bool goes(int Function(int) at) =>
+        [for (var i = 0; i < n; i++) at(i) == first[i]].every((v) => v);
+    (int, String)? until(int Function(int) at, String formula) {
+      for (var k = n; k < 20000; k++) {
+        final v = at(k);
+        if (v == z) return (k, formula);
+        if ((v - a[0]).abs() > (z - a[0]).abs()) return null;
+      }
+      return null;
+    }
+
+    if (goes((k) => a[0] + step * k)) {
+      if (step == 0) return null;
+      return until((k) => a[0] + step * k, '($step*k + ${a[0]})');
+    }
+    if (n < 3) return null;
+    if (a[0] != 0 && a[1] % a[0] == 0) {
+      final r = a[1] ~/ a[0];
+      int at(int k) {
+        var v = a[0];
+        for (var i = 0; i < k && v.abs() <= z.abs(); i++) {
+          v *= r;
+        }
+        return v;
+      }
+
+      if (r > 1 && goes(at)) return until(at, '(${a[0]}*$r^k)');
+    }
+    // `1 + 4 + 9 + ... + 100`
+    final bend = a[2] - 2 * a[1] + a[0];
+    int at(int k) => a[0] + step * k + bend * (k * (k - 1) ~/ 2);
+    return goes(at) ? until(at, '(${a[0]} + $step*k + $bend*k*(k-1)/2)') : null;
+  }
+
+  final bool same = tops.every((t) => t == tops[0]);
+  final whole = bottoms.every((b) => b == 1);
+  final found = whole ? row(tops) : same ? row(bottoms) : null;
+  if (found == null) return null;
+  final (last, formula) = found;
+  for (var i = 0; i < n; i++) {
+    if (signs[i] != (turning && i.isOdd ? -signs[0] : signs[0])) return null;
+  }
+  if (signs[n] != (turning && last.isOdd ? -signs[0] : signs[0])) return null;
+  final sign = '${signs[0] < 0 ? '-' : ''}${turning ? '(-1)^k*' : ''}';
+  return 'sum($sign${whole ? formula : '${tops[0]}/$formula'}, k, 0, $last)';
+}
+
 // === Digits ================================================================
 
 String? _digits(String s) {
@@ -865,6 +951,8 @@ String? _digits(String s) {
               "décimales?|decimales|digits?|significant\\s+(?:figures|digits)|"
               "sig\\s*figs?|sf|ziffern|chiffres|dígitos|cifras)\$")
       .firstMatch(s);
+  final of = _re('^$n(?:significant\\s+(?:figures|digits)|sig\\s*figs?|sf)\\s+(?:of|for)\\s+(\\S*\\d\\S*)\$').firstMatch(s);
+  if (of != null) return '${of[2]} to ${of[1]} digits';
   if (to == null) {
     // `round 3.14159 to 2`
     final short = _re('^(?:round|runde|arrondir|redondear)\\s+(\\S.*?)\\s+(?:to|auf|à|a)\\s+(\\d{1,2})\$')
@@ -980,6 +1068,8 @@ String? _numbers(String s) {
       return 'sum(${step == 1 ? '' : '$step*'}k${a - step == 0 ? '' : ' + ${a - step}'}, k, 1, ${(z - a) ~/ step + 1})';
     }
   }
+  final dots = _dots(s);
+  if (dots != null) return dots;
   // `1 + 2 + 3 + ... + n`
   final open = RegExp(r'^1\s*\+\s*2\s*\+(?:\s*3\s*\+)?\s*(?:\.{2,3}|…)\s*\+\s*([a-z])$').firstMatch(s);
   if (open != null) return 'sum(k, k, 1, ${open[1]})';

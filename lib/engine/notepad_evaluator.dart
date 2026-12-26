@@ -1,3 +1,4 @@
+import 'calc/calc_functions.dart' show calcFunctions;
 import 'calc/calc_convert.dart' show hasMeaning;
 import 'currency_evaluator.dart';
 import 'date_time_evaluator.dart';

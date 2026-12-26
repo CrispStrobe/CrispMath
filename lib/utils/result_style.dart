@@ -178,6 +178,13 @@ class ResultStyle {
   /// With [typed] a power of ten stays `1.5e+20`, which can be typed.
   String show(String text, {bool typed = false}) {
     if (_asWritten.hasMatch(text)) return text;
+    // `{0 + 1i, 2 - 1i}`, eigenvalues
+    if (text.startsWith('{') && text.contains('1i')) {
+      text = text
+          .replaceAll(RegExp(r'(?<![\d.])1i\b'), 'i')
+          .replaceAll(RegExp(r'(?<![\d.])0 \+ (?=i\b)'), '')
+          .replaceAll(RegExp(r'(?<![\d.])0 - (?=i\b)'), '-');
+    }
     // Rounded here only: stored results are calculated with.
     final z = _complex.firstMatch(text.trim());
     if (z != null) {
@@ -189,6 +196,14 @@ class ResultStyle {
     if (counted != null && !const {'pi', 'inf', 'oo'}.contains(counted[2])) {
       return '${show(counted[1]!)} ${counted[2]}';
     }
+    // `5*apples/2`, a share of them
+    final share = RegExp(r'^(-?\d+)\*([A-Za-z]{3,})/(\d+)$').firstMatch(text.trim());
+    if (share != null && !typed && share[3] != '0' && !const {'inf'}.contains(share[2])) {
+      return '${show(format('${int.parse(share[1]!) / int.parse(share[3]!)}'))} ${share[2]}';
+    }
+    // `60 1/min` is 60 a minute.
+    final rate = RegExp(r'^(-?[\d.]+(?:e[-+]?\d+)?) 1/([A-Za-z]+)$').firstMatch(text.trim());
+    if (rate != null && !typed) return '${show(rate[1]!)}/${rate[2]}';
     // Money has cents.
     final money = _money.firstMatch(text.trim());
     if (money != null && CurrencyEvaluator.knownCodes.contains(money[2])) {

@@ -523,4 +523,38 @@ void main() {
     expect(answer('a dozen roses for 24 €'), startsWith('Error'));
     expect(readQuestion('correlation 1 2 3, 2 4', today: day), isNull);
   });
+
+  test('sums and products with dots go on as they began', () {
+    answers({
+      '1 + 1/2 + 1/3 + ... + 1/10': '2.92896825396825',
+      '1 + 1/3 + 1/5 + ... + 1/99': '2.93777484847491',
+      '1 + 2 + 4 + ... + 1024': '2047',
+      '1 + 1/2 + 1/4 + ... + 1/1024': '1.9990234375',
+      '1 - 1/2 + 1/3 - ... - 1/8': '0.634523809523809',
+      '1 + 4 + 9 + ... + 100': '385',
+      '100 + 98 + 96 + ... + 2': '2550',
+      '1 * 2 * 3 * ... * 10': '3628800',
+      '2 * 4 * 6 * ... * 10': '3840',
+      'product of 1 to 5': '120',
+      'Summe von 1 bis 100': '5050',
+    });
+    // They never arrive there, or with the other sign.
+    for (final s in [
+      '1 + 4 + 9 + ... + 101', '1 + 2 + 4 + ... + 1000', '1 + 1/0 + 1/3 + ... + 1/5', //
+      '1 - 1/2 + 1/3 - ... + 1/8', '1 + 2 + 4 + 9 + ... + 1024', '2 * 3 * 5 * ... * 11',
+    ]) {
+      expect(readQuestion(s, today: day), isNull, reason: s);
+    }
+  });
+
+  test('things per time, among people, and significant figures', () {
+    answers({
+      // Was `60*beats*min`.
+      '60 beats / 1 min': '60 1/min',
+      '300 pages / 5 days': '60 1/day',
+      '84 / 3 people': '28',
+      '100 km / 2 h': '50 km/h',
+      '3 significant figures of 1234.5': '1230',
+    });
+  });
 }

@@ -30,6 +30,16 @@
 - A matrix has a name: `A = [[1,2],[3,4]]` and then `det(A)`, `2 A`, `A * A - 2 A`, `A * [5,6]`,
   `eigenvalues(A)`, in the calculator and in the notepad. It could not be stored without the word
   `Matrix`, and the preview of `A + A` was `2A`. What is stored is drawn as a matrix.
+- Sums and products with dots go on as they began: `1 + 1/2 + 1/3 + ... + 1/10`,
+  `1 + 2 + 4 + ... + 1024`, `1 * 2 * 3 * ... * 10`; one that never arrives at its last term is
+  refused. `product of 1 to 5`, `3 significant figures of 1234.5`. `60 beats / 1 min` was
+  multiplied by the minute. What is stored reads `v = [5, 6]`, without the word.
+- The notepad answers `x^2 = 2, x > 0`, as the calculator did; it took the question for an
+  inequality. `10 apples / 4` is `2.5 apples`.
+- Every example of the function reference was tried in the calculator and the notepad.
+  `solvewithin(…)`, `unit([3, 4])` and `sqrt(3, 30)` did not work as it shows them; its answers
+  for an `rref`, a t-test and two χ² tests were wrong. Eigenvalues are `2 + i`, not `2 + 1i`.
+  A notepad line about `10 apples` no longer calls them a free variable.
 - Large and small results are shown as `8.99 × 10¹³` and not as `8.99e+13`; copied text stays as
   other programs read it.
 - `solve for r: A = pi r^2` and `solve for x, y: x + y = 3, x - y = 1`. The notepad took the words

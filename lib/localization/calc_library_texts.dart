@@ -1907,6 +1907,11 @@ const Map<String, (String, String, String)> libraryTexts = {
     'Norme euclidienne, ou norme p.',
     'Longitud euclídea, o la norma p.',
   ),
+  'The vector of length 1 in the same direction.': (
+    'Der Vektor der Länge 1 in derselben Richtung.',
+    'Le vecteur de longueur 1 de même direction.',
+    'El vector de longitud 1 en la misma dirección.',
+  ),
   'Element-by-element product.': (
     'Elementweises Produkt.',
     'Produit élément par élément.',
