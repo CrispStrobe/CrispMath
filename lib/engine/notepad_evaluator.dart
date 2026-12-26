@@ -23,6 +23,7 @@ import 'unit_expression.dart';
 import 'symbolic_expr.dart';
 import '../services/linear_system_arguments.dart';
 import '../utils/input_notation.dart';
+import '../utils/written_names.dart';
 import 'curve_questions.dart';
 import '../utils/spoken_math.dart' show factorBefore, spellOutPi;
 import '../services/integral_arguments.dart';
@@ -303,7 +304,7 @@ NotepadPlotResolution resolveNotepadPlot(
   Map<String, String> externalScope = const {},
 }) {
   final first = firstCodeLineIndexOf(doc);
-  final parsed = classifyNotepadLine(doc.lines[lineIndex].source,
+  final parsed = classifyNotepadLine(pageSource(doc, doc.lines[lineIndex].source),
       lineIndex: lineIndex, firstCodeLineIndex: first);
   if (parsed.kind != NotepadLineKind.plot) {
     throw const FormatException('Choose a plot line.');
@@ -325,7 +326,7 @@ NotepadPlotResolution resolveNotepadPlot(
   // silently fall back to an older value or an imported value of that name.
   for (var i = 0; i < doc.lines.length; i++) {
     final other = doc.lines[i];
-    final source = classifyNotepadLine(other.source,
+    final source = classifyNotepadLine(pageSource(doc, other.source),
         lineIndex: i, firstCodeLineIndex: first);
     if (other.cachedError != null) scope.remove('line${i + 1}');
     if (source.kind != NotepadLineKind.assignment) continue;
@@ -649,7 +650,7 @@ class NotepadEvaluator {
               !line.source.contains('taylor'))) {
         continue;
       }
-      final parsed = parseCache.parse(line.source,
+      final parsed = parseCache.parse(pageSource(doc, line.source),
           lineIndex: i, firstCodeLineIndex: firstCode);
       final body = parsed.body;
       if (body == null) continue;
@@ -693,7 +694,7 @@ class NotepadEvaluator {
     final parsed = (graph.sources.elementAtOrNull(lineIndex) == line.source
             ? graph.lines[lineIndex]
             : null) ??
-        classifyNotepadLine(line.source,
+        classifyNotepadLine(pageSource(doc, line.source),
             lineIndex: lineIndex, firstCodeLineIndex: firstCode);
 
     // Skip non-evaluable kinds.
@@ -1034,7 +1035,7 @@ class NotepadEvaluator {
     final localNames = <String>{};
     for (final dependency in graph.dependsOn[index] ?? const <int>{}) {
       final upstream = doc.lines[dependency];
-      final parsed = classifyNotepadLine(upstream.source,
+      final parsed = classifyNotepadLine(pageSource(doc, upstream.source),
           lineIndex: dependency, firstCodeLineIndex: firstCode);
       localNames.add('line${dependency + 1}');
       if (parsed.name != null) localNames.add(parsed.name!);
@@ -1171,9 +1172,9 @@ class NotepadEvaluator {
   }
 
   String _displayNameFor(int index, NotepadDocument doc, int firstCode) {
-    final parsed = classifyNotepadLine(doc.lines[index].source,
+    final parsed = classifyNotepadLine(pageSource(doc, doc.lines[index].source),
         lineIndex: index, firstCodeLineIndex: firstCode);
-    if (parsed.kind == NotepadLineKind.assignment) return parsed.name!;
+    if (parsed.kind == NotepadLineKind.assignment) return asWritten(parsed.name!);
     return 'line${index + 1}';
   }
 

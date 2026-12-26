@@ -179,19 +179,26 @@ class NotepadDispatcher {
     if (currencyResult != null) return ComputedResult(currencyResult, null);
 
     // Try the unit evaluator first against the LaTeX-stripped
-    // body and again with all parens stripped — Phase 2's Ans
+    // body and again without the parens around a quantity — Phase 2's Ans
     // substitution wraps the previous-line result in parens (so
     // `Ans + 1` binds correctly for arithmetic), but the unit
     // tokenizer doesn't grok parens (PLAN V6 deferred), so
-    // `(8 km) in miles` would otherwise fail. Stripping all parens
-    // is safe for the unit fallback since unit expressions don't
-    // use parens for grouping in V1.
+    // `(8 km) in miles` would otherwise fail. Those of `(1.8 m)^2` and
+    // `(3 km + 200 m) * 2` have a meaning and are left to the calculator.
     final times = mixesTimes(preNative);
     var unitResult =
         times ? null : UnitExpressionEvaluator.tryEvaluate(preNative);
     if (unitResult == null && !times && preNative.contains('(')) {
-      final stripped = preNative.replaceAll('(', '').replaceAll(')', '');
-      unitResult = UnitExpressionEvaluator.tryEvaluate(stripped);
+      final stripped = preNative.replaceAllMapped(
+          RegExp(r'(?<![\w)])\(\s*([\d.]+(?:[eE][+-]?\d+)?[^-+*/()=<>,]*)\)(?!\s*[\^²³!(\d])'),
+          // `(2) kPa` is a stored number with a unit.
+          (m) => RegExp(r'^\s*[A-Za-zµ°]').hasMatch(preNative.substring(m.end)) &&
+                  double.tryParse(m[1]!.trim()) == null
+              ? m[0]!
+              : m[1]!);
+      if (!stripped.contains('(')) {
+        unitResult = UnitExpressionEvaluator.tryEvaluate(stripped);
+      }
     }
     // An angle comes back as a number without a unit and with few digits.
     if (unitResult != null &&
@@ -207,7 +214,8 @@ class NotepadDispatcher {
         : null;
     if (extended != null && (unitResult == null || !extended.isError)) {
       return ComputedResult(
-          formatNumber(extended.text), extended.evidence);
+          formatNumber(rateAsTyped(preNative, extended.text) ?? extended.text),
+          extended.evidence);
     }
     // `[3, 5, 8, 1]`, also times two
     if (unitResult == null && preNative.contains('[')) {

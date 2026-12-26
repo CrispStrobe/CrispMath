@@ -66,7 +66,7 @@ ExportedDocument exportDocument(NotepadDocument doc,
   for (var i = 0; i < doc.lines.length; i++) {
     final line = doc.lines[i];
     final parsed = classifyNotepadLine(
-      line.source,
+      pageSource(doc, line.source),
       lineIndex: i,
       firstCodeLineIndex: firstCode,
     );
@@ -134,7 +134,7 @@ class _ExportResultReferences {
         descriptions[line.id] = '[ambiguous result]';
         continue;
       }
-      final parsed = classifyNotepadLine(line.source,
+      final parsed = classifyNotepadLine(pageSource(document, line.source),
           lineIndex: i, firstCodeLineIndex: firstCode);
       final eligible = parsed.kind == NotepadLineKind.expression ||
           parsed.kind == NotepadLineKind.aggregate ||

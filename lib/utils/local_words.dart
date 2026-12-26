@@ -58,6 +58,8 @@ final _conversion = _re('^(.*\\d.*?|.*[€\$£].*?)\\s+(to|in|into|as|nach|en|à
 /// is one already.
 String? _name(String word) {
   if (word == 'Grad') return '°';
+  // Nobody asks for the one of the French king.
+  if (_re('^pouces?\$').hasMatch(word)) return 'in';
   if (word == '€' || CalcUnits.byName(word) != null && word.toLowerCase() != 'euro') {
     return null;
   }
@@ -74,6 +76,65 @@ String? _name(String word) {
   }
   return null;
 }
+
+/// `Quadratmeter`, `cubic feet`, `mètres carrés`
+const _lengths = {
+  'mm': 'millimet(?:er|re)s?|millimètres?|milímetros?', //
+  'cm': 'centimet(?:er|re)s?|zentimeter|centimètres?|centímetros?|centimetros?',
+  'dm': 'decimet(?:er|re)s?|dezimeter|décimètres?|decímetros?',
+  'km': 'kilomet(?:er|re)s?|kilomètres?|kilómetros?|kilometros?',
+  'm': 'met(?:er|re)s?|mètres?|metros?',
+  'in': 'inch(?:es)?|zoll|pouces?|pulgadas?',
+  'ft': 'foot|feet|fuß|fuss|pieds?|pies?',
+  'yd': 'yards?|yardas?', 'mi': 'miles?|meilen?|milles?|millas?',
+};
+final _lengthWord = _lengths.values.join('|');
+const _asUnit = '(?<=\\d\\s?|(?<![$_l])(?:to|in|into|as|nach|en|à|a|per|pro|par|por)\\s+|/\\s?)';
+final _powers = [
+  (_re('$_asUnit(?:(square|sq\\.?)|cubic|cu\\.?)\\s+($_lengthWord)(?![$_l\\d_])'), false),
+  (_re('$_asUnit(?:(quadrat)|kubik)($_lengthWord)n?(?![$_l\\d_])'), false),
+  (_re('$_asUnit($_lengthWord)\\s+(?:(carrés?|cuadrad[oa]s?)|cubes?|cúbic[oa]s?|cubic[oa]s?)(?![$_l\\d_])'), true),
+];
+final _mayHavePower = _re('squ?|cu|quadrat|kubik|carr|cuadr|cúb');
+final _perUnit = _re('$_asUnit($_words(?:\\^[23])?)\\s*(?:(?:per|pro|par|por)\\s+|/\\s*|\\s(?:à\\s+l\'|a\\s+la\\s+))'
+    '($_words(?:\\^[23])?)(?![$_l\\w(])');
+final _moneyPer = _re('([€\$£]\\s*(?:/|per\\s|pro\\s|par\\s|por\\s)\\s*)($_words)(?![$_l\\w(])');
+
+String _lengthOf(String word) => _lengths.entries
+    .firstWhere((e) => _re('^(?:${e.value})\$').hasMatch(word))
+    .key;
+
+String? _unitOf(String word) {
+  final power = word.indexOf('^');
+  if (power >= 0) return word;
+  return _name(word) ?? (CalcUnits.byName(word) == null ? null : word);
+}
+
+/// `5 Quadratmeter`, `100 Kilometer pro Stunde`, `12 €/Stunde`
+String _readCompoundUnits(String s) {
+  if (_mayHavePower.hasMatch(s)) {
+    for (final (pattern, after) in _powers) {
+      s = s.replaceAllMapped(
+          pattern,
+          (m) => '${_lengthOf(m[after ? 1 : 2]!)}'
+              '^${m[after ? 2 : 1] == null ? 3 : 2}');
+    }
+  }
+  s = s.replaceAllMapped(_perUnit, (m) {
+    final over = _unitOf(m[1]!), under = _unitOf(m[2]!);
+    return over == null || under == null ||
+            over == m[1] && under == m[2]
+        ? m[0]!
+        : '$over/${_single(under)}';
+  });
+  return s.replaceAllMapped(_moneyPer, (m) {
+    final unit = _name(m[2]!);
+    return unit == null ? m[0]! : '${m[1]![0]}/${_single(unit)}';
+  });
+}
+
+String _single(String unit) =>
+    const {'days': 'day', 'weeks': 'week', 'years': 'year'}[unit] ?? unit;
 
 const _from = '(?:of|von|vom|der|des|de|du|del|d)';
 final _tasks = [
@@ -104,6 +165,8 @@ final _spokenCalls = [
         '(\\([^()]*\\)|\\d+(?:[.,]\\d+)?(?:\\s*(?:°|deg(?:rees?)?|rad|grad|degrés?|grados?)(?![$_l]))?|[a-z]\\w*)'),
         key)
 ];
+final _intoCompound = _re('^(.*\\d.*)\\s+(?:nach|en|à)\\s+'
+    '($_words(?:\\^[23])?(?:/$_words(?:\\^[23])?)?)\$');
 final _factorial = _re('^(\\d+)\\s+(?:fakultät|factorial|factorielle)\$');
 final _endless = _re('(?<![$_l\\d_])(?:infinity|unendlich|infini|infinito|inf)(?![$_l\\d_(])');
 final _anyWord = RegExp('[$_l]{2}');
@@ -117,7 +180,7 @@ String readLocalWords(String source, {Set<String> known = const {}}) {
     return source;
   }
   // `lim` and the sums know `inf` by that name.
-  var s = source.replaceAllMapped(
+  var s = _readCompoundUnits(source).replaceAllMapped(
       _endless, (m) => source.contains(RegExp('lim|int|sum')) ? m[0]! : 'oo');
   if (_factorial.firstMatch(s.trim()) case final m?) return '${m[1]}!';
   for (final (pattern, name) in _tasks) {
@@ -140,6 +203,9 @@ String readLocalWords(String source, {Set<String> known = const {}}) {
       return '$name(${inner.startsWith('(') ? inner.substring(1, inner.length - 1) : inner})';
     });
   }
+  // `… en m/s`, `… nach ft^2`
+  s = s.replaceFirstMapped(_intoCompound,
+      (m) => m[2]!.split('/').every((u) => _unitOf(u) != null) ? '${m[1]} to ${m[2]}' : m[0]!);
   final conversion = _conversion.firstMatch(s);
   if (conversion != null) {
     // `to jour` asks a date for its weekday.

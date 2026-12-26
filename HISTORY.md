@@ -1,3 +1,19 @@
+## 26 December 2026 — Names as people write them
+
+- `monthly rent = 950`, then `12 monthly rent`: a name may have several words, accents (`Größe`),
+  Greek letters (`β`) and small numbers (`v₀`), in the calculator and the notepad. On a page the
+  label of an amount is one, too: `Food per day: 40 €`, then `food per day * 7`. Suggestions and
+  the list of variables show names as they were written.
+- In the notepad `70 kg / (1.80 m)^2` was 38.9 instead of 21.6, and `(3 km + 200 m) * 2` was wrong:
+  units were read without the parentheses.
+- Square and cubic units and speeds are read in words: `5 square meters in cm^2`,
+  `20 Quadratmeter`, `100 Kilometer pro Stunde in m/s`, `5 mètres carrés en cm^2`. `2 pouces en cm`
+  is 5.08; it was the inch of the French king.
+- `100 g/day` and `8 L / 100 km` keep their units. They were given in kg/s and m².
+- `1 kWh to W*h`, `1 kPa to N/cm^2` and `5 J to N*m` give the unit that was asked for; they came back
+  in J and Pa.
+- On a computer the calculator's suggestions open where the text is, not at the other end.
+
 ## 26 December 2026 — Triangles, and names with a number before them
 
 - A triangle page in the Analysis hub: any three of the sides a, b, c and the angles A, B, C give

@@ -5,6 +5,7 @@
 // in that one.
 
 import 'calc/calc_evaluator.dart';
+import 'unit_expression.dart';
 
 bool _has(String source, String units) =>
     RegExp('(?<![A-Za-z_])(?:$units)(?![A-Za-z_])').hasMatch(source);
@@ -31,10 +32,27 @@ String? usualUnit(String source, String result) {
 
 const _factors = {'km/h': 3.6, 'mph': 3600 / 1609.344, 'kWh': 1 / 3.6e6, 'Wh': 1 / 3600};
 
+/// `100 g / 2 day` or `8 L / 100 km`, perhaps times a number
+final _rate = RegExp(r'^\s*\(?\s*[\d.]+\s*([A-Za-z]+)\s*\)?\s*/\s*\(?\s*(?:[\d.]+\s*)?([A-Za-z]+)\s*\)?'
+    r'(?:\s*[*/]\s*[\d.]+)?\s*$');
+
+/// `50 g/day` for `0.0000005787 kg/s`
+String? rateAsTyped(String source, String result) {
+  final m = _rate.firstMatch(source);
+  // `12 V / 3 A` has a unit of its own.
+  if (m == null || m[1] == m[2] || !RegExp(r' \S*[/²³^]').hasMatch(result)) return null;
+  final unit = '${m[1]}/${m[2]}';
+  if (result.endsWith(' $unit')) return null;
+  final own = UnitExpressionEvaluator.tryEvaluate('$source in $unit');
+  if (own != null && !own.startsWith('Error')) return own;
+  final other = ExtendedCalculator.evaluate('($source) to $unit');
+  return other.isError ? null : other.text;
+}
+
 /// [result] of [source] in the unit that people use for it.
 String inUsualUnit(String source, String result) {
   final unit = usualUnit(source, result);
-  if (unit == null) return result;
+  if (unit == null) return rateAsTyped(source, result) ?? result;
   final factor = _factors[unit];
   if (factor == null) {
     final time = ExtendedCalculator.evaluate('$result to $unit');

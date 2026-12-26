@@ -1,5 +1,6 @@
 import '../engine/calc/calc_convert.dart' show hasMeaning, mixesTimes;
 import '../utils/spoken_math.dart';
+import '../utils/written_names.dart';
 import '../utils/logarithms.dart';
 import '../engine/result_evidence.dart';
 import '../engine/calc/calc_hint.dart';
@@ -853,7 +854,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
         if (extended != null) {
           return extended.isError
               ? wrong(extended.text, ours: true)
-              : shown(extended.text);
+              : shown(rateAsTyped(text, extended.text) ?? extended.text);
         }
       }
       // The preview runs on the UI thread between keystrokes. Work the
@@ -1785,19 +1786,22 @@ class CalculatorScreenState extends State<CalculatorScreen>
       // that's a relational predicate (round 110) and gets rewritten
       // to `Eq(...)` below.
       final assignmentMatch =
-          RegExp(r'^([a-zA-Z][a-zA-Z0-9]*)\s*=(?!=)\s*(.+)$')
+          RegExp(r'^([a-zA-Z][a-zA-Z0-9_]*)\s*=(?!=)\s*(.+)$')
               .firstMatch(trimmed);
       if (assignmentMatch != null) {
         // `a = 5; b = 6`
         final several = [
           for (final part in trimmed.split(';'))
-            RegExp(r'^\s*([a-zA-Z][a-zA-Z0-9]*)\s*=(?!=)\s*([^;=]+)$')
+            RegExp(r'^\s*([a-zA-Z][a-zA-Z0-9_]*)\s*=(?!=)\s*([^;=]+)$')
                 .firstMatch(part)
         ];
         if (several.length > 1 && several.every((m) => m != null)) {
-          for (final one in several) {
+          final typed = expression.split(';');
+          for (var i = 0; i < several.length; i++) {
             if (!mounted) return;
-            await _handleAssignment(one![0]!.trim(), one);
+            await _handleAssignment(
+                (typed.elementAtOrNull(i) ?? several[i]![0]!).trim(),
+                several[i]!);
           }
           return;
         }
@@ -1953,7 +1957,8 @@ class CalculatorScreenState extends State<CalculatorScreen>
           if (!mounted) return;
           setState(() {
             _record(
-                LatexConversionUtils.latexToReadable(expression), extended.text,
+                LatexConversionUtils.latexToReadable(expression),
+                rateAsTyped(trimmed, extended.text) ?? extended.text,
                 ansValue: extended.raw, resultEvidence: extended.evidence);
             _finishSubmittedInput(justCalculated: true, clearPreview: true);
           });
@@ -2340,7 +2345,26 @@ class CalculatorScreenState extends State<CalculatorScreen>
     return true;
   }
 
-  String _readNotation(String text) {
+  /// `monthly rent = 950` and what is calculated with it later
+  String _readNames(String text) {
+    if (text.contains('"')) return text;
+    // `first number = 3; second number = 5`
+    if (text.contains(';') && text.contains('=')) {
+      return text.split(';').map(_readName).join(';');
+    }
+    return _readName(text);
+  }
+
+  String _readName(String text) {
+    final known = _appState.userVariables.keys;
+    final defined = writtenDefinition(text);
+    return defined == null
+        ? withIdentifiers(text, known)
+        : '${rememberName(defined.name)}${withIdentifiers(defined.rest, known)}';
+  }
+
+  String _readNotation(String input) {
+    final text = _readNames(input);
     // `3 g` is three times g once there is a g.
     final lone = UnitExpressionEvaluator.loneQuantity.firstMatch(text);
     if (lone != null && _appState.userVariables.containsKey(lone[1])) {
@@ -2377,6 +2401,8 @@ class CalculatorScreenState extends State<CalculatorScreen>
   Future<void> _handleAssignment(
       String originalExpression, RegExpMatch match) async {
     final name = match.group(1)!;
+    // As it was written, `monthly rent`
+    final shown = writtenDefinition(originalExpression)?.name ?? name;
     final valueExpression = match.group(2)!;
     try {
       // `d = 5 km`, `m = mean([1, 2, 6])`, `mask = 0xFF`
@@ -2385,7 +2411,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
         _appState.setVariable(name, extended.raw ?? extended.text);
         setState(() {
           _record(
-              originalExpression, "Stored $name = ${extended.text}");
+              originalExpression, "Stored $shown = ${extended.text}");
           _finishSubmittedInput(justCalculated: true);
         });
         return;
@@ -2395,7 +2421,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
       if (list != null) {
         _appState.setVariable(name, list);
         setState(() {
-          _record(originalExpression, 'Stored $name = $list');
+          _record(originalExpression, 'Stored $shown = $list');
           _finishSubmittedInput(justCalculated: true);
         });
         return;
@@ -2435,7 +2461,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
                 : normalizedValue);
         setState(() {
           _record(
-              originalExpression, "Stored $name = $normalizedValue");
+              originalExpression, "Stored $shown = $normalizedValue");
           _finishSubmittedInput(justCalculated: true);
         });
       } else {

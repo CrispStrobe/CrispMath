@@ -65,7 +65,7 @@ class _NumericScopeIndex {
     final firstCode = firstCodeLineIndexOf(doc);
     for (var i = 0; i < doc.lines.length; i++) {
       final line = doc.lines[i];
-      final parsed = classifyNotepadLine(line.source,
+      final parsed = classifyNotepadLine(pageSource(doc, line.source),
           lineIndex: i, firstCodeLineIndex: firstCode);
       if (parsed.isFunction ||
           parsed.kind == NotepadLineKind.flatzinc ||
@@ -122,7 +122,7 @@ class _NumericScopeIndex {
     }
 
     // Non-code rows never contribute an alias to buildNotepadScope.
-    final parsed = classifyNotepadLine(sources[index],
+    final parsed = classifyNotepadLine(pageSource(doc, sources[index]),
         lineIndex: index, firstCodeLineIndex: firstCodeLineIndexOf(doc));
     if (parsed.kind != NotepadLineKind.blank &&
         parsed.kind != NotepadLineKind.comment &&
@@ -331,6 +331,56 @@ const Set<String> kReservedNotepadNames = {
 /// is only legal when `lineIndex == firstCodeLineIndex`; everywhere
 /// else, `use ...` is reclassified as an expression so the engine
 /// surfaces a single, consistent "name `use` not defined" error.
+final _joinedName = RegExp(r'^\s*([A-Za-z]+(?:_[A-Za-z]+)+)\s*=(?!=)');
+final _pageNames = Expando<({int revision, Set<String> names})>();
+
+/// The identifiers of names such as `monthly rent` and `Größe` on this page.
+/// The label of an amount is one where another line has it, `Food per day: 40`.
+Set<String> writtenNamesOf(NotepadDocument doc) {
+  final kept = _pageNames[doc];
+  if (kept != null && kept.revision == doc.sourceRevision) return kept.names;
+  final names = <String>{}, labels = <String>{};
+  for (final line in doc.lines) {
+    final source = line.source;
+    if (source.contains('=')) {
+      if (writtenDefinition(source) case final defined?) {
+        final id = rememberName(defined.name);
+        if (!kReservedNotepadNames.contains(id)) names.add(id);
+        continue;
+      }
+      // `monthly_rent = 950` can be read out as well.
+      if (_joinedName.firstMatch(source) case final joined?) {
+        names.add(rememberName(joined[1]!));
+        continue;
+      }
+    }
+    if (source.contains(':')) {
+      final label = _labelOf(_stripComment(source).trim());
+      if (label != null && label.body.isNotEmpty && isWrittenName(label.label)) {
+        labels.add(rememberName(label.label));
+      }
+    }
+  }
+  if (labels.isNotEmpty) {
+    for (final line in doc.lines) {
+      if (labels.isEmpty) break;
+      final label = _labelOf(_stripComment(line.source).trim());
+      final text = label?.body ?? line.source;
+      final read = withIdentifiers(text, labels);
+      if (read == text) continue;
+      final used = identifierWordsIn(read);
+      names.addAll(labels.where(used.contains));
+      labels.removeAll(names);
+    }
+  }
+  _pageNames[doc] = (revision: doc.sourceRevision, names: names);
+  return names;
+}
+
+/// [source], a line of [doc], with identifiers for the names of the page.
+String pageSource(NotepadDocument doc, String source) =>
+    withIdentifiers(source, writtenNamesOf(doc));
+
 ParsedNotepadLine classifyNotepadLine(
   String source, {
   required int lineIndex,
@@ -528,9 +578,9 @@ Map<String, String> buildNotepadScope(
   final firstCode = firstCodeLineIndexOf(doc);
   for (var i = 0; i < doc.lines.length; i++) {
     final line = doc.lines[i];
-    final parsed = parseCache?.parse(line.source,
+    final parsed = parseCache?.parse(pageSource(doc, line.source),
             lineIndex: i, firstCodeLineIndex: firstCode) ??
-        classifyNotepadLine(line.source,
+        classifyNotepadLine(pageSource(doc, line.source),
             lineIndex: i, firstCodeLineIndex: firstCode);
     if (parsed.isFunction) {
       scope.remove(parsed.name);
@@ -776,7 +826,7 @@ class _ProtectedResultReferences {
         throw const FormatException('A row cannot use its own result.');
       }
       final target = doc.lines[targetIndex];
-      final parsed = classifyNotepadLine(target.source,
+      final parsed = classifyNotepadLine(pageSource(doc, target.source),
           lineIndex: targetIndex, firstCodeLineIndex: firstCodeLineIndexOf(doc));
       if (!_isResultReferenceKind(parsed) ||
           (target.cachedResult?.startsWith(PlotSpec.prefix) ?? false)) {
@@ -854,7 +904,7 @@ String? _resolveAns(NotepadDocument doc, int lineIndex) {
   final firstCode = firstCodeLineIndexOf(doc);
   for (var i = lineIndex - 1; i >= 0; i--) {
     final line = doc.lines[i];
-    final parsed = classifyNotepadLine(line.source,
+    final parsed = classifyNotepadLine(pageSource(doc, line.source),
         lineIndex: i, firstCodeLineIndex: firstCode);
     if (!_isAnswerKind(parsed.kind)) continue;
     final value = line.cachedResult;
@@ -1391,7 +1441,7 @@ String _expandNotepadFunctionCalls(String input, NotepadDocument doc,
       <String, ({ParsedNotepadLine parsed, NotepadLine line, int index})>{};
   final first = firstCodeLineIndexOf(doc);
   for (var i = 0; i < doc.lines.length; i++) {
-    final parsed = classifyNotepadLine(doc.lines[i].source,
+    final parsed = classifyNotepadLine(pageSource(doc, doc.lines[i].source),
         lineIndex: i, firstCodeLineIndex: first);
     if (parsed.isFunction) {
       definitions[parsed.name!] = (parsed: parsed, line: doc.lines[i], index: i);
@@ -1519,7 +1569,7 @@ Set<String> notepadScopeNames(NotepadDocument doc,
       buildNotepadScope(doc, externalScope: externalScope).keys.toSet();
   final firstCode = firstCodeLineIndexOf(doc);
   for (var i = 0; i < doc.lines.length; i++) {
-    final parsed = classifyNotepadLine(doc.lines[i].source,
+    final parsed = classifyNotepadLine(pageSource(doc, doc.lines[i].source),
         lineIndex: i, firstCodeLineIndex: firstCode);
     if (parsed.isFunction) names.add(parsed.name!);
   }

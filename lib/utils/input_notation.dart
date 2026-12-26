@@ -82,7 +82,7 @@ String readNotation(String source,
   // `net as % of gross`, `net as fraction of gross`
   source = source.replaceFirstMapped(
       RegExp(r'^\s*([A-Za-z_]\w*)\s+(?:as|in|als|en)\s+(?:an?\s+)?(?:(%|percent(?:age)?|prozent|pourcentage|porcentaje)|fraction|bruch)'
-          r'\s+(?:of|von|de)\s+([A-Za-z_]\w*)\s*$', caseSensitive: false),
+          r'\s+(?:of|von|de)\s+([A-Za-z_]\w*|\d+(?:\.\d+)?)\s*$', caseSensitive: false),
       (m) => '${m[1]}/${m[3]} to ${m[2] == null ? 'fraction' : '%'}');
   // `stdev of data`, `max data`
   if (_ofName.firstMatch(source) case final asked?

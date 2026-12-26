@@ -401,6 +401,7 @@ class CalculatorInputBarState extends State<CalculatorInputBar> {
             controller: _editor,
             focusNode: _plain ? _editorFocus : widget.fieldFocus ?? _editorFocus,
             above: true,
+            fromRight: !typesOnKeyboard,
             keys: widget.suggestionKeys,
             scope: widget.suggestionScope,
             prepare: widget.prepareSource,

@@ -30,6 +30,7 @@ import '../services/notepad_dispatcher.dart';
 import '../services/worksheet_file.dart';
 import 'dart:async';
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart' show setEquals;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -451,9 +452,9 @@ class NotepadScreenState extends State<NotepadScreen> {
     final prev = line.source;
     final index = knownIndex ?? doc.lines.indexOf(line);
     final firstCode = firstCodeLineIndexOf(doc);
-    final oldParsed = classifyNotepadLine(prev,
+    final oldParsed = classifyNotepadLine(pageSource(doc, prev),
         lineIndex: index, firstCodeLineIndex: firstCode);
-    final newParsed = classifyNotepadLine(value,
+    final newParsed = classifyNotepadLine(pageSource(doc, value),
         lineIndex: index, firstCodeLineIndex: firstCode);
     if (oldParsed.name != newParsed.name || oldParsed.kind != newParsed.kind) {
       final graph = buildDependencyGraph(doc);
@@ -461,7 +462,10 @@ class NotepadScreenState extends State<NotepadScreen> {
           .putIfAbsent(doc.id, () => {})
           .addAll(downstreamFrom(index, graph).map((i) => doc.lines[i].id));
     }
+    final names = writtenNamesOf(doc);
     line.source = value;
+    // `monthly rent` is read differently in every line from now on.
+    final renamed = !setEquals(names, writtenNamesOf(doc));
     _undoFor(doc).record(undo.UndoOp(
       kind: undo.UndoOpKind.edit,
       index: index,
@@ -479,7 +483,8 @@ class NotepadScreenState extends State<NotepadScreen> {
     // In-memory only — disk persist deferred to recalc timer.
     _persistDocLazy(doc);
     _recalcProgress.value++;
-    if (oldParsed.kind == NotepadLineKind.useDirective ||
+    if (renamed ||
+        oldParsed.kind == NotepadLineKind.useDirective ||
         newParsed.kind == NotepadLineKind.useDirective) {
       _scheduleFullRecalc(doc);
     } else {
@@ -1416,7 +1421,7 @@ class NotepadScreenState extends State<NotepadScreen> {
           NotepadLineKind.assignment,
           NotepadLineKind.aggregate,
           NotepadLineKind.plot
-        }.contains(classifyNotepadLine(entry.$2.source,
+        }.contains(classifyNotepadLine(pageSource(doc, entry.$2.source),
                 lineIndex: entry.$1, firstCodeLineIndex: first)
             .kind));
     if (missing) {

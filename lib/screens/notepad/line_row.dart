@@ -104,7 +104,7 @@ class _NotepadLineRow extends StatelessWidget {
   bool get _plottable {
     final source = line.source.trim();
     if (line.cachedError != null || onPlot == null) return false;
-    final parsed = classifyNotepadLine(source,
+    final parsed = classifyNotepadLine(pageSource(document, source),
         lineIndex: index, firstCodeLineIndex: firstCodeLineIndexOf(document));
     return switch (parsed.kind) {
       NotepadLineKind.plot => true,
