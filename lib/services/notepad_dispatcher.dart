@@ -285,10 +285,15 @@ class NotepadDispatcher {
     }
   }
 
-  static String _normalize(String source) =>
-      ExpressionPreprocessingUtils.preprocessLogicalOperators(
-          readLogarithms(LatexConversionUtils.fromLatex(source)).replaceAllMapped(
-              RegExp(r'\b([a-zA-Z/]+)\s+\('), (m) => '${m[1]}('));
+  static String _normalize(String source) {
+    final text = readLogarithms(LatexConversionUtils.fromLatex(source))
+        .replaceAllMapped(
+            RegExp(r'\b([a-zA-Z/]+)\s+\('), (m) => '${m[1]}(');
+    // The limits in `solvewithin(…, x > 0)` stay as they are.
+    return readCurveCall(text, (_) => 'x') != null
+        ? text
+        : ExpressionPreprocessingUtils.preprocessLogicalOperators(text);
+  }
 
   /// Reuse the numeric parser only where IEEE doubles are provably exact.
   /// At most 40 operands fit in 80 characters; each is <= 2^31 - 1.

@@ -66,7 +66,7 @@ String? readQuestion(String source,
 }
 
 /// No word, and still something to read: `1+2+...+9`, `1h 30m`.
-final _worthARead = RegExp(r'^\d*[.,]\d+(?:\.{3}|…)$|^P\s*\(|\d[CP]\d|°[CF]|\d:\d|\+\s*(?:\.{2,3}|…)|\d\s*[hm]\s*\d|:\s*\d{3}');
+final _worthARead = RegExp(r'\d,\s*(?:\.{2,3}|…)\s*$|^-?\d[\d.]*\s*°?[cfCF] °?[cfCF]$|^\d*[.,]\d+(?:\.{3}|…)$|^P\s*\(|\d[CP]\d|°[CF]|\d:\d|\+\s*(?:\.{2,3}|…)|\d\s*[hm]\s*\d|:\s*\d{3}');
 final _word = RegExp("[$_l]{2,}|\\d['′]\\s*\\d");
 
 final _whatTime = _re("^(?:(?:the\\s+)?(?:current\\s+)?time(?:\\s+now)?|now|jetzt|uhrzeit|"

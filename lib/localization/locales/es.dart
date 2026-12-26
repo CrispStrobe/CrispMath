@@ -797,6 +797,28 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get errorNoSuchPoint => 'Esta función no tiene ningún punto así.';
   @override
+  String get errorNoAsymptotes => 'Esta función no tiene asíntotas.';
+  @override
+  String get errorEndless => 'Hay infinitas soluciones. Indique ambos límites, por ejemplo entre 0 y 2pi.';
+  @override
+  String get errorNotPeriodic => 'Esta función no es periódica.';
+  @override
+  String get curveResultShape => 'Resumen';
+  @override
+  String get curveDomain => 'Dominio';
+  @override
+  String get curveRange => 'Recorrido';
+  @override
+  String get curveSymmetry => 'Simetría';
+  @override
+  String get curveEven => 'Par: simétrica respecto al eje y';
+  @override
+  String get curveOdd => 'Impar: simétrica respecto al origen';
+  @override
+  String get curvePeriod => 'Período';
+  @override
+  String get curveAsymptotes => 'Asíntotas';
+  @override
   String get errorInfiniteSum => 'No se pudo calcular esta suma infinita.';
   @override
   String errorUnknownWords(String words) => 'Estas palabras no significan nada aquí: $words';
@@ -2068,6 +2090,16 @@ class EsLocalizations implements AppLocalizations {
         return 'Los números para los que una expresión tiene un valor.';
       case 'tangent':
         return 'La recta que toca una curva en un punto.';
+      case 'valuerange':
+        return 'Las alturas que alcanza una curva.';
+      case 'asymptotes':
+        return 'Las rectas a las que una curva se acerca cada vez más.';
+      case 'period':
+        return 'La distancia más corta tras la que una curva se repite.';
+      case 'symmetry':
+        return 'Si una función es par, impar o ninguna de las dos.';
+      case 'solvewithin':
+        return 'Las soluciones de una ecuación entre dos límites.';
       case 'apart':
         return 'Escribe una fracción de polinomios como suma de fracciones simples.';
       case 'dsolve':
@@ -2565,6 +2597,21 @@ class EsLocalizations implements AppLocalizations {
     ],
     'tangent': [
       'También con palabras: `tangente a x^2 en 3`.',
+    ],
+    'valuerange': [
+      'También con palabras: `recorrido de x^2 - 4x`.',
+    ],
+    'asymptotes': [
+      'También con palabras: `asíntotas de 1/(x - 2)`.',
+    ],
+    'period': [
+      'También con palabras: `período de sin(2x)`.',
+    ],
+    'symmetry': [
+      'También con palabras: `simetría de x^3 - x`.',
+    ],
+    'solvewithin': [
+      'También con palabras: `sin(x) = 1/2 entre 0 y 2pi`, `x^2 = 4, x > 0`.',
     ],
     'apart': [
       'También con palabras: `fracciones parciales de 1/(x^2 - 1)`.',

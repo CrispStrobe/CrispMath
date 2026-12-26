@@ -43,7 +43,10 @@ String closeBrackets(String text) {
 
 /// Closes brackets while typing.
 class BracketFormatter extends TextInputFormatter {
-  const BracketFormatter();
+  const BracketFormatter({this.wraps = true});
+
+  /// Whether a bracket goes around what is selected, or takes its place.
+  final bool wraps;
 
   @override
   TextEditingValue formatEditUpdate(
@@ -80,7 +83,7 @@ class BracketFormatter extends TextInputFormatter {
 
     if (_closing[typed] case final String close) {
       final selected = oldValue.text.substring(old.start, old.end);
-      if (selected.isNotEmpty) {
+      if (selected.isNotEmpty && wraps) {
         return TextEditingValue(
             text: '$before$typed$selected$close$after',
             selection: TextSelection.collapsed(

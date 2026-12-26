@@ -13,9 +13,11 @@ import 'scene_3d/equation_object.dart' show explicitProducts;
 const curveFunctions = {
   'extrema', 'minpoint', 'maxpoint', 'inflection', 'domain', 'tangent', //
   'inversefunction', 'vertexform', 'intersection', 'meanvalue',
+  'valuerange', 'asymptotes', 'period', 'symmetry', 'iseven', 'isodd',
+  'solvewithin',
 };
 
-const _arguments = {'tangent': 2, 'intersection': 2, 'meanvalue': 3};
+const _arguments = {'solvewithin': 2, 'tangent': 2, 'intersection': 2, 'meanvalue': 3};
 
 /// The parts of `tangent(x^2, 3)`, or null if [call] is no such question.
 ({String what, String function, String variable, String? at})? readCurveCall(
@@ -37,6 +39,19 @@ const _arguments = {'tangent': 2, 'intersection': 2, 'meanvalue': 3};
   if (args.length != (_arguments[m[1]] ?? 1) || args.any((a) => a.isEmpty)) {
     return null;
   }
+  if (m[1] == 'solvewithin') {
+    final x = _limits(args[1])?.name;
+    final sides = args[0].split('=');
+    if (x == null || sides.length > 2 || sides.any((s) => s.trim().isEmpty)) {
+      return null;
+    }
+    return (
+      what: m[1]!,
+      function: sides.length == 1 ? args[0] : '(${sides[0].trim()}) - (${sides[1].trim()})',
+      variable: x,
+      at: args[1]
+    );
+  }
   return (
     what: m[1]!,
     function: args[0],
@@ -54,6 +69,16 @@ String curveAnswer(CalculatorEngine engine, String function, String what,
   // The analysis is about functions of x.
   final f = variable == 'x' ? function : _renamed(function, variable, 'x');
   final analysis = AnalysisEngine(engine);
+  // Without a value for a, `a*x^2` has no curve; the others work with letters.
+  if (!const {'inversefunction', 'vertexform', 'tangent', 'meanvalue'}.contains(what) &&
+      RegExp(r'(?<![A-Za-z_])(?![xei](?!\w)|pi(?!\w))[A-Za-z]\w*(?![\w(])').hasMatch(f)) {
+    return 'Error: could not be determined';
+  }
+  if (const {'valuerange', 'asymptotes', 'period', 'symmetry', 'iseven', 'isodd'}
+      .contains(what)) {
+    return _shape(analysis.shape(f), what, variable);
+  }
+  if (what == 'solvewithin') return _within(analysis, f, variable, at!);
   if (what == 'meanvalue') return _average(engine, f, at!);
   if (what == 'vertexform') return _square(engine, analysis.analyze(f), variable);
   if (what == 'intersection') {
@@ -105,6 +130,88 @@ String curveAnswer(CalculatorEngine engine, String function, String what,
   return shown.length == 1
       ? '$variable = ${shown.single.x}, y = ${shown.single.y}'
       : '($variable, y) = {${shown.map((p) => '(${p.x}, ${p.y})').join(', ')}$dots}';
+}
+
+/// `0 <= x < 2pi`, `x > 0`
+({String name, String? low, String? high, bool lowIn, bool highIn})? _limits(
+    String text) {
+  final m = RegExp(r'^(?:([^<>=≤≥]+?)\s*(<=?|≤|>=?|≥)\s*)?([A-Za-z])\s*'
+          r'(?:(<=?|≤|>=?|≥)\s*([^<>=≤≥]+))?$')
+      .firstMatch(text.trim());
+  if (m == null || m[1] == null && m[5] == null) return null;
+  String? low, high;
+  var lowIn = false, highIn = false;
+  for (final (value, sign, before) in [(m[1], m[2], true), (m[5], m[4], false)]) {
+    if (value == null) continue;
+    final equal = '=≤≥'.contains(sign![sign.length - 1]);
+    if ('<≤'.contains(sign[0]) == before) {
+      if (low != null) return null;
+      (low, lowIn) = (value, equal);
+    } else {
+      if (high != null) return null;
+      (high, highIn) = (value, equal);
+    }
+  }
+  return (name: m[3]!, low: low, high: high, lowIn: lowIn, highIn: highIn);
+}
+
+String _within(AnalysisEngine analysis, String f, String x, String condition) {
+  const unknown = 'Error: could not be determined';
+  final limits = _limits(condition)!;
+  double? value(String? text, double otherwise) => text == null
+      ? otherwise
+      : NumericFallbackEvaluator.evalNumeric(explicitProducts(text));
+  final low = value(limits.low, double.negativeInfinity);
+  final high = value(limits.high, double.infinity);
+  if (low == null || high == null) return unknown;
+  if (low > high) return 'Error: the lower limit is above the upper one';
+  final all = analysis.zerosBetween(f, low, high);
+  if (all == null) {
+    final endless = (low.isInfinite || high.isInfinite) &&
+        (InequalitySolver.solutions(f, 'x')?.any((s) => s.contains('*n')) ??
+            false);
+    return endless ? 'Error: there is no end of solutions' : unknown;
+  }
+  bool at(double a, double b) => b.isFinite && (a - b).abs() <= 1e-9 * (1 + b.abs());
+  final found = [
+    for (final z in all)
+      if ((limits.lowIn || !at(z.value, low)) &&
+          (limits.highIn || !at(z.value, high)))
+        z.text
+  ];
+  return switch (found) {
+    [] => '$x = (no solutions)',
+    [final one] => '$x = $one',
+    _ => '$x = {${found.join(', ')}}',
+  };
+}
+
+String _shape(CurveShape shape, String what, String x) {
+  const unknown = 'Error: could not be determined';
+  final symmetry = shape.symmetry;
+  switch (what) {
+    case 'valuerange':
+      return shape.range ?? unknown;
+    case 'asymptotes':
+      final lines = shape.asymptotes;
+      if (lines == null) return unknown;
+      if (lines.isEmpty) return 'Error: there are no asymptotes';
+      return x == 'x' ? lines.join(', ') : _renamed(lines.join(', '), 'x', x);
+    case 'period':
+      return shape.period ?? 'Error: nothing repeats';
+    case 'iseven' || 'isodd':
+      return symmetry == null
+          ? unknown
+          : '${symmetry == (what == 'iseven' ? CurveSymmetry.even : CurveSymmetry.odd)}';
+    default:
+      // Said in formulas, which need no translation
+      return switch (symmetry) {
+        null => unknown,
+        CurveSymmetry.even => 'f(-$x) = f($x)',
+        CurveSymmetry.odd => 'f(-$x) = -f($x)',
+        CurveSymmetry.none => 'f(-$x) ≠ ±f($x)',
+      };
+  }
 }
 
 /// The mean height of [f] over a range, `0;3`

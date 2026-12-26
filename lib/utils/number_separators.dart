@@ -53,10 +53,19 @@ String _kind(String s, int i) {
   return _letterBefore.hasMatch(before) ? 'f' : '(';
 }
 
+final _sequence = RegExp(
+    r'^\s*(?:(?:what\s+(?:is|comes)\s+)?(?:the\s+)?next\s.*\d,\s*-?\d'
+    r'|.*\bterms?\s+(?:of|in)\s.*\d,\s*-?\d'
+    r'|(?:-?[\d.]+,\s*){2,}(?:-?[\d.]*\d,?\s*)?(?:\.{2,3}|…)\s*$)',
+    caseSensitive: false);
+
 /// Reads the numbers of [source]. Commas that separate arguments or list
 /// items are left alone.
 NumberReading readNumbers(String source) {
   if (!_worthALook.hasMatch(source)) return (text: source, problem: null);
+  // `next number in 2,4,8,16`, `1,3,5,7,...`: a sequence, whose commas are
+  // between its numbers.
+  if (_sequence.hasMatch(source)) return (text: source, problem: null);
   final root = _Frame(null, '(', -1);
   final at = List<_Frame>.filled(source.length, root);
   var frame = root;

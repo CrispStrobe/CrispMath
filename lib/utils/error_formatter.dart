@@ -111,6 +111,9 @@ class EngineErrorFormatter {
     if (needed != null) return t.errorNeedsPlainNumber(needed[1]!);
     if (message == 'the sum does not converge') return t.errorSumDiverges;
     if (message == 'could not be determined') return t.errorUndetermined;
+    if (message == 'there are no asymptotes') return t.errorNoAsymptotes;
+    if (message == 'there is no end of solutions') return t.errorEndless;
+    if (message == 'nothing repeats') return t.errorNotPeriodic;
     if (message == 'there is no such point') return t.errorNoSuchPoint;
     if (message == 'no formula for this sum') return t.errorNoSumFormula;
     if (message == 'the infinite sum could not be calculated') {

@@ -793,6 +793,28 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get errorNoSuchPoint => 'This function has no such point.';
   @override
+  String get errorNoAsymptotes => 'This function has no asymptotes.';
+  @override
+  String get errorEndless => 'There is no end of solutions. Give both limits, such as between 0 and 2pi.';
+  @override
+  String get errorNotPeriodic => 'This function does not repeat.';
+  @override
+  String get curveResultShape => 'Overview';
+  @override
+  String get curveDomain => 'Domain';
+  @override
+  String get curveRange => 'Range';
+  @override
+  String get curveSymmetry => 'Symmetry';
+  @override
+  String get curveEven => 'Even: symmetric about the y-axis';
+  @override
+  String get curveOdd => 'Odd: symmetric about the origin';
+  @override
+  String get curvePeriod => 'Period';
+  @override
+  String get curveAsymptotes => 'Asymptotes';
+  @override
   String get errorInfiniteSum => 'This infinite sum could not be calculated.';
   @override
   String errorUnknownWords(String words) => 'These words mean nothing here: $words';

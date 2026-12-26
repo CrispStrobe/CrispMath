@@ -51,7 +51,12 @@ String? resultLatex(String result, {String Function(String)? show}) {
         part.replaceAllMapped(RegExp(r'\bC(\d)\b'), (m) => 'C_${m[1]}'),
         textbook: true);
     // Decimals look as they do in every other result.
-    return latex?.replaceAllMapped(
+    return latex
+        // `y ≤ -1/4` with its sign before the fraction
+        ?.replaceAllMapped(
+            RegExp(r'(^|[=<>({,]|\\[lg]eq? ?|\\neq? ?)\\frac\{-(\d+)\}'),
+            (m) => '${m[1]}-\\frac{${m[2]}}')
+        .replaceAllMapped(
         RegExp(r'\d+\.\d+'),
         (m) => (show?.call(m[0]!) ?? m[0]!)
             .replaceAll(',', '{,}')
@@ -79,7 +84,8 @@ String? resultLatex(String result, {String Function(String)? show}) {
       if (latex == null) return null;
       parts.add(latex);
     }
-    return parts.join(text.contains('∧') ? r'\;\land\;' : r'\;\lor\;');
+    return parts.join(text.contains('∧') ? r'\;\land\;' : r'\;\lor\;') +
+        _whole(text.split(RegExp(' ?[∨∧] ?')).last, 'x');
   }
 
   // `(x, y) = {(3, 4), (4, 3)}`
@@ -101,7 +107,10 @@ String? resultLatex(String result, {String Function(String)? show}) {
   }
 
   final solution = _solution.firstMatch(text);
-  if (solution == null) return draw(text);
+  if (solution == null) {
+    final drawn = draw(text);
+    return drawn == null || !text.contains('≠') ? drawn : '$drawn${_whole(text, 'x')}';
+  }
   final (name, list) = (solution[1]!, solution[3]!);
   final sign = solution[2] == '=' ? '=' : r'\approx ';
   if (!list.startsWith('{') || !list.endsWith('}')) {
@@ -148,7 +157,7 @@ List<(String, String, String)>? _places(String text) {
 /// Whether [result] says of itself what it is: `x = 2`, `min (2, -3)`. An
 /// equals sign before it would only repeat one.
 bool speaksForItself(String result) =>
-    RegExp(r'^[A-Za-zλ]\w* [=≈<>≤≥≠∈] |^\S+ [<≤] [A-Za-z] [<≤] |^\(\w+(?:, \w+)+\) [=≈] ')
+    RegExp(r'^f\(-\w\) |^[A-Za-zλ]\w* [=≈<>≤≥≠∈] |^\S+ [<≤] [A-Za-z] [<≤] |^\(\w+(?:, \w+)+\) [=≈] ')
         .hasMatch(result) ||
     _places(result) != null;
 
