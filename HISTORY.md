@@ -1,3 +1,21 @@
+## 26 December 2026 — Questions about a curve in one line
+
+- `minimum of x^2 - 4x + 1`, `extrema of x^3 - 3x`, `inflection points of …`, `domain of …`,
+  `tangent to x^2 at 3`, `intersection of x^2 and 2x`, `inverse of 2x+1`, `complete the square …`,
+  `average of x^2 from 0 to 3`, `roots of …` and `area under …` are answered in the calculator and
+  the notepad, in four languages. A function defined before is asked about by its name. What does
+  not exist is said to be missing: `minimum of e^x` has no answer.
+- `x^2 + 1 for x = 3`, `F = m a for m = 2 kg, a = 3 m/s^2`, `2x + y = 7 for y`,
+  `find x if 2x + 3 = 7`, `where is x^2 = 9`.
+- `5th root of 32`, `17/5 as mixed number`, `2.567 to nearest tenth`, `long division 125 / 4`,
+  `angle between [1,0] and [1,1]`, `100 F to C to 1 decimals`. A product with a word such as
+  “for” in it is no longer given as an answer.
+- `2026-12-26` alone is a date in the calculator too, with its weekday below. In the notepad a
+  date with a name, `d = 2026-12-26`, can be calculated with: `d + 3 days` failed. Its weekday
+  is in the language of the app.
+- Text pasted with a sign in front, `-7 + 2`, no longer goes on with the last answer. The minus
+  key still does.
+
 ## 26 December 2026 — Experimental historical print catalog
 
 - Staged immutable Lector 2B v1 and 4B v2 entries for F16, Q8_0 and Q4_K.

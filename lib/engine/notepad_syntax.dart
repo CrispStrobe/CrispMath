@@ -309,6 +309,7 @@ const Set<String> kReservedNotepadNames = {
   // Calculus / CAS ops
   'integrate', 'diff', 'limit', 'solve', 'expand', 'simplify', 'subst',
   'apart', 'dsolve',
+  ...curveFunctions,
   'series', 'taylor', 'linsolve',
   'besselj', 'bessely', 'plot',
   // Matrix / linear algebra
@@ -556,8 +557,8 @@ Map<String, String> buildNotepadScope(
       }
       continue;
     }
-    final cached = line.cachedResult;
-    if (cached == null) continue;
+    if (line.cachedResult == null) continue;
+    final cached = DateTimeEvaluator.reusable(line.cachedResult!);
     if (includeAliases && wanted('line${i + 1}')) {
       scope['line${i + 1}'] = cached;
     }
@@ -788,7 +789,7 @@ class _ProtectedResultReferences {
             'The referenced result is not ready. Recalculate its source row.');
       }
       out.write(source.substring(cursor, reference.start));
-      out.write(_store(value, parameterOwner));
+      out.write(_store(DateTimeEvaluator.reusable(value), parameterOwner));
       cursor = reference.end;
     }
     out.write(source.substring(cursor));
@@ -851,7 +852,8 @@ String? _resolveAns(NotepadDocument doc, int lineIndex) {
     final parsed = classifyNotepadLine(line.source,
         lineIndex: i, firstCodeLineIndex: firstCode);
     if (!_isAnswerKind(parsed.kind)) continue;
-    return line.cachedResult;
+    final value = line.cachedResult;
+    return value == null ? null : DateTimeEvaluator.reusable(value);
   }
   return null;
 }
@@ -994,12 +996,22 @@ Map<int, ({int end, String name, bool outputVariable})> _lexicalSyntaxBindings(
       !source.contains('solve') && !source.contains('diff') &&
       !source.contains('d/dx') && !source.contains('series') &&
       !source.contains('taylor') && !source.contains('sum') &&
-      !source.contains('product') && !source.contains('subst')) {
+      !source.contains('product') && !source.contains('subst') &&
+      !_curveCall.hasMatch(source)) {
     return bindings;
   }
   final syntaxCalls = RegExp(r'(d/dx|[A-Za-z_][A-Za-z0-9_]*)\s*\(');
   for (final call in syntaxCalls.allMatches(source)) {
     final name = call[1];
+    if (curveFunctions.contains(name)) {
+      // Their x is the axis, whatever the page says of x.
+      final end = _closingBracket(source, call.end - 1);
+      for (final x in RegExp(r'(?<![A-Za-z_])x(?![A-Za-z_0-9])')
+          .allMatches(source.substring(0, end), call.end)) {
+        bindings[x.start] = (end: x.end, name: 'x', outputVariable: false);
+      }
+      continue;
+    }
     if (name != 'integrate' && name != 'limit' && name != 'solve' &&
         name != 'diff' && name != 'd/dx' && name != 'series' &&
         name != 'taylor' && name != 'linsolve' && name != 'sum' &&
@@ -1257,6 +1269,17 @@ Set<String> freeVariablesOfLine(
 }
 
 /// `today + 3 days`
+final _curveCall = RegExp('\\b(?:${curveFunctions.join('|')})\\(');
+
+int _closingBracket(String s, int open) {
+  var depth = 0;
+  for (var i = open; i < s.length; i++) {
+    if (s[i] == '(') depth++;
+    if (s[i] == ')' && --depth == 0) return i;
+  }
+  return s.length;
+}
+
 const _spanWords = {
   'day', 'days', 'week', 'weeks', 'month', 'months', 'year', 'years' //
 };

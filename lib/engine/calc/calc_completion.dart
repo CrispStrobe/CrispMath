@@ -242,6 +242,7 @@ final List<_Function> _functions = () {
   }
   for (final name in const [
     'solve', 'expand', 'simplify', 'factor', 'apart', 'diff', 'integrate', 'limit', //
+    'extrema', 'inflection', 'domain', 'tangent',
     'subst', 'factorial', 'fibonacci', 'log10', 'average', 'subtotal', //
   ]) {
     if (known.add(name)) {

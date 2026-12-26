@@ -390,6 +390,10 @@ String? _dates(String s, DateTime now) {
   ]) {
     final day = _re('^(?:$ask)\\s+$the\\s*$_day(?:\\s+be)?\$').firstMatch(w);
     if (day != null) return '${day[1]} to $name';
+    // `2026-12-26 is what day`
+    final asked = _re('^$_day\\s+(?:is\\s+(?:a\\s+)?)?(?:$ask|(?:what|which)\\s+(?:week)?day)\\s*\$')
+        .firstMatch(w);
+    if (asked != null) return '${asked[1]} to $name';
   }
   // `24 december 2027 - today`, `3 march + 2 weeks`
   if (w != s &&

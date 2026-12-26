@@ -178,6 +178,30 @@ class AnalysisEngine {
     );
   }
 
+  /// f([at]) and f'([at]) for a tangent, exactly where the engine can, and as
+  /// numbers.
+  ({String y, String slope, double yValue, double slopeValue})? tangent(
+      String function, String at) {
+    final x = NumericFallbackEvaluator.evalNumeric(at);
+    final first = _differentiate(function);
+    if (x == null || first == null) return null;
+    final zero = _Zero(at, x);
+    final f = _compile(function), f1 = _compile(first);
+    final y = _valueAt(function, f, zero);
+    // A straight line has a derivative without x.
+    final slope = _hasX.hasMatch(explicitProducts(first))
+        ? _valueAt(first, f1, zero)
+        : first;
+    final yValue = f?.call(x), slopeValue = f1?.call(x);
+    return y == null || slope == null || yValue == null || slopeValue == null
+        ? null
+        : (y: y, slope: slope, yValue: yValue, slopeValue: slopeValue);
+  }
+
+  /// The value of [function] at a point of another one.
+  String? valueAt(String function, CurvePoint at) => _valueAt(
+      function, _compile(function), _Zero(at.x, at.value, approximate: at.approximate));
+
   // -- Expressions ----------------------------------------------------------
 
   String? _differentiate(String expression) {
@@ -241,6 +265,8 @@ class AnalysisEngine {
     }
     return expected == null ? null : _rounded(expected);
   }
+
+  static String rounded(double value) => _rounded(value);
 
   static String _rounded(double value) {
     if (value.abs() < 1e-12) return '0';

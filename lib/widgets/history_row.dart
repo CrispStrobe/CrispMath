@@ -155,6 +155,13 @@ class _HistoryRowState extends State<HistoryRow> {
                   child: child),
             );
 
+  /// The date in words, with its weekday
+  static String? _weekday(String result, MaterialLocalizations dates) {
+    if (!RegExp(r'^\d{4}-\d\d-\d\d$').hasMatch(result)) return null;
+    final date = DateTime.tryParse(result);
+    return date == null ? null : dates.formatFullDate(date);
+  }
+
   /// A matrix with its rows below each other. A wide one scrolls.
   Widget _matrix(
           List<List<String>> cells, String shown, ColorScheme scheme) =>
@@ -235,6 +242,7 @@ class _HistoryRowState extends State<HistoryRow> {
             : null;
     final second = isValue
         ? _secondLine() ??
+            _weekday(result, dates) ??
             (rateDay == null
                 ? null
                 : t.currencyRateNote(rateDay == CurrencyEvaluator.ratesOf
@@ -257,9 +265,7 @@ class _HistoryRowState extends State<HistoryRow> {
             show: (text) => widget.style.show(widget.style.format(text)))
         : null;
     // `x = 2` says it all; `= x = 2` only repeats a sign.
-    final equation = RegExp(
-            r'^[A-Za-zλ]\w* [=≈<>≤≥≠∈] |^\S+ [<≤] [A-Za-z] [<≤] |^\(\w+(?:, \w+)+\) [=≈] ')
-        .hasMatch(result);
+    final equation = speaksForItself(result);
     Widget value = flag != null
         ? BooleanChip(value: flag)
         : matrix != null

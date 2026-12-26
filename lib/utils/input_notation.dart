@@ -49,6 +49,11 @@ String readNotation(String source,
     source = source.replaceAll(
         RegExp(r'(?<![\w.])avg(?=\s*[\d(\[]|\s+of\s)', caseSensitive: false), 'average');
   }
+  // Before `square 2` in `complete the square 2x^2` becomes a power, and
+  // before `y = x^2 at x = 3` is a definition
+  if (_asksAboutCurve.hasMatch(source)) {
+    source = _Reader(known, functions)._curve(source.trim()) ?? source;
+  }
   final said = readPhrases(source, known: {...known, ...functions});
   if (said != source) source = said;
   // `3 x 4` and `3x4` are products as on paper; nobody means 3·x·4.
@@ -77,7 +82,9 @@ String readNotation(String source,
   source = _bareCalls(source, {...known, ...functions});
   final text = source.trim();
   // Most input has none of it, and this runs with every key.
-  if (!_worthReading.hasMatch(text)) return source;
+  if (!_worthReading.hasMatch(text) && !_asksAboutCurve.hasMatch(text)) {
+    return source;
+  }
   // Definitions keep their left side.
   final definition =
       RegExp(r'^([A-Za-z]\w*(?:\([A-Za-z]\w*(?:\s*,\s*[A-Za-z]\w*)*\))?\s*=(?!=)\s*)(.+)$')
@@ -217,7 +224,7 @@ final _tick = RegExp('(?<![A-Za-z])(?:[A-Za-z][\'’′″"]'
 final _worthReading = RegExp(
     r'∫|∑|∏|Σ|[a-z]\s*(?:\^\s*[({]?\s*-?\s*\d+\s*[)}]?|[⁻¹²³⁴]+)\s*\(|(?:sin|cos|tan|cot|sec|csc|sinh|cosh|tanh|log|ln)\s*(?:\^|[⁻¹²³⁴])|[d∂]\S*\s*/\s*[d∂]|=.*(?:[,;]|\band\b|&&).*=|\[\[|'
     r'\b(?:nCr|nPr|choose|lim|limit|sum|summe|somme|suma|product|produkt|int|integr|antideriv|diff|deriv|solve|'
-    r'factor|primefactors|partial|taylor|maclaurin|series|s[ée]rie|slope|ableitung|steigung|dérivée|derivada|fracciones|d[ée]composition|descomposici|expand|simpl|inverse|invert|det|eig)',
+    r'factor|primefactors|partial|taylor|maclaurin|series|s[ée]rie|slope|gradient|ableitung|steigung|dérivée|derivada|fracciones|d[ée]composition|descomposici|expand|simpl|inverse|invert|det|eig)',
     caseSensitive: false);
 
 const _renamed = {
@@ -262,6 +269,7 @@ class _Reader {
         _limit(text) ??
         _sum(text) ??
         _series(text) ??
+        _curve(text) ??
         _command(text) ??
         text;
     final read = _calls(_between(done));
@@ -340,7 +348,7 @@ class _Reader {
   /// `derivative of ln(x) at 2`, `diff x^2 at x = 3`
   String? _slope(String text) {
     final m = RegExp(
-            r'^(?:(?:derivative|slope|diff|differentiate|ableitung|steigung|'
+            r'^(?:(?:derivative|slope|gradient|diff|differentiate|ableitung|steigung|'
             r'dérivée|derivada)\s+(?:(?:of|von|de)\s+)?(\S.*?)|([d∂]\s*/\s*[d∂]\s*[A-Za-z][\s(].*?))'
             r'\s+(?:at|bei|en|an der stelle)\s+(?:([A-Za-z])\s*=\s*)?([-−]?[\w.()/]+)$',
             caseSensitive: false)
@@ -478,6 +486,123 @@ class _Reader {
     return free.length != 1
         ? null
         : made(f, free.single, short?[2] ?? turned![1]!, short?[3] ?? turned![2]!);
+  }
+
+  /// `roots of x^2 - 2`, `minimum of x^2 - 4x`, `tangent to x^2 at 3`
+  String? _curve(String text) {
+    // `find the roots of x^2 - 9`, `find x if 2x + 3 = 7`
+    final asked = RegExp(r'^(?:find|determine|bestimme|finde|trouver?|hallar?|encuentra)\s+(?:the\s+)?(\S.*)$', caseSensitive: false)
+        .firstMatch(text);
+    if (asked != null) {
+      final wanted = RegExp(r'^([A-Za-z])\s+(?:if|when|where|for|in|such\s+that|so\s+that|wenn|si)\s+([^=]+=[^=]+)$')
+          .firstMatch(asked[1]!);
+      if (wanted != null) return 'solve(${wanted[2]}, ${wanted[1]})';
+      return _curve(asked[1]!) ?? asked[1];
+    }
+    // `where is x^2 = 9`, `where does x^2 - 4 cross the x-axis`
+    final where = RegExp(
+            r'^(?:when|where|for\s+(?:what|which)\s+x|wann|wo)\s+(?:is|does|do|ist|gilt)\s+(\S.*)$',
+            caseSensitive: false)
+        .firstMatch(text);
+    if (where != null) {
+      final crossing = RegExp(
+              r'^(.+?)\s+(?:cross(?:es)?|equals?|hits?|touch(?:es)?|=)\s+(?:zero|0|(?:the\s+)?x-?\s?axis)$')
+          .firstMatch(where[1]!);
+      if (crossing != null) return _curve('roots of ${crossing[1]}');
+      final equation = where[1]!.replaceFirst(RegExp(r'\s+equals?\s+'), ' = ');
+      return RegExp('[=<>≤≥]').hasMatch(equation) && _names(equation).isNotEmpty
+          ? equation
+          : null;
+    }
+    // `2x + y = 7 for x`
+    final target = RegExp(r'^([^=]+=[^=]+?)\s+(?:for|für|nach|pour|para)\s+([A-Za-z])$').firstMatch(text);
+    if (target != null &&
+        !RegExp(r'^(?:solve|löse|résous|resuelve)', caseSensitive: false).hasMatch(text) &&
+        _names(target[1]!).contains(target[2]) &&
+        _split(target[1]!, ',').length == 1) {
+      return 'solve(${target[1]}, ${target[2]})';
+    }
+    // `x^2 + 1 for x = 3`, `F = m a for m = 2 kg and a = 3 m/s^2`
+    const value = r'[A-Za-z]\s*=\s*[-−]?[\d.]+(?:/\d+)?(?:\s*[A-Za-zµΩ°%][\w²³/^°]*)?';
+    final at = RegExp(
+            r'^(?:(?:evaluate|calculate|compute|value\s+of|berechne|calcule)\s+)?(\S.*?),?\s+(?:at|for|when|if|für|bei|wenn|pour|para|en)\s+'
+            '($value(?:(?:\\s*,\\s*|\\s+(?:and|und|et|y)\\s+)$value)*)\$',
+            caseSensitive: false)
+        .firstMatch(text);
+    if (at != null) {
+      var f = at[1]!.replaceFirst(RegExp(r'^(?:[A-Za-z]\([a-z]\)|y)\s*=\s*'), '');
+      final name = RegExp(r'^[A-Za-z]\w*\s*=\s*').firstMatch(f)?[0] ?? '';
+      f = f.substring(name.length);
+      final values = {
+        for (final v in at[2]!.split(RegExp(r'\s*,\s*|\s+(?:and|und|et|y)\s+')))
+          v.split('=')[0].trim(): v.split('=')[1].trim()
+      };
+      if (values.keys.every(_names(f).contains) &&
+          !RegExp(r'[=<>;∫]|[A-Za-z]{2,}\s').hasMatch(f)) {
+        return name +
+            f.replaceAllMapped(
+                RegExp('(?<![A-Za-z_])(?:${values.keys.join('|')})(?![A-Za-z_\\d])'),
+                (m) => '(${values[m[0]]})');
+      }
+    }
+    const the = r'^(?:(?:the|die|der|das|den|les?|la|los|las|el)\s+)?';
+    const of = r"\s+(?:(?:of|to|von|an|de|du|à|a|para)\s+)?";
+    for (final (words, form) in _curveWords) {
+      final m = RegExp('$the(?:$words)$of(\\S.*)\$', caseSensitive: false).firstMatch(text);
+      if (m == null) continue;
+      var f = m[1]!;
+      String? at, to;
+      if (form == 'tangent') {
+        final point = RegExp(r'^(.+?),?\s+(?:at|bei|in|an|en|au point|at the point)\s+(?:x\s*=\s*)?(\S+)$')
+            .firstMatch(f);
+        if (point == null) return null;
+        (f, at) = (point[1]!, point[2]!);
+      } else if (form == 'intersection') {
+        final two = RegExp(r'^(?:y\s*=\s*)?(\S.*?)\s*(?:,|\s(?:and|with|und|mit|et|avec|y|con))\s+(?:y\s*=\s*)?(\S.*)$')
+            .firstMatch(f);
+        if (two == null || !_names(f).contains('x')) return null;
+        return 'intersection(${two[1]}, ${two[2]})';
+      } else if (form == 'area' || form == 'average') {
+        final range = RegExp(r'^(.+?),?\s+(?:from|between|von|zwischen|de|entre)\s+(?:x\s*=\s*)?(\S+)\s+(?:to|and|bis|und|à|et|a|y)\s+(\S+)$')
+            .firstMatch(f);
+        if (range == null) return null;
+        (f, at, to) = (range[1]!, range[2]!, range[3]!);
+      }
+      f = f
+          .replaceFirst(
+              RegExp(r'^(?:the\s+)?(?:function|curve|graph(?:\s+of)?|parabola|polynomial|equation|funktion|parabel|fonction|función)\s+', caseSensitive: false),
+              '')
+          .replaceFirst(RegExp(r'^(?:[A-Za-z]\(x\)|y)\s*=\s*'), '')
+          .trim();
+      if (form == 'roots' && RegExp(r'^[^=<>]+=[^=<>]+$').hasMatch(f)) return f;
+      if (functions.contains(f) || RegExp(r'^[fgh]$').hasMatch(f) && !known.contains(f)) {
+        f = '$f(x)';
+      }
+      final free = _names(f).where((n) => n == 'x' || n.length == 1 && !known.contains(n)).toSet();
+      if (free.length != 1 && !free.contains('x') ||
+          RegExp(r'[=<>;]|\s(?:from|to|on|in|and|von|bis)\s').hasMatch(f) ||
+          _split(f, ',').length != 1) {
+        // `minimum of 3, 5, 8`
+        final items = _split(f.replaceAll(RegExp(r',?\s+(?:and|or|und|oder|et|ou|y|o)\s+'), ', '), ',');
+        return items.length > 1 &&
+                form.endsWith('point') &&
+                items.every((i) => RegExp(r'^[-−]?[\d.$€£]').hasMatch(i))
+            ? '${form.substring(0, 3)}(${items.join(', ')})'
+            : null;
+      }
+      final x = free.contains('x') ? 'x' : free.single;
+      return switch (form) {
+        'roots' => 'solve($f = 0, $x)',
+        '2' || '3' => 'diff($f, $x, $form)',
+        'tangent' => 'tangent($f, $at)',
+        'area' => 'integrate($f, $x, $at, $to)',
+        'average' => 'meanvalue($f, $at, $to)',
+        'degree' => 'degree($f)',
+        'discriminant' => 'polydiscriminant($f)',
+        _ => '$form($f)',
+      };
+    }
+    return null;
   }
 
   /// `solve x^2 = 4 for x`, `factor x^2 - 1`, `derivative of x^3`
@@ -689,3 +814,30 @@ class _Reader {
     return out..removeWhere((p) => p.isEmpty);
   }
 }
+
+/// `minimum of …`, before anything is read more closely
+final _asksAboutCurve = RegExp(
+    r'(?:^|\s)(?:roots?|zero|x-?\s?inter|nullst|racine|zéro|raíces|ceros|m[ií]n|m[aá]x|lowest|intersec|schnitt|average|mean|mittel|durchschnitt|valeur|valor|degr|grad|diskrim|discrim|complet|ergänz|forme|for|find|determine|bestimme|trouve|halla|encuentra|nach|at|when|where|wann|wo|für|bei|wenn|pour|para|en|if|inver|umkehr|réciproque|fonction|función|'
+    r'highest|tief|hoch|extrem|turning|stationary|vertex|scheitel|sommet|vértice|infle|'
+    r"points?\s+(?:of|d)|puntos|wende|domain|domin|definitions|tangen|area\s+u|fläche\s+u|aire\s+s|área\s+b|second|2nd|zweite|dérivée|segunda|third|3rd|dritte|tercera)",
+    caseSensitive: false);
+
+/// Questions about a function and the call that answers them.
+const _curveWords = [
+  (r'(?:complete|completing)\s+the\s+square|(?:vertex|completed\s+square)\s+form|quadratische\s+ergänzung|scheitelpunkt(?:s)?form|forme\s+canonique', 'vertexform'),
+  (r'(?:real\s+)?(?:roots?|zeros|zeroes|x-?\s?intercepts?|nullstellen?|racines?|zéros|raíces|ceros)', 'roots'),
+  (r'(?:second|2nd)\s+derivative|zweite\s+ableitung|dérivée\s+seconde|segunda\s+derivada', '2'),
+  (r'(?:third|3rd)\s+derivative|dritte\s+ableitung|dérivée\s+troisième|tercera\s+derivada', '3'),
+  (r'(?:local\s+|global\s+)?(?:minimum|minima|min|lowest\s+point)|tiefpunkte?|mínimo', 'minpoint'),
+  (r'(?:local\s+|global\s+)?(?:maximum|maxima|max|highest\s+point)|hochpunkte?|máximo', 'maxpoint'),
+  (r'extrema|extremums?|extremes|(?:extreme|turning|stationary)\s+points?|vertex|scheitel(?:punkt)?|extrempunkte?|extremstellen?|sommet|vértice|extremos', 'extrema'),
+  (r"inflection\s+points?|points?\s+of\s+inflection|wendepunkte?|wendestellen?|points?\s+d['’]inflexion|puntos?\s+de\s+inflexión", 'inflection'),
+  (r'inverse(?:\s+function)?|umkehrfunktion|(?:fonction\s+)?réciproque|(?:función\s+)?inversa', 'inversefunction'),
+  (r'intersections?(?:\s+points?)?|points?\s+of\s+intersection|schnittpunkte?|intersección', 'intersection'),
+  (r'(?:average|mean)(?:\s+value)?|mittelwert|durchschnitt|valeur\s+moyenne|valor\s+medio', 'average'),
+  (r'degree|grad|degré|grado', 'degree'),
+  (r'discriminant|diskriminante|discriminante', 'discriminant'),
+  (r'domain|definitionsbereich|definitionsmenge|domaine(?:\s+de\s+définition)?|dominio', 'domain'),
+  (r'(?:equation\s+of\s+(?:the\s+)?)?tangent(?:\s+line)?|tangente', 'tangent'),
+  (r'area\s+under(?:\s+(?:the\s+)?(?:curve|graph))?|fläche\s+unter|aire\s+sous|área\s+bajo', 'area'),
+];

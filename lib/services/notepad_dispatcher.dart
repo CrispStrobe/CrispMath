@@ -6,6 +6,7 @@ import '../engine/result_evidence.dart';
 import 'package:dart_csp/dart_csp.dart';
 import '../engine/calc/calc_evaluator.dart';
 import '../engine/calculator_engine.dart';
+import '../engine/curve_questions.dart';
 import '../engine/currency_evaluator.dart';
 import '../engine/date_time_evaluator.dart';
 import '../engine/notepad_evaluator.dart';
@@ -406,6 +407,10 @@ class NotepadDispatcher {
           args.length == 2
               ? args[1].trim()
               : ExpressionPreprocessingUtils.detectVariable(args[0]));
+    } else if (readCurveCall(trimmed, ExpressionPreprocessingUtils.detectVariable)
+        case final asked?) {
+      op = EngineOp('curve', _native(asked.function), asked.what,
+          asked.variable, asked.at);
     } else if (_isCasCall(trimmed, 'dsolve')) {
       op = EngineOp('dsolve', trimmed.substring(7, trimmed.length - 1));
     } else if (_isCasCall(trimmed, 'expand')) {

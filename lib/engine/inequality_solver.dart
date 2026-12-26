@@ -54,6 +54,35 @@ class InequalitySolver {
         ? a.value.compareTo(b.value)
         : (a.isZero ? 0 : a.isOpen ? 1 : 2)
             .compareTo(b.isZero ? 0 : b.isOpen ? 1 : 2));
+    // --- Sign sampling on each interval ---
+    double f(double x) =>
+        NumericFallbackEvaluator.evalNumeric(normalizedExpr, {variable: x}) ??
+        double.nan;
+    return _where(f, roots, variable, strict, hasEdges: cuts.isNotEmpty);
+  }
+
+  /// Where [expr] has a real value, as `x ≥ 2`, or an Error string.
+  static String domain(String expr, String variable) {
+    final edges = _cuts(expr, variable);
+    if (edges == null) return 'Error: could not be determined';
+    final cuts = [...edges];
+    cuts.sort((a, b) => (a.value - b.value).abs() > 1e-10
+        ? a.value.compareTo(b.value)
+        : (a.isOpen ? 0 : 1).compareTo(b.isOpen ? 0 : 1));
+    double f(double x) {
+      final y = NumericFallbackEvaluator.evalNumeric(expr, {variable: x});
+      // Beyond the range of doubles is a value as well.
+      return y == null || y.isNaN ? double.nan : 1;
+    }
+
+    return _where(f, cuts, variable, true, hasEdges: true);
+  }
+
+  /// Where [f] is positive, given its zeros and the edges of its domain in
+  /// order.
+  static String _where(double Function(double) f, List<_Root> roots,
+      String variable, bool strict,
+      {required bool hasEdges}) {
     // Merge numerically-equal roots (double roots reported twice).
     final unique = <_Root>[];
     for (final r in roots) {
@@ -61,11 +90,6 @@ class InequalitySolver {
         unique.add(r);
       }
     }
-
-    // --- Sign sampling on each interval ---
-    double f(double x) =>
-        NumericFallbackEvaluator.evalNumeric(normalizedExpr, {variable: x}) ??
-        double.nan;
 
     final samplePoints = <double>[];
     if (unique.isEmpty) {
@@ -80,7 +104,7 @@ class InequalitySolver {
     final positive = <bool>[];
     for (final p in samplePoints) {
       final v = f(p);
-      if (v.isNaN && cuts.isEmpty) {
+      if (v.isNaN && !hasEdges) {
         return 'Error: could not evaluate the inequality';
       }
       positive.add(v > 0);

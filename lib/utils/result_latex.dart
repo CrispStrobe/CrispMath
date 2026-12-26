@@ -43,7 +43,8 @@ String? resultLatex(String result, {String Function(String)? show}) {
     }
     return pairs.join(r'\quad ');
   }
-  if (!_isSymbolic(text)) return null;
+  final places = _places(text);
+  if (places == null && !_isSymbolic(text)) return null;
 
   String? draw(String part) {
     final latex = formulaLatex(
@@ -55,6 +56,16 @@ String? resultLatex(String result, {String Function(String)? show}) {
         (m) => (show?.call(m[0]!) ?? m[0]!)
             .replaceAll(',', '{,}')
             .replaceAll(RegExp(r'\s'), r'\,'));
+  }
+
+  if (places != null) {
+    final drawn = <String>[];
+    for (final (kind, x, y) in places) {
+      final (a, b) = (draw(x), draw(y));
+      if (a == null || b == null) return null;
+      drawn.add('${kind.isEmpty ? '' : '\\text{$kind }'}\\left($a,\\,$b\\right)');
+    }
+    return drawn.join(r',\quad ') + (text.endsWith('…') ? r',\;\ldots' : '');
   }
 
   // `x < -2 ∨ x > 2`
@@ -118,6 +129,28 @@ String? resultLatex(String result, {String Function(String)? show}) {
       ].join(r',\quad ') +
       _whole(list, name);
 }
+
+/// `max (-1, 2), min (1, -2)` and `(0, 0), (2, 4)`; null if [text] is no such
+/// list of points.
+List<(String, String, String)>? _places(String text) {
+  if (!RegExp(r'^(?:max |min )?\(').hasMatch(text)) return null;
+  final out = <(String, String, String)>[];
+  for (final part in splitList(text)) {
+    if (part == '…') continue;
+    final m = RegExp(r'^(max|min)? ?\((.+)\)$').firstMatch(part);
+    final values = m == null ? const <String>[] : splitList(m[2]!);
+    if (values.length != 2) return null;
+    out.add((m![1] ?? '', values[0], values[1]));
+  }
+  return out;
+}
+
+/// Whether [result] says of itself what it is: `x = 2`, `min (2, -3)`. An
+/// equals sign before it would only repeat one.
+bool speaksForItself(String result) =>
+    RegExp(r'^[A-Za-zλ]\w* [=≈<>≤≥≠∈] |^\S+ [<≤] [A-Za-z] [<≤] |^\(\w+(?:, \w+)+\) [=≈] ')
+        .hasMatch(result) ||
+    _places(result) != null;
 
 /// `n ∈ ℤ` for the solutions of a periodic equation.
 String _whole(String list, String unknown) {

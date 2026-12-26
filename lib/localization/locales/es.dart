@@ -793,6 +793,10 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get errorNoSumFormula => 'No se conoce ninguna fórmula para esto. Use números como límites.';
   @override
+  String get errorUndetermined => 'No se pudo determinar para esta función.';
+  @override
+  String get errorNoSuchPoint => 'Esta función no tiene ningún punto así.';
+  @override
   String get errorInfiniteSum => 'No se pudo calcular esta suma infinita.';
   @override
   String errorUnknownWords(String words) => 'Estas palabras no significan nada aquí: $words';
@@ -2056,6 +2060,14 @@ class EsLocalizations implements AppLocalizations {
         return "Resuelve un sistema de ecuaciones. Escriba simplemente "
             "\"x + y = 3, x - y = 1\", o nombre las incógnitas tras las "
             "ecuaciones separadas por \";\". En nativo y en la web.";
+      case 'extrema':
+        return 'Los puntos más altos y más bajos de una curva en su entorno.';
+      case 'inflection':
+        return 'Donde una curva cambia el lado hacia el que se dobla.';
+      case 'domain':
+        return 'Los números para los que una expresión tiene un valor.';
+      case 'tangent':
+        return 'La recta que toca una curva en un punto.';
       case 'apart':
         return 'Escribe una fracción de polinomios como suma de fracciones simples.';
       case 'dsolve':
@@ -2541,6 +2553,18 @@ class EsLocalizations implements AppLocalizations {
           "IEEE-754 redondearía aquí a 1,0 × 10^157.",
       "Convención del producto vacío: 0! = 1. Necesaria para que la "
           "recurrencia n! = n · (n-1)! termine en 1.",
+    ],
+    'extrema': [
+      'También con palabras: `mínimo de x^2 - 4x`, `vértice de x^2 - 4x`.',
+    ],
+    'inflection': [
+      'También con palabras: `puntos de inflexión de x^3 - 3x^2`.',
+    ],
+    'domain': [
+      'También con palabras: `dominio de 1/(x^2 - 4)`.',
+    ],
+    'tangent': [
+      'También con palabras: `tangente a x^2 en 3`.',
     ],
     'apart': [
       'También con palabras: `fracciones parciales de 1/(x^2 - 1)`.',

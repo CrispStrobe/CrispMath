@@ -22,7 +22,81 @@ String? readWordedQuestion(String s) =>
     _spans(s) ??
     _interest(s) ??
     _counting(s) ??
-    _motion(s);
+    _motion(s) ??
+    _written(s);
+
+// === Numbers and how they are written ======================================
+
+const _ordinals = {
+  'third': 3, 'dritte': 3, 'fourth': 4, 'vierte': 4, 'fifth': 5, //
+  'fünfte': 5, 'sixth': 6, 'sechste': 6, 'seventh': 7, 'eighth': 8,
+  'ninth': 9, 'tenth': 10, 'zehnte': 10,
+};
+const _places = {
+  'whole number': 0, 'integer': 0, 'whole': 0, 'unit': 0, 'one': 0, //
+  'tenth': 1, 'hundredth': 2, 'thousandth': 3,
+  'ten': -1, 'hundred': -2, 'thousand': -3, 'million': -6,
+};
+
+/// `5th root of 32`, `17/5 as mixed number`, `round 2.56 to nearest tenth`
+String? _written(String s) {
+  final root = _re('^(?:the )?(?:(\\d+)(?:st|nd|rd|th|te|\\.|e|ª|ᵉ)|(${_ordinals.keys.join('|')})) '
+          r'(?:root|wurzel|racine|raíz) (?:of|von|aus|de) (\d[\d.]*|\([^()]+\))$')
+      .firstMatch(s);
+  if (root != null) {
+    return 'root(${root[3]}, ${root[1] ?? _ordinals[root[2]!.toLowerCase()]})';
+  }
+  final form = _re(r'^(.*\d.*?) (?:as|in|to|into|als) (?:an? )?(mixed|improper) (?:number|fraction)s?$')
+      .firstMatch(s);
+  if (form != null) {
+    return '${form[1]} to ${form[2]!.toLowerCase() == 'mixed' ? 'fraction' : 'improper'}';
+  }
+  final science = _re(r'^(?:the )?(scientific|engineering) (?:notation|form) (?:of|for) (.*\d.*)$')
+      .firstMatch(s);
+  if (science != null) {
+    return '${science[2]} to ${science[1]!.toLowerCase() == 'scientific' ? 'sci' : 'eng'}';
+  }
+  final round = _re('^(?:round )?(\\S*\\d\\S*)(?: rounded)? to (?:the )?nearest (?:(${_places.keys.join('|')})s?|$_number)\$')
+      .firstMatch(s);
+  if (round != null) {
+    final digits = _places[round[2]?.toLowerCase()];
+    if (digits != null && digits > 0) return '${round[1]} to $digits decimals';
+    final step = round[3] ?? '1${'0' * -digits!}';
+    return step == '1' ? 'round(${round[1]})' : 'round((${round[1]})/$step)*$step';
+  }
+  final division = _re(r'^(?:long division(?: of)? (\d+) ?(?:/|÷|:|by) ?(\d+)|'
+          r'(\d+) (?:divided by|/|÷) (\d+) (?:with|and) (?:a )?remainder|'
+          r'(?:quotient and remainder|remainder and quotient) of (\d+) ?(?:/|÷|and|by|divided by) ?(\d+))$')
+      .firstMatch(s);
+  if (division != null) {
+    final a = BigInt.parse(division[1] ?? division[3] ?? division[5]!);
+    final b = BigInt.parse(division[2] ?? division[4] ?? division[6]!);
+    return b == BigInt.zero ? '$a/0' : '"${a ~/ b} R ${a % b}"';
+  }
+  final first = _re(r'^(?:the )?sum of (?:the )?first (\d+) (natural |whole |positive |even |odd |square |)(numbers|integers|squares|cubes)$')
+      .firstMatch(s);
+  if (first != null) {
+    final kind = '${first[2]!.toLowerCase().trim()} ${first[3]!.toLowerCase()}';
+    final term = kind.startsWith('even')
+        ? '2k'
+        : kind.startsWith('odd')
+            ? '2k-1'
+            : kind.contains('square')
+                ? 'k^2'
+                : kind.contains('cubes')
+                    ? 'k^3'
+                    : 'k';
+    return 'sum($term, k, 1, ${first[1]})';
+  }
+  final angle = _re(r'^(?:the )?angle between (?:vectors )?([(\[][^()\[\]]+[)\]]) and ([(\[][^()\[\]]+[)\]])$')
+      .firstMatch(s);
+  if (angle != null) {
+    String list(String v) => '[${v.substring(1, v.length - 1)}]';
+    final a = list(angle[1]!), b = list(angle[2]!);
+    return 'acos(dot($a, $b)/(norm($a)*norm($b))) to deg';
+  }
+  return null;
+}
 
 // === Chemistry =============================================================
 

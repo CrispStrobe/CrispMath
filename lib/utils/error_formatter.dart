@@ -110,6 +110,8 @@ class EngineErrorFormatter {
         RegExp(r'^a plain number is required, not (.+)$').firstMatch(message);
     if (needed != null) return t.errorNeedsPlainNumber(needed[1]!);
     if (message == 'the sum does not converge') return t.errorSumDiverges;
+    if (message == 'could not be determined') return t.errorUndetermined;
+    if (message == 'there is no such point') return t.errorNoSuchPoint;
     if (message == 'no formula for this sum') return t.errorNoSumFormula;
     if (message == 'the infinite sum could not be calculated') {
       return t.errorInfiniteSum;
