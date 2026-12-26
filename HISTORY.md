@@ -1,3 +1,13 @@
+## 26 December 2026 — Experimental historical print catalog
+
+- Staged immutable Lector 2B v1 and 4B v2 entries for F16, Q8_0 and Q4_K.
+  The desktop provider preserves page text and checks the downloaded bytes.
+- [Linux verification](https://github.com/CrispStrobe/CrispEmbed/actions/runs/51888604333)
+  paired the [CrispEmbed binding](https://github.com/CrispStrobe/CrispEmbed/commit/fc3e467152e7d69ac827480e7731e3ecb1aa16dc)
+  with its packaged x86-64 library. Stage 27 returned “In principio erat Verbum.”
+  offline on all six variants. Added a [digest-gated development build](docs/lector-linux.md)
+  and a separate check of the actual provider. The shipping lock remains unchanged.
+
 ## 25 December 2026 — The functions beside their graph
 
 - In a wide window the functions stand in a list beside the plot, each with its sliders below it

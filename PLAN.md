@@ -3,6 +3,16 @@
 Living worklist. `[ ]` pending · `[~]` in-progress · `[x]` done.
 Completed items with details are in `HISTORY.md`.
 
+## Lector desktop OCR — 26 December 2026
+
+- [~] Qualify the [paired Linux development build](docs/lector-linux.md) through
+  the page provider, including pixel conversion, raw output and offline reuse.
+  The six stage checks passed. Keep the 0.17.15 distribution lock and all
+  automatic choices unchanged.
+- [ ] Before shipping, qualify published desktop runtimes and matching bindings
+  on each supported platform. Check missing gates, unsupported bundles and
+  incorrect model digests. Historical accuracy requires independent scans.
+
 ## Connected worksheet work — 10 November 2026
 
 [PR 22](https://github.com/CrispStrobe/CrispMath/pull/22) follows the merged

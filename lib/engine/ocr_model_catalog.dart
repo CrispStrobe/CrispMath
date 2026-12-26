@@ -15,6 +15,8 @@ class OcrModelVariant {
   final String filename;
   final String url;
   final int sizeBytes;
+  final String? sha256;
+  final bool manualOnly;
   final String description;
 
   /// License string (e.g. 'MIT', 'CC BY-NC-SA 3.0'). If non-null and
@@ -32,6 +34,8 @@ class OcrModelVariant {
     required this.filename,
     required this.url,
     required this.sizeBytes,
+    this.sha256,
+    this.manualOnly = false,
     required this.description,
     this.license,
     this.restrictedTerms,
@@ -42,7 +46,7 @@ class OcrModelVariant {
       restrictedTerms != null || (license != null && license!.contains('NC'));
 
   /// Whether CrispMath may pick this model without the user choosing it.
-  bool get autoSelectable => !requiresLicenseAcceptance;
+  bool get autoSelectable => !manualOnly && !requiresLicenseAcceptance;
 
   String get sizeLabel {
     if (sizeBytes >= 1024 * 1024 * 1024) {
@@ -525,6 +529,89 @@ class OcrModelCatalog {
       description: 'LightOnOCR-2-1B (Pixtral+Qwen3 decoder). '
           '622 MB Q4_K. Fast and lightweight. Desktop only.',
       license: 'Apache-2.0',
+    ),
+  ];
+
+  /// Native page models. Excluded from the general/web list and automatic math OCR.
+  /// Expose only the subset qualified for the installed desktop library.
+  static const List<OcrModelVariant> lector = [
+    OcrModelVariant(
+      id: 'lector-2b-v1-f16',
+      name: 'Lector 2B v1 F16',
+      filename: 'lector-2b-v1-f16.gguf',
+      url:
+          'https://huggingface.co/cstr/lector-2b-v1-GGUF/resolve/56f7ad470f46edc6b16382bdd7317a7f28df2129/lector-2b-v1-f16.gguf',
+      sizeBytes: 4438235072,
+      sha256:
+          '5337ce713a6cf7184218077889fccd10156531a834ddf654b862039bf76fe01b',
+      description: 'Experimental full-page OCR for historical Latin print.',
+      license: 'Apache-2.0',
+      manualOnly: true,
+    ),
+    OcrModelVariant(
+      id: 'lector-2b-v1-q8_0',
+      name: 'Lector 2B v1 Q8_0',
+      filename: 'lector-2b-v1-q8_0.gguf',
+      url:
+          'https://huggingface.co/cstr/lector-2b-v1-GGUF/resolve/56f7ad470f46edc6b16382bdd7317a7f28df2129/lector-2b-v1-q8_0.gguf',
+      sizeBytes: 2389211104,
+      sha256:
+          'd59474030c091dc5a51bf97a460f75041a99640d2aeaaf038a9cdc44dc43b1e7',
+      description: 'Experimental full-page OCR for historical Latin print.',
+      license: 'Apache-2.0',
+      manualOnly: true,
+    ),
+    OcrModelVariant(
+      id: 'lector-2b-v1-q4_k',
+      name: 'Lector 2B v1 Q4_K',
+      filename: 'lector-2b-v1-q4_k.gguf',
+      url:
+          'https://huggingface.co/cstr/lector-2b-v1-GGUF/resolve/56f7ad470f46edc6b16382bdd7317a7f28df2129/lector-2b-v1-q4_k.gguf',
+      sizeBytes: 1448572896,
+      sha256:
+          'cf7659c1689d3b7ccdf76ad8287c1969d046b851100d749466ec023950ebc5c6',
+      description: 'Experimental full-page OCR for historical Latin print.',
+      license: 'Apache-2.0',
+      manualOnly: true,
+    ),
+    OcrModelVariant(
+      id: 'lector-4b-v2-f16',
+      name: 'Lector 4B v2 F16',
+      filename: 'lector-4b-v2-f16.gguf',
+      url:
+          'https://huggingface.co/cstr/lector-4b-v2-GGUF/resolve/581c2ec364a32b1a98cd2e459a415a77734e10cf/lector-4b-v2-f16.gguf',
+      sizeBytes: 9091117408,
+      sha256:
+          'f4fc2cf89720bf84de70df693401323c33e14e668d9cfa6905caf47fdd47af19',
+      description: 'Experimental full-page OCR for historical Latin print.',
+      license: 'Apache-2.0',
+      manualOnly: true,
+    ),
+    OcrModelVariant(
+      id: 'lector-4b-v2-q8_0',
+      name: 'Lector 4B v2 Q8_0',
+      filename: 'lector-4b-v2-q8_0.gguf',
+      url:
+          'https://huggingface.co/cstr/lector-4b-v2-GGUF/resolve/581c2ec364a32b1a98cd2e459a415a77734e10cf/lector-4b-v2-q8_0.gguf',
+      sizeBytes: 4863799680,
+      sha256:
+          '5587d439786a56a5a9469e982324734a6def904e0822215acacee20ee2241b2f',
+      description: 'Experimental full-page OCR for historical Latin print.',
+      license: 'Apache-2.0',
+      manualOnly: true,
+    ),
+    OcrModelVariant(
+      id: 'lector-4b-v2-q4_k',
+      name: 'Lector 4B v2 Q4_K',
+      filename: 'lector-4b-v2-q4_k.gguf',
+      url:
+          'https://huggingface.co/cstr/lector-4b-v2-GGUF/resolve/581c2ec364a32b1a98cd2e459a415a77734e10cf/lector-4b-v2-q4_k.gguf',
+      sizeBytes: 2761404800,
+      sha256:
+          'a7aa551887eb30a2e764c48b8aaa91c405f7ab4a069aa28add68d0a92d851c69',
+      description: 'Experimental full-page OCR for historical Latin print.',
+      license: 'Apache-2.0',
+      manualOnly: true,
     ),
   ];
 
