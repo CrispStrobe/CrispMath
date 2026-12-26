@@ -47,6 +47,10 @@ void main() {
       'lim(x->0, sin(x)/x)': 'limit(sin(x)/x, x, 0)',
       'lim(sin(x)/x, x→0)': 'limit(sin(x)/x, x, 0)',
       'lim x->0 sin(x)/x': 'limit(sin(x)/x, x, 0)',
+      // Was the limit of `sin(x)/x as x`.
+      'limit sin(x)/x as x to 0': 'limit(sin(x)/x, x, 0)',
+      'limit x to 0 sin(x)/x': 'limit(sin(x)/x, x, 0)',
+      'limit of 1/n as n approaches infinity': 'limit(1/n, n, infinity)',
       'limit of 1/n as n -> inf': 'limit(1/n, n, inf)',
     });
   });
@@ -159,5 +163,42 @@ void main() {
     };
     cases.forEach((source, read) =>
         expect(expandSubstitutions(source), read, reason: source));
+  });
+
+  test('sums and integrals in words', () {
+    const cases = {
+      'sum k from 1 to 10': 'sum(k, k, 1, 10)',
+      'sum of k^2 from 1 to 10': 'sum(k^2, k, 1, 10)',
+      'sum k^2 k=1..10': 'sum(k^2, k, 1, 10)',
+      'sum k=1 to 10 k^2': 'sum(k^2, k, 1, 10)',
+      'sum from k=1 to 10 of k^2': 'sum(k^2, k, 1, 10)',
+      '∑_{k=1}^{10} k^2': 'sum(k^2, k, 1, 10)',
+      'product k from 1 to 5': 'product(k, k, 1, 5)',
+      'sum(1, 2, 3)': 'sum(1, 2, 3)',
+      'int x^2 dx': 'integrate(x^2, x)',
+      'int_0^1 x^2 dx': 'integrate(x^2, x, 0, 1)',
+      'integral 0 to 1 of x^2': 'integrate(x^2, x, 0, 1)',
+      'integral from 0 to pi of sin(x) dx': 'integrate(sin(x), x, 0, pi)',
+      'int(3.7)': 'int(3.7)',
+      // Which of the two letters runs is not said.
+      'sum a*b from 1 to 3': 'sum a*b from 1 to 3',
+    };
+    cases.forEach(
+        (typed, read) => expect(readNotation(typed), read, reason: typed));
+  });
+
+  test('a function of a negative number, and derivatives with a tick', () {
+    expect(readNotation('abs -5'), 'abs(-5)');
+    expect(readNotation('2 + sin -30°'), '2 + sin(-30°)');
+    expect(readNotation('abs - 5'), 'abs - 5');
+    expect(readNotation('abs -5', known: {'abs'}), 'abs -5');
+    const f = {'f'};
+    expect(readNotation("f'(x)", functions: f), 'diff(f(x), x)');
+    expect(readNotation("f''(x) + 1", functions: f), 'diff(f(x), x, 2) + 1');
+    expect(readNotation("f'(2)", functions: f), 'subst(diff(f(x), x), x, 2)');
+    expect(readNotation("g'(x)", functions: f), "g'(x)");
+    // The notepad reads a line before it knows the functions above it.
+    expect(readNotation("g'(x)", anyFunction: true), 'diff(g(x), x)');
+    expect(readNotation("y'(0) = 1", anyFunction: true), "y'(0) = 1");
   });
 }

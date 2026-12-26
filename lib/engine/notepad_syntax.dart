@@ -401,10 +401,11 @@ ParsedNotepadLine classifyNotepadLine(
         lineIndex: lineIndex,
         firstCodeLineIndex: firstCodeLineIndex);
   }
-  final stripped = readLogarithms(readNotation(
+  final stripped = spellOutPi(readLogarithms(readNotation(
       label != null && label.body.isNotEmpty
           ? '${label.label.toLowerCase()} = ${label.body}'
-          : code));
+          : code,
+      anyFunction: true)));
   if (stripped.isEmpty) {
     // Entire line was a comment.
     return ParsedNotepadLine.comment();
@@ -992,7 +993,8 @@ Map<int, ({int end, String name, bool outputVariable})> _lexicalSyntaxBindings(
   if (!source.contains('integrate') && !source.contains('limit') &&
       !source.contains('solve') && !source.contains('diff') &&
       !source.contains('d/dx') && !source.contains('series') &&
-      !source.contains('taylor')) {
+      !source.contains('taylor') && !source.contains('sum') &&
+      !source.contains('product') && !source.contains('subst')) {
     return bindings;
   }
   final syntaxCalls = RegExp(r'(d/dx|[A-Za-z_][A-Za-z0-9_]*)\s*\(');
@@ -1000,7 +1002,8 @@ Map<int, ({int end, String name, bool outputVariable})> _lexicalSyntaxBindings(
     final name = call[1];
     if (name != 'integrate' && name != 'limit' && name != 'solve' &&
         name != 'diff' && name != 'd/dx' && name != 'series' &&
-        name != 'taylor' && name != 'linsolve') {
+        name != 'taylor' && name != 'linsolve' && name != 'sum' &&
+        name != 'product' && name != 'subst') {
       continue;
     }
     final open = call.end - 1;
@@ -1022,15 +1025,15 @@ Map<int, ({int end, String name, bool outputVariable})> _lexicalSyntaxBindings(
       }
       continue;
     }
-    final args = name == 'integrate'
-        ? parseIntegralArguments(input)
-        : name == 'limit'
-            ? parseLimitArguments(input)
-            : name == 'solve'
-                ? parseSolveArguments(input)
-                : name == 'series' || name == 'taylor'
-                    ? parseSeriesArguments(input)
-                    : parseDifferentiationArguments(input);
+    final args = switch (name) {
+      'integrate' => parseIntegralArguments(input),
+      'limit' => parseLimitArguments(input),
+      'solve' => parseSolveArguments(input),
+      'series' || 'taylor' => parseSeriesArguments(input),
+      'sum' || 'product' => _indexedArguments(input, 4),
+      'subst' => _indexedArguments(input, 3),
+      _ => parseDifferentiationArguments(input),
+    };
     if (args == null) {
       continue;
     }
@@ -1229,7 +1232,8 @@ Set<String> freeVariablesOfLine(
   // them as "free vars" in the doc would be misleading noise.
   if (parsed.kind == NotepadLineKind.flatzinc) return const {};
   final body = parsed.body;
-  if (body == null) return const {};
+  // `"3 R 2"` is an answer in words.
+  if (body == null || RegExp(r'^"[^"]*"$').hasMatch(body.trim())) return const {};
   final words = _unboundIdentifierWords(body,
       includeOutputVariables: true, excludeKnownCallees: true);
   if (parsed.kind == NotepadLineKind.plot) {
@@ -1244,10 +1248,35 @@ Set<String> freeVariablesOfLine(
           !scopeKeys.contains(id) &&
           !kReservedNotepadNames.contains(id) &&
           id != 'Ans' &&
+          !(_spanWords.contains(id) &&
+              RegExp('\\d\\s+$id(?!\\w)').hasMatch(body)) &&
           // The imaginary unit, unless the note defines it
           id != 'i' &&
           !(parsed.parameters?.contains(id) ?? false))
       .toSet();
+}
+
+/// `today + 3 days`
+const _spanWords = {
+  'day', 'days', 'week', 'weeks', 'month', 'months', 'year', 'years' //
+};
+
+/// The [count] arguments of `sum(k^2, k, 1, 10)` or `subst(x^2, x, 3)`, or null
+/// if the second is no name, `sum(1, 2, 3)`.
+List<String>? _indexedArguments(String call, int count) {
+  final args = <String>[];
+  var depth = 0, from = 0;
+  for (var i = 0; i < call.length; i++) {
+    if (')]}'.contains(call[i])) depth--;
+    if (depth == 1 && call[i] == ',' || depth == 0 && call[i] == ')') {
+      args.add(call.substring(from, i).trim());
+      from = i + 1;
+    }
+    if ('([{'.contains(call[i]) && depth++ == 0) from = i + 1;
+  }
+  return args.length == count && RegExp(r'^[A-Za-z]\w*$').hasMatch(args[1])
+      ? args
+      : null;
 }
 
 /// Expand balanced calls with simultaneous lexical substitution. Definitions

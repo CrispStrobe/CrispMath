@@ -5,6 +5,7 @@
 // `80 is what percent of 200`, `prime factors of 360`. Each becomes a formula
 // of the calculator language, so the history shows how it was understood.
 
+import 'worded_questions.dart';
 import 'world_time.dart';
 import '../engine/calc/calc_constants.dart';
 import '../engine/calc/calc_functions.dart';
@@ -57,6 +58,7 @@ String? readQuestion(String source,
       _chance(s) ??
       _random(s) ??
       _units(s) ??
+      readWordedQuestion(s) ??
       _call(s);
   if (read != null) return read;
   final named = _constants(s);
@@ -64,7 +66,7 @@ String? readQuestion(String source,
 }
 
 /// No word, and still something to read: `1+2+...+9`, `1h 30m`.
-final _worthARead = RegExp(r'^P\s*\(|\d[CP]\d|°[CF]|\d:\d|\+\s*(?:\.{2,3}|…)|\d\s*[hm]\s*\d|:\s*\d{3}');
+final _worthARead = RegExp(r'^\d*[.,]\d+(?:\.{3}|…)$|^P\s*\(|\d[CP]\d|°[CF]|\d:\d|\+\s*(?:\.{2,3}|…)|\d\s*[hm]\s*\d|:\s*\d{3}');
 final _word = RegExp("[$_l]{2,}|\\d['′]\\s*\\d");
 
 final _whatTime = _re("^(?:(?:the\\s+)?(?:current\\s+)?time(?:\\s+now)?|now|jetzt|uhrzeit|"
@@ -120,13 +122,18 @@ String? _clock(String s) {
   if (between != null) {
     final a = _time(between[1]!), b = _time(between[10]!);
     final minus = between[9] == '-' || between[9] == '–';
+    int minutes(String t) {
+      final p = t.split(':');
+      return int.parse(p[0]) * 60 + int.parse(p[1]);
+    }
+
+    // `9:00-17:30` in one piece is a time sheet, not a negative time.
+    if (a != null && b != null && minus && !s.contains(' ') &&
+        minutes(a.text) < minutes(b.text)) {
+      return '${b.text} - ${a.text}';
+    }
     // `17:00 - 9:00` is a sum as it stands.
     if (a != null && b != null && (a.spoken || b.spoken || !minus)) {
-      int minutes(String t) {
-        final p = t.split(':');
-        return int.parse(p[0]) * 60 + int.parse(p[1]);
-      }
-
       if (minutes(b.text) >= minutes(a.text)) return '${b.text} - ${a.text}';
       // `5 pm - 9 am` subtracts, `10 pm to 6 am` is a night.
       return minus
@@ -197,6 +204,22 @@ String _count(String n) => RegExp(r'^\d').hasMatch(n) ? n : '1';
 String _iso(DateTime t) => '${'${t.year}'.padLeft(4, '0')}-'
     '${'${t.month}'.padLeft(2, '0')}-${'${t.day}'.padLeft(2, '0')}';
 
+const _weekdays = [
+  'monday|montag|lundi|lunes', 'tuesday|dienstag|mardi|martes', //
+  'wednesday|mittwoch|mercredi|miércoles', 'thursday|donnerstag|jeudi|jueves',
+  'friday|freitag|vendredi|viernes', 'saturday|samstag|sonnabend|samedi|sábado',
+  'sunday|sonntag|dimanche|domingo',
+];
+
+/// Easter Sunday of the Gregorian calendar (Meeus, Jones and Butcher).
+DateTime _easter(int year) {
+  final a = year % 19, b = year ~/ 100, c = year % 100;
+  final h = (19 * a + b - b ~/ 4 - (b - (b + 8) ~/ 25 + 1) ~/ 3 + 15) % 30;
+  final l = (32 + 2 * (b % 4) + 2 * (c ~/ 4) - h - c % 4) % 7;
+  final n = h + l - 7 * ((a + 11 * h + 22 * l) ~/ 451) + 114;
+  return DateTime.utc(year, n ~/ 31, n % 31 + 1);
+}
+
 /// Dates in words as `2027-12-24`. [past] picks the year of one without.
 String _written(String s, DateTime now, {bool? past}) {
   final today = DateTime.utc(now.year, now.month, now.day);
@@ -229,11 +252,28 @@ String _written(String s, DateTime now, {bool? past}) {
     (r"new\s+year'?s\s+eve|silvester|nochevieja", 12, 31),
     (r"new\s+year(?:'?s)?(?:\s+day)?|neujahr|nouvel\s+an|año\s+nuevo", 1, 1),
     (r'halloween', 10, 31),
+    (r'easter(?:\s+sunday)?|ostern|ostersonntag|pâques|pascua', 0, 0),
     (r"valentine'?s(?:\s+day)?|valentinstag", 2, 14),
   ]) {
     s = s.replaceAllMapped(_re('(?<![$_l])(?:$words)(?![$_l])(?:\\s+(\\d{4}))?'),
-        (m) => date(m, m[1], month, day));
+        (m) {
+      if (month > 0) return date(m, m[1], month, day);
+      var at = _easter(int.parse(m[1] ?? '${now.year}'));
+      if (m[1] == null && past != true && at.isBefore(today)) at = _easter(now.year + 1);
+      if (m[1] == null && past == true && at.isAfter(today)) at = _easter(now.year - 1);
+      return _iso(at);
+    });
   }
+  // The next Friday, or the last one.
+  s = s.replaceAllMapped(
+      _re('(?<![$_l])(?:(next|this|coming|nächste[rn]?|kommende[rn]?|diese[rn]?|last|letzte[rn]?)\\s+)?'
+          '(${_weekdays.join('|')})(?:\\s+(prochain|próximo|dernier|pasado))?(?![$_l])'), (m) {
+    final day = 1 + _weekdays.indexWhere((w) => w.split('|').contains(m[2]!.toLowerCase()));
+    final back = _re('^(?:last|letzte|dernier|pasado)').hasMatch(m[1] ?? m[3] ?? '') ||
+        m[1] == null && m[3] == null && past == true;
+    final ahead = (day - today.weekday - 1) % 7 + 1;
+    return _iso(today.add(Duration(days: back ? (ahead == 7 ? -7 : ahead - 7) : ahead)));
+  });
   for (final (words, name) in const [
     ("heute|aujourd'hui|hoy", 'today'),
     ('morgen|demain|mañana', 'tomorrow'),
@@ -245,6 +285,22 @@ String _written(String s, DateTime now, {bool? past}) {
 }
 
 String? _dates(String s, DateTime now) {
+  // `days in february 2028`
+  final month = _re('^(?:(?:how\\s+many|wie\\s?viele|combien\\s+de|cu[áa]ntos)\\s+)?'
+              '(?:days|tage|jours|d[ií]as)\\s+(?:(?:are|hat|hay|tiene)\\s+)?(?:in|im|en|der|de)?\\s*'
+              '$_anyMonth(?:\\s+(?:de\\s+)?(\\d{4}))?\$')
+      .firstMatch(s);
+  if (month != null) {
+    final year = int.parse(month[2] ?? '${now.year}'), m = _month(month[1]!);
+    return '${_iso(DateTime.utc(year, m + 1))} - ${_iso(DateTime.utc(year, m))}';
+  }
+  final leap = _re('^(?:(?:is\\s+)?(\\d{4})\\s+(?:is\\s+)?(?:an?\\s+)?leap\\s*year|leap\\s*year\\s+(\\d{4})|'
+              '(?:ist\\s+)?(\\d{4})\\s+(?:ein\\s+)?schaltjahr|schaltjahr\\s+(\\d{4}))\$')
+      .firstMatch(s);
+  if (leap != null) {
+    final year = int.parse(leap[1] ?? leap[2] ?? leap[3] ?? leap[4]!);
+    return '${_iso(DateTime.utc(year + 1))} - ${_iso(DateTime.utc(year))} == 366 days';
+  }
   final past = _re('(?<![$_l])(?:since|seit|depuis|desde|was|war)(?![$_l])')
       .hasMatch(s);
   final ahead = _re("(?<![$_l])(?:until|till|to|bis|jusqu'?[àa]u?|hasta|is|ist)(?![$_l])")
@@ -305,6 +361,10 @@ String? _dates(String s, DateTime now) {
               "(?:,?\\s*(?:of|from|if|born|geboren|von|de|né|when|on|am|le|el|i|was|someone|vom)\\s+)*$_day\$")
       .firstMatch(_written(s, now, past: true));
   if (age != null) return '(today - ${age[1]}) to years';
+  final week = _re('^(?:(?:what\\s+|which\\s+|current\\s+)?week\\s*number|kalenderwoche|numéro\\s+de\\s+semaine|'
+              'número\\s+de\\s+semana)(?:\\s+(?:(?:of|on|for|am|vom|von|du|del?)\\s+)?$_day)?\$')
+      .firstMatch(_written(s, now));
+  if (week != null) return 'week(${week[1] ?? 'today'})';
   final ago = _re('^$_spanOfDays\\s+ago\$').firstMatch(w) ??
       _re("^(?:vor|il\\s+y\\s+a|hace)\\s+$_spanOfDays\$").firstMatch(w);
   if (ago != null) return 'today - ${_count(ago[1]!)} ${_unit(ago[2]!)}';
@@ -340,7 +400,8 @@ String? _dates(String s, DateTime now) {
           ? '${sum[1]} ${sum[2]} ${sum[3]}${sum[2] == '-' ? ' to days' : ''}'
           : '${sum[1]} ${sum[2]} ${_count(sum[4]!)} ${_unit(sum[5]!)}';
     }
-    if (_re('^$_day\$').hasMatch(w)) return w;
+    // A date alone would be read as two subtractions.
+    if (_re('^$_day\$').hasMatch(w)) return '$w + 0 days';
   }
   return null;
 }
@@ -360,6 +421,16 @@ String? _percentages(String s) {
       _re('^$_amount\\s+(?:as|in|als)\\s+(?:a\\s+)?$_pct\\s+$_of\\s+$_amount\$').firstMatch(s) ??
       _re('^$_what\\s+$_pct\\s+$_is\\s+$_amount\\s+$_of\\s+$_amount\$').firstMatch(s);
   if (m != null) return share(m[1]!, m[2]!);
+  // `45 of 60 in %`, `45 out of 60`
+  final part = _re('^$_amount\\s+$_of\\s+$_amount\\s+(?:in|as|als|en|to)\\s+(?:an?\\s+)?$_pct\$')
+          .firstMatch(s) ??
+      _re('^$_amount\\s+out\\s+of\\s+$_amount\$').firstMatch(s);
+  if (part != null) return share(part[1]!, part[2]!);
+  // `80 + 19% VAT`
+  final named = _re('^(.*\\d.*[-+]\\s*\\d+(?:[.,]\\d+)?\\s*%)\\s+(?:vat|tax|sales\\s+tax|gst|tip|discount|off|'
+              'mwst\\.?|ust\\.?|mehrwertsteuer|trinkgeld|rabatt|tva|taxe|pourboire|remise|iva|propina|descuento)\$')
+      .firstMatch(s);
+  if (named != null) return named[1];
   final whole =
       _re('^$_what\\s+$_pct\\s+$_of\\s+$_amount\\s+$_is\\s+$_amount\$').firstMatch(s);
   if (whole != null) return share(whole[2]!, whole[1]!);
@@ -431,6 +502,11 @@ String? _money(String s) {
 
 /// Bills and taxes: `split 86.40 by 4 with 15% tip`, `119 incl 19% VAT`.
 String? _bill(String s) {
+  // `3 pizzas à 9 €`, `2 coffees at 3.50 each`
+  final each = _re('^(\\d+)\\s+(?:[$_l]{3,}\\s+)+(?:(?:à|@|at|je|zu\\s+je|a)\\s+$_amount(?:\\s+(?:each|apiece|a\\s+piece))?|'
+              '$_amount\\s+(?:each|apiece|a\\s+piece|pro\\s+stück|chacune?|cada\\s+un[oa]))\$')
+      .firstMatch(s);
+  if (each != null) return '${each[1]} * ${each[2] ?? each[3]}';
   const rate = '(\\d+(?:[.,]\\d+)?)\\s*$_pct';
   const extra = '(?:tip|trinkgeld|pourboire|propina)';
   const tax = '(?:vat|tax|sales\\s+tax|gst|mwst\\.?|ust\\.?|mehrwertsteuer|umsatzsteuer|'
@@ -542,14 +618,19 @@ List<(String, String)>? _lengths(String s) {
 }
 
 String? _shapes(String s) {
-  final long = _re('^(?:the\\s+)?(?:hypotenuse|hypoténuse|hipotenusa)\\s+(?:(?:of|von|de|with|mit|avec|con)\\s+)?'
+  final long = _re('^(?:the\\s+)?(?:hypotenuse|hypoténuse|hipotenusa|pythagoras|pythagore|pitágoras)\\s+(?:(?:of|von|de|with|mit|avec|con)\\s+)?'
           '(?:(?:an?\\s+)?(?:right\\s+)?triangle\\s+(?:with\\s+)?)?(.*\\d.*)\$')
       .firstMatch(s);
   if (long != null) {
     final v = _lengths(long[1]!);
     return v == null || v.length != 2 ? null : 'sqrt(${v[0].$2}^2 + ${v[1].$2}^2)';
   }
-  final m = _shape.firstMatch(s);
+  // `circle area 3`
+  final turned = s.replaceFirstMapped(
+      _re('^(circle|sphere|square|rectangle|triangle|cube|cylinder|cone)\\s+'
+          '(area|surface(?:\\s+area)?|volume|circumference|perimeter|diagonal)(?=\\s)'),
+      (m) => '${m[2]} ${m[1]}');
+  final m = _shape.firstMatch(turned);
   if (m == null) return null;
   final v = _lengths(m[3]!);
   if (v == null) return null;
@@ -611,7 +692,12 @@ String? _digits(String s) {
               "décimales?|decimales|digits?|significant\\s+(?:figures|digits)|"
               "sig\\s*figs?|sf|ziffern|chiffres|dígitos|cifras)\$")
       .firstMatch(s);
-  if (to == null) return null;
+  if (to == null) {
+    // `round 3.14159 to 2`
+    final short = _re('^(?:round|runde|arrondir|redondear)\\s+(\\S.*?)\\s+(?:to|auf|à|a)\\s+(\\d{1,2})\$')
+        .firstMatch(s);
+    return short == null ? null : '${short[1]} to ${short[2]} decimals';
+  }
   final fixed = _re('^(?:dec|déc|dp|nach|stel)').hasMatch(to[3]!);
   return '${to[1]} to ${to[2]} ${fixed ? 'decimals' : 'digits'}';
 }
@@ -644,9 +730,10 @@ final _known = <(RegExp, String)>[
   (_re('^(?:sum|summe|somme|suma)\\s+(?:of\\s+)?(?:from\\s+|von\\s+|de\\s+)?1\\s+'
       '(?:to|bis|à|a)\\s+(\\d+)\$'), 'sum(k, k, 1, #)'),
   (_re('^([01]+)\\s*(?:b|bin|binary|binär|binaire|binario)(?:\\s+(?:to|in|as|en)\\s+'
-      '(?:decimal|dezimal|décimal))?\$'), '0b# to decimal'),
+      '(?:decimal|dec|dezimal|décimal))?\$'), '0b# to decimal'),
   (_re('^(?:hex\\s*)?((?=[\\da-f]*\\d)[\\da-f]+)\\s*(?:hex|hexadecimal|h)\\s+'
-      '(?:to|in|as|en)\\s+(?:decimal|dezimal|décimal)\$'), '0x# to decimal'),
+      '(?:to|in|as|en)\\s+(?:decimal|dec|dezimal|décimal)\$'), '0x# to decimal'),
+  (_re('^([a-f]{2,8})\\s+(?:hex|hexadecimal)\\s+(?:to|in|as|en)\\s+(?:decimal|dec|dezimal|décimal)\$'), '0x# to decimal'),
 ];
 
 String? _numbers(String s) {
@@ -674,6 +761,20 @@ String? _numbers(String s) {
       if (form[i + 2] == null) continue;
       final read = '${readQuestion(form[1]!) ?? form[1]} to ${names[i]}';
       return read == s ? null : read;
+    }
+  }
+  // `1/3 of 90`
+  final parts = s.replaceAllMapped(
+      _re('(?<![\\w.,/^])(\\d+)\\s*/\\s*(\\d+)\\s+(?:of|von|de|des|du)\\s+(?=[\\d(\$€£])'),
+      (m) => '${m[1]}/${m[2]} * ');
+  if (parts != s) return parts;
+  // `0.1666...`
+  final endless = RegExp(r'^(\d*)[.,](\d*?)(\d{1,6}?)\3+(?:\.{3}|…)$').firstMatch(s);
+  if (endless != null) {
+    final fixed = '${endless[1]}${endless[2]}', period = endless[3]!;
+    if (fixed.length + period.length < 15) {
+      return '${int.parse('$fixed$period') - (int.tryParse(fixed) ?? 0)}'
+          '/${'9' * period.length}${'0' * endless[2]!.length}';
     }
   }
   // `10C3 * 0.5^10`
@@ -705,6 +806,40 @@ String? _numbers(String s) {
     if (step > 0 && z > a && (z - a) % step == 0 && (third == null || third == a + 2 * step)) {
       return 'sum(${step == 1 ? '' : '$step*'}k${a - step == 0 ? '' : ' + ${a - step}'}, k, 1, ${(z - a) ~/ step + 1})';
     }
+  }
+  // `1 + 2 + 3 + ... + n`
+  final open = RegExp(r'^1\s*\+\s*2\s*\+(?:\s*3\s*\+)?\s*(?:\.{2,3}|…)\s*\+\s*([a-z])$').firstMatch(s);
+  if (open != null) return 'sum(k, k, 1, ${open[1]})';
+  // `1 + 1/2 + 1/4 + ...` goes on as it began.
+  final falling = RegExp(r'^((?:\d+(?:/\d+)?\s*\+\s*){3,})(?:\.{2,3}|…)$').firstMatch(s);
+  if (falling != null) {
+    final terms = [
+      for (final t in falling[1]!.split('+'))
+        if (t.trim().isNotEmpty)
+          (int.parse(t.split('/').first), int.parse(t.contains('/') ? t.split('/').last : '1'))
+    ];
+    final (a, b) = terms[0];
+    final (c, d) = terms[1];
+    // Each term is the one before times (c*b)/(d*a).
+    if (a > 0 && c > 0 && b > 0 && d > 0 && c * b < d * a &&
+        [
+          for (var i = 1; i < terms.length; i++)
+            terms[i].$1 * terms[i - 1].$2 * d * a == terms[i].$2 * terms[i - 1].$1 * c * b
+        ].every((v) => v)) {
+      return '$a/$b/(1 - ${c * b}/${d * a})';
+    }
+  }
+  final rest = _re('^(?:(?:the\\s+)?(?:remainder|rest)\\s+(?:of|when|von)\\s+)?(-?\\d+)\\s*'
+              '(?:/|÷|divided\\s+by|geteilt\\s+durch|divisé\\s+par|dividido\\s+(?:por|entre))\\s*(\\d+)'
+              '(\\s+(?:(?:with|mit|avec|con)\\s+)?(?:remainder|rest|reste|resto))?\$')
+      .firstMatch(s);
+  if (rest != null && (rest[3] != null || _re('^(?:the\\s+)?(?:remainder|rest)').hasMatch(s))) {
+    final x = BigInt.parse(rest[1]!), y = BigInt.parse(rest[2]!);
+    // `17 / 5 with remainder` is 3 R 2, as it is written at school.
+    if (_re('with|mit|avec|con').hasMatch(rest[3] ?? '') && y > BigInt.zero && !x.isNegative) {
+      return '"${x ~/ y} R ${x % y}"';
+    }
+    return 'mod($x, $y)';
   }
   final spread = _re('^(?:the\\s+)?(?:(standard\\s+deviation|std\\.?\\s*(?:dev(?:iation)?)?\\.?|stdev|stddev|'
               'standardabweichung|écart[- ]type|desviación\\s+(?:estándar|típica))|'
@@ -832,6 +967,7 @@ String? _units(String s) {
     return s
         .replaceAllMapped(RegExp(r'(\d)\s*m(?![a-z])'), (m) => '${m[1]} min')
         .replaceAllMapped(RegExp(r'(\d)\s*([hs])(?![a-z])'), (m) => '${m[1]} ${m[2]}')
+        .replaceAllMapped(RegExp(r'(h|min|s)(?=\d)'), (m) => '${m[1]} ')
         .replaceAllMapped(RegExp(r'((?:\d[\d.]* (?:h|min|s)\s*){2,})'),
             (m) => '(${m[1]!.trim()}) ')
         .trim();
@@ -941,7 +1077,7 @@ String _bytes(String s) => s != s.toLowerCase()
     : '${s == 'kb' ? 'k' : s[0].toUpperCase()}${s.length == 3 ? 'i' : ''}B';
 
 final _spans = RegExp(
-    r'^\d[\d.]*\s*(?:h|m|min|s)(?:\s*[-+]?\s*\d[\d.]*\s*(?:h|m|min|s))*(?:\s*[*/×÷]\s*\d[\d.]*)?$');
+    r'^\d[\d.]*\s*(?:h|m|min|s)(?:\s*[-+]?\s*\d[\d.]*\s*(?:h|m|min|s))*(?:\s*[*/×÷]\s*\d[\d.]*|\s+(?:to|in|as)\s+[a-z]+)?$');
 
 /// `gcd 12 18`, `mean 1, 2 and 3`, `bmi 70 kg 1.75 m`: the name of a
 /// function and its values, without brackets.

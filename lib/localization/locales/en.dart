@@ -787,6 +787,8 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get errorSumDiverges => 'This sum has no finite value.';
   @override
+  String get errorNoSumFormula => 'No formula is known for this. Use numbers for its limits.';
+  @override
   String get errorInfiniteSum => 'This infinite sum could not be calculated.';
   @override
   String errorUnknownWords(String words) => 'These words mean nothing here: $words';

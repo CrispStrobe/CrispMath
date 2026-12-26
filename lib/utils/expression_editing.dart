@@ -7,6 +7,7 @@
 import 'package:flutter/services.dart';
 
 import 'latex_conversion_utils.dart';
+import 'input_notation.dart';
 import 'math_display_utils.dart';
 
 export 'line_note.dart';
@@ -128,10 +129,22 @@ class BracketFormatter extends TextInputFormatter {
   return (text: text, offset: (text.length - fromEnd).clamp(0, text.length));
 }
 
+final _calculus = RegExp(
+    r'^(?:∫|∑|∏|d\s*/\s*d|(?:int|integral|integrate|lim|limit|sum|product|derivative|diff)(?![A-Za-z(]))',
+    caseSensitive: false);
+
 /// [text] typeset, or null if that would show nothing the text does not.
 String? drawnFormula(String text) {
-  final source = closeBrackets(text.trim());
+  var source = closeBrackets(text.trim());
   if (source.isEmpty || source.length > 400) return null;
+  // `int x^2 dx`, `sum k from 1 to 10` and the like say how they were read.
+  if (_calculus.hasMatch(source)) {
+    final read = readNotation(source);
+    if (read != source &&
+        RegExp(r'^(?:integrate|diff|limit|sum|product)\(').hasMatch(read)) {
+      source = read;
+    }
+  }
   // Spaces mean nothing in LaTeX: `5 km to mi`.
   final spaced = source.contains(r'\')
       ? source

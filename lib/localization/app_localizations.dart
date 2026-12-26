@@ -415,6 +415,7 @@ abstract class AppLocalizations {
   String errorComplexEigenvectors(String values);
   String logNotice(String works);
   String get errorSumDiverges;
+  String get errorNoSumFormula;
   String get errorInfiniteSum;
   String errorUnknownWords(String words);
   String errorNumbersSideBySide(String a, String b);

@@ -37,6 +37,23 @@ void main() {
         '1.000 + 2.500*3');
   });
 
+  test('thousands that were read as unknowns', () {
+    const inputs = {
+      ('10k * 3', '30k'): '10000 * 3',
+      ('2.5M / 4', '5M/8'): '2500000 / 4',
+      ('0.05k + 12.25K', '49*K/4 + k/20'): '50 + 12250',
+      ('2k + 1', '2k + 1'): null,
+      ('10k = 20', 'k = 2'): null,
+      ('10k + x', '10k + x'): null,
+      ('10k^2', '10k²'): null,
+      ('10 km', '10 km'): null,
+      // k has a value.
+      ('10k * 3', '60'): null,
+    };
+    inputs.forEach((typed, meant) => expect(
+        thousandsMeant(typed.$1, typed.$2), meant, reason: typed.$1));
+  });
+
   test('degrees that were calculated as radians', () {
     const inputs = {
       'sin(30)': 'sin(30°)', '2*cos(60) + tan( 45 )': '2*cos(60°) + tan(45°)', //

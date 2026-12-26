@@ -133,6 +133,34 @@ String? correctedInput(String expression, String error,
   return out;
 }
 
+/// `10000 * 3` for `10k * 3`, where [result] shows that k was read as an
+/// unknown. Null if nothing looks like thousands or millions.
+String? thousandsMeant(String expression, String result) {
+  if (!RegExp(r'(?<![A-Za-z])[kKM](?![A-Za-z(])').hasMatch(result)) return null;
+  final amounts = RegExp(r'(?<![\w.])(\d+(?:\.\d+)?)([kKM])(?![\w(^])');
+  var found = false;
+  final text = expression.replaceAllMapped(amounts, (m) {
+    // `2k + 1` is algebra.
+    found |= m[1]!.contains('.') || m[1]!.length > 1;
+    final digits = m[1]!.split('.');
+    final zeros = m[2] == 'M' ? 6 : 3;
+    final decimals = digits.length == 1 ? '' : digits[1];
+    if (decimals.length > zeros) return m[0]!;
+    return '${digits[0]}$decimals${'0' * (zeros - decimals.length)}'
+        .replaceFirst(RegExp(r'^0+(?=\d)'), '');
+  });
+  return found && !RegExp(r'[A-Za-z=]').hasMatch(text) ? text : null;
+}
+
+/// `cbrt(-8)` for `(-8)^(1/3)`, which has a [result] with an imaginary part.
+String? realRootMeant(String expression, String result) {
+  if (!RegExp(r'(?<![A-Za-z])[iI]\b').hasMatch(result)) return null;
+  final m = RegExp(r'^\s*\(\s*[-−](\d+(?:\.\d+)?)\s*\)\s*\^\s*\(\s*1\s*/\s*(\d{1,2})\s*\)\s*$')
+      .firstMatch(expression);
+  if (m == null || int.parse(m[2]!).isEven) return null;
+  return m[2] == '3' ? 'cbrt(-${m[1]})' : 'root(-${m[1]}, ${m[2]})';
+}
+
 /// `sin(30°)` for `sin(30)`, which was calculated in radians: whole tens and
 /// the like are hardly ever meant that way. Null if nothing looks like it.
 String? degreesMeant(String expression) {

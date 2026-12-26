@@ -22,6 +22,7 @@ import 'unit_expression.dart';
 import 'symbolic_expr.dart';
 import '../services/linear_system_arguments.dart';
 import '../utils/input_notation.dart';
+import '../utils/spoken_math.dart' show spellOutPi;
 import '../services/integral_arguments.dart';
 
 part 'notepad_syntax.dart';
@@ -996,16 +997,19 @@ class NotepadEvaluator {
   }
 
   static final _valueWithUnit =
-      RegExp(r'^-?[\d.]+(?:e[+-]?\d+)?(?:$|:\d| (?![-+*/=<>])(?!.* [-+*=<>] ))');
+      RegExp(r'^-?[\d.]+(?:e[+-]?\d+)?(?:$|:\d| (?![-+*/=<>])(?!.* [-+*=<>] ))|^\d{4}-\d\d-\d\d(?: \d|$)');
 
   /// Whether [name] was read as a word or unit, `of`, `hour`, `EUR`: the
   /// line has a value.
   static bool _understood(String name, String result, String source) =>
       _valueWithUnit.hasMatch(result) &&
-      (name.length > 1
-          ? hasMeaning(name) || CurrencyEvaluator.knownCodes.contains(name)
+      // `1 cup flour in grams` is worked out `to 3 digits`: not a word of the
+      // person who wrote the line.
+      (!RegExp('(?<!\\w)${RegExp.escape(name)}(?!\\w)').hasMatch(source) ||
+          (name.length > 1
+          ? hasMeaning(name) || name == 'now' || CurrencyEvaluator.knownCodes.contains(name)
           // A letter only as in `32 °F in K` with its `273.15 K`
-          : result.endsWith(' $name') || source.contains('°$name'));
+          : result.endsWith(' $name') || source.contains('°$name')));
 
   static bool _cachedNumericValue(String value) => RegExp(
           r'^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?(?:/[+-]?\d+)?$')

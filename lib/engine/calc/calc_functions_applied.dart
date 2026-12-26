@@ -43,7 +43,7 @@ final List<CalcFunction> _dates = [
     final y = asInt(a[0]), m = intArg(a, 1, 1), d = intArg(a, 2, 1);
     return parseDate('${'$y'.padLeft(4, '0')}-$m-$d') ?? (throw const CalcError('not a valid date'));
   }),
-  fn('datetime', 'Dates', 'datetime(year[, month, day, hour, minute, second])', 'Build a date with a time. One argument alone is read as a Unix timestamp when it is above 9999.', 'datetime(2026, 6, 1, 14, 30)', '2026-06-01T14:30:00', (env, a) {
+  fn('datetime', 'Dates', 'datetime(year[, month, day, hour, minute, second])', 'Build a date with a time. One argument alone is read as a Unix timestamp when it is above 9999.', 'datetime(2026, 6, 1, 14, 30)', '2026-06-01 14:30', (env, a) {
     if (a.length == 1 && asNum(a[0]).re.abs() > 9999) return _fromUnix(asNum(a[0]));
     final v = [for (var i = 0; i < 6; i++) intArg(a, i, i == 1 || i == 2 ? 1 : 0)];
     String two(int n) => '$n'.padLeft(2, '0');
@@ -65,7 +65,7 @@ final List<CalcFunction> _dates = [
   fn('addDays', 'Dates', 'addDays(date, n)', 'Date n days later.', 'addDays(2026-02-27, 3)', '2026-03-02', (env, a) => addToDate(_asDate(a[0]), Quantity(asNum(a[1])), 1)),
   fn('addMonths', 'Dates', 'addMonths(date, n)', 'Date n months later; the day is limited to the length of the month.', 'addMonths(2026-01-31, 1)', '2026-02-28', (env, a) => addMonths(_asDate(a[0]), asInt(a[1], max: 200000))),
   fn('addYears', 'Dates', 'addYears(date, n)', 'Date n years later.', 'addYears(2024-02-29, 1)', '2025-02-28', (env, a) => addMonths(_asDate(a[0]), 12 * asInt(a[1], max: 10000))),
-  fn('addTime', 'Dates', 'addTime(date, time)', 'Date plus a span of time.', 'addTime(2026-06-01, 36 h)', '2026-06-02T12:00:00', (env, a) => addToDate(_asDate(a[0]), asQuantity(a[1]), 1)),
+  fn('addTime', 'Dates', 'addTime(date, time)', 'Date plus a span of time.', 'addTime(2026-06-01, 36 h)', '2026-06-02 12:00', (env, a) => addToDate(_asDate(a[0]), asQuantity(a[1]), 1)),
   fn('year', 'Dates', 'year([date])', 'Year of a date (today without argument).', 'year(2026-06-01)', '2026', (env, a) => Quantity.int(_date(env, a, 0).time.year)),
   fn('month', 'Dates', 'month([date])', 'Month of a date.', 'month(2026-06-01)', '6', (env, a) => Quantity.int(_date(env, a, 0).time.month)),
   fn('day', 'Dates', 'day([date])', 'Day of the month.', 'day(2026-06-15)', '15', (env, a) => Quantity.int(_date(env, a, 0).time.day)),
@@ -95,7 +95,7 @@ final List<CalcFunction> _dates = [
   }),
   fn('time', 'Dates', 'time()', 'Current time of day in hours.', 'time() < 24', 'true', (env, a) => plain(Num.int(env.now.hour * 3600 + env.now.minute * 60 + env.now.second) / Num.int(3600))),
   fn('timestamp', 'Dates', 'timestamp([date])', 'Unix timestamp; the clock time is taken as UTC.', 'timestamp(2026-01-01)', '1767225600', (env, a) => Quantity.int(_date(env, a, 0, now: true).time.millisecondsSinceEpoch ~/ 1000)),
-  fn('stamptodate|unix2date', 'Dates', 'stamptodate(seconds)', 'UTC date of a Unix timestamp.', 'stamptodate(1767225600)', '2026-01-01T00:00:00', (env, a) {
+  fn('stamptodate|unix2date', 'Dates', 'stamptodate(seconds)', 'UTC date of a Unix timestamp.', 'stamptodate(1767225600)', '2026-01-01 00:00', (env, a) {
     final q = asQuantity(a[0]);
     return _fromUnix(q.isPlain ? q.n : convertTo(q, _u('s')).n);
   }),

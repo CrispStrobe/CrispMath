@@ -34,7 +34,7 @@ class StartExamples extends StatelessWidget {
     '20% of 150',
     '5 km to mi',
     'sqrt(2)*3',
-    'solve(x^2-5x+6=0, x)',
+    'x^2 - 5x + 6 = 0',
     '0xFF to bin',
   ];
 

@@ -147,7 +147,7 @@ class _NotepadResultColumn extends StatelessWidget {
       : shown;
 
   static final _amount = RegExp(r'^(?:-?\d+(?:\.\d+)?(?:\s+[^\d\s=+*/^(-][^=+*^(]*)?|'
-      r'-?\d+:\d\d(?::\d\d)?(?: \([\d-]+\))?|\d{4}-\d\d-\d\d(?:T[\d:]+)?)$');
+      r'-?\d+:\d\d(?::\d\d)?(?: \([\d-]+\))?|\d{4}-\d\d-\d\d(?:[T ][\d:]+)?)$');
 
   Widget _buildResult(BuildContext context, String res, TextAlign textAlign) {
     final scheme = Theme.of(context).colorScheme;

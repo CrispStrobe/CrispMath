@@ -37,6 +37,10 @@ void main() {
         'Rent: 900 eur': '900 EUR',
         'Flight to Rome 450 €': '450 EUR',
         'Hotel 3 nights * 120 €': '360 EUR',
+        '3 pizzas à 9 €': '27 EUR',
+        'Hours 9:00-17:30': '8:30',
+        'r = 3': '3',
+        'πr^2': '28.2743338823081',
         '* Taxi 20 €': '20 EUR',
         'Refund -30 €': '-30 EUR',
         'Rent * 12': '10800 EUR',
@@ -58,6 +62,25 @@ void main() {
         'Call 9:30 delhi in tokyo': '13:00',
         'Shirt 20% off 80 €': '64 EUR',
       }));
+
+  test('an index and a count of days are no unknowns', () => check({
+        'sum k^2 from 1 to 10': '385',
+        'product k from 1 to 4': '24',
+        '17 / 5 with remainder': '3 R 2',
+        'molar mass of H2O': '18.015 g/mol',
+        '1 cup flour in grams': '125 g',
+        '2026-12-25T21:00 + 4 hours': '2026-12-26 01:00',
+        '2026-12-25 + 3 days': '2026-12-28',
+      }));
+
+  test('an unknown beside an index stays unknown', () async {
+    final doc = note(['sum(k*q, k, 1, 3)', 'sum(q, 2, 3, 4)']);
+    await evaluator().evaluateAll(doc);
+    expect([for (final l in doc.lines) l.cachedFreeVars], [
+      ['q'],
+      ['q']
+    ]);
+  });
 
   test('lists', () => check({
         '1. Milk 1.20 €': '1.2 EUR',

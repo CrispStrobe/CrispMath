@@ -328,7 +328,9 @@ class NotepadDispatcher {
   /// when [src] isn't a recognized CAS function so the dispatcher
   /// can fall through to generic `evaluate`. Mirrors the dispatch
   /// table in `calculator_screen.dart:756-795`.
-  Future<ComputedResult?> _maybeDispatchCas(String src) async {
+  /// With [plain] the result is for the next calculation and not for the page.
+  Future<ComputedResult?> _maybeDispatchCas(String src,
+      {bool plain = false}) async {
     final trimmed = src.trim();
     EngineOp? op;
 
@@ -419,7 +421,7 @@ class NotepadDispatcher {
     if (_isCasCall(trimmed, 'subst')) {
       final args = _splitCasArgs(trimmed);
       if (args.length != 3) return null;
-      final inner = await _maybeDispatchCas(args[0]);
+      final inner = await _maybeDispatchCas(args[0], plain: true);
       if (inner != null && inner.value.startsWith('Error')) return inner;
       op = EngineOp(
           'simplify',
@@ -444,7 +446,7 @@ class NotepadDispatcher {
           ? await runDetailedOperation!(op)
           : ComputedResult(await runOperation(op), null);
       final raw = computed.value;
-      if (raw.startsWith('Error')) return computed;
+      if (plain || raw.startsWith('Error')) return computed;
       final normalized =
           ExpressionPreprocessingUtils.normalizeComplexResult(raw);
       return ComputedResult(formatNumber(normalized), computed.evidence);

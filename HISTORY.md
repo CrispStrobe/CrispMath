@@ -54,6 +54,25 @@
 - The keys that show how a result is found say "steps", under `solve`, `d/dx` and `∫`. They had
   three dots.
 - The dialogs for own functions and for objects of the 3D scene have the row of signs on a phone.
+- `limit sin(x)/x as x to 0` was answered with 0; it is 1. `1 GB / 10 Mbit/s` was 800 Hz; it is
+  800 s, as `100 km / 50 km/h` is 2 h.
+- Read now: `sum k^2 from k=1 to 10`, `int x^2 dx`, `integral 0 to 1 of x^2`, `f'(x)` of an own
+  function, `1/3 of 90`, `45 out of 60`, `80 + 19% VAT`, `round 3.14159 to 2`, `abs -5`, `0.333...`,
+  `1'000`, `next friday`, `easter 2027`, `days in february 2028`, `week number`. `πr^2` has π in it.
+- `int x^2 dx`, `sum 1/k^2 from k=1 to 100` and `limit sin(x)/x as x to 0` are
+  drawn as the formula they are read as while they are typed.
+- In the notepad `f'(2)` of a function defined above and `πr^2` work, and the
+  index of a sum is no longer listed as a free variable.
+- `sum k^2 from 1 to n` is n(n + 1)(2n + 1)/6, and sums of powers such as
+  `sum 2^k from k=0 to n` have their formula as well. `1 + 1/2 + 1/4 + ...` is 2.
+- `17 / 5 with remainder` is 3 R 2, `{1, 2, 3}` is a list, and `(-8)^(1/3)`
+  offers the real root `cbrt(-8)`.
+- Questions with a table or a formula behind them: `molar mass of H2O`,
+  `1 cup flour in grams`, `line through (1,2) and (3,8)`, `seconds in a day`,
+  `probability of 3 heads in 5 flips`, `gravity on mars`. A time on a day is
+  shown as 2026-12-26 00:48 and no longer with a T.
+- `3 pizzas à 9 €` is 27 €, and `9:00-17:30` in one piece is the time between, 8:30.
+- `10k * 3` offers `10000 * 3` below its answer, since k can be an unknown as well.
 
 ## 25 December 2026 — Notes with labels and totals, and input that survives a mistake
 

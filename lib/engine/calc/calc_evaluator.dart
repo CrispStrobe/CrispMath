@@ -22,6 +22,7 @@ import 'calc_number.dart';
 import 'calc_parser.dart';
 import 'calc_units.dart';
 import 'calc_value.dart';
+import 'closed_sum.dart';
 
 enum CalcAngleMode { radians, degrees, gradians }
 
@@ -145,7 +146,9 @@ class ExtendedCalculator {
     } on CalcDecline {
       return null;
     } on CalcError catch (e) {
-      return claimed ? CalcOutcome('Error: ${e.message}') : null;
+      return claimed || e is NoClosedForm
+          ? CalcOutcome('Error: ${e.message}')
+          : null;
     } on StackOverflowError {
       return claimed ? const CalcOutcome('Error: expression is too deep') : null;
     }
@@ -297,7 +300,12 @@ class ExtendedCalculator {
     final certain = f.contains(CalcFeature.extendedSyntax) ||
         f.contains(CalcFeature.quantity) ||
         f.contains(CalcFeature.date) &&
-            (functions || program.expression is! DateNode) ||
+            (functions ||
+                switch (program.expression) {
+                  // A date with a time is not one of the calendar's.
+                  DateNode(:final text) => text.length > 10,
+                  _ => true,
+                }) ||
         functions ||
         names ||
         quantities ||

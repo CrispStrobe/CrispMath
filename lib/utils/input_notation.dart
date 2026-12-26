@@ -11,12 +11,27 @@ import 'spoken_math.dart';
 /// [source] in the notation of the app; the same text if nothing applies.
 ///
 /// [known] are the names that have a value, [functions] those the person has
-/// defined, which are never taken for something else.
+/// defined, which are never taken for something else. With [anyFunction]
+/// `f'(2)` is a derivative without knowing whether there is an f.
 String readNotation(String source,
-    {Set<String> known = const {}, Set<String> functions = const {}}) {
+    {Set<String> known = const {},
+    Set<String> functions = const {},
+    bool anyFunction = false}) {
   if (source.trim().isEmpty || source.length > 2000) return source;
   if (_differential(source.trim()) case final equation?) return equation;
   if (readPostfix(source, names: known) case final infix?) return infix;
+  // `f'(x)` and `f''(2)` of a function that the person has defined
+  if (functions.isNotEmpty || anyFunction && !source.contains('=')) {
+    source = source.replaceAllMapped(
+        RegExp(r"(?<!\w)([A-Za-z]\w*)(['′’]{1,3})\(([^()]*)\)"), (m) {
+      final at = m[3]!.trim();
+      if (!anyFunction && !functions.contains(m[1]) || at.isEmpty || at.contains(',')) return m[0]!;
+      final n = m[2]!.length > 1 ? ', ${m[2]!.length}' : '';
+      return RegExp(r'^[A-Za-z]$').hasMatch(at) && !known.contains(at)
+          ? 'diff(${m[1]}($at), $at$n)'
+          : 'subst(diff(${m[1]}(x), x$n), x, $at)';
+    });
+  }
   // `5:30 h`
   source = source.replaceAll(
       RegExp(r'(?<=(?<![\d:])\d{1,2}:\d\d)\s*(?:hrs?|hours?|h|Uhr|Stunden)(?![\w²³^/*])'), '');
@@ -54,7 +69,8 @@ String readNotation(String source,
   }
   // `{1,2,3} * 2`, a list as other calculators write it
   if (source.contains('{') &&
-      RegExp(r'\}\s*[-+*/^·.×]|[-+*/·×]\s*\{').hasMatch(source)) {
+      RegExp(r'\}\s*[-+*/^·.×]|[-+*/·×]\s*\{|^\s*(?:[A-Za-z]{3,}\s*\(?\s*)?\{[^{}]*\}\s*\)?\s*$')
+          .hasMatch(source)) {
     source = source.replaceAllMapped(_numbersInBraces, (m) => '[${m[1]}]');
   }
   if (source.contains('[')) source = _matrices(source, functions);
@@ -155,6 +171,11 @@ final _otherNames = RegExp('(?<![A-Za-z_\\\\])(?:${_ours.keys.join('|')})(?=\\s*
 String _bareCalls(String s, Set<String> taken) {
   s = s.replaceAllMapped(
       _otherNames, (m) => taken.contains(m[0]) ? m[0]! : _ours[m[0]!]!);
+  // `abs -5`; `abs - 5` says nothing.
+  s = s.replaceAllMapped(
+      RegExp(r'(?<![A-Za-z_\\\d])(abs|floor|ceil|round|trunc|sign|exp|cbrt|sin|cos|tan|asin|atan|sinh|cosh|tanh)'
+          r'\s+([-−]\d+(?:\.\d+)?(?:°|\s*deg(?![a-z]))?)(?![\w.^°²³])'),
+      (m) => taken.contains(m[1]) ? m[0]! : '${m[1]}(${m[2]})');
   if (!_anyBare.hasMatch(s)) return s;
   if (s.contains('log') && !taken.contains('log')) {
     s = s.replaceAllMapped(_baseOf, (m) {
@@ -194,8 +215,8 @@ final _tick = RegExp('(?<![A-Za-z])(?:[A-Za-z][\'’′″"]'
     r'|d\s*(?:(?:\^\s*2|²)\s*)?[A-Za-z]\s*/\s*d\s*[A-Za-z])');
 
 final _worthReading = RegExp(
-    r'∫|[a-z]\s*(?:\^\s*[({]?\s*-?\s*\d+\s*[)}]?|[⁻¹²³⁴]+)\s*\(|(?:sin|cos|tan|cot|sec|csc|sinh|cosh|tanh|log|ln)\s*(?:\^|[⁻¹²³⁴])|[d∂]\S*\s*/\s*[d∂]|=.*(?:[,;]|\band\b|&&).*=|\[\[|'
-    r'\b(?:nCr|nPr|choose|lim|limit|int|integr|antideriv|diff|deriv|solve|'
+    r'∫|∑|∏|Σ|[a-z]\s*(?:\^\s*[({]?\s*-?\s*\d+\s*[)}]?|[⁻¹²³⁴]+)\s*\(|(?:sin|cos|tan|cot|sec|csc|sinh|cosh|tanh|log|ln)\s*(?:\^|[⁻¹²³⁴])|[d∂]\S*\s*/\s*[d∂]|=.*(?:[,;]|\band\b|&&).*=|\[\[|'
+    r'\b(?:nCr|nPr|choose|lim|limit|sum|summe|somme|suma|product|produkt|int|integr|antideriv|diff|deriv|solve|'
     r'factor|primefactors|partial|taylor|maclaurin|series|s[ée]rie|slope|ableitung|steigung|dérivée|derivada|fracciones|d[ée]composition|descomposici|expand|simpl|inverse|invert|det|eig)',
     caseSensitive: false);
 
@@ -239,6 +260,7 @@ class _Reader {
         _derivative(text) ??
         _integral(text) ??
         _limit(text) ??
+        _sum(text) ??
         _series(text) ??
         _command(text) ??
         text;
@@ -351,6 +373,14 @@ class _Reader {
 
   /// `∫x^2 dx`, `∫_0^1 x^2 dx`, `integral of x^2 from 0 to 1`
   String? _integral(String text) {
+    // `int x^2 dx`, `int_0^1 x^2 dx`
+    text = text.replaceFirst(
+        RegExp(r'^int(?:egral)?\s*(?=_)|^int\s+(?=.*(?:\sd[a-z]$|\sfrom\s))'), '∫');
+    // `integral 0 to 1 of x^2`, `integral from 0 to pi of sin(x) dx`
+    text = text.replaceFirstMapped(
+        RegExp(r'^(∫|integral|integrate)\s*(?:of\s+)?(?:from\s+)?([-−]?[\w./∞]+)\s+to\s+([-−]?[\w./∞]+)\s+(?:of\s+)?(\S.*?)(\s+d[A-Za-z])?$',
+            caseSensitive: false),
+        (m) => '${m[1]} ${m[4]} from ${m[2]} to ${m[3]}${m[5] ?? ''}');
     final sign = RegExp(r'^∫\s*').firstMatch(text);
     final word = RegExp(
             r'^(?:integrate|integral|antiderivative)\s+(?:of\s+)?(?=\S)',
@@ -394,8 +424,15 @@ class _Reader {
     final word = RegExp(r'^(?:limit|lim)\s*_?\s*', caseSensitive: false)
         .firstMatch(text);
     if (word == null || _isCall(text)) return null;
-    final body =
-        text.substring(word.end).replaceFirst(RegExp(r'^of\s+'), '').trim();
+    final body = text
+        .substring(word.end)
+        .replaceFirst(RegExp(r'^(?:of|von|de)\s+'), '')
+        // `as x to 0`, `x approaches 0`, `x gegen 0`
+        .replaceAllMapped(
+            RegExp(r'(?<!\w)([A-Za-z])\s+(?:to|approaches|goes\s+to|tends\s+to|gegen|vers|'
+                r'tend\s+vers|tiende\s+a)\s+(?:of\s+)?(?=[-−\w(∞])'),
+            (m) => '${m[1]}->')
+        .trim();
     final after = RegExp('^(.+?)\\s+(?:as|for)\\s+([A-Za-z]\\w*)$_to(\\S+)\$')
         .firstMatch(body);
     if (after != null) return 'limit(${after[1]}, ${after[2]}, ${after[3]})';
@@ -408,6 +445,39 @@ class _Reader {
     // `limit 1/x x->0`
     final last = RegExp('^(.+?),?\\s+([A-Za-z]\\w*)$_to([^\\s(){}]+)\$').firstMatch(body);
     return last == null ? null : 'limit(${last[1]}, ${last[2]}, ${last[3]})';
+  }
+
+  /// `sum k^2 from k=1 to 10`, `sum k=1..10 k^2`, `∑_{k=1}^{10} k^2`
+  String? _sum(String text) {
+    final word = RegExp(r'^(?:(sum|summe|somme|suma|∑|Σ)|product|produkt|∏)\s*(?:(?:of|von|de)\s+)?',
+            caseSensitive: false)
+        .firstMatch(text);
+    if (word == null || _isCall(text)) return null;
+    final name = word[1] != null ? 'sum' : 'product';
+    final body = text.substring(word.end).trim();
+    const n = r'([-−]?\w+|∞)', to = r'(?:\s*\.{2,3}\s*|\s*…\s*|\s+(?:to|bis|à|a)\s+)';
+    // `2n`, `n^2`, `n - 1`
+    const last = r'([-−]?\w+|∞|\d*[A-Za-z](?:\s*[-+*/^]\s*\w+)?)';
+    const range = '([A-Za-z])\\s*=\\s*$n$to$n';
+    String made(String f, String k, String a, String b) =>
+        '$name(${_unwrapped(f.trim())}, $k, $a, $b)';
+    final signs = RegExp('^_\\s*[{(]\\s*([A-Za-z])\\s*=\\s*$n\\s*[})]\\s*\\^\\s*[{(]?\\s*$n\\s*[})]?\\s*(\\S.*)\$')
+        .firstMatch(body);
+    if (signs != null) return made(signs[4]!, signs[1]!, signs[2]!, signs[3]!);
+    final after = RegExp('^(.+?),?\\s+(?:(?:from|for|von|für|de|pour|para)\\s+)?([A-Za-z])\\s*=\\s*$n$to$last\$').firstMatch(body);
+    if (after != null) return made(after[1]!, after[2]!, after[3]!, after[4]!);
+    final before = RegExp('^(?:(?:from|for|von|für|de|pour|para)\\s+)?$range(?:\\s*,|\\s+(?:of|von|de)\\s)?\\s*(\\S.*)\$')
+        .firstMatch(body);
+    if (before != null) return made(before[4]!, before[1]!, before[2]!, before[3]!);
+    // `sum k^2 from 1 to 10`, `sum from 1 to 10 of k^2`
+    final short = RegExp('^(.+?)\\s+(?:from|von|de)\\s+$n$to$last\$').firstMatch(body);
+    final turned = RegExp('^(?:from|von|de)\\s+$n$to$n\\s+(?:of|von|de)\\s+(\\S.*)\$').firstMatch(body);
+    final f = short?[1] ?? turned?[3];
+    if (f == null) return null;
+    final free = _names(f).where((k) => !known.contains(k)).toList();
+    return free.length != 1
+        ? null
+        : made(f, free.single, short?[2] ?? turned![1]!, short?[3] ?? turned![2]!);
   }
 
   /// `solve x^2 = 4 for x`, `factor x^2 - 1`, `derivative of x^3`

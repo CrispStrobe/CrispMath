@@ -162,8 +162,77 @@ void main() {
     }
   });
 
+  test('parts, taxes and digits in short', () {
+    answers({
+      '1/3 of 90': '30',
+      '2/3 of 90 + 5': '65',
+      '45 of 60 in %': '75%',
+      '45 out of 60': '75%',
+      '80 + 19% VAT': '95.2',
+      '80 - 10% discount': '72',
+      '60 + 20% tip': '72',
+      '3 pizzas à 9 €': '27 EUR',
+      '2 large coffees at 3.50 each': '7',
+      '4 tickets 12.50 € each': '50 EUR',
+      '9:00-17:30': '8:30',
+      '9:00–17:30': '8:30',
+      '17:30-9:00': '8:30',
+      // A difference of two lengths of time can be negative.
+      '0:45 - 1:30': '-0:45',
+      'FF hex to dec': '255',
+      '1010 bin to dec': '10',
+      'round 3.14159 to 2': '3.14',
+      'circle area 3': '28.2743338823081',
+      'sphere volume 2 cm': '33.5103216383 cm³',
+    });
+    expect(readQuestion('0.333...'), '3/9');
+    expect(readQuestion('0.1666...'), '15/90');
+    expect(readQuestion('2.0909…'), '207/99');
+    // Shows no period.
+    expect(readQuestion('0.123…'), isNull);
+    expect(readQuestion('1/3 of x'), isNull);
+  });
+
+  test('days of the week, Easter, months and weeks', () {
+    // The day is a Tuesday.
+    answers({
+      'next friday': '2026-03-13',
+      'friday': '2026-03-13',
+      'nächsten Freitag': '2026-03-13',
+      'vendredi prochain': '2026-03-13',
+      'tuesday': '2026-03-17',
+      'last monday': '2026-03-09',
+      'last tuesday': '2026-03-03',
+      'last wednesday': '2026-03-04',
+      'days until friday': '3 days',
+      'days since monday': '1 day',
+      'monday + 2 weeks': '2026-03-30',
+      'days until easter': '26 days',
+      'easter': '2026-04-05',
+      'easter 2027': '2027-03-28',
+      // The earliest and the latest possible dates are rare.
+      'easter 1818': '1818-03-22',
+      'Ostern 2038': '2038-04-25',
+      'Pâques 2000': '2000-04-23',
+      'days in february 2028': '29 d',
+      'days in february 2100': '28 d',
+      'Tage im Dezember': '31 d',
+      'leap year 2028': 'true',
+      'is 2100 a leap year': 'false',
+      'week number': '11',
+      'week number of 2027-01-01': '53',
+      '2h30m to min': '150 min',
+    });
+    expect(readQuestion('monday * 2', today: day, known: {'monday'}), isNull);
+  });
+
   test('units and the world', () {
     answers({
+      '10 GB / 5 MB/s': '2000 s',
+      '60 m/5 m/s': '12 s',
+      '1/2 m/s': '0.5 m/s',
+      '60 kg / 1.8 m^2': '33.3333333333 kg/m²',
+      '10 N / 2 m/s^2': '5 kg',
       '''5'11" to cm''': '180.34 cm',
       'how many cm in 5 inches': '12.7 cm',
       'wie viele cm sind 5 inches': '12.7 cm',

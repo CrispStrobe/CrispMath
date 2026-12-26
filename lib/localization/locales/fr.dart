@@ -796,6 +796,8 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get errorSumDiverges => 'Cette somme n’a pas de valeur finie.';
   @override
+  String get errorNoSumFormula => 'Aucune formule connue pour cela. Utilisez des nombres comme limites.';
+  @override
   String get errorInfiniteSum => 'Cette somme infinie n’a pas pu être calculée.';
   @override
   String errorUnknownWords(String words) => 'Ces mots n’ont pas de sens ici : $words';

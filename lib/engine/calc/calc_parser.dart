@@ -174,7 +174,7 @@ class CalcParser {
   static final _based = RegExp(
       r'0([xX])([0-9a-fA-F]+(?:\.[0-9a-fA-F]+)?)|0([bB])([01]+(?:\.[01]+)?)|0([oO])([0-7]+(?:\.[0-7]+)?)');
   static final _date = RegExp(
-      r'\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2})?)?(?![\d.])');
+      r'\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?)?(?![\d.])');
   static final _time = RegExp(r'(\d+):([0-5]?\d)(?::([0-5]?\d(?:\.\d+)?))?(?![\d:])');
   static final _dms = RegExp(
       '(\\d+(?:\\.\\d+)?)\\s*°\\s*(\\d+(?:\\.\\d+)?)\\s*[\'′](?:\\s*(\\d+(?:\\.\\d+)?)\\s*["″])?');
@@ -519,11 +519,15 @@ class CalcParser {
         }
         final dividend = left;
         final divisorStart = _i;
-        final right = _unary();
+        var right = _unary();
+        final fraction = dividend is NumberNode &&
+            _tokens[divisorStart - 2].type == _T.number;
+        if (op == '/' && !fraction && _isBareQuantity(right)) {
+          right = _rate(right);
+        }
         if ((op == '/' || op == 'per') &&
-            dividend is NumberNode &&
-            _isBareQuantity(right) &&
-            _tokens[divisorStart - 2].type == _T.number) {
+            fraction &&
+            _isBareQuantity(right)) {
           // `1/2 in` is half an inch, not a reciprocal inch.
           final q = right as BinaryNode;
           left = _replaceMagnitude(
@@ -555,6 +559,30 @@ class CalcParser {
       }
       return left;
     }
+  }
+
+  /// `10 GB / 5 MB/s`: the unit written in one piece after a divisor is one
+  /// unit, as in `100 km / 50 km/h`.
+  CalcNode _rate(CalcNode quantity) {
+    if (!_isOp('/') || _t.spaced) return quantity;
+    final below = _peek();
+    if (below.type != _T.name || below.spaced || isVariable(below.text)) {
+      return quantity;
+    }
+    final unit = _unitAt(below.text);
+    if (unit == null) return quantity;
+    _i++;
+    _noteUnit(_t);
+    _i++;
+    CalcNode name = NameNode(unit.$1, asUnit: true);
+    if (unit.$2 != 1) {
+      name = BinaryNode('^', name, NumberNode(Num.int(unit.$2)));
+    }
+    if (_isOp('^')) {
+      _i++;
+      name = BinaryNode('^', name, _signedPower());
+    }
+    return BinaryNode('/', quantity, name);
   }
 
   bool _isWordStop() =>

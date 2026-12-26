@@ -15,6 +15,21 @@ void main() {
     await timer;
     expect(yielded, isTrue);
   });
+  test('a derivative is put into a point as the engine wrote it', () async {
+    final ops = <EngineOp>[];
+    final dispatcher = NotepadDispatcher(
+        formatNumber: (value) => 'formatted:$value',
+        evaluateExpression: (_) async => throw StateError('unexpected worker'),
+        runOperation: (op) async {
+          ops.add(op);
+          return op.kind == 'differentiate' ? '3*x^2' : '12';
+        });
+    expect(await dispatcher.evaluate('subst(diff(x^3, x), x, 2)'),
+        'formatted:12');
+    // `3x²` is for the page and no engine reads it.
+    expect(ops.last.arg1, isNot(contains('²')));
+    expect(ops.last.arg1, contains('(2)'));
+  });
   test('calendar literals and differences retain priority over integer sums',
       () async {
     final dispatcher = NotepadDispatcher(
