@@ -106,7 +106,7 @@ double? Function(double x) graphFunction(GraphExpression function,
   }
 
   final f = compile(function.parts.single);
-  final limits = [for (final c in function.conditions) compile(c.formula)];
+  final limits = [for (final c in function.conditions) c.compile(compile)];
   return (x) {
     final y = f({'x': x});
     if (limits.isEmpty || y == null) return y;

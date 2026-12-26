@@ -68,6 +68,36 @@ const _of = r'(?:of|von|vom|aus|der|de|del|du|des)';
 
 String _to(String word) => word.trim() == 'in' ? 'in' : 'to';
 
+/// `half a cup`, `an hour and a half`, `eine halbe Stunde`, `une demi-heure`,
+/// `medio litro` with their numbers: as units know them.
+String _halves(String source, Set<String> known) {
+  if (!_half.hasMatch(source) || _half.allMatches(source).any((m) => known.contains(m[0]))) {
+    return source;
+  }
+  RegExp re(String s) => RegExp('(?<![$_l\\d_.])$s', caseSensitive: false);
+  const small = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+  String number(String s) {
+    final at = small.indexOf(s.toLowerCase());
+    return at >= 0 ? '${at + 1}' : int.tryParse(s) == null ? '1' : s;
+  }
+
+  return source
+      // `2 and a half hours`, `an hour and a half`, `2 heures et demie`
+      .replaceAllMapped(re('(\\d+|an?|${small.join('|')})\\s+and\\s+a\\s+(half|quarter)(?:\\s+(?=[$_l]{2})|\\s*\$)'),
+          (m) => '${number(m[1]!)}.${m[2]!.toLowerCase() == 'half' ? '5' : '25'} ')
+      .replaceAllMapped(
+          re('(\\d+|an?|une?|${small.join('|')})\\s+([$_l]{3,})\\s+(?:and\\s+a\\s+(half|quarter)|et\\s+demie?|y\\s+medi[ao])(?![$_l])'),
+          (m) => '${number(m[1]!)}.${m[3]?.toLowerCase() == 'quarter' ? '25' : '5'} ${m[2]}')
+      .replaceAllMapped(re('(half|(?:a\\s+)?quarter)\\s+(?:of\\s+)?an?\\s+(?!(?:million|billion|trillion|dozen)(?![$_l]))(?=[$_l]{2})'),
+          (m) => m[1]!.toLowerCase() == 'half' ? '0.5 ' : '0.25 ')
+      .replaceAll(re('(?:anderthalb|eineinhalb)\\s+(?=[$_l]{3})'), '1.5 ')
+      .replaceAll(
+          re('(?:(?:eine[rs]?|ein|une?)\\s+)?(?:halbe[rsn]?\\s+|demie?[- ]|medi[ao]\\s+(?=litro|hora|kilo|metro))(?=[$_l]{3})'),
+          '0.5 ');
+}
+
+final _half = RegExp('half|quarter|halbe[rsn]?|anderthalb|eineinhalb|demie?|medi[ao]', caseSensitive: false);
+
 /// [source] with phrases as formulas. [known] are names with a value, which
 /// are never taken for words.
 String readPhrases(String source, {Set<String> known = const {}}) {
@@ -82,7 +112,7 @@ String readPhrases(String source, {Set<String> known = const {}}) {
       // `1'000'000`, as written in Switzerland
       .replaceAll(RegExp(r'''(?<=(?<![\d.])\d{1,3}(?:['’]\d{3})*)['’](?=\d{3}(?!\d|\s*["″]))'''), '')
       .replaceFirst(RegExp(r'(?<=^\s*[A-Za-z]\w*(?:\([^()]*\))?\s*):='), '=');
-  source = readLocalWords(source, known: known);
+  source = readLocalWords(_halves(source, known), known: known);
   // Before `triple` is taken for the triple product
   source = source.replaceFirst(RegExp(r'^\s*triple\s+(?=[\d$€£][^,]*$)', caseSensitive: false), '3 * ');
   final question = readQuestion(source, known: known);

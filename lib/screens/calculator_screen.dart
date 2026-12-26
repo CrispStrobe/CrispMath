@@ -2402,7 +2402,13 @@ class CalculatorScreenState extends State<CalculatorScreen>
         (word) =>
             hasMeaning(word) ||
             _appState.userVariables.containsKey(word) ||
-            correctedInput(word, 'Error: unknown words: $word') != null);
+            // `sqt 9 cm`; `trip` and `rent` are no functions
+            const {
+              'sqrt', 'sin', 'cos', 'tan', 'log', 'abs', 'exp', 'round', 'max', //
+              'min', 'mean', 'median', 'average', 'factorial',
+            }.contains(correctedInput('$word(1)', 'Error: unknown function $word')
+                ?.replaceFirst('(1)', '')) &&
+                !RegExp(r'[€$£¥]').hasMatch(text));
     if (amount == null) return read;
     final again = _readNotationOf(amount);
     return _unknownWords(again).isEmpty ? again : read;

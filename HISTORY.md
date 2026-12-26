@@ -15,6 +15,14 @@
 - Words before an amount are what it is for, in the calculator as in the notepad: `lunch 12.50 €`,
   `dinner 40 € / 4 people`, `gas 45 L at 1.75 €/L`. `save 100 monthly for 10 years at 5%` and
   `how much is 15% of 80`.
+- Areas and ranges with `or`: `x < 2 or x > 3`, `x^2 for x < 1 or x > 2`. `and` binds tighter, a
+  comma is for all. An alternative without a value (`y < sqrt(x)` left of zero) does not hide the
+  others. `f(t) = t^2 for t < 1` kept its range in `t`, which became a slider.
+- `half a cup`, `an hour and a half`, `eine halbe Stunde`, `une demi-heure`; `60 € for 4 people`,
+  `80 € per person * 3`; `3rd friday of january 2027`, `days until thanksgiving`;
+  `from 9:15 to 17:45`; `speed of sound`, `distance to the moon`. A label may resemble a unit
+  (`trip 450 km / 5 h`), not a function (`sqt 9 cm`). The notepad gives a derivative at a point
+  as a number, also where there is no computer algebra.
 - Large and small results are shown as `8.99 × 10¹³` and not as `8.99e+13`; copied text stays as
   other programs read it.
 - `solve for r: A = pi r^2` and `solve for x, y: x + y = 3, x - y = 1`. The notepad took the words

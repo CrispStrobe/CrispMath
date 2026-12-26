@@ -118,7 +118,7 @@ String _span24(String s) => s
 String? _clock(String s) {
   // `9 am to 5:30 pm`, `hours between 9:00 and 17:30`
   final between = _re('^(?:(?:how many\\s+)?(?:hours|time|stunden|heures|horas)\\s+'
-              '(?:are\\s+)?(?:between|from|zwischen|von|entre|de)\\s+)?'
+              '(?:are\\s+)?(?:between|from|zwischen|von|entre|de)\\s+|(?:from|von|de|between|zwischen|entre)\\s+)?'
               '($_at)\\s*(to|until|till|and|bis|und|et|à|y|a|-|–)\\s*($_at)\$')
       .firstMatch(s);
   if (between != null) {
@@ -182,6 +182,14 @@ const _months = [
   'november|nov|novembre|noviembre',
   'december|dec|dezember|dez|décembre|decembre|déc|diciembre|dic',
 ];
+const _nths = [
+  'first|erste|ersten|erster|premier|primer', 'second|zweite|zweiten|zweiter|deuxième|segundo', //
+  'third|dritte|dritten|dritter|troisième|tercer', 'fourth|vierte|vierten|vierter|quatrième|cuarto',
+  'fifth|fünfte|fünften|fünfter|cinquième|quinto', 'last|letzte|letzten|letzter|dernier|último',
+];
+final _nthDay = _re('(?<![$_l\\d])(?:(?:the|der|den|am|le|el)\\s+)?(?:([1-5])(?:st|nd|rd|th|\\.|e|ème|er|º)|'
+    '(${_nths.join('|')}))\\s+(${_weekdays.join('|')})\\s+(?:of|in|im|des|de|du|del?)\\s+(?:the\\s+)?'
+    '$_anyMonth(?:\\s+(?:de\\s+|del\\s+)?(\\d{4}))?(?!\\d)');
 final _anyMonth = '(${_months.join('|')})\\.?(?![$_l])';
 
 int _month(String name) => _months
@@ -235,6 +243,30 @@ String _written(String s, DateTime now, {bool? past}) {
     return t.month == month ? _iso(t) : m[0]!;
   }
 
+  // `3rd friday of january 2027`, `letzter Freitag im Mai`
+  s = s.replaceAllMapped(_re('(?<![$_l])thanksgiving(?![$_l])'), (_) => '4th thursday of november')
+      .replaceAllMapped(_nthDay, (m) {
+    final word = (m[1] ?? m[2]!).toLowerCase();
+    final n = int.tryParse(word) ??
+        1 + _nths.indexWhere((w) => w.split('|').contains(word));
+    final day = 1 + _weekdays.indexWhere((w) => w.split('|').contains(m[3]!.toLowerCase()));
+    final month = _month(m[4]!);
+    DateTime? at(int year) {
+      final first = DateTime.utc(year, month);
+      var t = first.add(Duration(days: (day - first.weekday) % 7 + 7 * (n - 1)));
+      // The last one is the fifth or the fourth.
+      if (n == 6) {
+        t = first.add(Duration(days: (day - first.weekday) % 7 + 28));
+        if (t.month != month) t = t.subtract(const Duration(days: 7));
+      }
+      return t.month == month ? t : null;
+    }
+
+    var t = at(m[5] == null ? now.year : int.parse(m[5]!));
+    if (m[5] == null && past != true && t != null && t.isBefore(today)) t = at(now.year + 1);
+    if (m[5] == null && past == true && t != null && t.isAfter(today)) t = at(now.year - 1);
+    return t == null ? m[0]! : _iso(t);
+  });
   s = s
       .replaceAllMapped(
           _re('(?<![\\d.])(\\d{1,2})(?:st|nd|rd|th|er|\\.)?\\s*(?:of\\s+|de\\s+)?'
@@ -556,6 +588,13 @@ String? _bill(String s) {
               '$_amount\\s+(?:each|apiece|a\\s+piece|pro\\s+stück|chacune?|cada\\s+un[oa]))\$')
       .firstMatch(s);
   if (each != null) return '${each[1]} * ${each[2] ?? each[3]}';
+  // `80 € per person * 3`, `80 € per person for 3 people`, `60 € for 4 people`
+  const person = '(?:people|persons?|friends|guests|kids|personen|person|leute|personnes?|personas?)';
+  final head = _re('^$_amount\\s*(?:each|(?:per|pro|a|par|por|/)\\s*$person)\\s*(?:(?:[*x×]|for|für|pour|para|mal|times)\\s*(\\d+)(?:\\s+$person)?)?\$')
+      .firstMatch(s);
+  if (head != null) return head[2] == null ? head[1] : '${head[1]} * ${head[2]}';
+  final among = _re('^$_amount\\s+(?:for|among|between|für|pour|entre|para)\\s+(\\d+)\\s+$person\$').firstMatch(s);
+  if (among != null) return '${among[1]} / ${among[2]}';
   const rate = '(\\d+(?:[.,]\\d+)?)\\s*$_pct';
   const extra = '(?:tip|trinkgeld|pourboire|propina)';
   const tax = '(?:vat|tax|sales\\s+tax|gst|mwst\\.?|ust\\.?|mehrwertsteuer|umsatzsteuer|'
@@ -1254,6 +1293,9 @@ final _planet = {
   for (final p in planets) p.name.toLowerCase(): p.name,
   ..._planetNames,
 };
+final _farAway = _re("(?<![$_l])(?:the )?(?:(?:average )?distance (?:from (?:the )?earth )?to (?:the )?|"
+    'how far (?:away )?is (?:the )?|entfernung (?:zu[mr]? |der |des )?|distance (?:de )?la terre à (?:la |le )?|'
+    'distancia a (?:la |l)?)(moon|sun|mond(?:es)?|sonne|lune|soleil|luna|sol)(?![$_l])');
 final _ofPlanet = _re('(?<![$_l])(?:the\\s+)?(mass|radius|gravity|density|'
     'masse|gravitation|schwerkraft|dichte|gravité|densité|masa|radio|gravedad|densidad)'
     "\\s+(?:of|on|der|des|von|vom|auf\\s+der|auf|de|du|en)\\s+(?:the\\s+|der\\s+|la\\s+|l')?"
@@ -1303,6 +1345,11 @@ final List<(RegExp, String)> _constantNames = () {
 
 String _constants(String s) {
   if (!_re('[$_l]{4}').hasMatch(s)) return s;
+  s = s
+      // In dry air at 20 °C
+      .replaceAll(_re("(?<![$_l])(?:the )?(?:speed of sound|schallgeschwindigkeit|vitesse du son|velocidad del sonido)(?![$_l])"), '343.2 m/s')
+      .replaceAllMapped(_farAway, (m) =>
+          _re('^(?:moon|mond|lun)').hasMatch(m[1]!) ? '(384400 km)' : '(149597870.7 km)');
   var out = s.replaceAllMapped(_ofPlanet, (m) {
     final what = m[1]!.toLowerCase();
     final property = what.startsWith('mas')

@@ -30,6 +30,24 @@ void main() {
     expect(ops.last.arg1, isNot(contains('²')));
     expect(ops.last.arg1, contains('(2)'));
   });
+  test('a derivative at a point is a number without computer algebra', () async {
+    final asked = <String>[];
+    final dispatcher = NotepadDispatcher(
+        formatNumber: (value) => value,
+        evaluateExpression: (e) async {
+          asked.add(e);
+          return '12';
+        },
+        runOperation: (op) async => op.kind == 'differentiate'
+            ? '3*x^2'
+            : 'Error: simplify requires native library');
+    expect(await dispatcher.evaluate('subst(diff(x^3, x), x, 2)'), '12');
+    expect(asked.single, contains('(2)'));
+    // With a letter left there is no number.
+    expect(await dispatcher.evaluate('subst(diff(x^3, x), x, a)'),
+        startsWith('Error'));
+    expect(asked, hasLength(1));
+  });
   test('calendar literals and differences retain priority over integer sums',
       () async {
     final dispatcher = NotepadDispatcher(

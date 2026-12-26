@@ -451,4 +451,41 @@ void main() {
     expect(readQuestion('Date', today: day), isNull);
     expect(readQuestion('time flies', today: day), isNull);
   });
+
+  test('halves, heads, weekdays of a month and distances', () {
+    answers({
+      'half a cup in ml': '118.29411825 mL',
+      'half an hour in min': '30 min',
+      'a quarter of an hour in min': '15 min',
+      'an hour and a half in min': '90 min',
+      '2 and a half hours in min': '150 min',
+      'two and a half': '2.5',
+      'eine halbe Stunde in min': '30 min',
+      'anderthalb Stunden in min': '90 min',
+      'une demi-heure en min': '30 min',
+      '2 heures et demie en min': '150 min',
+      'medio litro en ml': '500 mL',
+      'half of 30': '15',
+      'half life 5 years 100 g after 12 years': '18.9464570814 g',
+      '60 € for 4 people': '15 EUR',
+      '80 € per person * 3': '240 EUR',
+      '80 € per person for 3 people': '240 EUR',
+      'from 9:15 to 17:45': '8:30',
+      // From a calendar: 1 January 2027 is a Friday, 1 May 2026 too.
+      '3rd friday of january 2027': '2027-01-15',
+      'last friday of january 2027': '2027-01-29',
+      'letzter Freitag im Januar 2027': '2027-01-29',
+      '2nd sunday in may': '2026-05-10',
+      // 26 November 2026
+      'days until thanksgiving': '261 days',
+      'speed of sound': '343.2 m/s',
+      'how far is the moon': '384400 km',
+    });
+    // The Sun's light is 499 s old.
+    expect(answer('distance to the sun / speed of light in s'), startsWith('499.004'));
+    // There is no fifth Monday in February 2027.
+    expect(readQuestion('5th monday of february 2027', today: day), isNull);
+    // A name somebody uses is not a word.
+    expect(readPhrases('half * 2', known: {'half'}), 'half * 2');
+  });
 }

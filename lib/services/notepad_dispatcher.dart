@@ -362,6 +362,7 @@ class NotepadDispatcher {
       {bool plain = false}) async {
     final trimmed = src.trim();
     EngineOp? op;
+    String? number;
 
     if (_isCasCall(trimmed, 'diff') || _isCasCall(trimmed, 'd/dx')) {
       final args = parseDifferentiationArguments(trimmed);
@@ -470,10 +471,10 @@ class NotepadDispatcher {
       if (args.length != 3) return null;
       final inner = await _maybeDispatchCas(args[0], plain: true);
       if (inner != null && inner.value.startsWith('Error')) return inner;
-      op = EngineOp(
-          'simplify',
-          _native(expandSubstitutions(
-              'subst(${inner?.value ?? args[0]}, ${args[1]}, ${args[2]})')));
+      final put = _native(expandSubstitutions(
+          'subst(${inner?.value ?? args[0]}, ${args[1]}, ${args[2]})'));
+      number = put;
+      op = EngineOp('simplify', put);
     }
 
     if (_isCasCall(trimmed, 'linsolve')) {
@@ -493,6 +494,16 @@ class NotepadDispatcher {
           ? await runDetailedOperation!(op)
           : ComputedResult(await runOperation(op), null);
       final raw = computed.value;
+      // `derivative of sin(x)^2 at x = 1` needs no algebra once x is put in.
+      if (raw.startsWith('Error') &&
+          number != null &&
+          !_hasLetter.hasMatch(number) &&
+          !_hasName(number)) {
+        final value = await evaluateExpression(number);
+        if (!value.startsWith('Error')) {
+          return ComputedResult(plain ? value : formatNumber(value), null);
+        }
+      }
       if (plain || raw.startsWith('Error')) return computed;
       final normalized =
           ExpressionPreprocessingUtils.normalizeComplexResult(raw);

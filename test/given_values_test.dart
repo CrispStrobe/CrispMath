@@ -1,6 +1,8 @@
 import 'package:crisp_math/engine/calc/calc_evaluator.dart';
 import 'package:crisp_math/engine/calculator_engine.dart';
 import 'package:crisp_math/engine/graph_expression.dart';
+import 'package:crisp_math/engine/graph_sampling.dart';
+import 'package:crisp_math/engine/graph_shapes.dart';
 import 'package:crisp_math/utils/formula_latex.dart';
 import 'package:crisp_math/utils/given_values.dart';
 import 'package:crisp_math/utils/input_notation.dart';
@@ -148,9 +150,44 @@ void main() {
     expect(stored('y < x^2 and y < 4'), 'y < x^2, y < 4');
     expect(GraphExpression.read('y < x^2 and y < 4').conditions, hasLength(2));
     // `2 or x` is no product, and hell no place on the axis.
-    for (final s in ['x < 2 or x > 3', 'x^2 from hell']) {
+    for (final s in ['2 or x', 'x > 1 or 2', 'r = 2 {t < 1 or t > 2}', 'x^2 from hell']) {
       expect(GraphExpression.read(s).problem, GraphProblem.unknownWords, reason: s);
     }
+  });
+
+  test('one condition or another in the graph', () {
+    GraphShape area(String s) => graphShape(GraphExpression.read(s),
+        xMin: -10, xMax: 10, yMin: -10, yMax: 10);
+    // The share of the picture that is filled.
+    double share(String s) => area(s).areas.fold(0.0, (sum, polygon) {
+          var twice = 0.0;
+          for (var i = 0; i < polygon.length; i++) {
+            final a = polygon[i], b = polygon[(i + 1) % polygon.length];
+            twice += a.x * b.y - b.x * a.y;
+          }
+          return sum + twice.abs() / 2 / 400;
+        });
+    expect(share('x < 2 or x > 3'), closeTo(0.95, 0.005));
+    expect(share('x < 2 and x > 3'), 0);
+    expect(share('x > 0 or y > 0'), closeTo(0.75, 0.005));
+    // `and` binds tighter, a comma is for all.
+    expect(share('y < -5 or y > 5 and x > 0'), closeTo(0.375, 0.005));
+    expect(share('y < -5 or y > 5, x > 0'), closeTo(0.25, 0.005));
+    // Left of zero the root has no value, and the other half is still there.
+    expect(share('y < sqrt(x) - 100 or y > 0'), closeTo(0.5, 0.005));
+    expect(GraphExpression.stored('x<2 || x>3'), 'x < 2 or x > 3');
+    expect(GraphExpression.stored('y > x oder y < -x'), 'y > x or y < -x');
+
+    final f = graphFunction(GraphExpression.read('x^2 for x < 1 or x > 2'));
+    expect([for (final x in [0.5, 1.5, 3.0]) f(x)], [0.25, null, 9]);
+    // Was kept with t in its range, which became a slider.
+    final named = GraphExpression.stored('f(t) = t^2 for t < 1');
+    expect(named, 'x^2 {x < 1}');
+    expect(GraphExpression.read(named).parameters, isEmpty);
+    expect(GraphExpression.read('x < a or x > 3').parameters, ['a']);
+    expect(
+        GraphExpression.read('x < a or x > 3').withValues({'a': 2}).conditions.single.text,
+        'x < (2.0) or 3 < x');
   });
 
   test('Greek letters and exponents of units for the eye', () {
