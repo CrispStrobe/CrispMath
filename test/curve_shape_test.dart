@@ -157,6 +157,35 @@ void main() {
     }
   });
 
+  test('highest and lowest on a part of the curve', () {
+    const answers = {
+      'maximum of sin(x) between 0 and 2': 'x = pi/2, y = 1',
+      'maximum of x^3 - 3x on [-3, 3]': 'x = 3, y = 18',
+      'Maximum von x^3 - 3x auf [-3, 3]': 'x = 3, y = 18',
+      // The end does not belong to it, and nothing comes close to be highest.
+      'maximum of x^3 - 3x on [-3, 3)': 'Error: there is no such point',
+      'minimum of x^2 for 1 <= x <= 3': 'x = 1, y = 1',
+      'minimum of abs(x) on [-1, 2]': 'x = 0, y = 0',
+      'extrema of x^3 - 3x on [0, 2]': 'min (1, -2), max (2, 2)',
+      'range of x^2 for 0 < x < 3': '0 < y < 9',
+      'range of x^2 from -1 to 2': '0 ≤ y ≤ 4',
+      // A pole within
+      'maximum of 1/x on [-1, 1]': 'Error: could not be determined',
+      'roots of x^2 - 2 between 0 and 5': 'x = sqrt(2)',
+      'Nullstellen von sin(x) zwischen 0 und 7': 'x = {0, pi, 2*pi}',
+    };
+    answers.forEach((q, a) => expect(ask(q), a, reason: q));
+
+    // Against all the values in between
+    for (final f in const ['x*sin(x)', 'x^3 - 2*x', 'e^(-x)*x^2', 'abs(x-1)*x']) {
+      final all = _analysis.candidates(f, '-2', '7')!;
+      final heights = [for (final p in all) p.yValue!];
+      final seen = [for (var i = 0; i <= 9000; i++) y(f, -2 + i / 1000)!];
+      expect(heights.reduce(math.max), closeTo(seen.reduce(math.max), 1e-2));
+      expect(heights.reduce(math.min), closeTo(seen.reduce(math.min), 1e-2));
+    }
+  });
+
   test('sequences and other short questions', () {
     const read_ = {
       '1, 3, 5, 7, ...': '[9, 11, 13]',
@@ -172,9 +201,13 @@ void main() {
           'solve((1)*x^2 + (-3)*x + (2) = 0, x)',
       'hex ff to dec': '0xff to dec',
       '5 miles km': '5 miles to km',
+      '12/18 in lowest terms': '12/18',
+      "150 lb 5'10 bmi": 'bmi(150 lb, 5 ft 10 in)',
+      'distance (1,2) (4,6)': 'sqrt((4 - 1)^2 + (6 - 2)^2)',
       '70 f c': '(70) °F to °C',
     };
     read_.forEach((from, to) => expect(read(from), to, reason: from));
+    expect(readNumbers('(1,5) * (2,5)').text, '(1.5) * (2.5)');
     // No plain rule, no answer; and products of units stay.
     for (final s in const ['1, 2, 4, 9, ...', '1, 2, 3', '5 ft lb', '5 kg m']) {
       expect(read(s), s);

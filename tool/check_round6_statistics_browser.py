@@ -88,8 +88,21 @@ async def choose_test(page, choice):
         await next_frames(page)
         await real_click(page, entry)
     else:
-        await real_click(page, page.get_by_label(choice, exact=True).or_(
-            page.get_by_text(choice, exact=True)).first)
+        first = page.get_by_role('textbox', name=re.compile('^Hypothesized mean'))
+        # Sliding in here as well: the fields of the first test are gone when
+        # another one has been picked.
+        for _ in range(4):
+            await real_click(page, page.get_by_label(choice, exact=True).or_(
+                page.get_by_text(choice, exact=True)).first)
+            if choice == 'One-sample t':
+                break
+            try:
+                await first.wait_for(state='detached', timeout=2000)
+                break
+            except ControlTimeout:
+                continue
+        else:
+            raise AssertionError(('The test was not picked', choice))
 
 
 async def check_hypothesis(page, case_id, inputs, references, item, output, width):

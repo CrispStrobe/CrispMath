@@ -6,12 +6,14 @@
   `is x^3 even or odd` and `limit of sin(x)/x at 0` are answered in the calculator and the
   notepad, in four languages. `domain of tan(x)` has an answer.
 - `sin(x) = 1/2 between 0 and 2pi`, `x^2 = 4, x > 0` and `cos(x) = x/10 from 0 to 10` give the
-  solutions within the limits.
+  solutions within the limits, and `maximum of x^3 - 3x on [-3, 3]` or `range of x^2 from -1 to 2`
+  look at that part of the curve only.
 - Letters with a number have it in equations and questions about a curve: after `a = 2`,
   `minimum of a*x^2 + 1` found nothing and `a*x = 6` gave `6/a`.
 - `1, 3, 5, 7, ...` goes on with the next three, and `10th term of 3, 7, 11`,
   `quadratic formula 1, -3, 2`, `45 with 18% tip`, `percent error 5 vs 4.8`, `is 7 odd`,
-  `hex ff to dec` and `70 f c` are read. `5 miles km` is a conversion and no area.
+  `hex ff to dec`, `150 lb 5'10 bmi` and `70 f c` are read. `distance (1,2) (4,6)` took the second
+  point for the number 4.6. `5 miles km` is a conversion and no area.
 - The example in the curve analysis gives way to the first key, and a function such as `sin(2x)`,
   without a sign in the product, is analysed there too.
 

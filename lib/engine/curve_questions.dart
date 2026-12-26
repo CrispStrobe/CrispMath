@@ -19,6 +19,9 @@ const curveFunctions = {
 
 const _arguments = {'solvewithin': 2, 'tangent': 2, 'intersection': 2, 'meanvalue': 3};
 
+/// These can be asked for a part of the curve: `maxpoint(sin(x), 0 <= x <= 2)`.
+const _onPart = {'minpoint', 'maxpoint', 'extrema', 'valuerange'};
+
 /// The parts of `tangent(x^2, 3)`, or null if [call] is no such question.
 ({String what, String function, String variable, String? at})? readCurveCall(
     String call, String Function(String) variableOf) {
@@ -36,8 +39,15 @@ const _arguments = {'solvewithin': 2, 'tangent': 2, 'intersection': 2, 'meanvalu
     }
   }
   args.add(body.substring(from).trim());
-  if (args.length != (_arguments[m[1]] ?? 1) || args.any((a) => a.isEmpty)) {
+  final part = args.length == 2 && _onPart.contains(m[1]);
+  if (!part && args.length != (_arguments[m[1]] ?? 1) || args.any((a) => a.isEmpty)) {
     return null;
+  }
+  if (_onPart.contains(m[1]) && args.length == 2) {
+    final x = _limits(args[1])?.name;
+    return x == null
+        ? null
+        : (what: m[1]!, function: args[0], variable: x, at: args[1]);
   }
   if (m[1] == 'solvewithin') {
     final x = _limits(args[1])?.name;
@@ -73,6 +83,9 @@ String curveAnswer(CalculatorEngine engine, String function, String what,
   if (!const {'inversefunction', 'vertexform', 'tangent', 'meanvalue'}.contains(what) &&
       RegExp(r'(?<![A-Za-z_])(?![xei](?!\w)|pi(?!\w))[A-Za-z]\w*(?![\w(])').hasMatch(f)) {
     return 'Error: could not be determined';
+  }
+  if (at != null && _onPart.contains(what)) {
+    return _part(analysis, f, what, variable, at);
   }
   if (const {'valuerange', 'asymptotes', 'period', 'symmetry', 'iseven', 'isodd'}
       .contains(what)) {
@@ -153,6 +166,55 @@ String curveAnswer(CalculatorEngine engine, String function, String what,
     }
   }
   return (name: m[3]!, low: low, high: high, lowIn: lowIn, highIn: highIn);
+}
+
+/// The highest and lowest points of a part of the curve.
+String _part(AnalysisEngine analysis, String f, String what, String x,
+    String condition) {
+  const unknown = 'Error: could not be determined';
+  final limits = _limits(condition)!;
+  final (low, high) = (limits.low, limits.high);
+  if (low == null || high == null) return unknown;
+  final all = analysis.candidates(f, low, high);
+  if (all == null) return unknown;
+  bool same(double a, double b) => (a - b).abs() <= 1e-9 * (1 + b.abs());
+  // The ends are the last two, and only there if they belong to the part.
+  bool there(int i) => i < all.length - 2 ||
+      (i == all.length - 2 ? limits.lowIn : limits.highIn);
+  ({List<CurvePoint> at, String text}) far(int side) {
+    final y = all
+        .map((p) => p.yValue!)
+        .reduce((a, b) => (a - b) * side > 0 ? a : b);
+    return (
+      at: [
+        for (final (i, p) in all.indexed)
+          if (there(i) && same(p.yValue!, y)) p
+      ]..sort((a, b) => a.value.compareTo(b.value)),
+      text: all.firstWhere((p) => same(p.yValue!, y)).y!
+    );
+  }
+
+  final (least, most) = (far(-1), far(1));
+  switch (what) {
+    case 'valuerange':
+      return least.text == most.text
+          ? 'y = ${least.text}'
+          : '${least.text} ${least.at.isEmpty ? '<' : '≤'} y '
+              '${most.at.isEmpty ? '<' : '≤'} ${most.text}';
+    case 'extrema':
+      final parts = [
+        for (final p in least.at.take(4)) 'min (${p.x}, ${p.y})',
+        for (final p in most.at.take(4)) 'max (${p.x}, ${p.y})',
+      ];
+      return parts.isEmpty ? 'Error: there is no such point' : parts.join(', ');
+    default:
+      final points = (what == 'minpoint' ? least : most).at.take(4).toList();
+      return switch (points) {
+        [] => 'Error: there is no such point',
+        [final p] => '$x = ${p.x}, y = ${p.y}',
+        _ => '($x, y) = {${points.map((p) => '(${p.x}, ${p.y})').join(', ')}}',
+      };
+  }
 }
 
 String _within(AnalysisEngine analysis, String f, String x, String condition) {

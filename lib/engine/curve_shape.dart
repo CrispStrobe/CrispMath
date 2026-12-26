@@ -114,6 +114,55 @@ extension CurveShapes on AnalysisEngine {
     return out..sort((a, b) => a.value.compareTo(b.value));
   }
 
+  /// Every place from [low] to [high] at which [input] may be highest or
+  /// lowest, the ends last. Null if one could be missing.
+  List<CurvePoint>? candidates(String input, String low, String high) {
+    final function = explicitProducts(readLogarithms(input.trim()));
+    final f = _compile(function), slope = _differentiate(function);
+    double? number(String s) =>
+        NumericFallbackEvaluator.evalNumeric(explicitProducts(s));
+    final from = number(low), to = number(high);
+    if (f == null || slope == null || from == null || to == null) return null;
+    if (!from.isFinite || !to.isFinite || from >= to) return null;
+    CurvePoint? point(String text, double x) {
+      final y = f(x);
+      if (y == null) return null;
+      final named = _valueAt(function, f, _Zero(text, x));
+      return CurvePoint(CurvePointKind.root, text,
+          named == null ? AnalysisEngine._rounded(y) : _height(named, y), x,
+          yValue: y);
+    }
+
+    final still = zerosBetween(slope, from, to);
+    if (still == null) return null;
+    final found = <CurvePoint?>[
+      for (final z in still)
+        if (!_same(z.value, from) && !_same(z.value, to))
+          point(z.text, z.value),
+      // Kinks, as of abs(x)
+      for (final p in analyze(function).criticalPoints.points)
+        if (p.value > from &&
+            p.value < to &&
+            !_same(p.value, from) &&
+            !_same(p.value, to) &&
+            !still.any((z) => (z.value - p.value).abs() < 1e-6))
+          point(p.x, p.value),
+      point(_turns(from), from),
+      point(_turns(to), to),
+    ];
+    if (found.contains(null)) return null;
+    final points = found.cast<CurvePoint>();
+    final heights = [for (final p in points) p.yValue!];
+    final least = heights.reduce(math.min), most = heights.reduce(math.max);
+    final slack = 1e-7 * math.max(1, math.max(least.abs(), most.abs()));
+    // A pole, a gap or a turning point that was missed
+    for (var i = 1; i < 997; i++) {
+      final y = f(from + (to - from) * i / 997);
+      if (y == null || y < least - slack || y > most + slack) return null;
+    }
+    return points;
+  }
+
   /// `5*pi/12`, or a rounded number
   static String _turns(double x) {
     for (final (unit, name) in [(1.0, ''), (math.pi, 'pi')]) {

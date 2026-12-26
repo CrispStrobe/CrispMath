@@ -56,6 +56,8 @@ String _kind(String s, int i) {
 final _sequence = RegExp(
     r'^\s*(?:(?:what\s+(?:is|comes)\s+)?(?:the\s+)?next\s.*\d,\s*-?\d'
     r'|.*\bterms?\s+(?:of|in)\s.*\d,\s*-?\d'
+    // `distance (1,2) (4,6)`
+    r'|[^\d(]{4,}\(\s*-?[\d.]+,\s*-?[\d.]+\s*\)[^\d(*/+^-]*\(\s*-?[\d.]+,\s*-?[\d.]+\s*\)\s*$'
     r'|(?:-?[\d.]+,\s*){2,}(?:-?[\d.]*\d,?\s*)?(?:\.{2,3}|…)\s*$)',
     caseSensitive: false);
 

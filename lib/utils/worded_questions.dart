@@ -71,6 +71,17 @@ String? _written(String s) {
   final wrong = _re('^(?:percent(?:age)?|relative) error (?:of )?$_number (?:vs\\.?|versus|and|from|to|for) $_number\$')
       .firstMatch(s);
   if (wrong != null) return 'abs(${wrong[1]} - ${wrong[2]}) / ${wrong[2]} to percent';
+  // `12/18 in lowest terms`
+  final reduced = _re(r'^(?:(?:simplify|reduce|kürze) )?(-?\d+ ?/ ?\d+) (?:(?:in|to|as) (?:(?:its|the) )?(?:lowest|simplest) (?:terms|form)|simplified|reduced|gekürzt)$').firstMatch(s);
+  if (reduced != null) return reduced[1];
+  // `150 lb 5'10 bmi`
+  final mass = _re('^(?:bmi (?:of |for )?)?(\\d+(?:\\.\\d+)?) ?(lbs?|pounds?|kg),? (?:and |at )?'
+          '(\\d) ?(?:\'|′|ft|feet) ?(\\d+)? ?(?:"|″|in|inch(?:es)?)?(?: bmi)?\$')
+      .firstMatch(s);
+  if (mass != null && _re('bmi').hasMatch(s)) {
+    return 'bmi(${mass[1]} ${mass[2]!.toLowerCase() == 'kg' ? 'kg' : 'lb'}, '
+        '${mass[3]} ft${mass[4] == null ? '' : ' ${mass[4]} in'})';
+  }
   // `hex ff to dec`
   final based = _re(r'^(hex|bin|oct)(?:adecimal|ary|al)? ?([0-9a-f]+)(?: (?:to|in|as|en|nach) (\S+))?$').firstMatch(s);
   if (based != null) {
