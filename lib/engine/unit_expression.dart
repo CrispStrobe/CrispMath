@@ -31,6 +31,8 @@
 import 'unit_catalog.dart';
 import 'unit_converter.dart';
 
+final _partOfUnit = RegExp(r'[*×·]\s*\d+/\d+\s+[A-Za-zµΩ°]');
+
 class UnitExpressionEvaluator {
   static final _syntaxSpanCache =
       <String, List<({int start, int end})>>{};
@@ -159,6 +161,8 @@ class UnitExpressionEvaluator {
   ///     proper Shunting-yard pass).
   ///   - any of the above followed by ` in <unit>` to convert
   static String? tryEvaluate(String expression) {
+    // `5 kW * 1/2 h`: half an hour, as the calculator language reads it
+    if (_partOfUnit.hasMatch(expression)) return null;
     final tokens = _tokenize(expression);
     if (tokens == null) return null; // unrecognized — let other path handle
     if (tokens.isEmpty) return null;

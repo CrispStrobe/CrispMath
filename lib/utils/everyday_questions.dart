@@ -445,7 +445,7 @@ String? _dates(String s, DateTime now) {
               "(?:,?\\s*(?:of|from|if|born|geboren|von|de|né|when|on|am|le|el|i|was|someone|vom)\\s+)*$_day\$")
       .firstMatch(_written(s, now, past: true));
   if (age != null) return '(today - ${age[1]}) to years';
-  final week = _re('^(?:(?:what\\s+|which\\s+|current\\s+)?week\\s*number|kalenderwoche|numéro\\s+de\\s+semaine|'
+  final week = _re('^(?:(?:what\\s+|which\\s+|current\\s+)?week\\s*number|(?:die\\s+)?(?:aktuelle\\s+)?kalenderwoche|kw(?=\\s+(?:today|(?:vom\\s+)?\\d{4}-))|current\\s+week|numéro\\s+de\\s+semaine|'
               'número\\s+de\\s+semana)(?:\\s+(?:(?:of|on|for|am|vom|von|du|del?)\\s+)?$_day)?\$')
       .firstMatch(_written(s, now));
   if (week != null) return 'week(${week[1] ?? 'today'})';
@@ -556,6 +556,15 @@ String? _percentages(String s) {
           .firstMatch(s);
   if (change != null) {
     return '(${change[2]} - ${change[1]})/${change[1]} to %';
+  }
+  // `100 increased by 10% three times`
+  final again = _re('^$_amount\\s+(?:(increased|raised|erhöht)|decreased|reduced|gesenkt)\\s+(?:by|um)\\s+(\\d+(?:[.,]\\d+)?)\\s*$_pct\\s+'
+          '(twice|zweimal|(?:(\\d+)|three|four|five|drei|vier|fünf)\\s*(?:times|mal|years|jahre))\$')
+      .firstMatch(s);
+  if (again != null) {
+    final word = again[4]!.toLowerCase();
+    final n = again[5] ?? '${word.startsWith('tw') || word.startsWith('zw') ? 2 : word.startsWith('th') || word.startsWith('dr') ? 3 : word.startsWith('fo') || word.startsWith('v') ? 4 : 5}';
+    return '${again[1]} * (1 ${again[2] != null ? '+' : '-'} ${again[3]}%)^$n';
   }
   final by = _re('^(?:increase\\s+)?$_amount\\s+(?:increased\\s+)?(?:plus\\s+|by\\s+)+'
               '(\\d+(?:[.,]\\d+)?)\\s*$_pct\$')
@@ -678,6 +687,22 @@ String? _bill(String s) {
               '(?:(?:by|between|among|durch|unter|auf|par|entre)\\s+)?(\\d+)$people\$')
       .firstMatch(s);
   if (shared != null) return '(${shared[2]} + ${shared[1]}%) / ${shared[3]}';
+  // `price without vat 119 at 19%`
+  final bare = _re('^(?:price\\s+|preis\\s+|prix\\s+|precio\\s+)?(?:without|before|excluding|excl\\.?|ohne|sans|hors|sin)\\s+$tax\\s+'
+              '(?:of\\s+|from\\s+|von\\s+|bei\\s+|de\\s+)?$_amount,?\\s+(?:at|with|mit|bei|zu|à|con|al)?\\s*$rate(?:\\s+$tax)?\$')
+      .firstMatch(s);
+  if (bare != null) return '${bare[1]} / (1 + ${bare[2]}/100) to 2 decimals';
+  // `markup 25% on 80`, `profit margin cost 60 price 100`
+  final markup = _re('^(?:mark-?up|aufschlag|marge|recargo)\\s+(?:of\\s+|von\\s+|de\\s+)?$rate\\s+(?:on|for|to|auf|für|sur|sobre)\\s+$_amount\$').firstMatch(s) ??
+      _re('^$rate\\s+(?:mark-?up|aufschlag)\\s+(?:on|for|auf|für)\\s+$_amount\$').firstMatch(s);
+  if (markup != null) return '${markup[2]} + ${markup[1]}%';
+  final margin = _re('^(?:profit\\s+|gross\\s+|gewinn)?(margin|marge|mark-?up|aufschlag),?\\s+(?:with\\s+|for\\s+|bei\\s+)?'
+          '(?:costs?|kosten|einkauf)\\s*(?:=|of|von)?\\s*$_amount,?\\s+(?:(?:and|und)\\s+)?(?:sell(?:ing)?\\s+)?(?:price|preis|revenue|sales?|sold(?:\\s+(?:for|at))?|verkauf)\\s*(?:=|of|von)?\\s*$_amount\$')
+      .firstMatch(s);
+  if (margin != null) {
+    final over = margin[1]!.toLowerCase().startsWith('marg') ? margin[3] : margin[2];
+    return '(${margin[3]} - ${margin[2]})/$over to %';
+  }
   // The price holds the tax already.
   final net = _re('^(?:net(?:\\s+price)?|netto(?:preis)?|hors\\s+taxe|neto|remove\\s+$tax\\s+from)'
               '\\s+(?:of\\s+|from\\s+|von\\s+|aus\\s+|de\\s+)?$_amount,?\\s+'
@@ -737,7 +762,7 @@ List<(String, String)>? _lengths(String s) {
       '(?![$_l\\d])';
   // `radius 3`, or `3 wide`
   final item = _re('\\s*(?:,|and|und|et|y|x|×|by|mal|par|por|with|mit|avec|con|of|von|de|a|an|'
-      'the|sides)?\\s*(?:(r|d|h|$word)\\s*(?:=|of|von|de|is)?\\s*$value|'
+      'the|sides)?\\s*(?:(r|d|h|[abcsl](?=\\s*=)|$word)\\s*(?:=|of|von|de|is)?\\s*$value|'
       '$value(?:\\s+($word)(?![$_l]))?)');
   var end = 0;
   while (end < s.length) {
@@ -990,8 +1015,8 @@ String? _digits(String s) {
 
 final _known = <(RegExp, String)>[
   for (final (words, form) in const [
-    ("prime\\s+factors?\\s+of|prime\\s+factori[sz]ation\\s+of|primfaktoren\\s+von|"
-        "primfaktorzerlegung\\s+von|facteurs\\s+premiers\\s+de|factores\\s+primos\\s+de",
+    ("prime\\s+factors?(?:\\s+of)?|prime\\s+factori[sz]ation(?:\\s+of)?|primfaktoren(?:\\s+von)?|"
+        "primfaktorzerlegung(?:\\s+von)?|facteurs\\s+premiers\\s+de|factores\\s+primos\\s+de",
         '# to factors'),
     ('(?:divisors|factors)\\s+of|teiler\\s+von|diviseurs\\s+de|divisores\\s+de',
         'divisors(#)'),
@@ -1047,6 +1072,17 @@ String? _numbers(String s) {
       return read == s ? null : read;
     }
   }
+  // `255 in base 7`, `255 zur Basis 7`
+  final based = _re(r'^(.*[\d)])\s+(?:in|to|as|zur|en)\s+(?:base|basis)\s+(\d{1,2})$').firstMatch(s);
+  if (based != null && s != '${based[1]} to base ${based[2]}') return '${based[1]} to base ${based[2]}';
+  // `-3 dB as ratio`: of voltages; of powers it is the square
+  final gain = _re(r'^([-−]?\d+(?:\.\d+)?)\s*db\s+(?:to|in|as|als|en)\s+(?:an?\s+)?(?:(voltage|amplitude|power)\s+)?'
+          r'(?:ratio|factor|gain|faktor|verhältnis|rapport|facteur)$')
+      .firstMatch(s);
+  if (gain != null) return '10^(${gain[1]!.replaceFirst('−', '-')}/${gain[2]?.toLowerCase() == 'power' ? 10 : 20})';
+  // `unix time 1700000000`
+  final stamp = _re(r'^(?:unix(?:\s*(?:time(?:stamp)?|zeit))?|epoch|timestamp)\s+(\d{6,11})$').firstMatch(s);
+  if (stamp != null) return '${stamp[1]} to date';
   // `1/3 of 90`
   final parts = s.replaceAllMapped(
       _re('(?<![\\w.,/^])(\\d+)\\s*/\\s*(\\d+)\\s+(?:of|von|de|des|du)\\s+(?=[\\d(\$€£])'),
@@ -1426,7 +1462,7 @@ final _planet = {
   for (final p in planets) p.name.toLowerCase(): p.name,
   ..._planetNames,
 };
-final _farAway = _re("(?<![$_l])(?:the )?(?:(?:average )?distance (?:from (?:the )?earth )?to (?:the )?|"
+final _farAway = _re("(?<![$_l])(?:the )?(?:(?:average )?distance (?:(?:between |from )?(?:the )?earth )?(?:to |and |- ?)?(?:the )?|"
     'how far (?:away )?is (?:the )?|entfernung (?:zu[mr]? |der |des )?|distance (?:de )?la terre à (?:la |le )?|'
     'distancia a (?:la |l)?)(moon|sun|mond(?:es)?|sonne|lune|soleil|luna|sol)(?![$_l])');
 final _ofPlanet = _re('(?<![$_l])(?:the\\s+)?(mass|radius|gravity|density|'

@@ -20,7 +20,8 @@ class GraphShape {
       this.areas = const [],
       this.points = const [],
       this.dashed = false,
-      this.arrow = false});
+      this.arrow = false,
+      this.ticks = const []});
 
   final List<List<GraphPoint>> lines;
   final List<List<GraphPoint>> areas;
@@ -32,7 +33,11 @@ class GraphShape {
   /// Whether there is a head at the end of each line.
   final bool arrow;
 
-  bool get isEmpty => lines.isEmpty && areas.isEmpty && points.isEmpty;
+  /// Short thin lines: the directions of a slope field.
+  final List<List<GraphPoint>> ticks;
+
+  bool get isEmpty =>
+      lines.isEmpty && areas.isEmpty && points.isEmpty && ticks.isEmpty;
 
   static List<double> _flat(List<GraphPoint> points) =>
       [for (final p in points) ...[p.x, p.y]];
@@ -47,6 +52,7 @@ class GraphShape {
         'points': _flat(points),
         'dashed': dashed,
         'arrow': arrow,
+        'ticks': [for (final t in ticks) _flat(t)],
       };
 
   factory GraphShape.fromJson(Map<String, dynamic> json) => GraphShape(
@@ -55,6 +61,7 @@ class GraphShape {
         points: _pairs(json['points']),
         dashed: json['dashed'] == true,
         arrow: json['arrow'] == true,
+        ticks: [for (final t in json['ticks'] as List? ?? const []) _pairs(t)],
       );
 }
 
@@ -67,6 +74,7 @@ GraphShape graphShape(
   required double yMin,
   required double yMax,
   bool coarse = false,
+  double yRatio = 1,
   GraphFunctionOf? Function(String formula)? compile,
 }) {
   GraphFunctionOf function(String formula) {
@@ -166,6 +174,39 @@ GraphShape graphShape(
           lines: _chained(segments.where((s) => inside(
               limits, (s.$1.x + s.$2.x) / 2, (s.$1.y + s.$2.y) / 2))));
 
+    case GraphKind.slopes:
+      final f = function(expression.parts.first);
+      double? slope(double x, double y) => at(f, x, y);
+      final wide = (xMax - xMin) / (coarse ? 16 : 26), tall = wide / yRatio;
+      final ticks = <List<GraphPoint>>[];
+      // On multiples of the distance, so that they stay while the view moves.
+      for (var i = (xMin / wide).floor(); i * wide <= xMax; i++) {
+        for (var j = (yMin / tall).floor(); j * tall <= yMax; j++) {
+          final x = i * wide, y = j * tall, m = slope(x, y);
+          if (m == null) continue;
+          // As steep on the screen as it is there
+          final seen = m * yRatio, half = 0.32 * wide / math.sqrt(1 + seen * seen);
+          ticks.add([
+            (x: x - half, y: y - half * m), (x: x + half, y: y + half * m) //
+          ]);
+        }
+      }
+      final values = [
+        for (final p in expression.parts.skip(1)) function(p)(const {})
+      ];
+      final lines = <List<GraphPoint>>[];
+      for (var i = 0; i + 1 < values.length; i += 2) {
+        final x = values[i], y = values[i + 1];
+        if (x == null || y == null || !x.isFinite || !y.isFinite) continue;
+        final line = [
+          ..._followed(slope, x, y, xMin, xMax, yMin, yMax, -1, coarse: coarse).reversed,
+          (x: x, y: y),
+          ..._followed(slope, x, y, xMin, xMax, yMin, yMax, 1, coarse: coarse),
+        ];
+        if (line.length > 1) lines.add(line);
+      }
+      return GraphShape(ticks: ticks, lines: lines);
+
     case GraphKind.area:
       final edges = <(GraphPoint, GraphPoint)>[];
       for (final f in limits) {
@@ -182,6 +223,48 @@ GraphShape graphShape(
               coarse: coarse),
           dashed: expression.strict);
   }
+}
+
+/// The solution of y' = [slope] from a point to one side, by Runge and Kutta.
+List<GraphPoint> _followed(double? Function(double x, double y) slope, double x,
+    double y, double xMin, double xMax, double yMin, double yMax, int way,
+    {required bool coarse}) {
+  final span = math.max(xMax - xMin, 1e-300), tall = yMax - yMin;
+  final h = way * span / (coarse ? 200 : 1000);
+  final end = way > 0 ? math.max(xMax, x) : math.min(xMin, x);
+  final out = <GraphPoint>[];
+  final steep = 3 * tall / span;
+  var before = double.infinity;
+  final count = ((end - x) / h).ceil().clamp(0, 20000);
+  for (var i = 0; i < count; i++) {
+    // Steep parts in small steps
+    const parts = 4;
+    for (var k = 0; k < parts; k++) {
+      final d = h / parts;
+      final a = slope(x, y);
+      if (a == null) return out;
+      final b = slope(x + d / 2, y + d / 2 * a);
+      if (b == null) return out;
+      final c = slope(x + d / 2, y + d / 2 * b);
+      if (c == null) return out;
+      final e = slope(x + d, y + d * c);
+      if (e == null) return out;
+      final next = y + d / 6 * (a + 2 * b + 2 * c + e);
+      // Upright, as at the end of a circle: ever steeper, then the other way.
+      // Or gone to infinity.
+      if (a * e < 0 && a.abs() > steep && a.abs() > before ||
+          !next.isFinite ||
+          (next - y).abs() > tall) {
+        return out;
+      }
+      before = a.abs();
+      x += d;
+      y = next;
+    }
+    out.add((x: x, y: y));
+    if (y > yMax + 2 * tall || y < yMin - 2 * tall) return out;
+  }
+  return out;
 }
 
 /// Once around, or far enough for what does not come back.

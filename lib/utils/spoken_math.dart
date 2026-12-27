@@ -178,7 +178,9 @@ String readPhrases(String source, {Set<String> known = const {}}) {
   // An answer in words is not to be read again.
   if (question != null && RegExp(r'^"[^"]*"$').hasMatch(question)) return question;
   if (question != null) source = question;
-  source = _mixedNumbers(source);
+  // `3 5/8 in in mm`: the first is an inch.
+  source = _mixedNumbers(source).replaceFirstMapped(
+      RegExp(r'(?<=\d/\d+\)?) in(?= (?:in|to|as) )'), (_) => ' inch');
   if (_numberWord.hasMatch(source)) source = _countedWords(source, known);
   source = _smallCodes(source, known);
   // `0.125 as a fraction`

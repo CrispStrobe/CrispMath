@@ -154,4 +154,22 @@ void main() {
     state.updateFunction(25, 'Y12 + 1');
     expect(state.graphBody(25), contains('12'));
   }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+
+  testWidgets('several functions in one line get a line each', (tester) async {
+    await pump(tester, []);
+    Future<void> type(String text) async {
+      await tester.enterText(find.byType(TextField), text);
+      await tester.pump();
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+    }
+
+    await type('sin(x), cos(x)');
+    expect(shown(), ['sin(x)', 'cos(x)']);
+    // The commas of pieces and of data separate no functions.
+    await type('{x < 0: -x, x^2}');
+    await type('boxplot -3 -4 -4 -5 -9');
+    expect(shown().length, 4);
+    expect(tester.takeException(), isNull);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 }

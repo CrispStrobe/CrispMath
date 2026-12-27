@@ -129,6 +129,7 @@ GraphSamples sampleGraph(
         80,
         2400,
       );
+  final pixels = 25 * ((request['scale'] ?? 1) as num) * ((request['yRatio'] ?? 1) as num);
   final curves = <List<PlotPt>>[];
   final markers = <List<GraphMarker>>[];
   final shapes = <GraphShape>[];
@@ -166,6 +167,7 @@ GraphSamples sampleGraph(
               yMin: yMin,
               yMax: yMax,
               coarse: coarse,
+              yRatio: (request['yRatio'] as num? ?? 1).toDouble(),
               compile: fallback == null
                   ? null
                   : (formula) => (vars) => fallback(formula, vars)));
@@ -178,6 +180,12 @@ GraphSamples sampleGraph(
     for (var i = 0; i <= steps; i++) {
       final x = xMin + (xMax - xMin) * i / steps;
       final y = eval(x);
+      if (y != null && y.isFinite && points.isNotEmpty && points.last.ok) {
+        final last = points.last;
+        if ((y - last.y).abs() > 2 / pixels && _jumps(eval, last, x, y)) {
+          points.add((x: (last.x + x) / 2, y: 0, ok: false));
+        }
+      }
       points.add((
         x: x,
         y: y != null && y.isFinite ? y : 0,
@@ -240,6 +248,24 @@ GraphSamples sampleGraph(
   );
 }
 
+/// Whether [f] leaps between two neighbours, as `floor(x)` does, and is not
+/// only steep: then the difference would shrink with the distance.
+bool _jumps(double? Function(double) f, PlotPt from, double x, double y) {
+  var (a, ya, b, yb) = (from.x, from.y, x, y);
+  final whole = (yb - ya).abs();
+  for (var n = 0; n < 30; n++) {
+    final m = (a + b) / 2, ym = f(m);
+    if (ym == null || !ym.isFinite) return true;
+    if ((ym - ya).abs() > (yb - ym).abs()) {
+      (b, yb) = (m, ym);
+    } else {
+      (a, ya) = (m, ym);
+    }
+    if ((yb - ya).abs() < whole * 0.4) return false;
+  }
+  return true;
+}
+
 /// Where a function meets another one, or a circle or line of an equation.
 void _crossings(
     Map<String, dynamic> request,
@@ -298,7 +324,10 @@ List<GraphMarker> _markers(
   for (var i = 1; i < points.length; i++) {
     final a = points[i - 1], b = points[i];
     if (!a.ok || !b.ok || (a.y - b.y).abs() > 50 / scale) continue;
-    if (a.y == 0 || a.y.sign != b.y.sign) {
+    // `floor(x)` lies on the axis from 0 to 1 and does not cross it there.
+    if ((a.y == 0 || a.y.sign != b.y.sign) &&
+        !(a.y == 0 && b.y == 0) &&
+        !(a.y == 0 && i > 1 && points[i - 2].ok && points[i - 2].y == 0)) {
       var lo = a.x, hi = b.x, yl = a.y;
       double? root;
       if (a.y == 0) {
@@ -344,7 +373,9 @@ List<GraphMarker> _markers(
       result.add((x: x, y: y, kind: denominator > 0 ? 'min' : 'max'));
     }
   }
-  if (points.last.ok && points.last.y == 0) {
+  if (points.last.ok &&
+      points.last.y == 0 &&
+      !(points.length > 1 && points[points.length - 2].y == 0)) {
     result.add((x: points.last.x, y: 0, kind: 'root'));
   }
   final start = points.first.x < 0 && points.last.x > 0 ? eval(0) : null;

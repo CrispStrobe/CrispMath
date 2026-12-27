@@ -684,7 +684,7 @@ String? _interest(String s) {
   const years = r'(\d+(?:\.\d+)?) ?(?:years?|yrs?|jahre?n?|ans|années|años)';
   // `1000 at 5% for 10 years compounded monthly`
   final often = _re('^(?:(compound interest|interest)(?: (?:on|of))? )?$amount,? (?:at |with )?$rate,? (?:for |over )?$years,? '
-          r'(?:compound(?:ed|ing) )(annually|yearly|semi-?annually|quarterly|monthly|weekly|daily)$')
+          r'(?:compound(?:ed|ing) )?(annually|yearly|semi-?annually|quarterly|monthly|weekly|daily)$')
       .firstMatch(s);
   if (often != null) {
     final n = switch (often[5]!.toLowerCase()[0]) {

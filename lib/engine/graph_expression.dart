@@ -8,12 +8,27 @@
 
 import '../utils/input_notation.dart';
 import '../utils/spoken_math.dart';
+import 'graph_tools.dart' show lineText, shortNumber;
+import 'numeric_fallback.dart';
 import 'symbolic_calculus.dart';
 import 'symbolic_expr.dart' show kKnownConstants, kKnownFunctions;
+import 'symbolic_integral.dart';
 
-enum GraphKind { function, equation, area, polar, parametric, points, figure }
+part 'graph_phrases.dart';
 
-enum GraphFigure { segment, line, ray, vector, polygon, circle }
+enum GraphKind {
+  function, equation, area, polar, parametric, points, figure,
+
+  /// The directions of `y' = …`, and what follows them from a start
+  slopes
+}
+
+enum GraphFigure {
+  segment, line, ray, vector, polygon, circle,
+
+  /// Of numbers instead of points
+  histogram, boxplot
+}
 
 enum GraphProblem { unknownWords, noVariable, unreadable }
 
@@ -44,7 +59,7 @@ class GraphExpression {
   /// radius there, or its centre and a point, or three points.
   final GraphFigure? figure;
 
-  /// `segment(A, B)`, however it was typed.
+  /// `segment(A, B)` or `{x < 0: -x, x^2}`, however it was typed.
   final String? spelled;
 
   bool get isFunction => kind == GraphKind.function;
@@ -52,7 +67,7 @@ class GraphExpression {
   /// The names that are no parameters.
   Set<String> get variables => switch (kind) {
         GraphKind.function => const {'x'},
-        GraphKind.equation || GraphKind.area => const {'x', 'y'},
+        GraphKind.equation || GraphKind.area || GraphKind.slopes => const {'x', 'y'},
         GraphKind.polar => const {'t', 'theta'},
         GraphKind.parametric => const {'t', 'theta'},
         GraphKind.points || GraphKind.figure => const {},
@@ -77,11 +92,24 @@ class GraphExpression {
             if (_coordinate.hasMatch(m[0]!)) m[0]!
       };
 
-  Iterable<String> _letters(String text) => [
-        for (final m in _name.allMatches(text))
-          if (!_isCall(text, m) && !variables.contains(m[0]) && !_known(m[0]!))
-            m[0]!
-      ];
+  Iterable<String> _letters(String text) {
+    final counted = _counted(text);
+    return [
+      for (final m in _name.allMatches(text))
+        if (!_isCall(text, m) &&
+            !variables.contains(m[0]) &&
+            !counted.contains(m[0]) &&
+            !_known(m[0]!))
+          m[0]!
+    ];
+  }
+
+  /// `n` of `sum(x^n, n, 0, 5)`
+  static Set<String> _counted(String text) => !_large.hasMatch(text)
+      ? const {}
+      : {
+          for (final m in RegExp(r',\s*([A-Za-z]\w*)\s*,').allMatches(text)) m[1]!
+        };
 
   /// With numbers for the [parameters]; 1 where [values] has none.
   GraphExpression withValues(Map<String, double> values) {
@@ -151,6 +179,13 @@ class GraphExpression {
   /// `sin x from 0 to pi` with its range in braces, `y < 4 and y > x` with a
   /// comma.
   static String _plainWords(String typed) {
+    // `(t^2, t^3) for t = -2..2`
+    final steps = RegExp(
+            r'^\s*(.*?\S)\s*,?\s+(?:(?:for|für|pour|para|with|mit)\s+)?([a-z]|theta|θ)\s*=\s*(\S+?)\s*(?:\.\.+|…|\s(?:to|bis|à|a|hasta)\s)\s*(\S+)\s*$')
+        .firstMatch(typed);
+    if (steps != null && _isPlace(steps[3]!) && _isPlace(steps[4]!)) {
+      return '${steps[1]} {${steps[3]} <= ${steps[2]} <= ${steps[4]}}';
+    }
     if (_span.firstMatch(typed) case final m?
         when _isPlace(m[3]!) &&
             _isPlace(m[4]!) &&
@@ -210,7 +245,7 @@ class GraphExpression {
               ? part
               : part
                   .replaceAll(
-                      RegExp(r'(?<!\p{L})(?:to|and|und|nach|bis|zu|et|à|y|hasta|(?:(?:with|mit|avec|con|de)\s+)?(?:radius|rayon|radio)(?:\s*=|\s+of|\s+r\s*=)?|r\s*=)(?!\p{L})',
+                      RegExp(r'(?<!\p{L})(?:to|and|und|nach|bis|zu|et|à|y|hasta|(?:(?:with|mit|avec|con|de)\s+)?(?:radius|rayon|radio)(?:\s*=|\s+of|\s+r\s*=)?|r\s*=|r(?=\s+[\d.]))(?!\p{L})',
                           caseSensitive: false, unicode: true),
                       ',')
                   .replaceAll(
@@ -255,6 +290,7 @@ class GraphExpression {
       }
       final fits = switch (figure) {
         GraphFigure.polygon => points.length > 2 && numbers.isEmpty,
+        GraphFigure.histogram || GraphFigure.boxplot => false,
         GraphFigure.circle => points.length == 1 && numbers.length == 1 ||
             (points.length == 2 || points.length == 3) && numbers.isEmpty,
         _ => points.length == 2 && numbers.isEmpty,
@@ -302,6 +338,12 @@ class GraphExpression {
 
   static GraphExpression _read(String input) {
     if (_figure(input) case final figure?) return figure;
+    if (_slopes(input) case final slopes?) return slopes;
+    if (_data(input) case final data?) return data;
+    if (_normal(input) case final normal?) return normal;
+    input = _calls(input);
+    if (_pieces(input) case final pieces?) return pieces;
+    if (_described(input) case final text?) return _read(text);
     final typed = _dotted(_plainWords(input));
     // `x^2 for x > 0`: the word belongs to the range.
     final ranged = _range(typed).$2.isNotEmpty;
@@ -455,10 +497,13 @@ class GraphExpression {
       final body = stored(input);
       return GraphExpression.read(input).problem == null ? '$named(x) = $body' : body;
     }
-    final typed = _plainWords(input);
+    // Before `and` becomes a comma
+    if (GraphExpression.read(input) case GraphExpression(problem: null, :final spelled?)) {
+      return spelled;
+    }
+    final typed = _plainWords(_calls(_described(input) ?? input));
     final read = GraphExpression.read(typed);
     if (read.problem != null) return typed;
-    if (read.spelled case final text?) return text;
     if (!read.isFunction) {
       return typed
           .trim()
@@ -638,7 +683,8 @@ class GraphExpression {
       if (_known(name) || name.contains('_') || RegExp(r'\d').hasMatch(name)) {
         return name;
       }
-      if (called && name.length > 1 && !RegExp(r'^[a-dkmnp-uxy]{2,3}$').hasMatch(name)) {
+      if (called && (name == 'sum' ||
+          name.length > 1 && !RegExp(r'^[a-dkmnp-uxy]{2,3}$').hasMatch(name))) {
         return name;
       }
       final letters = name.length <= 4 &&

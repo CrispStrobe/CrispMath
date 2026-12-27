@@ -52,7 +52,9 @@ List<double> zerosAlong(GraphCurve f, List<double> xs,
     final a = ys[i - 1], b = ys[i];
     if (a.isNaN || b.isNaN) continue;
     if (a == 0) {
-      add(xs[i - 1]);
+      // Where they lie on each other for a while there is no single point.
+      final before = i > 1 ? ys[i - 2] : double.nan;
+      if (b != 0 && before != 0) add(xs[i - 1]);
       continue;
     }
     if (b == 0) {

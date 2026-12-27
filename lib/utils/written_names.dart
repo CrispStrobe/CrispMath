@@ -34,6 +34,13 @@ final _definition = RegExp(
 final _functions = RegExp(
     r'^(?:a?(?:sin|cos|tan|cot|sec|csc)h?|arc\w+|ln|lg|log\w*|exp|sqrt|cbrt|abs|root|roots|derivative|integral|limit)$');
 
+/// `volume of sphere r = 3` asks for the volume.
+final _measured = RegExp(
+    r'^(?:the )?(?:(?:area|surface|volume|circumference|perimeter|diagonal|fläche|oberfläche|volumen|umfang|aire|périmètre|circonférence|área|superficie|perímetro|circunferencia) .*'
+    r'|(?:circle|sphere|square|rectangle|cube|cylinder|cone) (?:area|surface|volume|circumference|perimeter|diagonal) .*)'
+    r'(?:\b[rdha]|radius|diameter|height|side|durchmesser|höhe|seite|rayon|diamètre|côté|radio|diámetro|lado)$',
+    caseSensitive: false);
+
 /// Words that begin a question or a request and no name.
 const _asking = {
   'solve', 'find', 'plot', 'graph', 'draw', 'show', 'what', 'how', 'is', 'if', //
@@ -93,6 +100,7 @@ bool isWrittenName(String name) {
         !const {'π', 'é', 'è', 'ê', 'ë', 'ï', 'î'}.contains(name.toLowerCase());
   }
   return !_asking.contains(words.first.toLowerCase()) &&
+      !_measured.hasMatch(name) &&
       words.any((w) => w.length > 2) &&
       // `sum k = 1 to 10 of k^2`
       !(words.length == 2 && words[1].length == 1 &&

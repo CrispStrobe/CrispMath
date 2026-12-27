@@ -106,10 +106,12 @@ included.
 
 - **2D plots** — one input for functions, equations (`x^2 + y^2 = 25`, `x = 3`), areas
   (`y > x`), points (`(3, 4)`), polar (`r = 2cos(t)`) and parametric curves
-  (`(cos(t), sin(t))`), each with an optional range (`x^2 {0 < x < 3}`), together in ten
-  slots; vector fields from the menu.
+  (`(cos(t), sin(t))`), each with an optional range (`x^2 {0 < x < 3}`), up to thirty
+  together; vector fields from the menu.
 - **Interaction** — pan, pinch/scroll zoom, drag or arrow-key tracing,
   root/extrema annotations, parameter sliders, and a 20-change undo history.
+  Functions in pieces (`{x < 0: -x, x^2}`), sums and integrals, slope fields with the
+  curve from a start (`y' = x - y, y(0) = 1`), histograms and box plots.
 - **Named functions** — `f(x) = x^2`, then `f(x - 3)`, `f'(x)`, `(a, f(a))` or
   `tangent to f at a`, with one slider for each letter.
 - **Geometry** — points with names that can be pulled, and segments, lines, rays,
@@ -357,7 +359,7 @@ docs/                # audits, findings and per-release evidence
 
 The repository treats behaviour, not compilation, as the deliverable:
 
-- **<!-- AUTO:test_file_count -->364<!-- /AUTO:test_file_count --> test files** across unit, widget, integration and native suites.
+- **<!-- AUTO:test_file_count -->365<!-- /AUTO:test_file_count --> test files** across unit, widget, integration and native suites.
 - **789 accumulated math cases** audited independently across native Linux,
   WebAssembly and packaged macOS, plus 52 round-eleven references exercised
   through real desktop and phone UI checks — see `docs/round11-math-audit-52.md`.

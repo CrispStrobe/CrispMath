@@ -1,3 +1,19 @@
+## 27 December 2026 — The graph reads what other graphing calculators read
+
+- Functions in pieces: `{x < 0: -x, x^2}`, `if(x < 0, -x, x^2)`, `-x for x < 0, x^2 for x >= 0`.
+  `floor(x)` and pieces have a gap where they leap; upright lines joined the steps before.
+- `y' = x - y, y(0) = 1` draws the directions and the curve from that start, also as
+  `dy/dx = …`, `through (0, 1)` and through a point that can be pulled.
+- `sum(x^n/n!, n, 0, 5)`, products, integrals with x as a limit, `x!`, `∛x`, `⌊x⌋`, `normal(0, 1)`,
+  `histogram(…)`, `boxplot(…)`, lines by slope and point, and parabolas through three points.
+- `sin(x), cos(x)` or `y = 2x and y = x^2` in one line are a line each in the list.
+- A function that lies on the axis or on another curve for a while no longer gets a string of points.
+- `half of 3/4 cup` was 0.375 per cup, and `5 kW * 1/2 h` a wrong number: a fraction before a unit
+  belongs to it wherever it stands. `volume of sphere r = 3` was stored as a name; it is 113.1.
+- `255 in base 7`, `markup 25% on 80`, `profit margin cost 60 price 100`, `price without vat 119 at
+  19%`, `100 increased by 10% three times`, `-3 dB as ratio`, `unix time 1700000000`, `KW heute`,
+  `3 5/8 in in mm`.
+
 ## 26 December 2026 — Geometry in the graph
 
 - A point has a name, `A = (1, 2)`, and `segment(A, B)`, `line(A, B)`, `ray AB`, `triangle ABC`,

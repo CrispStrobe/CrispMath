@@ -10,6 +10,7 @@ import '../utils/logarithms.dart';
 import 'graph_expression.dart';
 import 'graph_shapes.dart';
 import 'numeric_fallback.dart';
+import 'statistics.dart';
 
 /// The numbers in [e], or null if one of them has no value.
 List<double>? figureValues(GraphExpression e) {
@@ -87,7 +88,10 @@ double? figureMeasure(GraphFigure figure, List<double> v) {
       return twice.abs() / 2;
     case GraphFigure.circle:
       return circleOf(v)?.r;
-    case GraphFigure.line || GraphFigure.ray:
+    case GraphFigure.line ||
+          GraphFigure.ray ||
+          GraphFigure.histogram ||
+          GraphFigure.boxplot:
       return null;
   }
 }
@@ -195,7 +199,79 @@ GraphShape figureShape(GraphExpression e,
           )
       ];
       return seen(line) ? GraphShape(lines: [line]) : nothing;
+    case GraphFigure.histogram:
+      final bars = [
+        for (final (:from, :to, :count) in histogramBars(v))
+          if (count > 0)
+            [
+              (x: from, y: 0.0), (x: from, y: count.toDouble()), //
+              (x: to, y: count.toDouble()), (x: to, y: 0.0)
+            ]
+      ];
+      return bars.any((b) => seen([...b, b.first]))
+          ? GraphShape(lines: [for (final b in bars) [...b, b.first]], areas: bars)
+          : nothing;
+    case GraphFigure.boxplot:
+      final s = Statistics.describe(v);
+      // Whiskers reach as far as 1.5 times the box, points beyond are alone.
+      final near = [
+        for (final x in v)
+          if (x >= s.q1 - 1.5 * s.iqr && x <= s.q3 + 1.5 * s.iqr) x
+      ];
+      final b = (
+        q1: s.q1, q3: s.q3, median: s.median, //
+        lowerWhisker: near.reduce(math.min), upperWhisker: near.reduce(math.max),
+        outliers: [for (final x in v) if (!near.contains(x)) x]
+      );
+      const low = 0.5, high = 1.5, middle = 1.0;
+      final box = [
+        (x: b.q1, y: low), (x: b.q1, y: high), //
+        (x: b.q3, y: high), (x: b.q3, y: low)
+      ];
+      List<GraphPoint> upright(double x, [double half = 0.5]) =>
+          [(x: x, y: middle - half), (x: x, y: middle + half)];
+      final lines = [
+        [...box, box.first], upright(b.median), //
+        upright(b.lowerWhisker, 0.25), upright(b.upperWhisker, 0.25),
+        [(x: b.lowerWhisker, y: middle), (x: b.q1, y: middle)],
+        [(x: b.q3, y: middle), (x: b.upperWhisker, y: middle)],
+        // A small cross for what lies far out
+        for (final x in b.outliers) ...[
+          [(x: x - 0.1, y: middle - 0.1), (x: x + 0.1, y: middle + 0.1)],
+          [(x: x - 0.1, y: middle + 0.1), (x: x + 0.1, y: middle - 0.1)],
+        ]
+      ];
+      return lines.any(seen) ? GraphShape(lines: lines, areas: [box]) : nothing;
   }
+}
+
+/// How many of [values] there are in which range. Few whole numbers have a bar
+/// each, with the number in its middle.
+List<({double from, double to, int count})> histogramBars(List<double> values) {
+  if (values.isEmpty) return const [];
+  final low = values.reduce(math.min), high = values.reduce(math.max);
+  double from, width;
+  int n;
+  if (values.every((v) => v == v.roundToDouble()) && high - low < 25) {
+    (from, width, n) = (low - 0.5, 1, (high - low).round() + 1);
+  } else if (high == low) {
+    (from, width, n) = (low - 0.5, 1, 1);
+  } else {
+    // Sturges, with a width that is a round number
+    final rough = (high - low) / (math.log(values.length) / math.ln2 + 1).ceil();
+    final power = math.pow(10, (math.log(rough) / math.ln10).floor()).toDouble();
+    width = power * [1, 2, 5, 10].firstWhere((f) => f * power >= rough * 0.999);
+    from = (low / width).floorToDouble() * width;
+    n = ((high - from) / width).floor() + 1;
+  }
+  final counts = List.filled(n, 0);
+  for (final v in values) {
+    counts[((v - from) / width).floor().clamp(0, n - 1)]++;
+  }
+  return [
+    for (var i = 0; i < n; i++)
+      (from: from + i * width, to: from + (i + 1) * width, count: counts[i])
+  ];
 }
 
 /// [text], points, with the one at [index] at ([x], [y]). Only plain numbers
