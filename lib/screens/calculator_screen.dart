@@ -2247,7 +2247,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
   /// Route `name = <expr-with-free-var>` to the next empty Y-slot so the
   /// function can be plotted / analyzed. We don't try to honor the user's
   /// chosen `name` (e.g. `y` or `f`) for naming — graphing is keyed off
-  /// Y1..Y10 — but we do mention it in the history entry so the user can
+  /// Y1..Y30 — but we do mention it in the history entry so the user can
   /// see what happened.
   Future<void> _handleFunctionAssignment(
       String originalExpression, String name, String body) async {

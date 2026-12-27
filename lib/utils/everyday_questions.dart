@@ -47,6 +47,12 @@ String? readQuestion(String source,
       .replaceFirst(RegExp(r'\s*[?？]+$'), '')
       .replaceAll(RegExp(r'\s+'), ' ')
       .replaceAll('’', "'");
+  // `is 5 less than 12` asks, `5 less than 12` is a sum.
+  final than = _re(r'^(?:is|ist|est-ce que|es) (\S+(?: [a-zµ/]+)?) (?:(less|smaller|fewer|lower|kleiner|weniger|inférieur|menor)|more|greater|larger|bigger|higher|größer|mehr|supérieur|mayor) (?:than|als|à|que) (\S+(?: [a-zµ/]+)?)$')
+      .firstMatch(s);
+  if (than != null && RegExp(r'^[\d.(√-]').hasMatch(than[1]!)) {
+    return '${than[1]} ${than[2] == null ? '>' : '<'} ${than[3]}';
+  }
   final read = readWorldTime(s, now) ??
       _clock(s) ??
       _dates(s, now) ??
@@ -68,7 +74,7 @@ String? readQuestion(String source,
 }
 
 /// No word, and still something to read: `1+2+...+9`, `1h 30m`.
-final _worthARead = RegExp(r'\d,\s*(?:\.{2,3}|…)\s*$|\d\)\s*(?:x|×|·)\s*\(-?[\d.]+,|^-?\d[\d.]*\s*°?[cfCF] °?[cfCF]$|^\d*[.,]\d+(?:\.{3}|…)$|^P\s*\(|\d[CP]\d|°[CF]|\d:\d|[-+*×·]\s*(?:\.{2,3}|…)|\d\s*[hm]\s*\d|:\s*\d{3}');
+final _worthARead = RegExp(r'\d,\s*(?:\.{2,3}|…)\s*$|\d\)\s*(?:x|×|·)\s*\(-?[\d.]+,|^-?\d[\d.]*\s*°?[cfCF] °?[cfCF]$|^\d*[.,]\d+(?:\.{3}|…)$|^P\s*\(|\d[CP]\d|°[CF]|\d:\d|[-+*×·]\s*(?:\.{2,3}|…)|\d\s*[hm]\s*\d|:\s*\d{3}|\d[kM]?\s*(?:\|\||∥)\s*\d');
 final _word = RegExp("[$_l]{2,}|\\d['′]\\s*\\d");
 
 final _whatTime = _re("^(?:(?:the\\s+)?(?:current\\s+)?time(?:\\s+now)?|now|jetzt|uhrzeit|"
@@ -426,6 +432,15 @@ String? _dates(String s, DateTime now) {
   if (_re(r'^(?:(?:current\s+)?unix\s*(?:time(?:stamp)?)?|(?:current\s+)?(?:epoch(?:\s+time)?|timestamp))$').hasMatch(s)) {
     return '${now.millisecondsSinceEpoch ~/ 1000}';
   }
+  // Without the day it is one of two.
+  final year = _re(r'^(?:how old (?:is|are|am|would|will)?(?: (?:i|you|he|she|they|someone|somebody|a person|be|if))* ?,?(?:who (?:is|was) |was |were )?|age (?:of |if )?(?:someone )?)?born in (?:the year )?(\d{4})$')
+          .firstMatch(s) ??
+      _re(r'^wie alt (?:ist|bin|wäre)(?: (?:ich|man|jemand|wer))?,? ?(?:der |wer )?(?:(?:im jahr|in) )?(\d{4}) geboren(?: (?:ist|wurde|bin))?$')
+          .firstMatch(s);
+  if (year != null) {
+    final n = now.year - int.parse(year[1]!);
+    if (n > 0 && n < 150) return '"${n - 1}–$n"';
+  }
   final age = _re('^(?:age|alter|âge|edad|how\\s+old(?:\\s+(?:is|am\\s+i))?|born|geboren|né|née|nacido)\\s*'
               "(?:,?\\s*(?:of|from|if|born|geboren|von|de|né|when|on|am|le|el|i|was|someone|vom)\\s+)*$_day\$")
       .firstMatch(_written(s, now, past: true));
@@ -535,7 +550,7 @@ String? _percentages(String s) {
           .firstMatch(s) ??
       _re('^(?:from\\s+|von\\s+|de\\s+)?$_amount\\s+(?:to|auf|à|a)\\s+$_amount\\s+(?:in|as|en)\\s+$_pct\$')
           .firstMatch(s) ??
-      _re('^$_pct\\s+(?:change|increase|decrease|difference|growth)\\s+$_amount\\s+(?:to|and)\\s+$_amount\$')
+      _re('^$_pct\\s+(?:change|increase|decrease|difference|growth)\\s+(?:between\\s+|from\\s+)?$_amount\\s+(?:to|and)\\s+$_amount\$')
           .firstMatch(s) ??
       _re('^(?:from\\s+)?$_amount\\s+to\\s+$_amount\\s+$_pct\\s+(?:change|increase|decrease)\$')
           .firstMatch(s);
@@ -552,8 +567,8 @@ String? _percentages(String s) {
   if (less != null && _re('decrease|reduce').hasMatch(s)) {
     return '${less[1]} - ${less[2]}%';
   }
-  final tip = _re('^(\\d+(?:[.,]\\d+)?)\\s*$_pct\\s+(?:tip|trinkgeld|vat|tax|'
-              'pourboire|propina)\\s+(?:on|of|auf|sur|sobre)\\s+$_amount\$')
+  final tip = _re('^(\\d+(?:[.,]\\d+)?)\\s*$_pct\\s+(?:tip|trinkgeld|vat|(?:sales\\s+)?tax|gst|'
+              'mwst\\.?|ust\\.?|mehrwertsteuer|tva|iva|pourboire|propina)\\s+(?:on|of|auf|sur|sobre)\\s+$_amount\$')
       .firstMatch(s);
   return tip == null ? null : '${tip[1]}% of ${tip[2]}';
 }
@@ -646,6 +661,14 @@ String? _bill(String s) {
         ? '${split[1]} / ${split[2]}'
         : '(${split[1]} + ${split[3]}%) / ${split[2]}';
   }
+  // `20% off 80 plus 19% tax`
+  final off = _re('^$rate\\s+(?:off|discount\\s+on|rabatt\\s+auf|de\\s+(?:remise|descuento)\\s+(?:sur|en|sobre))\\s+$_amount,?\\s+(?:\\+|plus|and|with|then|und|mit|zuzüglich|avec|et|más|con|y)\\s+$rate\\s+$tax\$')
+      .firstMatch(s);
+  if (off != null) return '${off[2]} * (1 - ${off[1]}%) * (1 + ${off[3]}%)';
+  // `tip 18% on 64.50 split 3`
+  final party = _re('^$extra\\s+$rate\\s+(?:on|for|of|auf|für|sur|sobre|de)\\s+$_amount,?\\s+(?:split|divided|shared|geteilt)\\s+(?:(?:by|between|among|durch|unter)\\s+)?(\\d+)$people\$')
+      .firstMatch(s);
+  if (party != null) return '(${party[2]} + ${party[1]}%) / ${party[3]}';
   final tip = _re('^(?:tip|trinkgeld|pourboire|propina)\\s+(?:of\\s+|von\\s+|de\\s+)?$rate\\s+'
               '(?:on|for|of|auf|für|sur|sobre|de)\\s+$_amount\$')
           .firstMatch(s);
@@ -947,7 +970,7 @@ String? _digits(String s) {
   const n = '(\\d{1,4})\\s*(?:-\\s*)?';
   final to = _re("^(?:round\\s+|runde\\s+|arrondir\\s+|redondear\\s+)?(\\S.*?),?\\s+"
               "(?:rounded\\s+|gerundet\\s+|arrondi\\s+)?(?:to|auf|à|with|mit|avec|con|a)\\s+$n"
-              "(decimals?(?:\\s+(?:places?|digits?))?|dp|(?:nachkomma)?stellen|"
+              "(decimals?(?:\\s+(?:places?|digits?))?|places|dp|(?:nachkomma)?stellen|"
               "décimales?|decimales|digits?|significant\\s+(?:figures|digits)|"
               "sig\\s*figs?|sf|ziffern|chiffres|dígitos|cifras)\$")
       .firstMatch(s);
@@ -959,7 +982,7 @@ String? _digits(String s) {
         .firstMatch(s);
     return short == null ? null : '${short[1]} to ${short[2]} decimals';
   }
-  final fixed = _re('^(?:dec|déc|dp|nach|stel)').hasMatch(to[3]!);
+  final fixed = _re('^(?:dec|déc|dp|nach|stel|plac)').hasMatch(to[3]!);
   return '${to[1]} to ${to[2]} ${fixed ? 'decimals' : 'digits'}';
 }
 

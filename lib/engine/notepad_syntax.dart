@@ -1422,6 +1422,13 @@ Set<String> freeVariablesOfLine(
               RegExp('\\d\\s+$id(?!\\w)').hasMatch(body)) &&
           // `unit([3, 4])`
           !(calcFunctions.containsKey(id) && RegExp('\\b$id\\(').hasMatch(body)) &&
+          // `1.75 m to ft + in`, `5.5 h to h and min`
+          !(_toSeveralUnits.hasMatch(body) &&
+              (const {'to', 'and'}.contains(id) || hasMeaning(id))) &&
+          // `2 pi r with r = 3`
+          !(id == 'where' && body.contains(RegExp(r'\swhere\s+\w+\s*='))) &&
+          !RegExp('\\S(?:\\s+(?:with|where|when|for|and|mit|für|und|avec|pour|et|con|para|y)\\s+|\\s*,\\s*)$id\\s*=(?!=)')
+              .hasMatch(body) &&
           // `10 apples / 4` counts apples.
           !(id.length > 2 &&
               !body.contains(RegExp(r'[=^(]')) &&
@@ -1431,6 +1438,9 @@ Set<String> freeVariablesOfLine(
           !(parsed.parameters?.contains(id) ?? false))
       .toSet();
 }
+
+final _toSeveralUnits = RegExp(
+    r'\d.*\s(?:to|in|as)\s+[A-Za-z]+(?:(?:\s*\+\s*|\s+and\s+)[A-Za-z]+)+\s*$');
 
 /// `today + 3 days`
 final _curveCall = RegExp('\\b(?:${curveFunctions.join('|')})\\(');

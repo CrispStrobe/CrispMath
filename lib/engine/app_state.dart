@@ -8,7 +8,7 @@
 //   - theme mode (system/light/dark)
 //   - calculation history (capped at 200 entries)
 //   - user variables
-//   - graph function slots (Y1..Y10)
+//   - graph function slots (Y1..Y30)
 //
 // JSON-encoded for the collection fields so they stay readable in a prefs
 // dump and don't need a separate format-version field today.
@@ -30,6 +30,7 @@ import 'linked_graph.dart';
 import 'notepad_plot.dart';
 import 'currency_evaluator.dart';
 import 'graph_expression.dart';
+import 'graph_references.dart';
 import 'graph_viewport.dart';
 import 'result_evidence.dart';
 import 'scene_3d/scene_object.dart';
@@ -284,7 +285,7 @@ class AppState extends ChangeNotifier {
   static const _kCrispAssistApiKey = 'crisp.copilot.apiKey';
   static const _kCrispAssistModel = 'crisp.copilot.model';
 
-  static const int _kGraphSlotCount = 10;
+  static const int _kGraphSlotCount = 30;
   static const int _kHistoryCap = 200;
 
   /// Maximum number of history entries kept in memory and on disk. Portable
@@ -1811,8 +1812,9 @@ class AppState extends ChangeNotifier {
     }
     // Match the finite interval limits accepted by the graph view.
     GraphBounds(xMin, xMax, -1, 1);
-    final expression = GraphExpression.bodyOf(
-            LatexConversionUtils.fromLatex(graphFunctions[slot])) ??
+    final expression = GraphExpression.bodyOf(LatexConversionUtils.fromLatex(
+            GraphReferences(graphFunctions, functionParameters)
+                .expand(graphFunctions[slot], slot: slot))) ??
         '';
     if (expression.isEmpty) throw StateError('Choose a nonempty graph.');
     final document = NotepadDocument.fresh(name: name)..lines.clear();
@@ -1940,6 +1942,12 @@ class AppState extends ChangeNotifier {
       }
     }
   }
+
+  /// The function of x in [slot], with others that it uses written out.
+  String? graphBody(int slot) => slot < 0 || slot >= graphFunctions.length
+      ? null
+      : GraphExpression.bodyOf(GraphReferences(graphFunctions, functionParameters)
+          .expand(graphFunctions[slot], slot: slot));
 
   String getGraphFunction(int index) {
     if (index >= 0 && index < graphFunctions.length) {

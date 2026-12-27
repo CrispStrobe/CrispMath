@@ -76,13 +76,15 @@ PlotRequest? readPlotRequest(String typed, {String? Function(String)? body}) {
       }
       text = rest.join(',');
     } else if (GraphExpression.read(text).kind != GraphKind.points &&
+        GraphExpression.read(text).kind != GraphKind.figure &&
         GraphExpression.read(text).kind != GraphKind.parametric) {
       text = inner;
     }
   }
   final whole = GraphExpression.read(text);
   final plots = whole.problem == null &&
-          (whole.kind == GraphKind.points || whole.conditions.isNotEmpty)
+          (whole.kind == GraphKind.points ||
+              whole.kind == GraphKind.figure || whole.conditions.isNotEmpty)
       ? [text]
       : [
           for (final part in _split(text))

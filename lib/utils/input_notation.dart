@@ -94,6 +94,7 @@ String readNotation(String source,
     source = source.replaceAll(
         RegExp(r'(?<![\w.])avg(?=\s*[\d(\[]|\s+of\s)', caseSensitive: false), 'average');
   }
+  source = _withValues(source, functions);
   // Before `square 2` in `complete the square 2x^2` becomes a power, and
   // before `y = x^2 at x = 3` is a definition
   if (_equationWithin.firstMatch(source) case final asked?) {
@@ -175,6 +176,32 @@ final _anyBare = RegExp(r'(?:sin|cos|tan|cot|sec|csc|ln|log|lg|sqrt|cbrt|exp|abs
 const _bareNames = 'arcsin|arccos|arctan|asin|acos|atan|sinh|cosh|tanh|sin|cos|tan|'
     'cot|sec|csc|ln|log|lg|sqrt|cbrt|exp|abs';
 const _factor = r'(?:\d+(?:\.\d+)?|[A-Za-zπθα](?![A-Za-z(])|pi(?![A-Za-z(]))';
+
+/// `x^2 + y with x = 3, y = 2` as `x^2 + y where x = 3 and y = 2`. Only behind
+/// a formula: `P(X=3) for n = 10` and `sum k^2 for k = 1 to 10` are their own.
+String _withValues(String source, Set<String> functions) {
+  final m = _valuesBehind.firstMatch(source);
+  if (m == null) return source;
+  final formula = m[1]!;
+  // `x^2 + 1 for x = 3` is read with the questions about curves.
+  if (RegExp(r'\s(?:for|für|pour|para)\s+x\s*=[^=]*$', caseSensitive: false).hasMatch(source)) return source;
+  final letters = {for (final n in RegExp(r'[A-Za-z]+').allMatches(formula)) n[0]!};
+  if (RegExp('[=<>≤≥,]').hasMatch(formula) ||
+      letters.any((n) => n.length > 2 && !functions.contains(n) &&
+          !RegExp('(?:^|[^A-Za-z])$n\\s*\\(').hasMatch(formula) && !_anyBare.hasMatch(n))) {
+    return source;
+  }
+  final values = m[2]!.split(RegExp(r'\s*,\s*(?:and\s+)?|\s+(?:and|und|et|y)\s+'));
+  // Every name is in the formula, `2 pi r` or `2ab`.
+  final all = formula.replaceAll('pi', ' ');
+  if (!values.every((v) => all.contains(v.split('=').first.trim()))) return source;
+  return '$formula where ${values.map((v) => v.trim()).join(' and ')}';
+}
+
+final _valuesBehind = RegExp(
+    r'^\s*(\S.*?)\s*(?:,\s*)?\s(?:with|for|when|if|using|mit|für|wenn|avec|pour|si|con|para)\s+'
+    r'([A-Za-z]\s*=\s*[-−]?[\w./]+(?:(?:\s*,\s*(?:and\s+)?|\s+(?:and|und|et|y)\s+)[A-Za-z]\s*=\s*[-−]?[\w./]+)*)\s*$',
+    caseSensitive: false);
 
 /// `sin 2x`, a factor or several without a gap, with its power.
 final _bare = RegExp('(?<![A-Za-z_\\\\\\d])($_bareNames)(?: +|(?=x(?![\\w(])))'

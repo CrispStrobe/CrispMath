@@ -1,3 +1,28 @@
+## 26 December 2026 — Geometry in the graph
+
+- A point has a name, `A = (1, 2)`, and `segment(A, B)`, `line(A, B)`, `ray AB`, `triangle ABC`,
+  `polygon(…)`, `vector(A, B)`, `circle(A, 3)`, `circle(A, B)`, the circle through three points and
+  `M = midpoint(A, B)` use it, in four languages and also as `line through (1,2) and (3,5)`.
+  `A.x` and `A.y` can stand in any formula. These were dead entries before, some with sliders for
+  A and B.
+- Points can be pulled with the mouse or a finger, and everything that uses them follows. A point
+  `(a, a^2)` moves its slider. A long press puts a new point there. One pull is one step to undo.
+- The list shows the length of a segment, the area of a polygon, the radius of a circle and the
+  equation of a line. Where a curve meets a line or a circle there is a point as for two curves.
+- The menu in front of the input draws a point, segment, line, triangle or circle at once, with
+  points that are there already or with new ones to be pulled.
+- Functions keep their names and can use each other: with `f(x) = x^2/4` there are `f(x - 3) + 1`,
+  `f'(x)`, `y < f(x)`, `Y1 + Y2` and the point `(a, f(a))` on the curve. `tangent to f at a` and
+  `normal to x^2 at 1` are lines. These were dead entries, `f'(x)` with a slider for f. A second
+  `f(x) = …` or `A = …` changes the first; a name that is not there is said.
+- A letter has the same value in every line and one slider, so a point, its curve and its tangent
+  move together. Lines from before with different values keep both sliders until one is moved.
+- The graph has room for 30 lines, not 10, and the input stays in sight below them. The places
+  where curves meet are found faster: 30 parallel parabolas took 7.4 s and take 25 ms.
+- `difference between 20 and 8` was `true`, and `2h15` was 30 h. `5 less than 12`, `quotient of`,
+  `compounded monthly`, `fuel 45 l 600 km` and `how old is someone born in 1985` have answers, and
+  `is 5 less than 12` is a question.
+
 ## 26 December 2026 — Formulas with their values
 
 - `F = m a, m = 5 kg, a = 2 m/s^2` is 10 N, and `V = I R, V = 12 V, R = 4 Ω` is 3 A: the unknown may
@@ -36,6 +61,16 @@
   multiplied by the minute. What is stored reads `v = [5, 6]`, without the word.
 - The notepad answers `x^2 = 2, x > 0`, as the calculator did; it took the question for an
   inequality. `10 apples / 4` is `2.5 apples`.
+- `12345 in words`, also `in Worten`, `en toutes lettres` and `en letras`. The rule of three:
+  `if 3 kg cost 12 €, how much is 5 kg`. `x^2 + y with x = 3, y = 2`, `1/x + 1/(x+1) as one
+  fraction`, `20% off 80 plus 19% tax`, `1.75 m in ft in`, `1920x1080 aspect ratio`,
+  `10 permute 3`. `0.(3)` is 1/3 and was 0; `1/half a million` was 2,500,000; `sum k=1 to 10
+  of k^2` was stored under the name `sum k`.
+- `Wurzel 16` was 16 on a notepad page and `square root 16` a product of names; both are 4.
+  `10k parallel 4.7k`, `interest on 1000 at 3% for 5 years`, `100 MHz wavelength`, `12 oz in ml`
+  and `marathon in 4 hours pace`, which is `5:41 min/km`.
+- Words, a pace and lengths in feet and inches are text on a notepad page and no formula in
+  italics; `r` in `2 pi r with r = 3` is not called free.
 - Every example of the function reference was tried in the calculator and the notepad.
   `solvewithin(…)`, `unit([3, 4])` and `sqrt(3, 30)` did not work as it shows them; its answers
   for an `rref`, a t-test and two χ² tests were wrong. Eigenvalues are `2 + i`, not `2 + 1i`.

@@ -519,6 +519,10 @@ void main() {
           classifyNotepadLine(s, lineIndex: 0, firstCodeLineIndex: 0), {});
       expect(free('10 apples / 4'), isEmpty);
       expect(free('unit([3, 4])'), isEmpty);
+      expect(free('1.75 m to ft + in'), isEmpty);
+      expect(free('90 min to h and min'), isEmpty);
+      expect(free('2 pi r with r = 3'), isEmpty);
+      expect(free('a*x with x = 3'), {'a'});
       expect(free('2 x + 1'), {'x'});
       expect(free('10 * apples'), {'apples'});
       expect(free('(2 foo)^2'), {'foo'});

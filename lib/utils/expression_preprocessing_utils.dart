@@ -10,7 +10,6 @@ import 'package:flutter/foundation.dart';
 
 import '../engine/matrix_operation_names.dart';
 import '../engine/app_state.dart';
-import '../engine/graph_expression.dart';
 import '../engine/cas_result_format.dart';
 import '../engine/vector_math.dart';
 import 'logarithms.dart';
@@ -812,7 +811,7 @@ class ExpressionPreprocessingUtils {
     return solveResult;
   }
 
-  /// Inlines user-defined `Y1`..`Y10` graph slots and named user
+  /// Inlines user-defined `Y1`..`Y30` graph slots and named user
   /// functions (e.g. `f(x) = x^2 + 1` typed in the calculator). Both
   /// share the same depth budget so compositions like `g(f(x))` work
   /// up to four nested expansions before the guard kicks in.
@@ -826,7 +825,7 @@ class ExpressionPreprocessingUtils {
     while (remaining > 0) {
       final before = out;
       out = _expandUserFunctions(out, appState);
-      out = _expandFunctions(out, appState, 1); // Y1..Y10
+      out = _expandFunctions(out, appState, 1); // Y1..Y30
       if (out == before) break;
       remaining--;
     }
@@ -939,7 +938,7 @@ class ExpressionPreprocessingUtils {
         if (funcIndex < 0 || funcIndex >= appState.graphFunctions.length) {
           return match.group(0)!;
         }
-        final funcBody = GraphExpression.bodyOf(appState.graphFunctions[funcIndex]) ?? '';
+        final funcBody = appState.graphBody(funcIndex) ?? '';
         if (funcBody.isEmpty) return match.group(0)!;
         final variable = detectVariable(funcBody);
         final substitutedBody = funcBody.replaceAll(variable, '($argValue)');
@@ -956,7 +955,7 @@ class ExpressionPreprocessingUtils {
         if (funcIndex < 0 || funcIndex >= appState.graphFunctions.length) {
           return match.group(0)!;
         }
-        final funcBody = GraphExpression.bodyOf(appState.graphFunctions[funcIndex]) ?? '';
+        final funcBody = appState.graphBody(funcIndex) ?? '';
         if (funcBody.isEmpty) return match.group(0)!;
         return '($funcBody)';
       } catch (_) {
@@ -1055,7 +1054,7 @@ class ExpressionPreprocessingUtils {
   static bool isReservedName(String token) => _reservedTokens.contains(token);
 
   /// Round 91: collects every identifier in [expression] that isn't a
-  /// reserved CAS token or a graph-slot reference (`Y1`..`Y10`). Used
+  /// reserved CAS token or a graph-slot reference (`Y1`..`Y30`). Used
   /// by the "Store result as function" menu item to decide whether the
   /// expression actually has a free parameter to bind on, and to pick
   /// a default `paramVar` for the new UserFunction.

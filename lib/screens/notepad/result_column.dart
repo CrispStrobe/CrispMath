@@ -200,7 +200,7 @@ class _NotepadResultColumn extends StatelessWidget {
     try {
       // Digit groups and `× 10⁶` are typeset already, and an amount such as
       // `900 EUR` is no formula.
-      body = drawn == null && (date != null || shown != res || _amount.hasMatch(res) || _anglesInRow.hasMatch(res))
+      body = drawn == null && (date != null || shown != res || isPlainText(res) || _amount.hasMatch(res) || _anglesInRow.hasMatch(res))
           ? Text(shown, style: style, textAlign: textAlign)
           : Math.tex(
               latex,

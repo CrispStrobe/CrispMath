@@ -10,6 +10,8 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 import '../engine/graph_expression.dart';
+import '../engine/graph_figures.dart';
+import '../engine/graph_references.dart';
 import '../engine/graph_inspection.dart';
 import '../engine/graph_tools.dart';
 import '../engine/graph_viewport.dart';
@@ -221,7 +223,7 @@ class GraphingScreenState extends State<GraphingScreen>
           .requestFocus();
 
   void _onTyped() {
-    final text = LatexConversionUtils.fromLatex(_latexController.text.trim());
+    final text = _readInput();
     if (text == _typed) return;
     setState(() {
       _typed = text;
@@ -242,7 +244,9 @@ class GraphingScreenState extends State<GraphingScreen>
     if (_validateGraphInput(text, AppLocalizations.of(context)) != null) {
       return false;
     }
-    final read = GraphExpression.read(text);
+    final read = GraphExpression.read(GraphReferences(
+            _appState.graphFunctions, _sliders)
+        .expand(text));
     return !read.isFunction ||
         read.parameters.isEmpty ||
         _usesX.hasMatch(read.parts.single);
@@ -264,6 +268,90 @@ class GraphingScreenState extends State<GraphingScreen>
     };
   }
 
+  /// `A_x` and `A_y` for the points with a name. A hidden one counts too.
+  Map<String, double> get _named =>
+      pointValues(_written, _sliders);
+
+  /// Every slot, with what is being typed in its place.
+  List<String> get _sources {
+    final target = _targetSlot, preview = _preview;
+    return [
+      for (final (slot, text) in _appState.graphFunctions.indexed)
+        slot == target && preview != null ? preview : text
+    ];
+  }
+
+  /// The values of the letters by slot. A letter means the same everywhere: a
+  /// new one takes the value that it has in another line.
+  Map<int, Map<String, double>> get _sliders {
+    final own = _appState.functionParameters;
+    return {
+      for (final (slot, text) in _sources.indexed)
+        if (text.isNotEmpty)
+          slot: {
+            for (final name in GraphExpression.read(text).parameters)
+              name: own[slot]?[name] ??
+                  own.values
+                      .map((values) => values[name])
+                      .firstWhere((v) => v != null, orElse: () => null) ??
+                  1.0
+          }
+    };
+  }
+
+  /// Sets the letter in every line that has it.
+  void _setLetter(int slot, String name, double value, {bool persist = true}) {
+    for (final MapEntry(key: other, value: letters) in _sliders.entries) {
+      if (other != slot &&
+          letters.containsKey(name) &&
+          _appState.graphFunctions[other].isNotEmpty) {
+        _appState.setParameter(other, name, value, persist: persist);
+      }
+    }
+    _appState.setParameter(slot, name, value, persist: persist);
+  }
+
+  /// Whether a line above [slot] has the slider for [name] already.
+  bool _hasSliderAbove(int slot, String name, Map<int, List<String>> letters) {
+    final values = _sliders;
+    return letters.entries.any((e) =>
+        e.key < slot &&
+        e.value.contains(name) &&
+        values[e.key]?[name] == values[slot]?[name]);
+  }
+
+  GraphReferences get _references =>
+      GraphReferences(_sources, _sliders);
+
+  /// Every slot with `f(x - 3)` and the like written out.
+  List<String> get _written {
+    final references = _references;
+    return [
+      for (final (slot, text) in _sources.indexed)
+        references.expand(text, slot: slot)
+    ];
+  }
+
+  /// `tangent to f at 1` is a formula by now.
+  String _readInput() => GraphReferences(
+          _appState.graphFunctions, _sliders)
+      .readTangent(LatexConversionUtils.fromLatex(_latexController.text.trim()));
+
+  /// How a slot keeps [text], with its name if it has one.
+  String _storedText(String text) => GraphExpression.stored(text,
+      named: GraphReferences.nameOf(text));
+
+  /// The numbers for the letters in [text]: its sliders and the points.
+  Map<String, double> _valuesFor(
+      int slot, String text, Map<String, double> named) {
+    final needed = GraphExpression.read(text).coordinates;
+    return {
+      ..._sliders[slot] ?? const {},
+      for (final name in needed)
+        if (named[name] case final value?) name: value
+    };
+  }
+
   /// The slots with a function of x: these can be traced and analysed.
   List<int> get _functionSlots => [
         for (final (slot, text) in _appState.graphFunctions.indexed)
@@ -273,10 +361,14 @@ class GraphingScreenState extends State<GraphingScreen>
       ];
 
   /// The function in [slot] with the numbers of its sliders.
-  String _functionIn(int slot) =>
-      GraphExpression.read(_appState.graphFunctions[slot])
-          .withValues(_appState.functionParameters[slot] ?? const {})
-          .text;
+  String _functionIn(int slot) {
+    final text = GraphReferences(
+            _appState.graphFunctions, _sliders)
+        .expand(_appState.graphFunctions[slot], slot: slot);
+    return GraphExpression.read(text)
+        .withValues(_valuesFor(slot, text, _named))
+        .text;
+  }
 
   /// `y =` stands in front of a function, not of an equation.
   bool _hasOwnSides(String text) =>
@@ -294,6 +386,7 @@ class GraphingScreenState extends State<GraphingScreen>
       PlotMode.implicit: t.graphModeImplicit,
       PlotMode.vectorField: t.graphModeVectorField,
     };
+    final figures = [t.figurePoint, t.figureSegment, t.figureLine, t.figureTriangle, t.figureCircle];
     return PopupMenuButton<PlotMode>(
       key: const ValueKey('graph-plot-mode'),
       tooltip: t.graphPlotType,
@@ -306,6 +399,23 @@ class GraphingScreenState extends State<GraphingScreen>
         for (final MapEntry(key: mode, value: name) in names.entries)
           CheckedPopupMenuItem(
               value: mode, checked: mode == _plotMode, child: Text(name)),
+        const PopupMenuDivider(),
+        for (final (i, name) in figures.indexed)
+          PopupMenuItem(
+              onTap: () {
+                setState(() => _plotMode = PlotMode.cartesian);
+                _addFigure(i, name);
+                _focusInput();
+              },
+              child: ListTile(
+                  leading: Icon(const [
+                    Icons.fiber_manual_record_outlined,
+                    Icons.timeline,
+                    Icons.open_in_full,
+                    Icons.change_history,
+                    Icons.circle_outlined,
+                  ][i]),
+                  title: Text('${name[0].toUpperCase()}${name.substring(1)}'))),
       ],
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
@@ -626,8 +736,10 @@ class GraphingScreenState extends State<GraphingScreen>
   }
 
   final _chipKeys = <int, GlobalKey>{};
+  final _inputKey = GlobalKey();
 
-  /// Scrolls the name of the function in [slot], with its sliders, into view.
+  /// Scrolls the name of the function in [slot], with its sliders, into view,
+  /// or the input below the last one, for the next.
   void _showChip(int slot) =>
       WidgetsBinding.instance.addPostFrameCallback((_) {
         for (final edge in const [
@@ -639,12 +751,17 @@ class GraphingScreenState extends State<GraphingScreen>
             Scrollable.ensureVisible(chip, alignmentPolicy: edge);
           }
         }
+        final input = mounted ? _inputKey.currentContext : null;
+        if (input != null &&
+            !_appState.graphFunctions.skip(slot + 1).any((f) => f.isNotEmpty)) {
+          Scrollable.ensureVisible(input,
+              alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
+        }
       });
 
   void _addFunction() {
     final t = AppLocalizations.of(context);
-    final latexInput = _latexController.text.trim();
-    final textToAdd = LatexConversionUtils.fromLatex(latexInput);
+    final textToAdd = _readInput();
 
     if (textToAdd.isEmpty) return;
 
@@ -664,7 +781,7 @@ class GraphingScreenState extends State<GraphingScreen>
 
     final editing = _editingSlot;
     if (editing != null) {
-      final stored = GraphExpression.stored(textToAdd);
+      final stored = _storedText(textToAdd);
       // Unchanged, it stays linked to its notepad line.
       if (stored != _appState.graphFunctions[editing]) {
         _recordGraph();
@@ -680,13 +797,21 @@ class GraphingScreenState extends State<GraphingScreen>
       return;
     }
 
-    final emptySlotIndex = _appState.graphFunctions.indexWhere(
-      (f) => f.isEmpty,
-    );
+    // A second `A = (3, 1)` moves the point; there is no second A.
+    String? nameOf(String text) =>
+        GraphExpression.read(text).name ?? GraphReferences.nameOf(text);
+    final name = nameOf(textToAdd);
+    final same = name == null
+        ? -1
+        : _appState.graphFunctions
+            .indexWhere((f) => f.isNotEmpty && nameOf(f) == name);
+    final emptySlotIndex = same >= 0
+        ? same
+        : _appState.graphFunctions.indexWhere((f) => f.isEmpty);
     if (emptySlotIndex != -1) {
       _recordGraph();
       _appState.updateFunction(
-          emptySlotIndex, GraphExpression.stored(textToAdd));
+          emptySlotIndex, _storedText(textToAdd));
       _showChip(emptySlotIndex);
       // The curve and its name below the graph show it; a message would cover
       // the input.
@@ -734,7 +859,26 @@ class GraphingScreenState extends State<GraphingScreen>
       return t.graphErrorTrailingOperator;
     }
 
-    final read = GraphExpression.read(src);
+    final written = GraphReferences(
+            _appState.graphFunctions, _sliders)
+        .expand(src);
+    final read = GraphExpression.read(written);
+    if (read.problem == null) {
+      final missing = GraphReferences.missing(written);
+      if (missing.isNotEmpty) {
+        return missing.first.startsWith('Y')
+            ? t.errorUnknownWords(missing.join(', '))
+            : t.graphErrorNoFunction(missing.first);
+      }
+    }
+    if (read.problem == null && read.coordinates.isNotEmpty) {
+      final named = _named;
+      final missing = {
+        for (final c in read.coordinates)
+          if (!named.containsKey(c)) c.split('_').first
+      };
+      if (missing.isNotEmpty) return t.graphErrorNoPoint(missing.join(', '));
+    }
     return switch (read.problem) {
       null => null,
       GraphProblem.unknownWords => t.errorUnknownWords(read.words.join(', ')),
@@ -946,15 +1090,17 @@ class GraphingScreenState extends State<GraphingScreen>
       for (final (i, f) in _appState.graphFunctions.indexed)
         if (f.isNotEmpty) i
     ];
+    final named = _named, written = _written;
     for (var wider = 1.0; wider < 1e5; wider *= 8) {
       final halfX = (view.xMax - view.xMin) / 2 * wider,
           halfY = (view.yMax - view.yMin) / 2 * wider,
           midX = (view.xMax + view.xMin) / 2,
           midY = (view.yMax + view.yMin) / 2;
       final samples = await GraphSamplingService.graph({
-        'functions': [for (final i in slots) _appState.graphFunctions[i]],
+        'functions': [for (final i in slots) written[i]],
         'parameters': [
-          for (final i in slots) _appState.functionParameters[i] ?? const {}
+          for (final i in slots)
+            _valuesFor(i, written[i], named)
         ],
         'width': _plotSize.width,
         'scale': _scale,
@@ -964,11 +1110,17 @@ class GraphingScreenState extends State<GraphingScreen>
         'yMax': midY + halfY,
       });
       final points = [
-        for (final s in samples.shapes)
-          for (final part in [...s.lines, s.points]) ...part
-      ].where((p) =>
-          (p.x - midX).abs() <= halfX * 1.001 &&
-          (p.y - midY).abs() <= halfY * 1.001);
+        for (final (i, s) in samples.shapes.indexed)
+          for (final part in [...s.lines, s.points])
+            for (final p in part)
+              // A figure is shown as a whole.
+              if (GraphExpression.read(_appState.graphFunctions[slots[i]])
+                          .figure !=
+                      null ||
+                  (p.x - midX).abs() <= halfX * 1.001 &&
+                      (p.y - midY).abs() <= halfY * 1.001)
+                p
+      ];
       if (points.isEmpty) continue;
       final xs = points.map((p) => p.x), ys = points.map((p) => p.y);
       final left = xs.reduce(math.min), right = xs.reduce(math.max);
@@ -1011,6 +1163,10 @@ class GraphingScreenState extends State<GraphingScreen>
     _offset = fromCenter - (fromCenter - _offset) * (scale / _scale);
     _scale = scale;
   }
+
+  /// Where the finger went down, and the point it holds: slot and number.
+  Offset _pressed = Offset.zero;
+  (int, int)? _held;
 
   Timer? _wheelTimer;
 
@@ -1132,25 +1288,158 @@ class GraphingScreenState extends State<GraphingScreen>
     ];
   }
 
+  // --- Points and figures --------------------------------------------------
+
+  Offset _pixelOf(double x, double y) =>
+      _plotSize.center(Offset.zero) +
+      _offset +
+      Offset(x * 25 * _scale, -y * 25 * _scale * _yRatio);
+
+  /// What is under [at], in steps of about so many [pixels].
+  (double, double) _placeOf(Offset at, [double pixels = 5]) {
+    final from = at - _plotSize.center(Offset.zero) - _offset;
+    final unit = 25 * _scale;
+    return (
+      neatCoordinate(from.dx / unit, pixels / unit),
+      neatCoordinate(-from.dy / (unit * _yRatio), pixels / (unit * _yRatio))
+    );
+  }
+
+  /// The slot and the number of the point near [at] that can be moved.
+  (int, int)? _pointAt(Offset at, double reach) {
+    if (_tracing || _plotMode != PlotMode.cartesian) return null;
+    (int, int)? best;
+    final named = _named, written = _written;
+    for (final MapEntry(key: slot, value: text) in _plotted.entries) {
+      final read = GraphExpression.read(written[slot]);
+      if (read.kind != GraphKind.points ||
+          read.problem != null ||
+          text != _appState.graphFunctions[slot] ||
+          _appState.graphLinks.containsKey(slot)) {
+        continue;
+      }
+      final v = figureValues(read.withValues(_valuesFor(slot, written[slot], named)));
+      if (v == null) continue;
+      for (var i = 0; i + 1 < v.length; i += 2) {
+        final d = (_pixelOf(v[i], v[i + 1]) - at).distance;
+        if (d <= reach && movePoint(text, i ~/ 2, 0, 0) != null) {
+          best = (slot, i ~/ 2);
+          reach = d;
+        }
+      }
+    }
+    return best;
+  }
+
+  void _movePoint(Offset to) {
+    final (slot, index) = _held!;
+    final (x, y) = _placeOf(to);
+    final text = _appState.graphFunctions[slot];
+    final moved = movePoint(text, index, x, y);
+    if (moved == null) return;
+    for (final MapEntry(:key, :value) in moved.sliders.entries) {
+      _stopLetter(key);
+      _setLetter(slot, key, value);
+    }
+    // `(a, b)` is still the same text.
+    if (movePoint(text, index, x + 1, y + 1)!.text != moved.text) {
+      _appState.updateFunction(slot, moved.text);
+    }
+  }
+
+  /// Letters without a point.
+  Iterable<String> _freeNames() {
+    final used = {
+      for (final f in _appState.graphFunctions)
+        if (f.isNotEmpty) GraphExpression.read(f).name
+    };
+    return [
+      for (var c = 65; c < 91; c++) String.fromCharCode(c)
+    ].where((n) => !used.contains(n));
+  }
+
+  void _addPoint(Offset at) {
+    if (_tracing || _plotMode != PlotMode.cartesian) return;
+    if (_pointAt(at, 24) != null) return;
+    final (x, y) = _placeOf(at);
+    final text = '${_freeNames().first} = ${pointsText([(x, y)])}';
+    if (_plot(text)) HapticFeedback.selectionClick();
+  }
+
+  /// A figure with points that can be moved: with the last ones that no other
+  /// figure has, and new ones where there are too few.
+  void _addFigure(int kind, String word) {
+    final needed = const [1, 2, 2, 3, 2][kind];
+    final functions = _appState.graphFunctions;
+    final used = {
+      for (final f in functions)
+        if (f.isNotEmpty) ...GraphExpression.read(f).coordinates
+    };
+    final free = [
+      if (kind > 0)
+        for (final f in functions)
+          if (f.isNotEmpty)
+            if (GraphExpression.read(f) case GraphExpression(
+              kind: GraphKind.points,
+              :final name?
+            ) when !used.contains('${name}_x'))
+              name
+    ];
+    final names = free.sublist(math.max(0, free.length - needed));
+    final missing = needed - names.length;
+    final slots = [
+      for (final (i, f) in functions.indexed)
+        if (f.isEmpty) i
+    ];
+    if (slots.length < missing + (kind > 0 ? 1 : 0)) {
+      setState(
+          () => _inputError = AppLocalizations.of(context).allSlotsFull);
+      return;
+    }
+    _recordGraph();
+    final middle = _plotSize.center(Offset.zero);
+    final far = _plotSize.shortestSide / 5;
+    final around = needed == 3
+        ? const [Offset(-1, 0.6), Offset(1, 0.6), Offset(0.3, -0.9)]
+        : const [Offset(-1, 0.6), Offset(0.9, -0.5)];
+    for (final name in _freeNames().take(missing).toList()) {
+      final at = needed == 1
+          ? middle + Offset(far * 0.5, -far * 0.5)
+          : middle + around[names.length] * far;
+      _appState.updateFunction(
+          slots.removeAt(0), '$name = ${pointsText([_placeOf(at, 25)])}');
+      names.add(name);
+    }
+    if (kind > 0) {
+      _appState.updateFunction(slots.first, '$word(${names.join(', ')})');
+      _showChip(slots.first);
+    }
+    setState(() => _inputError = null);
+  }
+
   // --- Sliders that play ---------------------------------------------------
 
   void _togglePlay(int slot, String name) {
     final key = (slot, name);
-    if (_playing.containsKey(key)) {
-      setState(() => _stopPlaying(key));
+    final running = _playing.keys.where((k) => k.$2 == name).toList();
+    if (running.isNotEmpty) {
+      setState(() => running.forEach(_stopPlaying));
       return;
     }
     _recordGraph();
-    final value = _appState.getParameter(slot, name);
+    final value = _sliders[slot]?[name] ?? 1.0;
     final end = _sliderEnd(value);
     setState(() => _playing[key] = (value >= end ? -1 : 1, end));
     _playTimer ??= Timer.periodic(const Duration(milliseconds: 50), _play);
   }
 
+  void _stopLetter(String name) =>
+      _playing.keys.where((k) => k.$2 == name).toList().forEach(_stopPlaying);
+
   void _stopPlaying((int, String) key) {
     if (_playing.remove(key) == null) return;
     final value = _appState.functionParameters[key.$1]?[key.$2];
-    if (value != null) _appState.setParameter(key.$1, key.$2, value);
+    if (value != null) _setLetter(key.$1, key.$2, value);
     if (_playing.isEmpty) {
       _playTimer?.cancel();
       _playTimer = null;
@@ -1162,29 +1451,29 @@ class GraphingScreenState extends State<GraphingScreen>
     for (final MapEntry(:key, value: (way, end)) in _playing.entries.toList()) {
       final (slot, name) = key;
       // The letter may be gone from the formula by now.
-      if (!GraphExpression.read(_appState.graphFunctions[slot])
+      if (!GraphExpression.read(_written[slot])
           .parameters
           .contains(name)) {
         setState(() => _stopPlaying(key));
         continue;
       }
-      var next = _appState.getParameter(slot, name) + way * end / 100;
+      var next = (_sliders[slot]?[name] ?? 1.0) + way * end / 100;
       if (next.abs() >= end) {
         next = end * way;
         _playing[key] = (-way, end);
       }
-      _appState.setParameter(slot, name, double.parse(next.toStringAsPrecision(6)),
+      _setLetter(slot, name, double.parse(next.toStringAsPrecision(6)),
           persist: false);
     }
   }
 
   Future<void> _typeParameter(int slot, String name) async {
     final value =
-        await askParameter(context, name, _appState.getParameter(slot, name));
+        await askParameter(context, name, _sliders[slot]?[name] ?? 1.0);
     if (!mounted || value == null) return;
     _recordGraph();
-    setState(() => _stopPlaying((slot, name)));
-    _appState.setParameter(slot, name, value);
+    setState(() => _stopLetter(name));
+    _setLetter(slot, name, value);
   }
 
   // --- Data ----------------------------------------------------------------
@@ -1367,7 +1656,7 @@ class GraphingScreenState extends State<GraphingScreen>
 
           final cartesian = _plotMode == PlotMode.cartesian;
           final functionSlots = _functionSlots;
-          final plotted = _plotted;
+          final plotted = _plotted, named = _named, written = _written;
           return Scaffold(
             resizeToAvoidBottomInset: true,
             appBar: AppBar(
@@ -1443,6 +1732,7 @@ class GraphingScreenState extends State<GraphingScreen>
                       fit: StackFit.expand,
                       children: [
                     Listener(
+                      onPointerDown: (e) => _pressed = e.localPosition,
                       onPointerSignal: (event) => GestureBinding
                           .instance.pointerSignalResolver
                           .register(event, _onWheel),
@@ -1460,16 +1750,26 @@ class GraphingScreenState extends State<GraphingScreen>
                         // re-engages the input, as the keypad already does.
                         setState(() => _isInputFocused = false);
                       },
+                      onLongPressStart: (details) =>
+                          _addPoint(details.localPosition),
                       onScaleStart: (details) {
                         if (_tracing) return;
                         _recordGraph();
-                        setState(() => _interacting = true);
+                        setState(() {
+                          _interacting = true;
+                          _held = details.pointerCount == 1
+                              ? _pointAt(_pressed, 24)
+                              : null;
+                        });
                         _focalStart = details.localFocalPoint;
                         _startScale = _scale;
                         _startOffset = _offset;
                       },
                       onScaleUpdate: (details) {
                         if (_tracing) return;
+                        if (_held != null) {
+                          return _movePoint(details.localFocalPoint);
+                        }
                         setState(() {
                           _scale = _startScale;
                           _offset = _startOffset;
@@ -1477,7 +1777,10 @@ class GraphingScreenState extends State<GraphingScreen>
                           _offset += details.localFocalPoint - _focalStart;
                         });
                       },
-                      onScaleEnd: (_) => setState(() => _interacting = false),
+                      onScaleEnd: (_) => setState(() {
+                        _interacting = false;
+                        _held = null;
+                      }),
                       // FIX: Wrap the CustomPaint with ClipRect to prevent drawing out of bounds.
                       child: ClipRect(
                         child: Container(
@@ -1505,6 +1808,7 @@ class GraphingScreenState extends State<GraphingScreen>
                                   : plotted.keys.toList().indexOf(_areaSlot!),
                               traceFocus: _traceFocus,
                               blank: _blank,
+                              movable: (at) => _pointAt(at, 12) != null,
                               traceIndex: _tracing &&
                                       _plotMode == PlotMode.cartesian &&
                                       functionSlots.isNotEmpty
@@ -1518,6 +1822,9 @@ class GraphingScreenState extends State<GraphingScreen>
                               painter: GraphPainter(
                                 functions: cartesian
                                     ? plotted.values.toList()
+                                    : const [],
+                                written: cartesian
+                                    ? [for (final i in plotted.keys) written[i]]
                                     : const [],
                                 functionIndices: cartesian
                                     ? plotted.keys.toList()
@@ -1537,14 +1844,11 @@ class GraphingScreenState extends State<GraphingScreen>
                                 paper: Theme.of(context).colorScheme.surface,
                                 showAnnotations: _showAnnotations,
                                 parameters: {
-                                  for (final i in activeFunctionIndices)
-                                    if (_appState.functionParameters[i] !=
-                                            null &&
-                                        _appState
-                                            .functionParameters[i]!.isNotEmpty)
-                                      i: Map<String, double>.from(
-                                        _appState.functionParameters[i]!,
-                                      ),
+                                  for (final i in plotted.keys)
+                                    if (_valuesFor(i, written[i], named)
+                                        case final values
+                                        when values.isNotEmpty)
+                                      i: values,
                                 },
                               ),
                             );
@@ -1606,14 +1910,22 @@ class GraphingScreenState extends State<GraphingScreen>
   Map<int, List<String>> _parametersOf(
       List<int> activeFunctionIndices, List<String> activeFunctions) {
     final paramsPerSlot = <int, List<String>>{};
+    final written = _written;
     for (var i = 0; i < activeFunctionIndices.length; i++) {
       final slot = activeFunctionIndices[i];
       final expression = activeFunctions[i];
-      final params = GraphExpression.read(expression).parameters;
+      final params = GraphExpression.read(written[slot]).parameters;
       paramsPerSlot[slot] = params;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted && _appState.graphFunctions[slot] == expression) {
+          final values = _sliders[slot] ?? const {};
           _appState.pruneParameters(slot, params.toSet());
+          // Shown already, so nobody has to be told.
+          for (final name in params) {
+            _appState.functionParameters
+                .putIfAbsent(slot, () => {})
+                .putIfAbsent(name, () => values[name] ?? 1.0);
+          }
         }
       });
     }
@@ -1645,15 +1957,15 @@ class GraphingScreenState extends State<GraphingScreen>
           for (final p in params)
             _ParameterSlider(
               name: p,
-              value: _appState.getParameter(slot, p),
+              value: _sliders[slot]?[p] ?? 1.0,
               color: graphFunctionColor(slot),
-              playing: _playing.containsKey((slot, p)),
+              playing: _playing.keys.any((k) => k.$2 == p),
               onPlay: () => _togglePlay(slot, p),
               onType: () => _typeParameter(slot, p),
               onChanged: (v) {
                 _recordGraph();
-                setState(() => _stopPlaying((slot, p)));
-                _appState.setParameter(slot, p, v);
+                setState(() => _stopLetter(p));
+                _setLetter(slot, p, v);
               },
             ),
         ],
@@ -1675,15 +1987,45 @@ class GraphingScreenState extends State<GraphingScreen>
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _functionCard(slot, functions[i], wide: true),
-                  if (params[slot]!.isNotEmpty) _slidersOf(slot, params[slot]!),
+                  // One slider for one letter
+                  if ([
+                    for (final name in params[slot]!)
+                      if (!_hasSliderAbove(slot, name, params)) name
+                  ]
+                      case final own when own.isNotEmpty)
+                    _slidersOf(slot, own),
                 ],
               ),
             ),
           if (functions.isEmpty) _examples(),
-          _functionInput(),
+          KeyedSubtree(key: _inputKey, child: _functionInput()),
         ],
       ),
     );
+  }
+
+  /// How long, how large: what a figure is drawn for.
+  String? _measureOf(int slot, GraphExpression read) {
+    final figure = read.figure;
+    if (figure == null) return null;
+    final v = figureValues(read.withValues(
+        _valuesFor(slot, _written[slot], _named)));
+    if (v != null && figure == GraphFigure.line) {
+      final dx = v[2] - v[0];
+      return dx == 0
+          ? (v[1] == v[3] ? null : 'x = ${shortNumber(v[0], 4)}')
+          : lineText((v[3] - v[1]) / dx, v[0], v[1]);
+    }
+    final size = v == null ? null : figureMeasure(figure, v);
+    if (size == null) return null;
+    final t = AppLocalizations.of(context);
+    final number = shortNumber(size, 4);
+    return switch (figure) {
+      GraphFigure.polygon => '${t.graphToolArea} $number',
+      // `circle(A, 3)` says it already.
+      GraphFigure.circle => v!.length == 3 ? null : 'r = $number',
+      _ => '${t.graphLength} $number',
+    };
   }
 
   static Widget _stretched(bool wide, Widget child) =>
@@ -1697,6 +2039,8 @@ class GraphingScreenState extends State<GraphingScreen>
     final yLabel = 'Y${originalIndex + 1}';
     final color = graphFunctionColor(originalIndex);
     final hidden = _appState.hiddenGraphs.contains(originalIndex);
+    final read = GraphExpression.read(_written[originalIndex]);
+    final measure = _measureOf(originalIndex, read);
     final name = _PlotName(
         _hasOwnSides(funcText.split('{').first) ? '' : yLabel, funcText);
     return Material(
@@ -1761,6 +2105,14 @@ class GraphingScreenState extends State<GraphingScreen>
                       ),
                     ),
                   ),
+                  if (measure != null)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 8),
+                      child: Text(measure,
+                          key: ValueKey('graph-measure-$originalIndex'),
+                          style: TextStyle(
+                              fontSize: 12, color: scheme.onSurfaceVariant)),
+                    ),
                   SizedBox(
                     width: 40,
                     height: 40,
@@ -1950,6 +2302,9 @@ class GraphPainter extends CustomPainter {
   /// The special point whose coordinates are shown.
   final GraphMarker? named;
   final List<String> functions;
+
+  /// [functions] with what they take from each other written out.
+  final List<String>? written;
   final List<int> functionIndices;
   final double scale;
   final double yRatio;
@@ -1964,7 +2319,7 @@ class GraphPainter extends CustomPainter {
   final Map<int, Map<String, double>> parameters;
 
   /// Non-cartesian plot mode (roadmap C5.2) and its expressions. In
-  /// [PlotMode.cartesian] these are ignored and the Y1..Y10 [functions]
+  /// [PlotMode.cartesian] these are ignored and the Y1..Y30 [functions]
   /// are plotted as before. Sampling is owned by [_SampledGraph], and the
   /// painter only transforms cached geometry for the current viewport.
   final PlotMode plotMode;
@@ -1990,6 +2345,7 @@ class GraphPainter extends CustomPainter {
     this.named,
     this.traced,
     required this.functions,
+    this.written,
     required this.functionIndices,
     required this.scale,
     this.yRatio = 1,
@@ -2026,6 +2382,7 @@ class GraphPainter extends CustomPainter {
         named: named,
         traced: traced,
         functions: functions,
+        written: written,
         functionIndices: functionIndices,
         scale: scale,
         yRatio: yRatio,
@@ -2101,9 +2458,11 @@ class GraphPainter extends CustomPainter {
 
       try {
         _plotFunction(canvas, size, i, centerX, centerY, unit, paint);
-        if (i < samples.shapes.length) {
+        // Points are over the figures that they belong to.
+        if (i < samples.shapes.length && samples.shapes[i].points.isEmpty) {
           _drawShape(
-              canvas, size, samples.shapes[i], centerX, centerY, unit, paint);
+              canvas, size, samples.shapes[i], centerX, centerY, unit, paint,
+              GraphExpression.read(func).name);
         }
         // Who reads one curve needs no points of the others.
         if (traced != null && traced != i) continue;
@@ -2112,6 +2471,18 @@ class GraphPainter extends CustomPainter {
       } catch (e) {
         debugPrint('Error plotting function $func: $e');
       }
+    }
+    for (final (i, shape) in samples.shapes.indexed) {
+      if (i >= functions.length || shape.points.isEmpty) continue;
+      _drawShape(
+          canvas,
+          size,
+          shape,
+          centerX,
+          centerY,
+          unit,
+          Paint()..color = getColorForFunction(functionIndices[i]),
+          GraphExpression.read(functions[i]).name);
     }
     final trace = tracePoint;
     if (trace != null && trace.ok) {
@@ -2303,7 +2674,7 @@ class GraphPainter extends CustomPainter {
   }
 
   void _drawShape(Canvas canvas, Size size, GraphShape shape, double centerX,
-      double centerY, double unit, Paint paint) {
+      double centerY, double unit, Paint paint, String? name) {
     Offset at(GraphPoint p) =>
         Offset(centerX + p.x * unit, centerY - p.y * unit * yRatio);
     final path = Path();
@@ -2332,6 +2703,17 @@ class GraphPainter extends CustomPainter {
       }
     }
     canvas.drawPath(path, paint);
+    if (shape.arrow) {
+      for (final line in shape.lines) {
+        final tip = at(line.last), way = tip - at(line.first);
+        if (way.distance < 1) continue;
+        final back = way / way.distance * 12, side = Offset(-back.dy, back.dx) * 0.4;
+        canvas.drawPath(
+            Path()
+              ..addPolygon([tip, tip - back + side, tip - back - side], true),
+            Paint()..color = paint.color);
+      }
+    }
 
     final text = TextPainter(textDirection: TextDirection.ltr);
     for (final p in shape.points) {
@@ -2340,7 +2722,7 @@ class GraphPainter extends CustomPainter {
       canvas.drawCircle(o, 5, Paint()..color = paint.color);
       if (shape.points.length > 12) continue;
       text.text = TextSpan(
-          text: '(${_plain(p.x)}, ${_plain(p.y)})',
+          text: '${name == null ? '' : '$name '}(${_plain(p.x)}, ${_plain(p.y)})',
           style: TextStyle(
               color: ink,
               fontSize: 12,
@@ -2504,7 +2886,7 @@ class GraphPainter extends CustomPainter {
     final cx = size.width / 2 + offset.dx;
     final cy = size.height / 2 + offset.dy;
     return {
-      'functions': functions,
+      'functions': written ?? functions,
       'parameters': [for (final i in functionIndices) parameters[i] ?? const {}],
       'mode': plotMode.name,
       'width': size.width,
@@ -2542,6 +2924,7 @@ class GraphPainter extends CustomPainter {
         oldDelegate.offset != offset ||
         oldDelegate.showAnnotations != showAnnotations ||
         !listEquals(oldDelegate.functions, functions) ||
+        !listEquals(oldDelegate.written, written) ||
         !listEquals(oldDelegate.functionIndices, functionIndices) ||
         oldDelegate.plotMode != plotMode ||
         oldDelegate.parametricX != parametricX ||
@@ -2678,6 +3061,9 @@ class _SampledGraph extends StatefulWidget {
   final int? areaTo;
   final FocusNode traceFocus;
   final ValueNotifier<Set<int>> blank;
+
+  /// Whether a point can be taken there.
+  final bool Function(Offset) movable;
   const _SampledGraph(
       {super.key,
       required this.painter,
@@ -2686,6 +3072,7 @@ class _SampledGraph extends StatefulWidget {
       required this.interacting,
       required this.traceFocus,
       required this.blank,
+      required this.movable,
       this.traceIndex});
   @override
   State<_SampledGraph> createState() => _SampledGraphState();
@@ -2703,6 +3090,7 @@ class _SampledGraphState extends State<_SampledGraph> {
   /// The special points under the mouse and under the last tap.
   GraphMarker? _near, _tapped;
   Offset? _down;
+  bool _hand = false;
   GraphPainter? _painter;
   final _cache = <String, GraphSamples>{};
   GraphSamples _samples = const GraphSamples();
@@ -2939,7 +3327,9 @@ class _SampledGraphState extends State<_SampledGraph> {
 
   /// The curve [index] with its sliders, as a function.
   GraphCurve _curve(int index) => graphFunction(
-      GraphExpression.read(widget.painter.functions[index]).withValues(
+      GraphExpression.read(
+              (widget.painter.written ?? widget.painter.functions)[index])
+          .withValues(
           widget.painter.parameters[widget.painter.functionIndices[index]] ??
               const {}));
 
@@ -3109,13 +3499,22 @@ class _SampledGraphState extends State<_SampledGraph> {
                     return KeyEventResult.handled;
                   },
                   child: MouseRegion(
+                      cursor: _hand
+                          ? SystemMouseCursors.grab
+                          : MouseCursor.defer,
                       onExit: (_) {
                         if (_near != null) setState(() => _near = null);
                       },
                       child: Listener(
                           onPointerHover: (e) {
                             final found = markerAt(e.localPosition, 10);
-                            if (found != _near) setState(() => _near = found);
+                            final hand = widget.movable(e.localPosition);
+                            if (found != _near || hand != _hand) {
+                              setState(() {
+                                _near = found;
+                                _hand = hand;
+                              });
+                            }
                           },
                           onPointerDown: (e) {
                             _down = e.localPosition;

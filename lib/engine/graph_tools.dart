@@ -32,8 +32,9 @@ double neatStep(double pixel) =>
     math.pow(10.0, (math.log(pixel) / math.ln10).floor()).toDouble();
 
 /// Zeros of [f] along [xs]: where it changes its sign, and where it only
-/// touches zero. A pole is none.
-List<double> zerosAlong(GraphCurve f, List<double> xs) {
+/// touches zero. A pole is none. [values] are those at [xs], if known.
+List<double> zerosAlong(GraphCurve f, List<double> xs,
+    {List<double>? values}) {
   final out = <double>[];
   if (xs.length < 3) return out;
   final near = (xs.last - xs.first).abs() * 1e-7;
@@ -41,7 +42,7 @@ List<double> zerosAlong(GraphCurve f, List<double> xs) {
     if (out.isEmpty || (x - out.last).abs() > near) out.add(x);
   }
 
-  final ys = [for (final x in xs) _at(f, x)];
+  final ys = values ?? [for (final x in xs) _at(f, x)];
   // Two curves that lie on each other meet everywhere, which is no point.
   final size = ys.where((y) => y.isFinite).fold(0.0, (m, y) => math.max(m, y.abs()));
   final flat = ys.where((y) => y.isFinite && y.abs() <= 1e-13 * math.max(1, size));
@@ -86,6 +87,9 @@ List<double> zerosAlong(GraphCurve f, List<double> xs) {
     final c = ys[i + 1];
     // The smallest of three on the same side may touch.
     if (c.sign != b.sign || b.abs() > a.abs() || b.abs() > c.abs()) continue;
+    // Where it does, the middle one is well below the higher side: 1/4 for a
+    // parabola, 1/2 for a corner. Two parallel curves are level everywhere.
+    if (b.abs() > 0.9 * math.max(a.abs(), c.abs())) continue;
     var lo = xs[i - 1], hi = xs[i + 1];
     for (var n = 0; n < 80; n++) {
       final p = lo + (hi - lo) / 3, q = hi - (hi - lo) / 3;

@@ -94,6 +94,10 @@ bool isWrittenName(String name) {
   }
   return !_asking.contains(words.first.toLowerCase()) &&
       words.any((w) => w.length > 2) &&
+      // `sum k = 1 to 10 of k^2`
+      !(words.length == 2 && words[1].length == 1 &&
+          const {'sum', 'product', 'summe', 'produkt', 'somme', 'produit', 'suma', 'producto', 'integral', 'limit'}
+              .contains(words[0].toLowerCase())) &&
       // `sin theta = 0.5` is a question
       !_functions.hasMatch(words.first) &&
       // `number of days`, not `x of y`

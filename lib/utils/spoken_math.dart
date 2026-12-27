@@ -121,12 +121,23 @@ final _severalParts = RegExp(
     "(?:(\\s+(?:of|von|der|des|de)\\s+(?=[\\d(\$€£])|\\s*\$)|((?:\\s+of)?\\s+(?:an?\\s+|de\\s+|d['’])?(?=[$_l]{2})))",
     caseSensitive: false);
 
+final _sharedBy = RegExp(
+    '((?<![\\d.])\\d[\\d.]*(?:\\s?[$_l€\$]+)?\\s*[/÷]\\s*)(?:(?:an?\\s+|one\\s+)?(half|third|quarter)|(${_partCounts.join('|')})[\\s-](${_parts.join('|')}))'
+    r'(?:\s+(?:of\s+)?(?:an?\s+)?(\d+(?:\.\d+)?|million|billion|dozen))?(?=\s*(?:$|[-+*/)=]))',
+    caseSensitive: false);
+
 final _half = RegExp('half|${_parts.join('|')}|quarter|halbe[rsn]?|anderthalb|eineinhalb|demie?|medi[ao]', caseSensitive: false);
 
 /// [source] with phrases as formulas. [known] are names with a value, which
 /// are never taken for words.
 String readPhrases(String source, {Set<String> known = const {}}) {
   if (source.length > 300) return source;
+  // `2h15`, as a duration is written in French and on tickets
+  if (!known.contains('h')) {
+    source = source.replaceAllMapped(
+        RegExp(r'(?<![\w.,])(\d{1,3})\s?h\s?([0-5]\d)(?:\s?(?:min|mn|m))?(?![\w.,])'),
+        (m) => '${m[1]} h ${int.parse(m[2]!)} min');
+  }
   // `1_000`, `x := 7`, `5 + 3 =`, `=5+3`
   // `y =` is a definition that is not finished.
   source = source
@@ -137,10 +148,35 @@ String readPhrases(String source, {Set<String> known = const {}}) {
       // `1'000'000`, as written in Switzerland
       .replaceAll(RegExp(r'''(?<=(?<![\d.])\d{1,3}(?:['’]\d{3})*)['’](?=\d{3}(?!\d|\s*["″]))'''), '')
       .replaceFirst(RegExp(r'(?<=^\s*[A-Za-z]\w*(?:\([^()]*\))?\s*):='), '=');
+  // `0.(3)`: the digits in brackets repeat.
+  source = source.replaceAllMapped(RegExp(r'(?<![\w.])(\d+)\.\((\d{1,12})\)(?![\w.(])'), (m) {
+    final nines = '9' * m[2]!.length;
+    return '(${BigInt.parse(m[1]!) * BigInt.parse(nines) + BigInt.parse(m[2]!)}/$nines)';
+  });
+  // `1/half a million`: what comes after the sign is one number.
+  source = source.replaceAllMapped(_sharedBy, (m) {
+    if (known.any((k) => k.length > 3 && m[0]!.contains(k))) return m[0]!;
+    int at(List<String> names, String s) =>
+        names.indexWhere((n) => n.split('|').contains(s.toLowerCase()));
+    final one = m[2]?.toLowerCase();
+    final part = one != null
+        ? '1/${one == 'half' ? 2 : one == 'third' ? 3 : 4}'
+        : '${at(_partCounts, m[3]!) + 2}/${at(_parts, m[4]!) + 3}';
+    final of = switch (m[5]?.toLowerCase()) {
+      null => '',
+      'dozen' => ' * 12',
+      'million' => ' * 10^6',
+      'billion' => ' * 10^9',
+      final number => ' * $number',
+    };
+    return '${m[1]}($part$of)';
+  });
   source = readLocalWords(_halves(source, known), known: known);
   // Before `triple` is taken for the triple product
   source = source.replaceFirst(RegExp(r'^\s*triple\s+(?=[\d$€£][^,]*$)', caseSensitive: false), '3 * ');
   final question = readQuestion(source, known: known);
+  // An answer in words is not to be read again.
+  if (question != null && RegExp(r'^"[^"]*"$').hasMatch(question)) return question;
   if (question != null) source = question;
   source = _mixedNumbers(source);
   if (_numberWord.hasMatch(source)) source = _countedWords(source, known);
@@ -251,15 +287,15 @@ String readPhrases(String source, {Set<String> known = const {}}) {
       .replaceAllMapped(
           RegExp(
               '(?:cube\\s+root|kubikwurzel|dritte\\s+wurzel|racine\\s+cubique|'
-              'ra[íi]z\\s+c[úu]bica)\\s+$_of\\s+$_operand',
+              'ra[íi]z\\s+c[úu]bica)\\s+(?:$_of\\s+$_operand|(\\d+(?:\\.\\d+)?))',
               caseSensitive: false),
-          (m) => 'cbrt(${m[1]})')
+          (m) => 'cbrt(${m[1] ?? m[2]})')
       .replaceAllMapped(
           RegExp(
-              '(?:square\\s+root|root|quadratwurzel|wurzel|racine\\s+carrée|'
-              'racine|ra[íi]z\\s+cuadrada|ra[íi]z)\\s+$_of\\s+$_operand',
+              '(?<!\\d(?:st|nd|rd|th|te|e|\\.)\\s)(?:square\\s+root|root|quadratwurzel|wurzel|racine\\s+carrée|'
+              'racine|ra[íi]z\\s+cuadrada|ra[íi]z)\\s+(?:$_of\\s+$_operand|(\\d+(?:\\.\\d+)?|(?<=[eé]\\s|\\broot\\s|l\\s)\\([^()]*\\)))',
               caseSensitive: false),
-          (m) => 'sqrt(${m[1]})');
+          (m) => 'sqrt(${m[1] ?? m[2]})');
   for (final (words, factor) in const [
     ('half|hälfte|moitié|mitad', '1/2'),
     ('triple|dreifache|das\\s+dreifache', '3'),

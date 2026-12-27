@@ -24,6 +24,20 @@ GraphSamples sample(List<String> functions) => sampleGraph({
     });
 
 void main() {
+  test('thirty parallel curves meet nowhere, and that is seen at once', () {
+    final watch = Stopwatch()..start();
+    final samples = sampleGraph({
+      'functions': [for (var i = 0; i < 30; i++) 'x^2 - $i'],
+      'xMin': -17.5, 'xMax': 17.5, 'yMin': -14.0, 'yMax': 14.0,
+      'width': 800.0, 'scale': 25.0, 'mode': 'cartesian',
+      'annotations': true, 'coarse': false,
+    });
+    expect(samples.markers.expand((m) => m).where((m) => m.kind == 'cross'),
+        isEmpty);
+    // It was 7 s.
+    expect(watch.elapsedMilliseconds, lessThan(2000));
+  });
+
   test('zeros are found where a curve crosses or only touches', () {
     void zeros(String text, List<double> expected) {
       final found = zerosAlong(f(text), along(-8, 8.01));
