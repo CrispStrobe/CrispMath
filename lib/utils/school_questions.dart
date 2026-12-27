@@ -541,6 +541,56 @@ String? _daily(String s) {
     final seconds = int.parse(run[3] ?? '0') * 3600 + int.parse(run[4]!) * 60 + int.parse(run[5]!);
     return '"${_clock(seconds / double.parse(run[1]!))}/${run[2]!.toLowerCase() == 'km' ? 'km' : 'mi'}"';
   }
+  // `9:30 to 17:15 minus 30 min break`: a day at work
+  final work = _re(r'^(?:from |von |de )?(\d{1,2}):([0-5]\d) ?(?:to|until|till|bis|à|a|(-|–)) ?(\d{1,2}):([0-5]\d),? ?'
+          r'(?:-|–|minus|less|without|with|ohne|mit|moins|menos)? ?(\d+) ?(min(?:utes?|uten|utos)?|h|hours?|stunden?|heures?|horas?)(?: (?:of )?(?:break|lunch|pause|mittag|descanso))?$')
+      .firstMatch(s);
+  if (work != null) {
+    int at(int h) => int.parse(work[h]!) * 60 + int.parse(work[h + 1]!);
+    // `17:15 - 8:30 - 30 min` is a sum as it stands.
+    if (work[3] != null && at(1) > at(4)) return null;
+    final whole = (at(4) - at(1)) % 1440;
+    final minutes = whole - int.parse(work[6]!) * (work[7]!.toLowerCase().startsWith('m') ? 1 : 60);
+    if (minutes > 0 && at(1) < 1440 && at(4) <= 1440) return '$minutes min to h + min';
+  }
+  // `350 km at 6.5 l/100km`, `… at 1.75 €/l`
+  final trip = _re('^($_n) ?km(?:,| at| with| bei| mit| à| a| con| x| \\*)? ($_n) ?(?:l|litres?|liters?|liter) ?(?:/|per|pro|auf|aux|a los) ?100 ?km'
+          '(?:(?:,| at| x| \\*| zu| bei| à| a)? ([\$€£])? ?($_n) ?([\$€£])? ?(?:/|per|a|pro|par|por) ?(?:l|litre|liter|litro))?\$')
+      .firstMatch(s);
+  if (trip != null) {
+    final sign = trip[3] ?? trip[5];
+    if (trip[4] == null) return '${trip[1]}*${trip[2]}/100 L';
+    if (sign != null) return '$sign${trip[4]}*${trip[1]}*${trip[2]}/100';
+  }
+  // `80 km/h for 45 min`, `3 h at 80 km/h`, `100 km in 1 h 10 min`
+  const speed = '$_n ?(?:km/h|kmh|kph|mph|m/s|mi/h)';
+  const span = '$_n ?(?:h|hours?|min|minutes?|s|seconds?|stunden?|minuten|heures?|horas?)(?: $_n ?(?:min|minutes?|minuten|s))?';
+  final drive = _re('^($speed) (?:for|für|pendant|durante|during) ($span)\$').firstMatch(s) ??
+      _re('^($span) (?:at|with|mit|bei|à|a) ($speed)\$').firstMatch(s);
+  if (drive != null) {
+    final unit = drive[0]!.contains(_re('mph|mi/h')) ? 'mi' : drive[0]!.contains('m/s') ? 'm' : 'km';
+    return '(${drive[1]!}) * (${drive[2]!}) to $unit';
+  }
+  final drove = _re('^($_n ?(km|mi|miles?|m)) in ($span)\$').firstMatch(s);
+  if (drove != null) {
+    final unit = const {'km': 'km/h', 'm': 'm/s'}[drove[2]!.toLowerCase()] ?? 'mph';
+    return '(${drove[1]}) / (${drove[3]}) to $unit';
+  }
+  // `score 45 of 60`
+  final score = _re('^(?:percentage|percent|score|grade|result|prozent|ergebnis|pourcentage|porcentaje)(?: of)? ($_n) (?:of|out of|from|von|sur|de) ($_n)(?: (?:points?|punkten?|marks?))?\$').firstMatch(s);
+  if (score != null) return '${score[1]}/${score[2]} to %';
+  // `250 g flour for 4 servings, for 6`
+  const eaters = '(?: ?(?:servings?|people|persons?|portions?|guests|personen|portionen|personnes|personas|porciones|cookies|pieces))';
+  final recipe = _re('^($_n) ?([a-z]+)?(?: (?:of )?([a-zà-ÿ]{3,}))? (?:for|serves|für|pour|para) (\\d+)$eaters?'
+          '(?:,| to|;| ->| →)* ?(?:(?:how much )?(?:for|scaled? to|to|für|pour|para) )?(\\d+)$eaters?\$')
+      .firstMatch(s);
+  if (recipe != null) {
+    final unit = recipe[2] == null || CalcUnits.byName(recipe[2]!) != null;
+    // `3 eggs for 4 people to 10`
+    if (unit || recipe[3] == null) {
+      return '${recipe[1]}${unit && recipe[2] != null ? ' ${recipe[2]}' : ''}*${recipe[5]}/${recipe[4]}';
+    }
+  }
   final food = _re('^(?:calories|kcal|kalorien|calorías)(?: (?:of|in|from|von))? (.*\\d.*)\$').firstMatch(s);
   if (food != null) {
     final item = _re('($_n) ?g (?:of )?(?:(fat|fett|lipides|grasa)|(alcohol|alkohol)|(?:carbs?|carbohydrates?|protein|kohlenhydrate|eiweiß|glucides|protéines|proteínas?|sugar|zucker))(?:,|;| and| und)* ?');

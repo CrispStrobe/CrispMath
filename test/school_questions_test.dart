@@ -4,6 +4,7 @@ import 'package:crisp_math/engine/calc/calc_evaluator.dart';
 import 'package:crisp_math/engine/numeric_fallback.dart';
 import 'package:crisp_math/engine/usual_units.dart';
 import 'package:crisp_math/utils/input_notation.dart';
+import 'package:crisp_math/utils/school_questions.dart';
 import 'package:crisp_math/utils/number_separators.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -125,5 +126,33 @@ void main() {
     // Two units, or one that was asked for: as it is.
     expect(inUsualUnit('2 m * 50 cm', '1 m²'), '1 m²');
     expect(inUsualUnit('6 cm * 8 cm in m^2', '0.0048 m²'), '0.0048 m²');
+  });
+
+  test('hours at work, trips, recipes, speeds and scores', () {
+    const cases = {
+      'from 9:30 to 17:15 minus 30 min': '7 h + 15 min',
+      '9:30 - 17:15 - 45 min': '7 h',
+      '8:00 to 16:30 with 1 h lunch': '7 h + 30 min',
+      '22:00 to 6:00 minus 30 min': '7 h + 30 min',
+      '87.50 € + 15% tip split 3 ways': '33.5416666667 EUR',
+      '350 km at 6.5 l/100km': '22.75 L',
+      '350 km at 6.5 l/100km * 1.75 €/l': '39.8125 EUR',
+      '250 g flour for 4 servings, for 6': '375 g',
+      '2 kg potatoes for 5 people for 8': '3.2 kg',
+      '3 eggs for 4 people to 8': '6',
+      '80 km/h for 45 min': '60 km',
+      '3 h at 80 km/h': '240 km',
+      '60 mph for 2 h': '120 mi',
+      '100 mi in 2 h': '50 mph',
+      '12 m in 3 s': '4 m/s',
+      'score 45 out of 60 points': '75%',
+      'radius of the moon': '1737.4 km',
+      '80 kg * gravity on the moon': '129.6 N',
+    };
+    cases.forEach((typed, result) => expect(answer(typed), result, reason: typed));
+    // A sum of times as it stands, and a change of unit
+    expect(readSchoolQuestion('17:15 - 8:30 - 30 min'), isNull);
+    expect(readSchoolQuestion('3 km in m'), isNull);
+    expect(readSchoolQuestion('250 g for 4 servings'), isNull);
   });
 }

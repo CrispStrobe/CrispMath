@@ -217,6 +217,8 @@ void main() {
     await ask('budget = 80');
     expect(await ask('sales / budget - 1 in %'), '15%');
     expect(await ask('Mon: 3.5 h'), '3.5 h');
+    expect(await ask('0.75 as fraction'), '3/4');
+    expect(await ask('3/8 in decimal'), '0.375');
     app.clearHistory();
     for (final n in [
       'm', 'A', 's', 'data', 'v', 'w', 'VAT', 'net', 'start', 'end', //

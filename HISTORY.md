@@ -8,6 +8,9 @@
 - `T2 - T1` of 85 °C and 20 °C is 65 K, `20 °C + 5 K` is 25 °C.
 - In the calculator `net + VAT` with `VAT = 19%` is 19% more, as in the notepad, and `end - start` of
   two stored days was -17 instead of 106 days.
+- `9:30 to 17:15 minus 30 min`, `87.50 € + 15% tip split 3 ways`, `350 km at 6.5 l/100km * 1.75 €/l`,
+  `250 g flour for 4 servings, for 6`, `3 h at 80 km/h`, `100 km in 1 h 10 min`, `score 45 out of 60`,
+  `mass of earth / mass of moon`.
 - `weight = 72 kg` was stored as a force. `density in kg/m^3` works on a page that has an m.
 - `power * hours` is in Wh, `distance / time` in km/h, `0.1 l/m^2` stays litres per square metre, and a
   time of day has no thousandths.

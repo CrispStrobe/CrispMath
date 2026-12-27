@@ -99,6 +99,8 @@ String withoutRemarks(String source, bool Function(String) isKnown) =>
       RegExp('((?<![A-Za-z_\\d.])\\d+(?:\\.\\d+)?\\s?(?:([$_l]{1,4})|[\$€£¥])|[\$€£¥]\\d+(?:\\.\\d+)?)'
           '\\s+([$_l]{3,})(?=\\s*(?:[-+*/×÷)]|\$))'),
       (m) => m[2] != null && !isKnown(m[2]!) ||
+              // `0.75 as fraction`, `3/8 in decimal`: no attosecond, no inch
+              const {'as', 'in', 'to', 'at', 'a', 'of', 'en', 'im', 'by', 'mal'}.contains(m[2]) ||
               isKnown(m[3]!) ||
               const {'per', 'pro', 'each', 'off', 'left', 'later', 'ago'}.contains(m[3]!.toLowerCase())
           ? m[0]!

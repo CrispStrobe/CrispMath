@@ -659,6 +659,11 @@ String? _bill(String s) {
   }
   final taxed = _re('^$tax\\s+(?:of\\s+|von\\s+|de\\s+)?$rate\\s+(?:on|for|of|auf|für|sur|sobre)\\s+$_amount\$').firstMatch(s);
   if (taxed != null) return '${taxed[1]}% of ${taxed[2]}';
+  // `87.50 € + 15% tip split 3 ways`
+  final dinner = _re('^$_amount\\s*(?:\\+|plus|with|and|mit|und|avec|con)\\s*$rate(?:\\s+$extra)?,?\\s+'
+              '(?:(?:split|divided|shared|geteilt|partagé|dividido)\\s+)(?:(?:by|between|among|durch|unter|par|entre)\\s+)?(\\d+)$people\$')
+      .firstMatch(s);
+  if (dinner != null) return '(${dinner[1]} + ${dinner[2]}%) / ${dinner[3]}';
   final turned = _re('^$_amount\\s+split\\s+(\\d+)\\s+ways?(\\s.*)?\$').firstMatch(s);
   if (turned != null) return _bill('split ${turned[1]} by ${turned[2]} ways${turned[3] ?? ''}');
   final split = _re('^(?:split|divide|teile|partager|dividir)\\s+$_amount\\s+'
@@ -1469,6 +1474,11 @@ final _ofPlanet = _re('(?<![$_l])(?:the\\s+)?(mass|radius|gravity|density|'
     'masse|gravitation|schwerkraft|dichte|gravité|densité|masa|radio|gravedad|densidad)'
     "\\s+(?:of|on|der|des|von|vom|auf\\s+der|auf|de|du|en)\\s+(?:the\\s+|der\\s+|la\\s+|l')?"
     '(${_planet.keys.join('|')})(?![$_l])');
+/// The two that are no planets
+final _ofMoon = _re('(?<![$_l])(?:the\\s+)?(mass|radius|gravity|masse|schwerkraft|gravité|masa|radio|gravedad)'
+    "\\s+(?:of|on|der|des|von|vom|auf\\s+dem|de|du|en|del)\\s+(?:the\\s+|la\\s+|l')?"
+    '(moon|sun|mond(?:es)?|sonne|lune|soleil|luna|sol)(?![$_l])');
+
 /// `mass of the electron`, `mass of a proton`
 final _ofParticle = _re('(?<![$_l])(?:the\\s+)?(?:rest\\s+)?(?:mass|masse|masa)\\s+(?:of|von|vom|de|del|du|des|der|eines)\\s+'
     "(?:the\\s+|an?\\s+|der\\s+|la\\s+|une?\\s+|l'\\s*|l\\s+)?(ele[ck]?trone?s?|électron|electrón|protone?s?|protón|"
@@ -1519,6 +1529,15 @@ String _constants(String s) {
       .replaceAll(_re("(?<![$_l])(?:the )?(?:speed of sound|schallgeschwindigkeit|vitesse du son|velocidad del sonido)(?![$_l])"), '343.2 m/s')
       .replaceAllMapped(_farAway, (m) =>
           _re('^(?:moon|mond|lun)').hasMatch(m[1]!) ? '(384400 km)' : '(149597870.7 km)');
+  s = s.replaceAllMapped(_ofMoon, (m) {
+    final moon = _re('^(?:moon|mond|lun)').hasMatch(m[2]!);
+    final what = m[1]!.toLowerCase();
+    return what.startsWith('mas')
+        ? (moon ? '(7.342e22 kg)' : '(1.98847e30 kg)')
+        : what.startsWith('rad')
+            ? (moon ? '(1737.4 km)' : '(695700 km)')
+            : (moon ? '(1.62 m/s^2)' : '(274 m/s^2)');
+  });
   var out = s.replaceAllMapped(_ofPlanet, (m) {
     final what = m[1]!.toLowerCase();
     final property = what.startsWith('mas')

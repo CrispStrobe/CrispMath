@@ -39,6 +39,9 @@ void main() {
     // A name of the page is multiplied.
     expect(withoutRemarks('2 h rate', known), '2 h rate');
     expect(withoutRemarks('3 foo bar', known), '3 foo bar');
+    // No attoseconds and no inches
+    expect(withoutRemarks('0.75 as fraction', (w) => w == 'as'), '0.75 as fraction');
+    expect(withoutRemarks('3/8 in decimal', (w) => w == 'in'), '3/8 in decimal');
   });
 
   test('a label before a colon, and a question before one', () {
