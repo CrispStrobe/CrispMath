@@ -38,9 +38,22 @@ final _rate = RegExp(r'^\s*\(?\s*[\d.]+\s*([A-Za-z]+)\s*\)?\s*/\s*\(?\s*(?:[\d.]
 
 /// `50 g/day` for `0.0000005787 kg/s`
 String? rateAsTyped(String source, String result) {
+  final typed = source;
+  source = source.replaceFirst(RegExp(r'\sper\s(?=(?:\d+\s?)?[A-Za-z]+\s*$)'), '/');
+  // `6 L per 100 km`: how much a car takes
+  if (typed != source && RegExp(r'^\s*[\d.]+\s*[lL]\s*/\s*100\s?km\s*$').hasMatch(source)) {
+    final taken = ExtendedCalculator.evaluate('($source) to L/100km');
+    if (!taken.isError) return taken.text;
+  }
   final m = _rate.firstMatch(source);
   // `12 V / 3 A` has a unit of its own.
-  if (m == null || m[1] == m[2] || !RegExp(r' \S*[/²³^]').hasMatch(result)) return null;
+  if (m == null ||
+      m[1] == m[2] ||
+      !RegExp(r' \S*[/²³^]').hasMatch(result) &&
+          // `0.1 L/m^2` of paint is no length.
+          !(RegExp(r'^m?[lL]$').hasMatch(m[1]!) && RegExp('[2²]').hasMatch(m[2]!))) {
+    return null;
+  }
   final unit = '${m[1]}/${m[2]}';
   if (result.endsWith(' $unit')) return null;
   final own = UnitExpressionEvaluator.tryEvaluate('$source in $unit');
@@ -63,6 +76,12 @@ String? _areaAsTyped(String source, String result) {
 
 /// [result] of [source] in the unit that people use for it.
 String inUsualUnit(String source, String result) {
+  // `5 km / 25 min` is a speed in km/h.
+  final slow = RegExp(r'^-?[\d.]+ (km|mi)/min$').firstMatch(result);
+  if (slow != null && !RegExp(r'[A-Za-z]\s*/\s*min|\s(?:in|to|as|per)\s').hasMatch(source)) {
+    final speed = ExtendedCalculator.evaluate('($source) to ${slow[1] == 'km' ? 'km/h' : 'mph'}');
+    if (!speed.isError) return speed.text;
+  }
   final unit = usualUnit(source, result);
   if (unit == null) {
     return _areaAsTyped(source, result) ?? rateAsTyped(source, result) ?? result;

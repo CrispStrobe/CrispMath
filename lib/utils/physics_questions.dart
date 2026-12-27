@@ -94,6 +94,12 @@ String? readPhysics(String s) {
           ? rest.replaceFirstMapped(RegExp(r'([/*])\s*(\d.*)$'), (m) => '${m[1]} (${m[2]})')
           : null;
     }
+    // `weight = 72 kg`, `weight: 72 kg`: a name for it, not the force
+    if (found.length == 1 &&
+        RegExp('^[^\\d]*[=:]').hasMatch(s) &&
+        !_re('^(?:$names) (?:of|von|de) ').hasMatch(s)) {
+      return null;
+    }
     for (final formula in formulas) {
       final read = _fill(formula, found);
       if (read == null) continue;

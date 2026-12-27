@@ -21,6 +21,8 @@
 
 import 'package:flutter/material.dart';
 
+import '../engine/notepad_evaluator.dart' show isNotepadTitle;
+
 class SyntaxHighlightingController extends TextEditingController {
   SyntaxHighlightingController({super.text});
 
@@ -78,8 +80,17 @@ class SyntaxHighlightingController extends TextEditingController {
     final headingStyle = _headingStyle;
 
     // Check for heading prefix.
-    if (text.trimLeft().startsWith('## ')) {
-      return TextSpan(text: text, style: headingStyle);
+    if (isNotepadTitle(text.trimLeft())) {
+      // The title is what counts, the sign before it steps back.
+      final at = text.indexOf(' ', text.indexOf('#')) + 1;
+      return TextSpan(style: headingStyle, children: [
+        TextSpan(
+            text: text.substring(0, at),
+            style: TextStyle(
+                color: headingStyle.color?.withValues(alpha: 0.35),
+                fontWeight: FontWeight.normal)),
+        TextSpan(text: text.substring(at)),
+      ]);
     }
 
     // Check for full-line comment.

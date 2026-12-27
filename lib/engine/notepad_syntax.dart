@@ -409,6 +409,10 @@ ParsedNotepadLine classifyNotepadLine(
   if (trimmed.startsWith('## ')) {
     return ParsedNotepadLine.heading(trimmed.substring(3).trim());
   }
+  // `# Trip to Rome` is a title as in Markdown, `# python style` a comment.
+  if (isNotepadTitle(trimmed)) {
+    return ParsedNotepadLine.heading(trimmed.substring(2).trim());
+  }
   if (_dividerRegex.hasMatch(trimmed)) {
     return ParsedNotepadLine.divider();
   }
@@ -498,7 +502,7 @@ ParsedNotepadLine classifyNotepadLine(
 
   // Bare total words, `total`, `Subtotal:`, `Summe`.
   final word = stripped.replaceFirst(RegExp(r'\s*[:=]$'), '').toLowerCase();
-  if (_totalWords[word] case final kind?) {
+  if (_totalWords[word] ?? (_totalOf.hasMatch(word) ? 'total' : null) case final kind?) {
     return ParsedNotepadLine.aggregate(kind,
         word: stripped.replaceFirst(RegExp(r'\s*[:=]$'), ''));
   }
@@ -1129,6 +1133,17 @@ Map<int, ({int end, String name, bool outputVariable})> _lexicalSyntaxBindings(
         outputVariable: false,
       ),
   };
+  // `density in kg/m^3`: a unit, whatever the page says of m
+  if (_targetUnit.firstMatch(source) case final target?) {
+    final words = RegExp('[A-Za-zµ]+').allMatches(target[1]!).toList();
+    if (words.every((w) => CalcUnits.byName(w[0]!) != null)) {
+      final from = target.end - target[1]!.length;
+      for (final w in words) {
+        bindings.putIfAbsent(from + w.start,
+            () => (end: from + w.end, name: w[0]!, outputVariable: false));
+      }
+    }
+  }
   // `50 km/h * 90 min` and `5 m/s^2`: hours and seconds, right after a unit
   for (final m in _perTime.allMatches(source)) {
     for (final (group, start) in [(1, m.start), (2, m.end - m[2]!.length)]) {
@@ -1444,7 +1459,13 @@ Set<String> freeVariablesOfLine(
 final _toSeveralUnits = RegExp(
     r'\d.*\s(?:to|in|as)\s+[A-Za-z]+(?:(?:\s*\+\s*|\s+and\s+)[A-Za-z]+)+\s*$');
 
-/// `today + 3 days`
+/// `# Trip to Rome` and `## Hotels` begin a section, `# a comment` does not.
+bool isNotepadTitle(String line) =>
+    line.startsWith('## ') ||
+    RegExp(r'^# +[A-ZÀ-ÖØ-Þ0-9][^=;{}]*$').hasMatch(line);
+
+final _targetUnit = RegExp(
+    r'\s(?:in|to)\s+([A-Za-zµ]+(?:\^?[23²³])?(?:\s?[/*·]\s?[A-Za-zµ]+(?:\^?[23²³])?)+)$');
 const _ofPolynomials = {'polydiv', 'polygcd', 'polyresultant', 'polydiscriminant'};
 final _curveCall = RegExp('\\b(?:${curveFunctions.join('|')})\\(');
 

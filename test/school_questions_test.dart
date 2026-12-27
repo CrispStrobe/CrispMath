@@ -112,6 +112,7 @@ void main() {
     near('half life 5730 years 25%', 11460, unit: 'yr');
     near('tiles 30x30 cm for 12 m2', 134);
     expect(answer('pace 10k in 50:00'), '5:00/km');
+    expect(answer('5 km in 27:30'), '5:30/km');
     expect(answer('marathon at 5:00/km'), '3:30:59');
     expect(answer('marathon in 4:00'), '5:41/km');
     near('celsius to fahrenheit 37', 98.6, unit: '°F');

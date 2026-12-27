@@ -256,6 +256,7 @@ class AppState extends ChangeNotifier {
   static const _kThemeMode = 'crisp.themeMode';
   static const _kHistory = 'crisp.history';
   static const _kVariables = 'crisp.variables';
+  static const _kPercentVariables = 'crisp.percentVariables';
   static const _kFunctions = 'crisp.functions';
   static const _kHiddenGraphs = 'crisp.hiddenGraphs';
   static const _kParameters = 'crisp.parameters';
@@ -576,6 +577,12 @@ class AppState extends ChangeNotifier {
         } catch (e) {
           debugPrint('STATE: failed to parse variables: $e');
         }
+        try {
+          final map = jsonDecode(_prefs!.getString(_kPercentVariables) ?? '{}') as Map;
+          for (final MapEntry(:key, :value) in map.entries) {
+            if (userVariables.containsKey(key)) percentVariables['$key'] = '$value';
+          }
+        } catch (_) {}
       }
       final funcJson = _prefs!.getString(_kFunctions);
       if (funcJson != null) {
@@ -1599,6 +1606,8 @@ class AppState extends ChangeNotifier {
 
   void _persistVariables() {
     _prefs?.setString(_kVariables, jsonEncode(userVariables));
+    percentVariables.removeWhere((name, _) => !userVariables.containsKey(name));
+    _prefs?.setString(_kPercentVariables, jsonEncode(percentVariables));
   }
 
   void _persistFunctions() {
@@ -1654,8 +1663,17 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  void setVariable(String name, String value) {
+  /// Variables that were written as a percentage, `tax` as `8%`: `price + tax`
+  /// is 8% more, as `price + 8%` is.
+  final Map<String, String> percentVariables = {};
+
+  void setVariable(String name, String value, {String? percent}) {
     userVariables[name] = value;
+    if (percent != null) {
+      percentVariables[name] = percent;
+    } else {
+      percentVariables.remove(name);
+    }
     _refreshLinkedGraphs();
     _persistVariables();
     _notify({AppStateDomain.variables});
@@ -1666,6 +1684,7 @@ class AppState extends ChangeNotifier {
   void removeVariable(String name) {
     if (userVariables.containsKey(name)) {
       userVariables.remove(name);
+      percentVariables.remove(name);
       _refreshLinkedGraphs();
       _persistVariables();
       _notify({AppStateDomain.variables});

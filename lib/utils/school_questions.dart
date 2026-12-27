@@ -535,6 +535,12 @@ String? _daily(String s) {
             : a * 60 + b;
     return '"${_clock(seconds / double.parse(km))}/km"';
   }
+  // `5 km in 27:30`
+  final run = _re(r'^(?:run |ran |pace )?(\d+(?:\.\d+)?) ?(km|mi|miles?|meilen) in (?:(\d{1,2}):)?(\d{1,2}):(\d\d)$').firstMatch(s);
+  if (run != null) {
+    final seconds = int.parse(run[3] ?? '0') * 3600 + int.parse(run[4]!) * 60 + int.parse(run[5]!);
+    return '"${_clock(seconds / double.parse(run[1]!))}/${run[2]!.toLowerCase() == 'km' ? 'km' : 'mi'}"';
+  }
   final food = _re('^(?:calories|kcal|kalorien|calorías)(?: (?:of|in|from|von))? (.*\\d.*)\$').firstMatch(s);
   if (food != null) {
     final item = _re('($_n) ?g (?:of )?(?:(fat|fett|lipides|grasa)|(alcohol|alkohol)|(?:carbs?|carbohydrates?|protein|kohlenhydrate|eiweiß|glucides|protéines|proteínas?|sugar|zucker))(?:,|;| and| und)* ?');

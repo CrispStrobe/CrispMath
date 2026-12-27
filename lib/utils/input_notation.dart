@@ -5,6 +5,7 @@
 // `x + y = 3, x - y = 1`, `10 choose 3`.
 
 import 'everyday_questions.dart';
+import '../engine/calc/calc_convert.dart' show hasMeaning;
 import '../engine/ode_question.dart';
 import 'given_values.dart';
 import 'postfix_notation.dart';
@@ -36,6 +37,54 @@ final _defines = RegExp(r'^(\s*[A-Za-z_]\w*\s*:?=\s*)([^=]+)$');
 /// [known] are the names that have a value, [functions] those the person has
 /// defined, which are never taken for something else. With [anyFunction]
 /// `f'(2)` is a derivative without knowing whether there is an f.
+const _amountUnit = r'(?:[$€£¥]|[A-Za-zµ]+(?:\^?[23²³])?(?:/[A-Za-zµ]+)?)';
+final _timesQuantity = RegExp('(?<![\\w.])((?:\\d[\\d.,]*) ?$_amountUnit) x (?=[\$€£¥]?\\d)');
+final _perNoun = RegExp(
+    r'(?<=\d) ?(€|\$|£|¥|[A-Za-z]{1,9}|) ?(?:(?:per|pro|je|par|por) |/ ?)([A-Za-zÀ-ÿ]{3,})(?![\w(^²³])');
+
+String _plain(double value) =>
+    value.toStringAsFixed(6).replaceFirst(RegExp(r'\.?0+$'), '');
+
+/// `120 € per night` is 120 € for what is counted, `1.5 kg x 2.99 €/kg` a
+/// product.
+String _perHead(String source, Set<String> known) => source
+    // `sales / budget - 1 in %` has no inch
+    .replaceFirst(RegExp(r'(?<=[\w)]) in %\s*$'), ' to %')
+    // `1000 € * 3% p.a.`
+    .replaceAll(RegExp(r'(?<=\d ?%) (?:p\. ?a\.|p\.a\b)(?!\w)'), '')
+    // `interest = 2% per year` is a rate and no frequency.
+    .replaceFirst(
+        RegExp(r'(?<=^\s*(?:[A-Za-zÀ-ÿ][\wÀ-ÿ ]*=\s*)?\d+(?:\.\d+)?\s*%)(?: (?:per|a|pro|im|par|por) (?:year|month|jahr|monat|an|mois|año|mes)| p\.? ?a\.?| annually)\s*$',
+            caseSensitive: false),
+        '')
+    // `5:30 min/km` as `5.5 min/km`
+    .replaceAllMapped(
+        RegExp(r'(?<![\d:.]|(?:marathon|\dk) (?:at|bei|mit|à) )(\d{1,2}):([0-5]\d) ?(?:min(?:utes)?)? ?(?:/|per ) ?(km|mi|mile)(?![\w²³^"]| (?:in|to) )'),
+        (m) => '${_plain(int.parse(m[1]!) + int.parse(m[2]!) / 60)} min/${m[3]}')
+    // `10 km at 5.5 min/km`
+    .replaceFirstMapped(
+        RegExp(r'^(\s*(?:run )?)(\d+(?:\.\d+)? ?(?:km|mi|miles)) (?:at|bei|mit|à|a|x) (?=[\d.]+ min/(?:km|mi))'),
+        (m) => '${m[2]} * ')
+    // Litres, `0.1 l/m^2`
+    .replaceAllMapped(RegExp(r'(?<=\d ?)l(?=/m(?:\^?2|²)(?!\w))'), (_) => 'L')
+    .replaceAllMapped(_timesQuantity, (m) => '${m[1]} * ')
+    .replaceAllMapped(_perNoun, (m) {
+      final noun = m[2]!.toLowerCase(), unit = m[1]!;
+      final money = unit.isNotEmpty && !RegExp('[A-Za-z]').hasMatch(unit) ||
+          const {'EUR', 'USD', 'GBP', 'CHF'}.contains(unit) ||
+          RegExp(r'[$€£¥]\s?[\d.,]+$').hasMatch(source.substring(0, m.start));
+      if (!money && !(unit.isNotEmpty && hasMeaning(unit)) ||
+          known.contains(m[2]) ||
+          hasMeaning(m[2]!) ||
+          hasMeaning(noun) ||
+          hasMeaning(noun.replaceFirst(RegExp(r's$'), '')) ||
+          const {'cent', 'annum', 'capita', 'unit', 'jahr', 'monat', 'woche', 'tag', 'stunde', 'heure',
+            'jour', 'mois', 'semaine', 'hora', 'año', 'mes', 'semana'}.contains(noun)) {
+        return m[0]!;
+      }
+      return m[0]!.startsWith(' ') && unit.isNotEmpty ? ' $unit' : unit;
+    });
+
 String readNotation(String source,
     {Set<String> known = const {},
     Set<String> functions = const {},
@@ -88,6 +137,7 @@ String readNotation(String source,
       .replaceAllMapped(
           RegExp(r'(?<![\w.,$€£])(\d[\d.,]*)\s?(k|K|M|bn|B|[Mm]io|[Mm]rd)\.?\s?([$€£]|(?:EUR|USD|GBP|CHF)\b)'),
           (m) => '(${m[1]} ${_shortNumbers[m[2]!.toLowerCase()]}) ${m[3]}');
+  source = _perHead(source, known);
   // `€ 45`
   source = source.replaceAll(RegExp(r'(?<=[€£¥$])[ \u00a0]+(?=\d)(?<!\d\s?[€£¥$][ \u00a0]+)'), '');
   if (!known.contains('avg') && !functions.contains('avg')) {

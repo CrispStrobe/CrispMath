@@ -865,7 +865,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
         if (extended != null) {
           return extended.isError
               ? wrong(extended.text, ours: true)
-              : shown(rateAsTyped(text, extended.text) ?? extended.text);
+              : shown(_inUsualUnit(text, extended.text));
         }
       }
       // The preview runs on the UI thread between keystrokes. Work the
@@ -1969,7 +1969,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
           setState(() {
             _record(
                 LatexConversionUtils.latexToReadable(expression),
-                rateAsTyped(trimmed, extended.text) ?? extended.text,
+                _inUsualUnit(trimmed, extended.text),
                 ansValue: extended.raw, resultEvidence: extended.evidence);
             _finishSubmittedInput(justCalculated: true, clearPreview: true);
           });
@@ -2374,8 +2374,19 @@ class CalculatorScreenState extends State<CalculatorScreen>
         : '${rememberName(defined.name)}${withIdentifiers(defined.rest, known)}';
   }
 
+  /// [result] of [source] in the unit that people use for it, whatever its
+  /// names stand for.
+  String _inUsualUnit(String source, String result) => inUsualUnit(
+      withValues(source, _appState.userVariables), result);
+
   String _readNotation(String input) {
-    final text = _readNames(input);
+    final text = withPercentages(_readNames(input), _appState.percentVariables);
+    // `weight of 72 kg` asks, even when a weight is stored.
+    final asked = RegExp(r'^\s*([^\W\d_]+) of \d').firstMatch(text);
+    if (asked != null && _appState.userVariables.containsKey(asked[1])) {
+      final read = readNotation(text);
+      if (read != text) return read;
+    }
     // `3 g` is three times g once there is a g.
     final lone = UnitExpressionEvaluator.loneQuantity.firstMatch(text);
     if (lone != null &&
@@ -2391,11 +2402,15 @@ class CalculatorScreenState extends State<CalculatorScreen>
     final read = _inNotation(text);
     // `180 € / 4 nights`, but `5 apples * 3` stays algebra.
     if (RegExp('[€\$£¥]').hasMatch(text)) {
-      final counted = withoutCounted(
-          text,
-          (word) =>
-              hasMeaning(word) || _appState.userVariables.containsKey(word));
+      bool known(String word) =>
+          hasMeaning(word) || _appState.userVariables.containsKey(word);
+      final counted = withoutRemarks(withoutCounted(text, known), known);
       if (counted != text) return _readNotationOf(counted);
+    }
+    // `Mon: 3.5 h`
+    if (RegExp(r'^\s*[^\W\d_]{3}[^:=]*: +[\$€£¥]?\d|^\s*[A-Z]\d: +\d').hasMatch(text)) {
+      final amount = withoutAmountLabel(text, hasMeaning);
+      if (amount != null && amount != text) return _readNotationOf(amount);
     }
     if (_unknownWords(read).isEmpty &&
         !RegExp(r'\btriple\s').hasMatch(read)) {
@@ -2405,6 +2420,15 @@ class CalculatorScreenState extends State<CalculatorScreen>
     final values = withValues(text, _appState.userVariables);
     if (values != text) {
       final again = readNotation(values);
+      if (_unknownWords(again).isEmpty) return again;
+    }
+    // `7 h + 2 h break`
+    final plain = withoutRemarks(
+        text,
+        (word) =>
+            hasMeaning(word) || _appState.userVariables.containsKey(word));
+    if (plain != text) {
+      final again = _readNotationOf(plain);
       if (_unknownWords(again).isEmpty) return again;
     }
     // `gas 45 L at 1.75 €/L`: the words are what the amount is for.
@@ -2471,8 +2495,11 @@ class CalculatorScreenState extends State<CalculatorScreen>
         final text = date
             ? valueExpression.trim()
             : rateAsTyped(valueExpression, extended.text) ?? extended.text;
+        final typed = valueExpression.trim();
         _appState.setVariable(
-            name, text == extended.text ? extended.raw ?? text : text);
+            name, text == extended.text ? extended.raw ?? text : text,
+            percent:
+                RegExp(r'^\d+(?:\.\d+)?\s*%$').hasMatch(typed) ? typed : null);
         setState(() {
           _record(
               originalExpression, "Stored $shown = $text");
