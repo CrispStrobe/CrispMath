@@ -33,7 +33,7 @@ String? usualUnit(String source, String result) {
 const _factors = {'km/h': 3.6, 'mph': 3600 / 1609.344, 'kWh': 1 / 3.6e6, 'Wh': 1 / 3600};
 
 /// `100 g / 2 day` or `8 L / 100 km`, perhaps times a number
-final _rate = RegExp(r'^\s*\(?\s*[\d.]+\s*([A-Za-z]+)\s*\)?\s*/\s*\(?\s*(?:[\d.]+\s*)?([A-Za-z]+)\s*\)?'
+final _rate = RegExp(r'^\s*\(?\s*[\d.]+\s*([A-Za-z]+)\s*\)?\s*/\s*\(?\s*(?:[\d.]+\s*)?([A-Za-z]+(?:\^?[23²³])?)\s*\)?'
     r'(?:\s*[*/]\s*[\d.]+)?\s*$');
 
 /// `50 g/day` for `0.0000005787 kg/s`
@@ -49,10 +49,24 @@ String? rateAsTyped(String source, String result) {
   return other.isError ? null : other.text;
 }
 
+/// `48 cm²` for the `0.0048 m²` of `6 cm * 8 cm`: one unit of length was typed,
+/// and no other. Null if there are more, or it is the result's.
+String? _areaAsTyped(String source, String result) {
+  final power = RegExp(r'^-?[\d.]+(?:e[+-]?\d+)? m(?:\^?([23])|([²³]))$').firstMatch(result);
+  if (power == null || RegExp(r'\s(?:in|to|as)\s+[A-Za-z]|->|→|%').hasMatch(source)) return null;
+  final words = {for (final w in RegExp(r'(?<=[\d\s)])[A-Za-zµ]+').allMatches(source)) w[0]!};
+  if (words.length != 1 || !const {'mm', 'cm', 'dm', 'km', 'in', 'ft', 'yd', 'mi'}.contains(words.single)) return null;
+  final n = power[1] ?? (power[2] == '²' ? '2' : '3');
+  final own = ExtendedCalculator.evaluate('($source) to ${words.single}^$n');
+  return own.isError ? null : own.text;
+}
+
 /// [result] of [source] in the unit that people use for it.
 String inUsualUnit(String source, String result) {
   final unit = usualUnit(source, result);
-  if (unit == null) return rateAsTyped(source, result) ?? result;
+  if (unit == null) {
+    return _areaAsTyped(source, result) ?? rateAsTyped(source, result) ?? result;
+  }
   final factor = _factors[unit];
   if (factor == null) {
     final time = ExtendedCalculator.evaluate('$result to $unit');

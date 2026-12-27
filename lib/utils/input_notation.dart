@@ -94,6 +94,15 @@ String readNotation(String source,
     source = source.replaceAll(
         RegExp(r'(?<![\w.])avg(?=\s*[\d(\[]|\s+of\s)', caseSensitive: false), 'average');
   }
+  // `f(3) if f(x) = x^2 + 1`
+  final given = RegExp(r'^\s*([A-Za-z])\(([^()=]+)\)\s*,?\s+(?:if|when|for|where|with|wenn|für|mit|si|avec|con)\s+\1\(([a-z])\)\s*=\s*([^=]+)$')
+      .firstMatch(source);
+  if (given != null) {
+    final body = given[4]!.trim().replaceAll(
+        RegExp('(?<![A-Za-z_])${given[3]}(?![A-Za-z_\\d(])'), '(${given[2]!.trim()})');
+    // `2(3)` is a product as `2x` is one.
+    source = body.replaceAll(RegExp(r'(?<=[\d)])(?=\()(?<![A-Za-z_]\d*)'), '*');
+  }
   source = _withValues(source, functions);
   // Before `square 2` in `complete the square 2x^2` becomes a power, and
   // before `y = x^2 at x = 3` is a definition
@@ -372,6 +381,14 @@ String? _differential(String text) {
           caseSensitive: false)
       .firstMatch(text);
   final equation = (asked?[1] ?? asked?[2] ?? text).trim();
+  // `dy/dx x^2 + y^2 = 25`, `dy/dx if x^2 + y^2 = 25`
+  final slope = RegExp(r'^d\s*y\s*/\s*d\s*x\s+(?:(?:of|for|if|when|from|von|für|de)\s+)?(?![-+*/=^])([^=]+=[^=]+)$')
+      .firstMatch(equation)?[1];
+  if (slope != null &&
+      RegExp(r'(?<![A-Za-z])x').hasMatch(slope) &&
+      RegExp(r'y(?![A-Za-z])').hasMatch(slope)) {
+    return 'implicitdiff($slope)';
+  }
   return OdeQuestion.looksLikeOne(equation) ? 'dsolve($equation)' : null;
 }
 
@@ -546,7 +563,8 @@ class _Reader {
         .firstMatch(text);
     if (m == null || RegExp(r'^[=*/^+,)]').hasMatch(m[1]!)) return null;
     final f = _unwrapped(m[1]!);
-    return 'taylor($f, ${_variable(f)}, ${m[2] ?? 0}, ${m[3] ?? 5})';
+    // Up to and with x^5; the call names the first power that is left out.
+    return 'taylor($f, ${_variable(f)}, ${m[2] ?? 0}, ${int.parse(m[3] ?? '5') + 1})';
   }
 
   /// `∫x^2 dx`, `∫_0^1 x^2 dx`, `integral of x^2 from 0 to 1`
@@ -730,6 +748,7 @@ class _Reader {
                 (m) => '(${values[m[0]]})');
       }
     }
+    if (_twoCurves(text) ?? _alongCurve(text) case final asked?) return asked;
     const the = r'^(?:(?:the|die|der|das|den|les?|la|los|las|el)\s+)?';
     const of = r"\s+(?:(?:of|to|von|an|de|du|à|a|para)\s+)?";
     for (final (words, form) in _curveWords) {
@@ -805,6 +824,64 @@ class _Reader {
     return null;
   }
 
+  /// A function as it is asked about: `y = x^2` as `x^2`, `f` as `f(x)`
+  String? _bodyOf(String f) {
+    f = f
+        .replaceFirst(RegExp(r'^(?:the\s+)?(?:curves?|graphs?|functions?|kurven?|courbes?|curvas?)\s+(?:of\s+)?', caseSensitive: false), '')
+        .replaceFirst(RegExp(r'^(?:[A-Za-z]\(x\)|y)\s*=\s*'), '')
+        .trim();
+    if (functions.contains(f)) return '$f(x)';
+    return f.isEmpty || RegExp(r'[=<>;]|(?<!\w)(?:and|und|et|from|to|von|bis)(?!\w)').hasMatch(f) ? null : f;
+  }
+
+  static const _span = r'(?:,?\s+(?:from|between|on|von|zwischen|auf|de|entre)\s+(?:x\s*=\s*)?(\S+)\s+(?:to|and|bis|und|à|et|a|y)\s+(?:x\s*=\s*)?(\S+))';
+
+  /// `area between x^2 and x`, with a range or without
+  String? _twoCurves(String text) {
+    final m = RegExp(
+            r'^(?:(?:the|die|der|l|la|el)\W+)?(?:area|region|fläche|flächeninhalt|aire|área)\s+(?:(?:enclosed|bounded|between|zwischen|entre|délimitée|comprendida)\s*(?:by|between|entre|par|por)?)\s+'
+            '(\\S.*?)\\s*(?:,|\\s(?:and|und|et|y))\\s+(\\S.*?)$_span?\$',
+            caseSensitive: false)
+        .firstMatch(text);
+    if (m == null) return null;
+    final f = _bodyOf(m[1]!), g = _bodyOf(m[2]!);
+    if (f == null || g == null || !{..._names(f), ..._names(g)}.contains('x')) return null;
+    return 'areabetween($f, $g${m[3] == null ? '' : ', ${m[3]}, ${m[4]}'})';
+  }
+
+  /// `arc length of x^2 from 0 to 1`, `average rate of change of x^2 from 1 to
+  /// 3`, `implicit derivative of x^2 + y^2 = 25`, `gradient of x^2 + y^2`
+  String? _alongCurve(String text) {
+    final implicit = RegExp(
+            r"^(?:(?:implicit(?:ly)?\s+(?:derivative|differentiation|differentiate|diff)|implizite\s+ableitung|dérivée\s+implicite|derivada\s+implícita|dy\s*/\s*dx)(?:\s+(?:of|for|if|von|für|de))?)\s+([^=]+=[^=]+)$",
+            caseSensitive: false)
+        .firstMatch(text);
+    if (implicit != null) {
+      return _names(implicit[1]!).containsAll({'x', 'y'}) ? 'implicitdiff(${implicit[1]})' : null;
+    }
+    final steepest = RegExp(r'^(?:the\s+|der\s+|le\s+|el\s+)?(?:gradiente?|grad|∇)\s*(?:(?:of|von|de)\s+)?([^=]+)$', caseSensitive: false)
+        .firstMatch(text);
+    if (steepest != null && !_isCall(text)) {
+      final f = _unwrapped(steepest[1]!.trim()).replaceAllMapped(
+          RegExp(r'(?<![A-Za-z_])[xyz]{2,3}(?![A-Za-z_0-9(])'),
+          (m) => m[0]!.split('').join('*'));
+      return _names(f).length < 2 || _names(f).any((n) => n.length > 1) ? null : 'gradient($f)';
+    }
+    final m = RegExp(
+            r"^(?:(?:the|die|der|la|le|el)\s+)?(?:(arc\s*length|length\s+of\s+(?:the\s+)?(?:curve|arc)|bogenlänge|longueur\s+(?:de\s+l|d)['’]arc|longitud\s+(?:de|del)\s+arco)|"
+            r'average\s+rate\s+of\s+change|mittlere\s+änderungsrate|taux\s+de\s+variation\s+moyen|tasa\s+(?:de\s+)?(?:variación|cambio)\s+(?:media|promedio))\s+(?:(?:of|von|de)\s+)?'
+            '(\\S.*?)$_span\$',
+            caseSensitive: false)
+        .firstMatch(text);
+    if (m == null) return null;
+    final f = _bodyOf(m[2]!);
+    if (f == null || !_names(f).contains('x')) return null;
+    if (m[1] != null) return 'arclength($f, ${m[3]}, ${m[4]})';
+    String at(String x) =>
+        f.replaceAll(RegExp(r'(?<![A-Za-z_])x(?![A-Za-z_\d(])'), '($x)');
+    return '((${at(m[4]!)}) - (${at(m[3]!)}))/((${m[4]}) - (${m[3]}))';
+  }
+
   /// `solve sin(x) = 1/2 between 0 and 2pi`, `x^2 = 4, x > 0`
   String? _within(RegExpMatch asked) {
     // The call itself, as the reference has it
@@ -812,7 +889,10 @@ class _Reader {
     final equation = _unwrapped(asked[2]!.trim()), range = asked[3]!.trim();
     final left = equation.split('=').first.trim();
     // `f(x) = x^2 for 0 < x < 3` is a function.
-    if (asked[1] == null && RegExp(r'^[A-Za-z]\([A-Za-z]\)$').hasMatch(left)) {
+    if (asked[1] == null &&
+        (RegExp(r'^[A-Za-z]\([A-Za-z]\)$').hasMatch(left) ||
+            // `average rate of change of f(x) = x^3 between 0 and 2`
+            RegExp(r'[A-Za-z]{2}\s+(?:of|von|de)\s').hasMatch(left))) {
       return null;
     }
     final names = _names(equation);
@@ -1070,7 +1150,7 @@ const _part = r'(?:(?:,|;|\s(?:for|on|in|with|where|if|when|from|between|für|au
 final _asksAboutCurve = RegExp(
     r'(?:^|\s)(?:roots?|zero|x-?\s?inter|nullst|racine|zéro|raíces|ceros|m[ií]n|m[aá]x|lowest|is|range|image|werte|rango|recorrido|asympt|asínt|p[ée]r[ií]od|symm|symétrie|simetr|parit|parid|intersec|schnitt|average|mean|mittel|durchschnitt|valeur|valor|degr|grad|diskrim|discrim|complet|ergänz|forme|for|find|determine|bestimme|trouve|halla|encuentra|nach|at|when|where|wann|wo|für|bei|wenn|pour|para|en|if|inver|umkehr|réciproque|fonction|función|'
     r'highest|tief|hoch|extrem|turning|stationary|vertex|scheitel|sommet|vértice|infle|'
-    r"points?\s+(?:of|d)|puntos|wende|domain|domin|definitions|tangen|area\s+u|fläche\s+u|aire\s+s|área\s+b|second|2nd|zweite|dérivée|segunda|third|3rd|dritte|tercera)",
+    r"points?\s+(?:of|d)|puntos|wende|domain|domin|definitions|tangen|area\s+u|fläche\s+u|aire\s+s|área\s+b|area\s+|fläche\s+z|aire\s+e|área\s+e|arc\s*l|curve|bogenl|longueur|longitud|impli[cz]|^gradient|änderungsrate|taux|tasa|^dy|second|2nd|zweite|dérivée|segunda|third|3rd|dritte|tercera)",
     caseSensitive: false);
 
 /// Questions about a function and the call that answers them.

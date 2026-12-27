@@ -18,6 +18,21 @@ final RegExp _solution = RegExp('^([A-Za-z]|${_greek.join('|')}) (=|≈) (.+)\$'
 
 const _greek = {'theta', 'alpha', 'beta', 'phi', 'omega', 'lambda'};
 
+/// [list] at its commas, not at those of `max(x, y)`
+List<String> _items(String list) {
+  final out = <String>[];
+  var depth = 0, from = 0;
+  for (var i = 0; i < list.length; i++) {
+    if (list[i] == '(') depth++;
+    if (list[i] == ')') depth--;
+    if (list[i] == ',' && depth == 0) {
+      out.add(list.substring(from, i).trim());
+      from = i + 1;
+    }
+  }
+  return out..add(list.substring(from).trim());
+}
+
 /// LaTeX for [result], or null if plain text says it better.
 String? resultLatex(String result, {String Function(String)? show}) {
   final text = result
@@ -44,6 +59,19 @@ String? resultLatex(String result, {String Function(String)? show}) {
           '\\end{pmatrix}');
     }
     return pairs.join(r'\quad ');
+  }
+  // `dy/dx = -x/y`, `[2*x*y, x^2]`
+  if (text.startsWith('dy/dx = ')) {
+    final slope = formulaLatex(text.substring(8), textbook: true);
+    return slope == null ? null : '\\frac{dy}{dx} = $slope';
+  }
+  if (RegExp(r'^\[[^\[\]]*\]$').hasMatch(text) &&
+      RegExp(r'(?<![A-Za-z])[A-Za-df-hj-z](?![A-Za-z])').hasMatch(text)) {
+    final items = [
+      for (final item in _items(text.substring(1, text.length - 1)))
+        formulaLatex(item, textbook: true)
+    ];
+    return items.contains(null) ? null : '\\left[${items.join(r',\;')}\\right]';
   }
   final places = _places(text);
   if (places == null && !_isSymbolic(text)) return null;

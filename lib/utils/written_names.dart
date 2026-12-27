@@ -101,6 +101,9 @@ bool isWrittenName(String name) {
   }
   return !_asking.contains(words.first.toLowerCase()) &&
       !_measured.hasMatch(name) &&
+      // `margin of error n = 1000`
+      !RegExp(r'^(?:margin of error|standard error|confidence interval|konfidenzintervall|fehlerspanne|standardfehler|ideal gas(?: law)?|ohms? law) \w+$', caseSensitive: false)
+          .hasMatch(name) &&
       words.any((w) => w.length > 2) &&
       // `sum k = 1 to 10 of k^2`
       !(words.length == 2 && words[1].length == 1 &&

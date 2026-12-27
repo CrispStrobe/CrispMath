@@ -989,6 +989,62 @@ class FunctionReferences {
       seeAlso: ['solve'],
     ),
     FunctionRef(
+      id: 'areabetween',
+      category: FunctionRefCategory.cas,
+      signature: 'areabetween(f, g)   or   areabetween(f, g, a, b)',
+      shortDescription: 'The area between two curves, where they meet or from a to b.',
+      examples: [
+        FunctionRefExample(
+          input: 'areabetween(x^2, x)',
+          expected: '1/6',
+          hint: 'Also in words: `area between x^2 and x`.',
+        ),
+      ],
+      seeAlso: ['integrate', 'arclength'],
+    ),
+    FunctionRef(
+      id: 'arclength',
+      category: FunctionRefCategory.cas,
+      signature: 'arclength(f, a, b)',
+      shortDescription: 'The length of a curve between two places.',
+      examples: [
+        FunctionRefExample(
+          input: 'arclength(x^2, 0, 1)',
+          expected: '1.478942857544597',
+          hint: 'Also in words: `arc length of x^2 from 0 to 1`.',
+        ),
+      ],
+      seeAlso: ['integrate'],
+    ),
+    FunctionRef(
+      id: 'implicitdiff',
+      category: FunctionRefCategory.cas,
+      signature: 'implicitdiff(equation)',
+      shortDescription: 'The slope dy/dx of a curve that an equation in x and y describes.',
+      examples: [
+        FunctionRefExample(
+          input: 'implicitdiff(x^2 + y^2 = 25)',
+          expected: 'dy/dx = -x/y',
+          hint: 'Also in words: `implicit derivative of x^2 + y^2 = 25`.',
+        ),
+      ],
+      seeAlso: ['diff', 'tangent'],
+    ),
+    FunctionRef(
+      id: 'gradient',
+      category: FunctionRefCategory.cas,
+      signature: 'gradient(expression)',
+      shortDescription: 'The derivatives of a function by each of its variables.',
+      examples: [
+        FunctionRefExample(
+          input: 'gradient(x^2 + y^2)',
+          expected: '[2x, 2y]',
+          hint: 'Also in words: `gradient of x^2 + y^2`.',
+        ),
+      ],
+      seeAlso: ['diff'],
+    ),
+    FunctionRef(
       id: 'tangent',
       category: FunctionRefCategory.cas,
       signature: 'tangent(expression, x)',

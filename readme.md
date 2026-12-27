@@ -69,7 +69,7 @@ SymEngine-backed bridge (native) or its WASM build (web).
 - **Boolean and constraint DSL** — `and`, `or`, `among`, `at_least`,
   `at_most`, `all_different`, `at_most_in_a_row`.
 
-The full function reference (<!-- AUTO:function_entry_count -->140<!-- /AUTO:function_entry_count --> entries
+The full function reference (<!-- AUTO:function_entry_count -->144<!-- /AUTO:function_entry_count --> entries
 with signatures, examples, expected results and cross-links) is available
 inside the app.
 
@@ -359,7 +359,7 @@ docs/                # audits, findings and per-release evidence
 
 The repository treats behaviour, not compilation, as the deliverable:
 
-- **<!-- AUTO:test_file_count -->365<!-- /AUTO:test_file_count --> test files** across unit, widget, integration and native suites.
+- **<!-- AUTO:test_file_count -->367<!-- /AUTO:test_file_count --> test files** across unit, widget, integration and native suites.
 - **789 accumulated math cases** audited independently across native Linux,
   WebAssembly and packaged macOS, plus 52 round-eleven references exercised
   through real desktop and phone UI checks — see `docs/round11-math-audit-52.md`.

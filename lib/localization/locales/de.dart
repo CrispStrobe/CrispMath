@@ -2160,6 +2160,14 @@ class DeLocalizations implements AppLocalizations {
         return 'Der kürzeste Abstand, nach dem sich eine Kurve wiederholt.';
       case 'symmetry':
         return 'Ob eine Funktion gerade, ungerade oder keines von beiden ist.';
+      case 'areabetween':
+        return 'Die Fläche zwischen zwei Kurven, zwischen ihren Schnittpunkten oder von a bis b.';
+      case 'arclength':
+        return 'Die Länge einer Kurve zwischen zwei Stellen.';
+      case 'implicitdiff':
+        return 'Die Steigung dy/dx einer Kurve, die eine Gleichung in x und y beschreibt.';
+      case 'gradient':
+        return 'Die Ableitungen einer Funktion nach jeder ihrer Variablen.';
       case 'solvewithin':
         return 'Die Lösungen einer Gleichung zwischen zwei Grenzen.';
       case 'apart':
@@ -2714,6 +2722,18 @@ class DeLocalizations implements AppLocalizations {
       ],
       'symmetry': [
         'Auch in Worten: `Symmetrie von x^3 - x`.',
+      ],
+      'areabetween': [
+        'Auch in Worten: `Fläche zwischen x^2 und x`.',
+      ],
+      'arclength': [
+        'Auch in Worten: `Bogenlänge von x^2 von 0 bis 1`.',
+      ],
+      'implicitdiff': [
+        'Auch in Worten: `implizite Ableitung von x^2 + y^2 = 25`.',
+      ],
+      'gradient': [
+        'Auch in Worten: `Gradient von x^2 + y^2`.',
       ],
       'solvewithin': [
         'Auch in Worten: `sin(x) = 1/2 zwischen 0 und 2pi`, `x^2 = 4, x > 0`.',

@@ -2169,6 +2169,14 @@ class FrLocalizations implements AppLocalizations {
         return 'La plus petite distance après laquelle une courbe se répète.';
       case 'symmetry':
         return 'Si une fonction est paire, impaire ou ni l’un ni l’autre.';
+      case 'areabetween':
+        return 'L’aire entre deux courbes, entre leurs intersections ou de a à b.';
+      case 'arclength':
+        return 'La longueur d’une courbe entre deux points.';
+      case 'implicitdiff':
+        return 'La pente dy/dx d’une courbe décrite par une équation en x et y.';
+      case 'gradient':
+        return 'Les dérivées d’une fonction par rapport à chacune de ses variables.';
       case 'solvewithin':
         return 'Les solutions d’une équation entre deux limites.';
       case 'apart':
@@ -2685,6 +2693,18 @@ class FrLocalizations implements AppLocalizations {
     ],
     'symmetry': [
       'Aussi en mots : `parité de x^3 - x`.',
+    ],
+    'areabetween': [
+      'Aussi en mots : `aire entre x^2 et x`.',
+    ],
+    'arclength': [
+      'Aussi en mots : `longueur d’arc de x^2 de 0 à 1`.',
+    ],
+    'implicitdiff': [
+      'Aussi en mots : `dérivée implicite de x^2 + y^2 = 25`.',
+    ],
+    'gradient': [
+      'Aussi en mots : `gradient de x^2 + y^2`.',
     ],
     'solvewithin': [
       'Aussi en mots : `sin(x) = 1/2 entre 0 et 2pi`, `x^2 = 4, x > 0`.',

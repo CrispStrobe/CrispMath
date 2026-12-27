@@ -1,3 +1,21 @@
+## 27 December 2026 — School and everyday questions
+
+- `area between x^2 and x` (each piece counts, wherever the curves cross), `arc length of x^2 from 0
+  to 1`, `implicit derivative of x^3 + y^3 = 6xy`, `gradient of x^2 y + z`, also as the functions
+  `areabetween`, `arclength`, `implicitdiff` and `gradient`.
+- Figures by what is known: `sector area radius 5 angle 60`, `area of regular hexagon side 4`,
+  `radius of circle with area 50`, `volume of torus 5 2`, `interior angle of regular pentagon`.
+- `cross product (1,2,3) (4,5,6)`, `linear regression (1,2) (2,4) (3,5)`, `quartiles …`, `long
+  division …`, `P(X < 85) mean 70 sd 10`, `confidence interval mean 50 sd 10 n 100`, `anagrams of
+  banana`, `probability of sum 7 with two dice`.
+- `moles in 18 g H2O`, `pH of 0.001 M`, `ideal gas law n=1 T=300 P=101325`, `resistors 100 220
+  parallel`, `free fall 3 s`.
+- `which is cheaper 500 g for 3.99 or 750 g for 5.49`, `fuel cost …`, `break even …`, `pace 10k in
+  50:00`, `marathon at 5:00/km`.
+- `6 cm * 8 cm` was 0.0048 m²; it is 48 cm². `1200 g / 300 cm^3` is 4 g/cm³.
+- `taylor sin(x) order 5` left out its x⁵.
+- The notepad kept no x for `polydiv` and its kin once a line had given x a value.
+
 ## 27 December 2026 — The graph reads what other graphing calculators read
 
 - Functions in pieces: `{x < 0: -x, x^2}`, `if(x < 0, -x, x^2)`, `-x for x < 0, x^2 for x >= 0`.

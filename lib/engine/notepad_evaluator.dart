@@ -1030,7 +1030,13 @@ class NotepadEvaluator {
       _valueWithUnit.hasMatch(result) &&
       // `1 cup flour in grams` is worked out `to 3 digits`: not a word of the
       // person who wrote the line.
-      (!RegExp('(?<!\\w)${RegExp.escape(name)}(?!\\w)').hasMatch(source) ||
+      // `moles in 18 g H2O`
+      (RegExp('\\d (?:[kmµ]?g|mol) (?:of )?(?:[A-Z][a-z]?\\d*|\\((?:[A-Z][a-z]?\\d*)+\\)\\d*)+\$')
+                  .stringMatch(source)
+                  ?.split(RegExp('[ ()]'))
+                  .contains(name) ==
+              true ||
+          !RegExp('(?<!\\w)${RegExp.escape(name)}(?!\\w)').hasMatch(source) ||
           (name.length > 1
           ? hasMeaning(name) || name == 'now' || CurrencyEvaluator.knownCodes.contains(name)
           // A letter only as in `32 °F in K` with its `273.15 K`

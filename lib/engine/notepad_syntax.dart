@@ -1150,18 +1150,20 @@ Map<int, ({int end, String name, bool outputVariable})> _lexicalSyntaxBindings(
       !source.contains('d/dx') && !source.contains('series') &&
       !source.contains('taylor') && !source.contains('sum') &&
       !source.contains('product') && !source.contains('subst') &&
+      !source.contains('poly') &&
       !_curveCall.hasMatch(source)) {
     return bindings;
   }
   final syntaxCalls = RegExp(r'(d/dx|[A-Za-z_][A-Za-z0-9_]*)\s*\(');
   for (final call in syntaxCalls.allMatches(source)) {
     final name = call[1];
-    if (curveFunctions.contains(name)) {
+    if (curveFunctions.contains(name) || _ofPolynomials.contains(name)) {
       // Their x is the axis, whatever the page says of x.
       final end = _closingBracket(source, call.end - 1);
-      for (final x in RegExp(r'(?<![A-Za-z_])x(?![A-Za-z_0-9])')
+      final both = name == 'implicitdiff' || name == 'gradient';
+      for (final x in RegExp('(?<![A-Za-z_])${both ? '[xy]' : 'x'}(?![A-Za-z_0-9])')
           .allMatches(source.substring(0, end), call.end)) {
-        bindings[x.start] = (end: x.end, name: 'x', outputVariable: false);
+        bindings[x.start] = (end: x.end, name: x[0]!, outputVariable: false);
       }
       continue;
     }
@@ -1443,6 +1445,7 @@ final _toSeveralUnits = RegExp(
     r'\d.*\s(?:to|in|as)\s+[A-Za-z]+(?:(?:\s*\+\s*|\s+and\s+)[A-Za-z]+)+\s*$');
 
 /// `today + 3 days`
+const _ofPolynomials = {'polydiv', 'polygcd', 'polyresultant', 'polydiscriminant'};
 final _curveCall = RegExp('\\b(?:${curveFunctions.join('|')})\\(');
 
 int _closingBracket(String s, int open) {
