@@ -37,6 +37,9 @@ final _way = _re('^\\s*(?:(?:the\\s+)?(?:distance|strecke|entfernung|distancia)\
 const _day = r'(0?[1-9]|[12]\d|3[01])\.\s?(0?[1-9]|1[0-2])\.\s?(\d{4})';
 final _dayMinusDay = RegExp('^\\s*$_day\\s*[-–−]\\s*$_day\\s*\$');
 final _blank = RegExp(r'(?<![\w?_□])(?:\?|_+|□)(?![\w?_□])');
+final _bits = _re(r'(?<=\d\s?|\b(?:in|to|as)\s)([kmg])bits?(?=\b)');
+final _sorted = _re(r'^\s*(?:sort|sortiere|trier|ordenar)\s*(?:\(|\s)\s*'
+    r'(-?\d+(?:\.\d+)?(?:(?:\s*[,;]\s*|\s+)-?\d+(?:\.\d+)?)+)\s*\)?\s*$');
 final _over = _re(r'^\s*(-?\d+(?:\.\d+)?)\s+over\s+(\d+(?:\.\d+)?)\s*$');
 // `5 über 2` counts choices; a fraction is `5 durch 2`.
 final _choice = _re(r'(?<![\w.])(\d+)\s+über\s+(\d+)(?![\w.])');
@@ -85,7 +88,11 @@ String readMathsQuestion(String source, {Set<String> known = const {}}) {
     String day(int at) => '${m[at + 2]}-${m[at + 1]!.padLeft(2, '0')}-${m[at]!.padLeft(2, '0')}';
     return '${day(1)} - ${day(4)}';
   }
-  source = source.replaceAll(_seaMile, 'nmi');
+  source = source.replaceAll(_seaMile, 'nmi').replaceAllMapped(_bits,
+      (m) => '${const {'k': 'k', 'm': 'M', 'g': 'G'}[m[1]!.toLowerCase()]}bit');
+  if (_sorted.firstMatch(source) case final m? when !known.contains('sort')) {
+    return 'sort([${m[1]!.trim().split(RegExp(r'\s*[,;]\s*|\s+')).join(', ')}])';
+  }
   if (_allMoney(source) case final sum?) return sum;
   // `0.1 + 0.2 = 0.3` asks whether it is so.
   if (_statement.hasMatch(source)) return source.replaceFirst('=', '==');
@@ -173,4 +180,75 @@ String readPrintedSigns(String source) {
     final vectors = ')]'.contains(m[1]!) && '(['.contains(m[4]!) && source.contains(',') && !source.contains('[[');
     return vectors ? m[0]! : '${m[1]}${m[2]}*${m[3]}';
   });
+}
+
+final _definition = RegExp(r'^\s*[A-Za-z]\w*\s*(?:\(\s*[A-Za-z]\w*(?:\s*,\s*[A-Za-z]\w*)*\s*\))?\s*:?=(?!=)\s*[^=<>\s][^=<>]*$');
+
+/// `x = 5; x^2`: the definitions and, last, what is asked. Null for anything
+/// else, such as `a = 5; b = 6` or two equations.
+List<String>? definitionsThenQuestion(String source) {
+  if (!source.contains(';') || !source.contains('=') || source.contains('"')) return null;
+  final parts = <String>[];
+  var depth = 0, start = 0;
+  for (var i = 0; i < source.length; i++) {
+    final c = source[i];
+    if ('([{'.contains(c)) depth++;
+    if (')]}'.contains(c)) depth--;
+    if (c == ';' && depth == 0) {
+      parts.add(source.substring(start, i).trim());
+      start = i + 1;
+    }
+  }
+  parts.add(source.substring(start).trim());
+  if (parts.length < 2 || parts.last.isEmpty || parts.last.contains(RegExp('[=<>]'))) return null;
+  return parts.take(parts.length - 1).every(_definition.hasMatch) ? parts : null;
+}
+
+final _function = RegExp(r'^\s*([A-Za-z]\w*)\s*\(([^()]*)\)\s*:?=\s*(.+)$');
+
+/// The [steps] of [definitionsThenQuestion] as one expression: functions are
+/// written out where they are used, values follow in `where`.
+String asOneExpression(List<String> steps) {
+  final parts = [...steps], values = <String>[];
+  for (var i = 0; i < parts.length - 1; i++) {
+    final m = _function.firstMatch(parts[i]);
+    if (m == null) {
+      values.add(parts[i]);
+      continue;
+    }
+    final names = [for (final n in m[2]!.split(',')) n.trim()];
+    for (var j = i + 1; j < parts.length; j++) {
+      parts[j] = _writtenOut(parts[j], m[1]!, names, m[3]!.trim());
+    }
+  }
+  return values.isEmpty ? parts.last : '${parts.last} where ${values.join('; ')}';
+}
+
+String _writtenOut(String text, String name, List<String> names, String body) {
+  final call = RegExp('(?<![\\w.])$name\\s*\\(');
+  var from = 0;
+  while (true) {
+    final m = call.allMatches(text, from).firstOrNull;
+    if (m == null) return text;
+    final arguments = <String>[];
+    var depth = 1, start = m.end, end = m.end;
+    for (; end < text.length && depth > 0; end++) {
+      final c = text[end];
+      if ('([{'.contains(c)) depth++;
+      if (')]}'.contains(c)) depth--;
+      if (depth == 0 || depth == 1 && c == ',') {
+        arguments.add(text.substring(start, end).trim());
+        start = end + 1;
+      }
+    }
+    from = m.end;
+    if (depth > 0 || arguments.length != names.length) continue;
+    // Arguments may themselves call it: `f(f(2))`.
+    final values = {
+      for (final (i, n) in names.indexed) n: '(${_writtenOut(arguments[i], name, names, body)})'
+    };
+    final inside = '(${body.replaceAllMapped(RegExp(r'(?<![A-Za-z_])[A-Za-z]\w*'), (w) => values[w[0]] ?? w[0]!)})';
+    text = text.replaceRange(m.start, end, inside);
+    from = m.start + inside.length;
+  }
 }

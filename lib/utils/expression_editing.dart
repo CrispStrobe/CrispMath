@@ -6,40 +6,13 @@
 
 import 'package:flutter/services.dart';
 
+import 'brackets.dart';
 import 'latex_conversion_utils.dart';
 import 'input_notation.dart';
 import 'math_display_utils.dart';
 
+export 'brackets.dart';
 export 'line_note.dart';
-
-const Map<String, String> _closing = {'(': ')', '[': ']'};
-
-/// The brackets [text] leaves open, innermost first, as the closing ones to
-/// add. Null if a closing bracket fits none that is open: `[0, 1)`.
-String? missingBrackets(String text) {
-  final open = <String>[];
-  for (var i = 0; i < text.length; i++) {
-    final c = text[i];
-    if (_closing.containsKey(c)) {
-      open.add(_closing[c]!);
-    } else if (c == ')' || c == ']') {
-      if (open.isEmpty || open.removeLast() != c) return null;
-    }
-  }
-  return open.reversed.join();
-}
-
-/// `(2+3` as `(2+3)`. Anything else that is wrong with the brackets stays.
-String closeBrackets(String text) {
-  final missing = missingBrackets(text);
-  if (missing == null || missing.isEmpty) return text;
-  // An open brace or quotation mark ends somewhere else than at the end.
-  if ('{'.allMatches(text).length != '}'.allMatches(text).length ||
-      text.contains('"')) {
-    return text;
-  }
-  return '${text.trimRight()}$missing';
-}
 
 /// Closes brackets while typing.
 class BracketFormatter extends TextInputFormatter {
@@ -65,7 +38,7 @@ class BracketFormatter extends TextInputFormatter {
     if (old.isCollapsed &&
         before.isNotEmpty &&
         after.isNotEmpty &&
-        _closing[before[before.length - 1]] == after[0] &&
+        closingBrackets[before[before.length - 1]] == after[0] &&
         now.start == old.start - 1 &&
         newValue.text == before.substring(0, before.length - 1) + after &&
         missingBrackets(oldValue.text) == '') {
@@ -81,7 +54,7 @@ class BracketFormatter extends TextInputFormatter {
     final typed = newValue.text[old.start];
     if (newValue.text != '$before$typed$after') return newValue;
 
-    if (_closing[typed] case final String close) {
+    if (closingBrackets[typed] case final String close) {
       final selected = oldValue.text.substring(old.start, old.end);
       if (selected.isNotEmpty && wraps) {
         return TextEditingValue(

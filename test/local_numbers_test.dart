@@ -17,6 +17,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   tearDown(() => commaIsDecimal = false);
 
+  test('the arguments of a function with a number in its name', () {
+    expect(readNumbers('f2(3,7)').text, 'f2(3,7)');
+    expect(readNumbers('max2(2.5,4)').problem, isNull);
+    // A bracket after a number is none.
+    expect(readNumbers('2*(3,7)').text, '2*(3.7)');
+  });
+
   test('a decimal comma inside the brackets of a function', () {
     const cases = {
       'sin(0,5)': 'sin(0.5)',

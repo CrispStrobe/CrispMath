@@ -19,7 +19,8 @@ final RegExp _sizeBefore =
     RegExp(r'\\(?:left|big|Big|bigg|Bigg|bigl|Bigl|biggl|Biggl)\s*$');
 final RegExp _operatorBefore = RegExp(r'\\(?:cdot|times|div|pm|mp|bmod)\s*$');
 final RegExp _nameBefore = RegExp(r'[\p{L}\d_}]$', unicode: true);
-final RegExp _letterBefore = RegExp(r'[\p{L}_]\s*$', unicode: true);
+// Also of `f2(3,7)`, a name with a number
+final RegExp _letterBefore = RegExp(r'[\p{L}_][\p{L}\d_]*\s*$', unicode: true);
 
 class _Frame {
   _Frame(this.parent, this.kind, this.open);

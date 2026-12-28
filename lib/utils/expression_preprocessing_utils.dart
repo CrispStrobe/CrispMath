@@ -734,8 +734,10 @@ class ExpressionPreprocessingUtils {
 
   /// Substitutes Ans + user variables. Variable names are matched
   /// case-sensitively.
-  static String substituteVariables(String expression, AppState appState) {
-    var result = substituteAns(expression, appState);
+  static String substituteVariables(String expression, AppState appState) =>
+      _putValues(substituteAns(expression, appState), appState);
+
+  static String _putValues(String result, AppState appState) {
     for (final entry in appState.userVariables.entries) {
       // `2a` is twice a, but `2e3` a number and `x2a` a name.
       final pattern = RegExp(r'(?:\b(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+|(?![eE][+-]?\d))|\b)'
@@ -897,6 +899,9 @@ class ExpressionPreprocessingUtils {
           '\u0000$p\u0001',
         );
       }
+      // Stored values, as `c` in `h(x) = c*x`. The parameters are out of the
+      // way, and those in the arguments have been put in before.
+      substituted = _putValues(substituted, appState);
       for (var p = 0; p < args.length; p++) {
         substituted = substituted.replaceAll('\u0000$p\u0001', '(${args[p]})');
       }

@@ -34,6 +34,12 @@
 - One look for the text fields of all pages: a soft box with the name inside. Titles in English are written alike.
 - Typing a function that is plotted already drew a second curve on top of the first. Now it says `Already plotted as Y1`,
   and a hidden one is shown again.
+- With `c = 2` stored and `h(x) = c*x`, `h(4)` was `4c` and is 8. `f2(3,7)` of a function with a number in its name
+  read 3.7: `f2(a,b) = a*b` gave `37f/5` instead of 21.
+- `x=5; x^2` and `f(x)=2x+1; f(3)` in one line. The calculator stores what is defined, the notepad uses it in the line.
+- A line of the notepad with a bracket missing at the end, `12 * (3 + 4`, showed nothing; it now has a result, as in
+  the calculator. `max(3` and `(3 +` still wait.
+- `100 mbit/s in MB/s`, `sort 3 1 2`.
 - The Sudoku board was stretched on a computer and its lines broken at the crossings. Its cells are square, and the
   lines drawn once.
 - `sin(30)` in radians asked `Did you mean sin(30°)?` in the calculator only; now also for `sin 30` and in the notepad.

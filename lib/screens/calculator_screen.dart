@@ -1,5 +1,6 @@
 import '../widgets/field_border.dart';
 import '../engine/calc/calc_convert.dart' show hasMeaning, mixesTimes;
+import '../utils/maths_questions.dart';
 import '../utils/spoken_math.dart';
 import '../utils/written_names.dart';
 import '../utils/logarithms.dart';
@@ -1756,6 +1757,14 @@ class CalculatorScreenState extends State<CalculatorScreen>
 
   Future<void> _calculate(String expression) async {
     _traceInput('calculate-called', expression: expression);
+    // `x = 5; x^2` stores x, then calculates.
+    if (definitionsThenQuestion(expression) case final steps?) {
+      for (final step in steps) {
+        if (!mounted) return;
+        await _calculate(step);
+      }
+      return;
+    }
     // Preserve submission order while keeping the shared result evidence
     // isolated. Capture the draft revision now, not when a queued run starts.
     final inputRevision = _inputRevision;
