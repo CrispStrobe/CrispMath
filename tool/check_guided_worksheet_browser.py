@@ -95,6 +95,8 @@ async def check(args):
             async def worksheet_action(name):
                 # The document menu has every action; wide layouts also show
                 # the linked graph as an app-bar glyph.
+                if name == 'Document history':
+                    return await menu('This document…', name)
                 if item['width'] < 600 or name != 'View linked graph':
                     await menu(name)
                 else:

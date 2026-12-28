@@ -12,6 +12,16 @@ String? _meantInstead(String source) =>
         ? degreesMeant(source)
         : null);
 
+/// Words such as `rnet` that have no value: perhaps a slip. A result like
+/// `c + 5` says by itself that c is open, and an unfinished line says nothing.
+List<String> _namesWithoutValue(NotepadLine line) =>
+    (line.cachedResult ?? '').isEmpty
+        ? const []
+        : [
+            for (final name in line.cachedFreeVars)
+              if (name.length > 1) name
+          ];
+
 class _NotepadResultColumn extends StatelessWidget {
   final NotepadLine line;
   final bool isPending;
@@ -23,6 +33,9 @@ class _NotepadResultColumn extends StatelessWidget {
   final VoidCallback? onUseResult;
   final ValueChanged<String>? onCorrect;
 
+  /// What has a value on this page
+  final Set<String> scopeNames;
+
   const _NotepadResultColumn({
     required this.line,
     required this.isPending,
@@ -31,6 +44,7 @@ class _NotepadResultColumn extends StatelessWidget {
     this.onOpenGraph,
     this.onUseResult,
     this.onCorrect,
+    this.scopeNames = const {},
     this.alignStart = false,
     this.onFormatCycle,
   });
@@ -91,16 +105,21 @@ class _NotepadResultColumn extends StatelessWidget {
         ),
       ));
     }
-    if (line.cachedFreeVars.isNotEmpty) {
+    final missing = _namesWithoutValue(line);
+    final ownMeant = onCorrect == null
+        ? null
+        : ownNameMeant(line.source, missing, scopeNames);
+    if (ownMeant != null) {
+      children.add(_didYouMean(context, ownMeant));
+    } else if (missing.isNotEmpty) {
       children.add(Padding(
         padding: const EdgeInsets.only(top: 2),
         child: Text(
           AppLocalizations.of(context)
-              .notepadFreeVars(line.cachedFreeVars.join(', ')),
+              .notepadFreeVars(missing.join(', ')),
           style: TextStyle(
-            fontSize: 11,
-            fontStyle: FontStyle.italic,
-            color: cs.onSurface.withValues(alpha: 0.6),
+            fontSize: 12,
+            color: cs.onSurfaceVariant,
           ),
           textAlign: textAlign,
         ),
@@ -109,7 +128,7 @@ class _NotepadResultColumn extends StatelessWidget {
 
     if (children.isEmpty) return const SizedBox.shrink();
     if (_meantInstead(line.source) case final meant?
-        when onCorrect != null) {
+        when onCorrect != null && ownMeant == null) {
       children.add(_didYouMean(context, meant));
     }
 

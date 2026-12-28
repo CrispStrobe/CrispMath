@@ -3,6 +3,17 @@ import 'package:crisp_math/utils/spelling.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('a name of your own with a slip', () {
+    const own = ['rent', 'x11', 'ab', 'price'];
+    expect(ownNameMeant('rnet * 12', ['rnet'], own), 'rent * 12');
+    expect(ownNameMeant('rnet + prcie', ['rnet', 'prcie'], own), 'rent + price');
+    for (final (text, word) in [
+      ('x12 + 1', 'x12'), ('ac * 2', 'ac'), ('tax * 2', 'tax'), ('rent * 2', 'rent'),
+    ]) {
+      expect(ownNameMeant(text, [word], own), isNull, reason: text);
+    }
+  });
+
   test('what was probably meant', () {
     const functions = {
       'sqt(9)': 'sqrt(9)', 'sqrtt(9)': 'sqrt(9)', 'sine(30)': 'sin(30)', //

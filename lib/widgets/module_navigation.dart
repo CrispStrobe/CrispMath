@@ -17,6 +17,8 @@
 //   - `open:constraints?cryptarithm=<puzzle>`
 //                                   → Constraints module + Cryptarithm
 //                                     tab pre-filled with the puzzle
+//   - `open:curve`, `open:planes`, `open:conics`, `open:triangle`,
+//     `open:graph3d`               → the page of that tool
 //   - `dsl:<id>`                    → Constraints module + load the
 //                                     named DSL gallery program
 //
@@ -26,9 +28,14 @@
 import 'package:flutter/material.dart';
 
 import '../engine/app_state.dart';
+import '../screens/conic_section_screen.dart';
 import '../screens/constraints_screen.dart';
+import '../screens/curve_analysis_input_screen.dart';
+import '../screens/graphing_3d_screen.dart';
+import '../screens/plane_analysis_screen.dart';
 import '../screens/statistics_screen.dart';
 import '../screens/sudoku_screen.dart';
+import '../screens/triangle_screen.dart';
 
 /// True when [sentinel] is a navigation sentinel this dispatcher
 /// understands (an `open:` or `dsl:` prefix). Callers use this to
@@ -57,6 +64,18 @@ bool dispatchModuleSentinel(BuildContext context, String sentinel) {
           args[pair.substring(0, eq)] = pair.substring(eq + 1);
         }
       }
+    }
+    final page = switch (module) {
+      'curve' => const CurveAnalysisInputScreen(),
+      'planes' => const PlaneAnalysisScreen(),
+      'conics' => const ConicSectionScreen(),
+      'triangle' => const TriangleScreen(),
+      'graph3d' => const Graphing3DScreen(),
+      _ => null,
+    };
+    if (page != null) {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+      return true;
     }
     switch (module) {
       case 'sudoku':

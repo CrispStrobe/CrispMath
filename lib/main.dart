@@ -49,6 +49,8 @@ import 'widgets/sync_dialog.dart';
 import 'widgets/calculator_library_dialog.dart';
 import 'widgets/function_reference_dialog.dart';
 import 'widgets/worked_examples_dialog.dart';
+import 'widgets/constants_dialog.dart';
+import 'widgets/number_format_settings.dart';
 import 'widgets/web_legal_strip.dart';
 import 'widgets/web_unsupported_banner.dart';
 
@@ -612,6 +614,14 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     } else if (target == 'library') {
       await showDialog<void>(
           context: context, builder: (_) => const CalculatorLibraryDialog());
+    } else if (target == 'constants') {
+      _dialog(const ConstantsDialog());
+    } else if (target == 'examples') {
+      _dialog(const WorkedExamplesDialog());
+    } else if (target == 'user-functions') {
+      _dialog(const UserFunctionsDialog());
+    } else if (target == 'number-format') {
+      await showResultFormatDialog(context);
     } else if (target.startsWith('reference:')) {
       await showDialog<void>(
           context: context,

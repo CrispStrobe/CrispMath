@@ -39,6 +39,7 @@ abstract class AppLocalizations {
   String get notepadAddLine;
   String get notepadDeleteLine;
   String get notepadDocumentMenu;
+  String get notepadThisDocument;
   String get notepadNewDocument;
   String get notepadOpenWelcomeSample;
   String get notepadRecalculateAll;
@@ -1051,7 +1052,6 @@ abstract class AppLocalizations {
   String get historyExplain;
   String get historyExplainWithAi;
   String get historyIntegrationMethodNotRecorded;
-  String get cmdPaletteFindCommand;
   String get cmdPaletteHint;
   String get cmdPaletteNoResults;
   String get unitConvError;

@@ -63,7 +63,13 @@ class _RegressionTabState extends State<_RegressionTab>
     return true;
   }
 
-  /// `2·x − 5`: signs instead of `+ -5`, and no terms that are nothing but
+  static String _before(String factor) => switch (factor) {
+        '1' => '',
+        '-1' => '-',
+        _ => factor,
+      };
+
+  /// `2x − 5`: signs instead of `+ -5`, and no terms that are nothing but
   /// rounding errors next to the data.
   String _polynomial(List<double> c, List<double> xs, List<double> ys) {
     double size(List<double> v) =>
@@ -76,8 +82,9 @@ class _RegressionTabState extends State<_RegressionTab>
       if (formula.isNotEmpty) formula.write(c[i] < 0 ? ' − ' : ' + ');
       formula.write(switch (i) {
         0 => factor,
-        1 => '$factor·x',
-        _ => '$factor·x^$i',
+        // `x²`, not `1x^2`
+        1 => '${_before(factor)}x',
+        _ => '${_before(factor)}x${superscript(i)}',
       });
     }
     return formula.isEmpty ? '0' : '$formula';
@@ -115,7 +122,7 @@ class _RegressionTabState extends State<_RegressionTab>
         final fit = Statistics.expFit(xs, ys);
         return (
           headline: _t.statsBestFitExponential,
-          formula: 'y = ${_fmt(fit.a)}·exp(${_fmt(fit.b)}·x)',
+          formula: 'y = ${_fmt(fit.a)}·exp(${_fmt(fit.b)}x)',
           details: [
             'a = ${_fmt(fit.a)}',
             'b = ${_fmt(fit.b)}',

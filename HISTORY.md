@@ -34,6 +34,14 @@
 - One look for the text fields of all pages: a soft box with the name inside. Titles in English are written alike.
 - Typing a function that is plotted already drew a second curve on top of the first. Now it says `Already plotted as Y1`,
   and a hidden one is shown again.
+- Command search is in the language of the app, with an icon for every entry, and has every tool: curve sketching,
+  planes, conic sections, triangle, 3D, constants, examples, number format and your own functions were missing. English
+  names find them as well.
+- The menu of the notepad has 11 entries instead of 17: rename, duplicate, history, recalculate, LaTeX input and delete
+  are behind `This document…`.
+- `rnet * 12` where `rent` has a value asks `Did you mean rent * 12?`, in the notepad and in the calculator. A name
+  without a value is said in plain words, and an unfinished `b =` or a single letter says nothing.
+- The line of a regression is written `y = 2x + 0.02` instead of `2·x`, and `x²` instead of `x^2`.
 - The value table of the graphs has all functions side by side, each with the colour of its curve; there was one at a
   time to choose from a list. The copies name the columns.
 - `f(x) = x^2/3` in the calculator answers with the drawn definition instead of `Defined f(x)`.

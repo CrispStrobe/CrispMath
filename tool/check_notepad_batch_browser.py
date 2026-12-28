@@ -66,6 +66,7 @@ async def check(args):
                     await page.screenshot(path=str(output/'rapid-edits.png'))
                 else:
                     await page.get_by_role('button', name='Document menu', exact=True).click()
+                    await page.locator('[aria-label="This document…"]').click()
                     await page.locator('[aria-label="Recalculate all"]').click()
                     cancel = page.get_by_role('button', name='Cancel calculation', exact=True)
                     await cancel.wait_for()

@@ -2119,37 +2119,24 @@ class NotepadScreenState extends State<NotepadScreen> {
               item('library', Icons.manage_search, '${t.libraryTitle}…'),
               item('search-document', Icons.search,
                   w.text(WorkflowLabel.searchDocument)),
-              item('recalc', Icons.refresh, t.notepadRecalculateAll),
-              item(
-                  'toggle-latex',
-                  doc.useLatexInput
-                      ? Icons.check_box
-                      : Icons.check_box_outline_blank,
-                  t.notepadLatexInput),
               if (AppState().crispAssistEnabled)
                 item('ai-translate', Icons.translate, t.notepadAiTranslate),
               const PopupMenuDivider(),
-              item('document-history', Icons.history,
-                  w.text(WorkflowLabel.worksheetHistory)),
+              item(_thisMenu, Icons.description_outlined,
+                  '${t.notepadThisDocument}…'),
               if (_linkedSourceFor(doc) != null)
                 item('open-linked-graph', Icons.show_chart,
                     w.text(WorkflowLabel.worksheetGraph)),
               item(_exportMenu, Icons.ios_share, '${t.notepadExportMenu}…'),
             ],
             item('open-file', Icons.folder_open, t.notepadOpenFile),
-            const PopupMenuDivider(),
-            if (doc != null) ...[
-              item('rename', Icons.edit_outlined, t.notepadRename),
-              item('duplicate', Icons.control_point_duplicate,
-                  t.notepadDuplicate),
-              item('delete', Icons.delete_outline, t.notepadDeleteDocument),
-              const PopupMenuDivider(),
-            ],
             item(_examplesMenu, Icons.dashboard_customize_outlined,
                 '${t.notepadExamplesMenu}…'),
-            if (widget.onOpenCommands != null)
+            if (widget.onOpenCommands != null) ...[
+              const PopupMenuDivider(),
               item('search-commands', Icons.keyboard_command_key,
                   w.text(WorkflowLabel.searchCommands)),
+            ],
           ];
         },
         ),
@@ -2157,6 +2144,7 @@ class NotepadScreenState extends State<NotepadScreen> {
     ];
   }
 
+  static const _thisMenu = 'menu:document';
   static const _exportMenu = 'menu:export';
   static const _examplesMenu = 'menu:examples';
   final _documentMenuKey = GlobalKey();
@@ -2191,7 +2179,24 @@ class NotepadScreenState extends State<NotepadScreen> {
       position: RelativeRect.fromRect(
           button.localToGlobal(Offset.zero, ancestor: overlay) & button.size,
           Offset.zero & overlay.size),
-      items: menu == _exportMenu
+      items: menu == _thisMenu
+          ? [
+              item('rename', Icons.edit_outlined, t.notepadRename),
+              item('duplicate', Icons.control_point_duplicate,
+                  t.notepadDuplicate),
+              item('document-history', Icons.history,
+                  w.text(WorkflowLabel.worksheetHistory)),
+              item('recalc', Icons.refresh, t.notepadRecalculateAll),
+              item(
+                  'toggle-latex',
+                  _currentDoc?.useLatexInput ?? false
+                      ? Icons.check_box
+                      : Icons.check_box_outline_blank,
+                  t.notepadLatexInput),
+              const PopupMenuDivider(),
+              item('delete', Icons.delete_outline, t.notepadDeleteDocument),
+            ]
+          : menu == _exportMenu
           ? [
               item('export-preview', Icons.ios_share,
                   w.text(WorkflowLabel.worksheetExport)),
@@ -2227,7 +2232,9 @@ class NotepadScreenState extends State<NotepadScreen> {
   void _onMenuSelected(String value) async {
     final referenceDestination = _referenceInsertionTarget;
     _referenceInsertionTarget = null;
-    if (value == _exportMenu || value == _examplesMenu) {
+    if (value == _thisMenu ||
+        value == _exportMenu ||
+        value == _examplesMenu) {
       await _openSubmenu(value);
       return;
     }

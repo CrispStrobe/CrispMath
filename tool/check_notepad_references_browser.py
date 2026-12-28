@@ -85,6 +85,8 @@ async def result_actions(page, result, profile):
 
 async def document_menu(page, name):
     await button(page, 'Document menu')
+    if name == 'Duplicate':
+        await popup_item(page, 'This document…', reveal=True)
     await popup_item(page, name, reveal=True)
 
 
