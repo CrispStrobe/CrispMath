@@ -9,7 +9,7 @@
 import 'notepad.dart';
 
 /// The kind of operation that was performed.
-enum UndoOpKind { insert, delete, edit, reorder }
+enum UndoOpKind { insert, delete, edit, reorder, group }
 
 /// A single undoable operation.
 class UndoOp {
@@ -39,6 +39,9 @@ class UndoOp {
   /// The complete deleted line, when available, including its format.
   final NotepadLine? deletedLine;
 
+  /// For group: what is undone in one step, in the order it was done.
+  final List<UndoOp> steps;
+
   const UndoOp({
     required this.kind,
     required this.index,
@@ -47,6 +50,7 @@ class UndoOp {
     this.newValue,
     this.lineId,
     this.deletedLine,
+    this.steps = const [],
   });
 }
 
@@ -102,6 +106,13 @@ class UndoHistory {
 /// document was modified.
 bool applyUndo(NotepadDocument doc, UndoOp op) {
   switch (op.kind) {
+    case UndoOpKind.group:
+      var changed = false;
+      for (final step in op.steps.reversed) {
+        changed = applyUndo(doc, step) || changed;
+      }
+      return changed;
+
     case UndoOpKind.insert:
       // Undo an insert → remove the line.
       final idx = doc.lines.indexWhere((l) => l.id == op.lineId);
@@ -152,6 +163,13 @@ bool applyUndo(NotepadDocument doc, UndoOp op) {
 /// Apply a redo operation to a document. Returns true if modified.
 bool applyRedo(NotepadDocument doc, UndoOp op) {
   switch (op.kind) {
+    case UndoOpKind.group:
+      var changed = false;
+      for (final step in op.steps) {
+        changed = applyRedo(doc, step) || changed;
+      }
+      return changed;
+
     case UndoOpKind.insert:
       // Redo an insert → re-insert.
       if (op.lineId != null) {

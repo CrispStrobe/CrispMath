@@ -61,6 +61,8 @@ final _sequence = RegExp(
     r'|.*(?:\)\s*(?:dot|cross|x)|\b(?:length|magnitude|norm|vector|betrag|länge|einheitsvektor|norme|longueur|módulo)(?:\s+(?:of|von|de))?)\s*\((?:-?[\d.]+,\s*)+-?[\d.]+\)\s*$'
     // `distance (1,2) (4,6)`, `linear regression (1,2) (2,4) (3,5)`
     r'|[^\d(]{4,}\(\s*-?[\d.]+(?:,\s*-?[\d.]+){1,2}\s*\)(?:[^\d(*/+^-]*\(\s*-?[\d.]+(?:,\s*-?[\d.]+){1,2}\s*\))+\s*$'
+    // `median of 3,1,2`: one number would have none
+    r'|(?:(?:what\s+is|was\s+ist)\s+)?(?:the\s+|der\s+|die\s+|das\s+|la\s+|le\s+|el\s+)?(?:mean|average|avg|median|mode|max(?:imum)?|min(?:imum)?|sum|total|product|range|variance|std\s?dev|standard\s+deviation|mittelwert|durchschnitt|summe|moyenne|médiane|somme|media|promedio|mediana|suma)\s+(?:of|von|de)\s+(?:-?[\d.]+,)+-?[\d.]+\s*$'
     // `resistors 100 220 parallel`
     r'|(?:resistors?|widerstände|résistances|resistencias)\s.*(?:parallel|series|reihe)\s*$'
     r'|(?:roi|return on investment|rendite)\s+[\d.]+\s+[\d.]+\s*$'

@@ -22,7 +22,8 @@ class ListDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     void close() => Navigator.of(context).pop();
-    if (MediaQuery.sizeOf(context).width < 600) {
+    // A phone, held upright or sideways
+    if (MediaQuery.sizeOf(context).shortestSide < 600) {
       return Dialog.fullscreen(
         child: SafeArea(
           child: Column(children: [

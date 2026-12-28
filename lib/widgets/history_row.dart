@@ -198,7 +198,10 @@ class _HistoryRowState extends State<HistoryRow> {
           children: [
             for (final line in lines)
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 2),
+                // Fractions below each other keep apart.
+                padding: EdgeInsets.symmetric(
+                    vertical:
+                        lines.length > 1 && line.contains(r'\frac') ? 5 : 2),
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Math.tex(

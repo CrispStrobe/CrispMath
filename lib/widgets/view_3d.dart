@@ -42,14 +42,16 @@ Projection3D projection3D(
 /// Writes [name] next to the end of an axis. Colours alone do not say which
 /// axis is which.
 void paintAxisName(
-    Canvas canvas, String name, Offset origin, Offset end, Color ink) {
+    Canvas canvas, String name, Offset origin, Offset end, Color ink,
+    [TextScaler scaler = TextScaler.noScaling]) {
   final way = end - origin;
   // Seen from its tip, an axis is a point.
   if (way.distance < 12) return;
   final text = TextPainter(
     text: TextSpan(text: name, style: TextStyle(color: ink, fontSize: 13)),
     textDirection: TextDirection.ltr,
+    textScaler: scaler,
   )..layout();
   text.paint(canvas,
-      end + way / way.distance * 11 - Offset(text.width, text.height) / 2);
+      end + way / way.distance * scaler.scale(11) - Offset(text.width, text.height) / 2);
 }

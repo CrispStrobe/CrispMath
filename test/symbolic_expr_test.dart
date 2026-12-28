@@ -208,6 +208,9 @@ void main() {
     // failure, so a numeric call either produces a value or is refused.
     test('integer functions', () {
       expect(ev('gcd(12, 18)'), '6');
+      expect(ev('gcd(12, 18, 27)'), '3');
+      expect(ev('lcm(4, 6, 10)'), '60');
+      expect(ev('lcm(4, 0, 10)'), '0');
       expect(ev('lcm(4, 6)'), '12');
       expect(ev('mod(17, 5)'), '2');
       expect(ev('min(3, 7)'), '3');

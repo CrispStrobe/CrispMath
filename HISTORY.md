@@ -87,6 +87,16 @@
   `45 of 60` is 75%.
 - Pull requests are analyzed and tested on Linux, so that no merge waits for a Mac. The release builds
   after a merge and the iOS and macOS builds keep theirs.
+- Several lines pasted into the notepad are a row each, with results; they were one row without any. One undo takes them
+  back, a matrix over several lines stays whole, and two cells of a spreadsheet become `Rent: 950 €`. Enter of a keyboard
+  on the screen starts a row like the key, Shift+Enter still breaks the line, and Enter after `a = 5; b = 6` makes two rows.
+- A column pasted into the calculator is a sum: the field dropped the line breaks and made 1215 of 12 and 15. In a browser
+  the lines are apart by spaces, and the menu that iOS draws itself still pastes as before.
+- With large text the cards of Analysis were cut off, `y =` too, and the numbers of a graph and the axes in 3D stayed
+  small. On a phone held sideways the library, the constants and the examples have the whole screen.
+- `lcm(4, 6, 10)` and `gcd` of three were errors in the notepad. `kgV(…)`, `ggT(…)`, `pgcd(…)`, `wurzel(…)`.
+- `6'2" + 3"`, `500 mb + 1 gb`, `now + 3h`, `median of 3,1,2`, `sum 1..100`, `45 € split between 4 people`, `discount
+  20% on 80 €`, `100 € in 10 years at 3% inflation`, `resize 4000x3000 to width 800`, `27 inch 2560x1440 ppi`.
 
 ## 27 December 2026 — Pages as people write them
 

@@ -694,6 +694,18 @@ String? _bill(String s) {
         ? '${split[1]} / ${split[2]}'
         : '(${split[1]} + ${split[3]}%) / ${split[2]}';
   }
+  // `45 € split between 4 people`, `3 people split 90 €`
+  final parts = _re('^$_amount\\s+(?:split|divided|shared|geteilt|aufgeteilt|partagé|dividido)\\s+'
+              '(?:(?:by|between|among|into|durch|unter|zwischen|auf|par|entre|en)\\s+)(\\d+)$people\$')
+      .firstMatch(s);
+  if (parts != null) return '${parts[1]} / ${parts[2]}';
+  final sharing = _re('^(\\d+)\\s+$person\\s+(?:split|share|teilen(?:\\s+sich)?|se\\s+partagent|(?:se\\s+)?reparten)\\s+$_amount\$')
+      .firstMatch(s);
+  if (sharing != null) return '${sharing[2]} / ${sharing[1]}';
+  // `discount 20% on 80 €`
+  final reduced = _re('^(?:discount|rabatt|remise|descuento)\\s+(?:of\\s+|von\\s+|de\\s+)?$rate\\s+(?:on|of|from|for|auf|von|für|sur|en|sobre)\\s+$_amount\$')
+      .firstMatch(s);
+  if (reduced != null) return '${reduced[2]} - ${reduced[1]}%';
   // `20% off 80 plus 19% tax`
   final off = _re('^$rate\\s+(?:off|discount\\s+on|rabatt\\s+auf|de\\s+(?:remise|descuento)\\s+(?:sur|en|sobre))\\s+$_amount,?\\s+(?:\\+|plus|and|with|then|und|mit|zuzüglich|avec|et|más|con|y)\\s+$rate\\s+$tax\$')
       .firstMatch(s);
@@ -1131,8 +1143,30 @@ String? _numbers(String s) {
   if (powers != null) {
     return 'sum(k^${powers[1]!.toLowerCase() == 'cubes' ? 3 : 2}, k, ${powers[2]}, ${powers[3]})';
   }
+  // `sum of squares 3 4 5`
+  final squares = _re(r'^(?:the\s+)?sum\s+of\s+(?:the\s+)?(squares|cubes)\s+(?:of\s+)?(-?\d+(?:\.\d+)?(?:(?:\s*[,;]\s*(?:and\s+)?|\s+(?:and\s+)?)-?\d+(?:\.\d+)?)+)$')
+      .firstMatch(s);
+  if (squares != null) {
+    final power = squares[1]!.toLowerCase() == 'cubes' ? 3 : 2;
+    return RegExp(r'-?\d+(?:\.\d+)?').allMatches(squares[2]!).map((m) => '(${m[0]})^$power').join(' + ');
+  }
   final half = _re(r'^half\s+an?\s+(million|billion|trillion|dozen)(?=$|\s*[-+*/])').firstMatch(s);
   if (half != null) return '(0.5 ${half[1]})${s.substring(half.end)}';
+  // `resize 4000x3000 to width 800`: the other side
+  final smaller = _re(r'^(?:(?:resize|scale|skaliere|redimensionner)\s+)?(\d+)\s*[x×]\s*(\d+)\s+(?:to|at|auf|à|a)\s+(width|height|breite|höhe|largeur|hauteur|ancho|alto)\s+(\d+)(?:\s*px)?$')
+      .firstMatch(s);
+  if (smaller != null) {
+    final wide = const {'width', 'breite', 'largeur', 'ancho'}.contains(smaller[3]!.toLowerCase());
+    return wide
+        ? '${smaller[4]} * ${smaller[2]} / ${smaller[1]}'
+        : '${smaller[4]} * ${smaller[1]} / ${smaller[2]}';
+  }
+  // `27 inch 2560x1440 ppi`
+  final dense = _re(r'''^(?:(?:ppi|screen|monitor|display|bildschirm)\s+)*(\d+(?:\.\d+)?)\s*(?:inch(?:es)?|in|zoll|pouces|pulgadas|["″])\s+(\d+)\s*[x×]\s*(\d+)(\s+(?:ppi|dpi))?$''')
+      .firstMatch(s);
+  if (dense != null && (dense[4] != null || s.toLowerCase().startsWith('ppi'))) {
+    return 'sqrt(${dense[2]}^2 + ${dense[3]}^2) / ${dense[1]} to 1 decimals';
+  }
   // `16:9 at 1920`: the width, unless a height is named
   final screen = _re(r'^(?:(?:aspect\s+)?ratio\s+)?([1-9]\d?):([1-9]\d?)\s+(?:at|for|bei|für)\s+'
               r'(?:(width|height|breite|höhe)\s+)?(\d{2,5})(?:\s*px)?(?:\s+(wide|high|breit|hoch))?$')
@@ -1319,7 +1353,7 @@ String? _units(String s) {
         .trim();
   }
   // `5'11"`
-  final feet = RegExp(r'''^(\d+)\s*['′]\s*(\d+(?:\.\d+)?)\s*(?:["″]|'')?(\s.*)?$''')
+  final feet = RegExp(r'''^(\d+)\s*['′]\s*(\d+(?:\.\d+)?)\s*(?:["″]|'')?(\s[^"'″′]*)?$''')
       .firstMatch(s);
   if (feet != null) return '${feet[1]} ft ${feet[2]} in${feet[3] ?? ''}';
   // `-5 °C in °F`: the sign belongs to the number.

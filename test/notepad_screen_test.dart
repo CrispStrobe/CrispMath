@@ -1672,4 +1672,88 @@ void main() {
       expect(AppState().currentNotepadDocId, kWelcomeNotepadDocId);
     });
   });
+
+  group('NotepadScreen — text with line breaks', () {
+    List<String> rows() => [
+          for (final line in AppState()
+              .notepadDocuments[AppState().currentNotepadDocId!]!
+              .lines)
+            line.source,
+        ];
+
+    Future<void> open(WidgetTester tester, String source) async {
+      await _bootApp(tester, size: const Size(1280, 800));
+      final doc = NotepadDocument.fresh(name: 'Rows');
+      doc.lines
+        ..clear()
+        ..add(NotepadLine.fresh(source: source));
+      AppState().setNotepadDocument(doc);
+      AppState().setCurrentNotepadDoc(doc.id);
+      await _gotoNotepad(tester);
+      await tester.tap(_editorWithSource(source));
+      await tester.pump();
+    }
+
+    Future<void> close(WidgetTester tester) async {
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
+
+    Future<void> undo(WidgetTester tester) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pump();
+    }
+
+    testWidgets('a pasted list has a row for every line, and one undo',
+        (tester) async {
+      await open(tester, '');
+      await tester.enterText(
+          _editorWithSource(''), 'rent = 950\nfood = 300\nrent + food\n');
+      await tester.pump();
+      await tester.pump();
+      expect(rows(), ['rent = 950', 'food = 300', 'rent + food']);
+      final last =
+          tester.widget<TextField>(_editorWithSource('rent + food'));
+      expect(last.focusNode!.hasFocus, isTrue);
+      expect(last.controller!.selection.extentOffset, 11);
+
+      await undo(tester);
+      expect(rows(), ['']);
+      await close(tester);
+    });
+
+    testWidgets('Enter of a keyboard on the screen starts a row',
+        (tester) async {
+      await open(tester, '2 + 3');
+      await tester.enterText(_editorWithSource('2 + 3'), '2 + 3\n');
+      await tester.pump();
+      await tester.pump();
+      expect(rows(), ['2 + 3', '']);
+      expect(tester.widget<TextField>(_editorWithSource('')).focusNode!.hasFocus,
+          isTrue);
+      await close(tester);
+    });
+
+    testWidgets('Shift and Enter keep the line break', (tester) async {
+      await open(tester, 'a note');
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.enterText(_editorWithSource('a note'), 'a note\n');
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pump();
+      expect(rows(), ['a note\n']);
+      await close(tester);
+    });
+
+    testWidgets('Enter gives two values in one row a row each',
+        (tester) async {
+      await open(tester, 'a = 5; b = 6');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      await tester.pump();
+      expect(rows(), ['a = 5', 'b = 6', '']);
+      await close(tester);
+    });
+  });
 }

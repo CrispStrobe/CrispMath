@@ -157,8 +157,8 @@ const Map<String, Set<int>> kKnownFunctions = {
   'fresnels': {1},
   'fresnelc': {1},
   'factorial': {1},
-  'gcd': {2},
-  'lcm': {2},
+  'gcd': {2, 3, 4, 5, 6, 7, 8, 9, 10},
+  'lcm': {2, 3, 4, 5, 6, 7, 8, 9, 10},
   'mod': {2},
   'conjugate': {1},
   're': {1},
@@ -617,6 +617,17 @@ SymNum? _foldNumericCall(String name, List<Rational> v) {
     return null;
   }
   if (v.length != 1) {
+    if ((name == 'gcd' || name == 'lcm') && v.length > 2) {
+      final whole = [for (final x in v) asInt(x)];
+      if (whole.contains(null)) return null;
+      return SymNum(Rational(
+          whole.nonNulls.map((n) => n.abs()).reduce((a, b) => name == 'gcd'
+              ? a.gcd(b)
+              : a == BigInt.zero || b == BigInt.zero
+                  ? BigInt.zero
+                  : a * b ~/ a.gcd(b)),
+          BigInt.one));
+    }
     if (name == 'min' || name == 'max') {
       var best = v.first;
       for (final x in v) {
