@@ -280,7 +280,9 @@ class _Surface3DPainter extends CustomPainter {
     // Scale z so the surface fits nicely vertically alongside x/y.
     final zScale = range / (zMax - zMin) * 0.5;
 
-    final scale = math.min(w, h) * 0.4 * zoom / range;
+    // The corners reach √2 times as far as the sides, and turn: on a narrow
+    // screen they stay on it.
+    final scale = math.min(w * 0.34, h * 0.4) * zoom / range;
     final space = projection3D(
         azimuth: azimuth,
         elevation: elevation,

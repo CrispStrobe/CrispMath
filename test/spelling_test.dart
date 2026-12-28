@@ -74,6 +74,8 @@ void main() {
   test('degrees that were calculated as radians', () {
     const inputs = {
       'sin(30)': 'sin(30°)', '2*cos(60) + tan( 45 )': '2*cos(60°) + tan(45°)', //
+      'sin 30': 'sin(30°)', 'cos 60 + 1': 'cos(60°) + 1', 'a = sin -45': 'a = sin(-45°)',
+      'sin 30°': null, 'sin 30 deg': null, 'sin 30 x': null, 'sin 1': null,
       'sin(-90)': 'sin(-90°)', 'sin(1)': null, 'sin(10)': null,
       'sin(30°)': null, 'sin(33)': null, 'sin(pi/6)': null, 'asin(45)': null,
       'sinh(30)': null, 'sin(30)+cos(1)': null, 'sin(2.5)': null, '30': null,

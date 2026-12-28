@@ -97,16 +97,18 @@ class SudokuGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final cellToCage = _cellToCage();
-    return AspectRatio(
+    // In the middle of its place, which may force another shape.
+    return Center(
+        child: AspectRatio(
       aspectRatio: 1,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final size = constraints.biggest.shortestSide;
           final cellSize = size / layout.side;
-          final grid = Container(
-            decoration: BoxDecoration(
-              border: Border.all(color: scheme.onSurface, width: 2),
-            ),
+          // The lines are drawn once over all cells: borders of the cells
+          // would meet at the crossings with different widths.
+          final grid = CustomPaint(
+            foregroundPainter: _LinePainter(layout, scheme.onSurface),
             child: Column(
               children: [
                 for (var r = 0; r < layout.side; r++)
@@ -183,8 +185,43 @@ class SudokuGrid extends StatelessWidget {
           );
         },
       ),
-    );
+    ));
   }
+}
+
+/// The lines between the cells and, stronger, the boxes, and the frame.
+class _LinePainter extends CustomPainter {
+  final SudokuLayout layout;
+  final Color color;
+  const _LinePainter(this.layout, this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final n = layout.side;
+    final thin = Paint()
+      ..color = color.withValues(alpha: 0.3)
+      ..strokeWidth = 1;
+    final strong = Paint()
+      ..color = color
+      ..strokeWidth = 2;
+    for (final (paint, boxes) in [(thin, false), (strong, true)]) {
+      for (var i = 1; i < n; i++) {
+        final x = size.width * i / n, y = size.height * i / n;
+        if ((i % layout.boxCols == 0) == boxes) {
+          canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
+        }
+        if ((i % layout.boxRows == 0) == boxes) {
+          canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
+        }
+      }
+    }
+    canvas.drawRect((Offset.zero & size).deflate(1),
+        strong..style = PaintingStyle.stroke);
+  }
+
+  @override
+  bool shouldRepaint(_LinePainter old) =>
+      old.layout != layout || old.color != color;
 }
 
 class _Cell extends StatelessWidget {
@@ -225,13 +262,6 @@ class _Cell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    // Heavier border on the bottom + right edge of each box (NOT
-    // the last column / row — that's the outer border).
-    final isBoxBoundaryRight =
-        (col + 1) % layout.boxCols == 0 && col + 1 != layout.side;
-    final isBoxBoundaryBottom =
-        (row + 1) % layout.boxRows == 0 && row + 1 != layout.side;
-
     // Round 87: when a drag is hovering this cell, tint the bg
     // green to signal a valid drop. Clue cells (read-only) get
     // a red tint instead.
@@ -269,18 +299,6 @@ class _Cell extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             child: Container(
-              decoration: BoxDecoration(
-                border: Border(
-                  right: BorderSide(
-                    color: scheme.onSurface.withValues(alpha: 0.6),
-                    width: isBoxBoundaryRight ? 2 : 0.5,
-                  ),
-                  bottom: BorderSide(
-                    color: scheme.onSurface.withValues(alpha: 0.6),
-                    width: isBoxBoundaryBottom ? 2 : 0.5,
-                  ),
-                ),
-              ),
               alignment: Alignment.center,
               child: value != 0
                   ? Text(

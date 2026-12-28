@@ -25,7 +25,8 @@ void main() {
       '5 nautical miles in km': '9.26 km',
       '1.1.2027 - 24.12.2026': '8 d', '24.12.2026 - 1.1.2027': '-8 d',
       '20 € + 30': '50 EUR', '20 + 30 €': '50 EUR', r'$20 + 5 - 3': '22 USD',
-      '12 : 4': '3', '3 × 4': '12', '12 ÷ 4': '3', '(1+2) × (3+4)': '21',
+      '12 : 4': '3', '10 over 4': '2.5', '5 über 2': '10', '1 + 5 über 2': '11',
+      '1101 in binary to decimal': '13', '1101 in binary to hex': '0xD', 'ff in hex to decimal': '255', '3 × 4': '12', '12 ÷ 4': '3', '(1+2) × (3+4)': '21',
       '[1,0,0] × [0,1,0]': '[0, 0, 1]',
       '0.1 + 0.2 = 0.3': 'true', '2 + 2 = 5': 'false',
     };
@@ -35,7 +36,7 @@ void main() {
 
   test('what means something else stays', () {
     // Percentages, two currencies, names, other units
-    for (final s in ['20 € + 5%', r'20 € + 30 $', '20 € * 3 + 5', '20 € + rate', '5 km + 3', '16:30', 'x + 3 = 10', '3 + 4 = ?', '2 <= 3', '2 == 2']) {
+    for (final s in ['20 € + 5%', r'20 € + 30 $', '20 € * 3 + 5', '20 € + rate', '5 km + 3', '3 over', '12 in binary to decimal', '16:30', 'x + 3 = 10', '3 + 4 = ?', '2 <= 3', '2 == 2']) {
       expect(readMathsQuestion(s), s);
     }
     expect(readMathsQuestion('C(5, 2)', known: {'C'}), 'C(5, 2)');

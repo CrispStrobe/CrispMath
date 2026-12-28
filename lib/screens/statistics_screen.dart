@@ -106,6 +106,7 @@ class _StatisticsScreenState extends State<StatisticsScreen>
         bottom: TabBar(
           controller: _tabs,
           isScrollable: true,
+          tabAlignment: TabAlignment.center,
           tabs: [
             Tab(text: t.statsTabDescriptive),
             Tab(text: t.statsTabRegression),

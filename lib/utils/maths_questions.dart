@@ -37,6 +37,10 @@ final _way = _re('^\\s*(?:(?:the\\s+)?(?:distance|strecke|entfernung|distancia)\
 const _day = r'(0?[1-9]|[12]\d|3[01])\.\s?(0?[1-9]|1[0-2])\.\s?(\d{4})';
 final _dayMinusDay = RegExp('^\\s*$_day\\s*[-–−]\\s*$_day\\s*\$');
 final _blank = RegExp(r'(?<![\w?_□])(?:\?|_+|□)(?![\w?_□])');
+final _over = _re(r'^\s*(-?\d+(?:\.\d+)?)\s+over\s+(\d+(?:\.\d+)?)\s*$');
+// `5 über 2` counts choices; a fraction is `5 durch 2`.
+final _choice = _re(r'(?<![\w.])(\d+)\s+über\s+(\d+)(?![\w.])');
+final _radixTwice = _re(r'^\s*([0-9a-f]+)\s+in\s+(binary|bin|hex|hexadecimal|octal|oct)\s+(?:to|in|as)\s+(.+?)\s*$');
 final _seaMile = _re(r'(?<=\d\s?|\b(?:in|to|as)\s)(?:nautical|sea)\s+miles?\b');
 final _statement = RegExp(r'^[\s\d.+\-*/^()%]*\d[\s)%]*=\s*[-(]*\d[\s\d.+\-*/^()%]*$');
 final _quotient = RegExp(r'^\s*[\d.()\s]+\s:\s[\d.()\s]+$');
@@ -85,6 +89,20 @@ String readMathsQuestion(String source, {Set<String> known = const {}}) {
   if (_allMoney(source) case final sum?) return sum;
   // `0.1 + 0.2 = 0.3` asks whether it is so.
   if (_statement.hasMatch(source)) return source.replaceFirst('=', '==');
+  source = source.replaceAllMapped(_choice, (m) => 'nCr(${m[1]}, ${m[2]})');
+  // `1101 in binary to decimal`
+  if (_radixTwice.firstMatch(source) case final m?) {
+    final (prefix, digits) = switch (m[2]![0].toLowerCase()) {
+      'b' => ('0b', RegExp(r'^[01]+$')),
+      'o' => ('0o', RegExp(r'^[0-7]+$')),
+      _ => ('0x', RegExp('')),
+    };
+    if (digits.hasMatch(m[1]!)) {
+      final to = m[3]!.toLowerCase();
+      return const {'decimal', 'dec'}.contains(to) ? '$prefix${m[1]}' : '$prefix${m[1]} to $to';
+    }
+  }
+  if (_over.firstMatch(source) case final m?) return '${m[1]} / ${m[2]}';
   // `12 : 4`, as it is written at school; `16:30` is a clock.
   if (_quotient.hasMatch(source)) return source.replaceAll(' : ', ' / ');
   // `? + 3 = 10`

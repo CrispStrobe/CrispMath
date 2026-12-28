@@ -69,10 +69,17 @@ final RegExp _algebra = RegExp(
     r'subst|series|taylor)\s*\(');
 final RegExp _letter = RegExp(r'(?<![A-Za-z_\d])([A-Za-z])(?![\w(])');
 
+final _bareAngle = RegExp(
+    r'(?<![A-Za-z_])(sin|cos|tan|cot|sec|csc)\s+([-−]?\d+(?:\.\d+)?)(?=\s*(?:$|[-+−)]))');
+
+/// `sin(30)` for `sin 30`
+String withBrackets(String input) =>
+    input.replaceAllMapped(_bareAngle, (m) => '${m[1]}(${m[2]})');
+
 /// Whether the angle unit setting decides the result: `sin(30)` and
 /// `asin(0.5)`, but not `sin(30°)`, `asin(0.5) to deg` or algebra with `x`.
 bool usesAngleUnit(String input, {CalcScope scope = const CalcScope()}) {
-  final text = input.replaceAll(r'\pi', 'π').replaceAll(r'\', '');
+  final text = withBrackets(input.replaceAll(r'\pi', 'π').replaceAll(r'\', ''));
   if (_algebra.hasMatch(text)) return false;
   final converted = RegExp(r'\s(?:to|as)\s|->|→').hasMatch(text);
   for (final call in _call.allMatches(text)) {

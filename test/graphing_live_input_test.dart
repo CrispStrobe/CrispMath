@@ -76,6 +76,12 @@ void main() {
     await enter('x^2 + 1');
     expect(plotted(), 1);
     expect(find.text('Already plotted as Y1'), findsOneWidget);
+    // Its preview would lie on the curve in another colour.
+    expect(painter(tester).functions.where((f) => f.isNotEmpty), hasLength(1));
+    await type(tester, 'x^2+3');
+    expect(painter(tester).functions.where((f) => f.isNotEmpty), hasLength(2));
+    await type(tester, 'x^2+1');
+    expect(painter(tester).functions.where((f) => f.isNotEmpty), hasLength(1));
     // Another one is added as before.
     await enter('x^2 + 2');
     expect(plotted(), 2);

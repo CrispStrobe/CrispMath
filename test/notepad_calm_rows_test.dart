@@ -2,6 +2,7 @@
 // line being pointed at or edited, short results beside the input.
 
 import 'package:crisp_math/engine/app_state.dart';
+import 'package:crisp_math/engine/calc/calc_evaluator.dart';
 import 'package:crisp_math/engine/notepad.dart';
 import 'package:crisp_math/main.dart';
 import 'package:flutter/gestures.dart';
@@ -122,6 +123,29 @@ void main() {
       expect(find.text('sqrt(9)'), findsOneWidget);
     }, variant: desktop);
   }
+
+  testWidgets('a sine of 30 radians asks whether degrees were meant',
+      (tester) async {
+    final doc = await open(tester, const Size(390, 844), [
+      line('sin(30)', '-0.988031624093'),
+      line('sin 45', '0.850903524534'),
+      line('sin(1)', '0.841470984808'),
+      line('sin(60°)', '0.866025403784'),
+    ]);
+    Finder offer(String id) => find.byKey(ValueKey('notepad-did-you-mean:$id'));
+    expect(offer('sin 45'), findsOneWidget);
+    expect(find.byType(ActionChip), findsNWidgets(2));
+    await tester.tap(offer('sin(30)'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(doc.lines.first.source, 'sin(30°)');
+    expect(find.byType(ActionChip), findsOneWidget);
+
+    // Nothing to ask where degrees are set.
+    AppState().setAngleMode(CalcAngleMode.degrees);
+    addTearDown(() => AppState().setAngleMode(CalcAngleMode.radians));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(ActionChip), findsNothing);
+  }, variant: phone);
 
   testWidgets('a phone puts a short result beside the input', (tester) async {
     await open(tester, const Size(390, 844), [
