@@ -880,10 +880,10 @@ String? _motion(String s) {
   // `speed 150 km in 2 h`
   // One amount of time
   final asked = s;
-  s = s.replaceAllMapped(_re(r'(\d+) h(?:ours?)? (\d+) min(?:utes?)?(?![a-z])'),
+  s = s.replaceAllMapped(_re(r'(\d+) ?h(?:ours?)? ?(\d+) ?min(?:utes?)?(?![a-z])'),
       (m) => '${int.parse(m[1]!) * 60 + int.parse(m[2]!)} min');
   final speed = _re('^(?:average )?(?:speed|geschwindigkeit|vitesse|velocidad)(?: of| for| von| de)? '
-              '$_number ?(km|m|miles?|mi) (?:in|en) $_number ?(h|hours?|min|minutes?|s|seconds?|stunden?|minuten?|sekunden?)\$')
+              '$_number ?(km|m|miles?|mi) (?:(?:in|en) )?$_number ?(h|hours?|min|minutes?|s|seconds?|stunden?|minuten?|sekunden?)\$')
       .firstMatch(s);
   if (speed != null) {
     return '${speed[1]} ${speed[2]} / (${speed[3]} ${_plainUnit(speed[4]!) ?? speed[4]})'

@@ -115,7 +115,10 @@ async def check_modules(args):
                         if tab=='Constraint':
                             await reveal_tab(page,'Free-form')
                             item['inputsReadBack']=await fill_fields(page,inputs)
-                            await real_click(page,page.get_by_role('button',name='Solve',exact=True))
+                            # While the tabs slide, the one that leaves is still on the screen.
+                            solve = page.get_by_role('button',name='Solve',exact=True)
+                            await expect(solve).to_have_count(1)
+                            await real_click(page,solve)
                             count=len(refs);label='1 solution'if count==1 else f'{count} solutions'
                             header=page.get_by_text(label,exact=True).first
                             item['header']=label

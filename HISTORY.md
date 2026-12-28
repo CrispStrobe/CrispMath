@@ -34,6 +34,13 @@
 - One look for the text fields of all pages: a soft box with the name inside. Titles in English are written alike.
 - Typing a function that is plotted already drew a second curve on top of the first. Now it says `Already plotted as Y1`,
   and a hidden one is shown again.
+- In the notepad `3 × 4` and `12 ÷ 4` were errors, and `1.1.2027 - 24.12.2026` a difference of numbers instead of 8 days.
+- `|(3,4)|` was 3.4 instead of 5, `matrix [[1,2],[3,4]]` a stack overflow, `0.1 + 0.2 = 0.3` an error in the calculator.
+- `20 € + 30` is 50 €, `? + 3 = 10` has the solution 7, `12 : 4` is 3. `C(5,2)`, `mean of 1 2 3`, `conjugate of 2+3i`,
+  `primes up to 30`, `sum of first 10 primes`, `number of divisors of 36`, `circumference radius 5`, `2000 W 3 h`,
+  `distance 80 km/h 1h 30min`, `fuel for 350 km at 6.5 l/100km at 1.75 €/l`, nautical miles.
+- The browser checks of the constraint page clicked `Solve` while the tabs still slid, with two such buttons on the
+  screen. They now wait until there is one.
 - Numbers in words are read as such in the four languages: `quatre-vingt-dix plus dix` was -16, `cent vingt` 20 in the
   notepad, `one point five` a product. `zweihundertfünfzig`, `dos mil veintiséis`, `drei Komma fünf`.
 - `1 in 6` was a product with `in`, `from 80 to 100` one with `from`, `3 to 1` was `3 1`. They are a chance, a change in

@@ -1,0 +1,158 @@
+// lib/utils/maths_questions.dart
+//
+// Maths as it is said or written by hand where the words are not the name of
+// a function: `mean of 1 2 3`, `C(5, 2)`, `sum of first 10 primes`,
+// `conjugate of 2+3i`, `circumference radius 5`, `2000 W 3 h`.
+
+import '../engine/calc/calc_convert.dart' show hasMeaning;
+
+final _patterns = <String, RegExp>{};
+RegExp _re(String pattern) =>
+    _patterns[pattern] ??= RegExp(pattern, caseSensitive: false);
+
+const _n = r'(\d+(?:[.,]\d+)?)';
+const _of = '(?:of|von|vom|de|du|del|der|des)';
+
+/// `C(5, 2)` and `P(5, 2)`, where no letter stands before them
+final _chosen = RegExp(r'(?<![\w.)])([CP])\((\s*\d+\s*),(\s*\d+\s*)\)');
+final _named = _re(r'^\s*(?:the\s+)?(?:matrix|matrice|matriz)\s+(?=\[\[.*\]\]\s*$)');
+final _spaced = _re('^\\s*(?:the\\s+)?(mean|average|avg|median|mode|sum|total|product|max|maximum|min|minimum|range|variance|'
+    'stdev|standard\\s+deviation|mittelwert|durchschnitt|summe|moyenne|médiane|somme|media|promedio|mediana|suma)\\s+$_of\\s+'
+    r'(-?\d+(?:\.\d+)?(?:\s+-?\d+(?:\.\d+)?)+)\s*$');
+final _part = _re('^\\s*(?:the\\s+)?(?:(conjugate|konjugierte|conjugué|conjugado)|(real\\s+part|realteil|partie\\s+réelle|parte\\s+real)|'
+    '(imaginary\\s+part|imaginärteil|partie\\s+imaginaire|parte\\s+imaginaria)|(modulus|betrag|module|módulo)|(argument|argumento))\\s+$_of\\s+(?=.*(?:\\d|i))([-+*\\d.()\\s]*(?:i[-+*\\d.()\\s]*)*)\$');
+final _primeSum = _re('^\\s*(?:the\\s+)?(sum|product|summe|produkt|somme|produit|suma|producto)\\s+$_of\\s+(?:the\\s+|les\\s+|los\\s+)?'
+    r'(?:first\s+(\d{1,3})\s+primes?(?:\s+numbers)?|ersten\s+(\d{1,3})\s+primzahlen|(\d{1,3})\s+(?:premiers\s+nombres\s+premiers|primeros\s+números\s+primos))\s*$');
+final _primesTo = _re(r"^\s*(?:(how\s+many|number\s+of|wie\s?viele|anzahl(?:\s+der)?|combien\s+de|cuántos)\s+)?(?:all\s+(?:the\s+)?|the\s+)?"
+    r"(?:primes|prime\s+numbers|primzahlen|nombres\s+premiers|números\s+primos)\s+(?:are\s+there\s+)?"
+    r"(?:up\s+to|below|under|less\s+than|smaller\s+than|until|till|bis|unter|jusqu'à|inférieurs\s+à|hasta|menores\s+que)\s+(\d{1,6})\s*\??$");
+final _below = _re(r'\s(?:below|under|less\s+than|smaller\s+than|unter|inférieurs|menores)\s');
+final _divisors = _re('^\\s*(?:the\\s+)?(?:number\\s+of|how\\s+many|count|anzahl(?:\\s+der)?|wie\\s?viele|nombre\\s+de|combien\\s+de|número\\s+de|cuántos)\\s+'
+    r'(?:divisors|factors|teiler|diviseurs|divisores)\s+(?:does\s+|of\s+|von\s+|hat\s+|de\s+|a\s+|tiene\s+)?(\d{1,15})(?:\s+(?:have|has))?\s*\??$');
+final _round = _re('^\\s*(?:the\\s+)?(?:circumference|kreisumfang|circonférence|circunferencia)\\s+(?:$_of\\s+)?(?:(radius|rayon|radio|r)|(?:diameter|durchmesser|diamètre|diámetro|d))\\s*=?\\s*$_n\\s*([a-z]{1,2})?\\s*\$');
+final _energy = _re('^\\s*(?:(electricity|energy|power|strom|energie|stromverbrauch|électricité|énergie|electricidad|energía)\\s+(?:$_of\\s+)?)?$_n\\s*(k?W|Watts?)\\s+(?:for\\s+|für\\s+|pendant\\s+|durante\\s+)?$_n\\s*(?:h|hours?|stunden?|heures?|horas?)\\s*\$');
+final _fuel = _re('^\\s*(?:fuel|gas|petrol|diesel|sprit|benzin|carburant|essence|combustible|gasolina)(?:\\s+costs?|kosten)?\\s+(?:for\\s+|für\\s+|pour\\s+|para\\s+)?$_n\\s*km\\s+(?:at|with|bei|mit|à|avec|a|con)\\s+$_n\\s*l\\s*/\\s*100\\s*km(?:\\s*,?\\s+(?:at|and|bei|und|mit|zu|à|et|a|y)\\s+(.*?)\\s*(?:/|per\\s+|pro\\s+|par\\s+|por\\s+)\\s*(?:l|liter|litre|litro))?\\s*\$');
+final _way = _re('^\\s*(?:(?:the\\s+)?(?:distance|strecke|entfernung|distancia)\\s+(?:$_of\\s+|at\\s+|bei\\s+|mit\\s+|à\\s+|a\\s+)?)$_n\\s*(km/h|kmh|mph|m/s)\\s+(?:for\\s+|für\\s+|in\\s+|pendant\\s+|durante\\s+)?(\\d.*?)\\s*\$');
+
+const _day = r'(0?[1-9]|[12]\d|3[01])\.\s?(0?[1-9]|1[0-2])\.\s?(\d{4})';
+final _dayMinusDay = RegExp('^\\s*$_day\\s*[-–−]\\s*$_day\\s*\$');
+final _blank = RegExp(r'(?<![\w?_□])(?:\?|_+|□)(?![\w?_□])');
+final _seaMile = _re(r'(?<=\d\s?|\b(?:in|to|as)\s)(?:nautical|sea)\s+miles?\b');
+final _statement = RegExp(r'^[\s\d.+\-*/^()%]*\d[\s)%]*=\s*[-(]*\d[\s\d.+\-*/^()%]*$');
+final _quotient = RegExp(r'^\s*[\d.()\s]+\s:\s[\d.()\s]+$');
+final _amount = RegExp(r'^([€$£¥])?\s?\d+(?:\.\d+)?\s?([€$£¥]|EUR|USD|GBP|JPY|CHF)?$');
+
+/// `20 € + 30 €` for `20 € + 30`: who adds a number to money means money.
+/// Only for numbers that stand there; a name may be a rate.
+String? _allMoney(String source) {
+  if (!source.contains(RegExp('[€\$£¥]|EUR|USD|GBP|JPY|CHF'))) return null;
+  final sign = RegExp(r'\s*([+−-])\s*');
+  final terms = source.trim().split(sign);
+  final signs = [for (final m in sign.allMatches(source.trim())) m[1]!];
+  if (terms.length < 2) return null;
+  String? money;
+  var plain = false;
+  for (final term in terms) {
+    final m = _amount.firstMatch(term);
+    if (m == null || m[1] != null && m[2] != null) return null;
+    final own = m[1] ?? m[2];
+    if (own == null) {
+      plain = true;
+    } else if ((money ??= own) != own) {
+      return null;
+    }
+  }
+  if (money == null || !plain) return null;
+  final out = StringBuffer();
+  for (final (i, term) in terms.indexed) {
+    if (i > 0) out.write(' ${signs[i - 1]} ');
+    out.write(_amount.firstMatch(term)![1] != null || term.endsWith(money)
+        ? term
+        : '$term $money');
+  }
+  return '$out';
+}
+
+/// [source] as input of the calculator, or the same text. [known] are names
+/// that have a value or stand for a function of the person.
+String readMathsQuestion(String source, {Set<String> known = const {}}) {
+  // `24.12.2026 - 1.1.2027`: two days and no numbers
+  if (_dayMinusDay.firstMatch(source) case final m?) {
+    String day(int at) => '${m[at + 2]}-${m[at + 1]!.padLeft(2, '0')}-${m[at]!.padLeft(2, '0')}';
+    return '${day(1)} - ${day(4)}';
+  }
+  source = source.replaceAll(_seaMile, 'nmi');
+  if (_allMoney(source) case final sum?) return sum;
+  // `0.1 + 0.2 = 0.3` asks whether it is so.
+  if (_statement.hasMatch(source)) return source.replaceFirst('=', '==');
+  // `12 : 4`, as it is written at school; `16:30` is a clock.
+  if (_quotient.hasMatch(source)) return source.replaceAll(' : ', ' / ');
+  // `? + 3 = 10`
+  if (source.contains('=') &&
+      !source.contains(RegExp(r'[A-Za-z]')) &&
+      _blank.allMatches(source).length == 1 &&
+      !RegExp(r'=\s*[?_□]+\s*$|^\s*[?_□]+\s*=').hasMatch(source)) {
+    final name = const ['x', 'y', 'z', 'n'].firstWhere((n) => !known.contains(n), orElse: () => 'x');
+    return source.replaceFirst(_blank, name);
+  }
+  if (_primeSum.firstMatch(source) case final m?) {
+    final word = m[1]!.toLowerCase();
+    return '${word.startsWith('p') ? 'product' : 'sum'}([${_firstPrimes(int.parse(m[2] ?? m[3] ?? m[4]!)).join(', ')}])';
+  }
+  if (_primesTo.firstMatch(source) case final m?) {
+    final last = int.parse(m[2]!) - (_below.hasMatch(source) ? 1 : 0);
+    return m[1] == null ? 'primes($last)' : 'count(primes($last))';
+  }
+  if (_divisors.firstMatch(source) case final m?) return 'count(divisors(${m[1]}))';
+  if (_spaced.firstMatch(source) case final m?) {
+    return '${m[1]} of ${m[2]!.trim().split(RegExp(r'\s+')).join(', ')}';
+  }
+  if (_part.firstMatch(source) case final m?) {
+    final name = m[1] != null ? 'conj' : m[2] != null ? 're' : m[3] != null ? 'im' : m[4] != null ? 'abs' : 'arg';
+    return '$name(${m[6]!.trim()})';
+  }
+  if (_round.firstMatch(source) case final m? when m[3] == null || hasMeaning(m[3]!)) {
+    return '${m[1] != null ? '2*' : ''}pi*${m[2]}${m[3] == null ? '' : ' ${m[3]}'}';
+  }
+  if (_energy.firstMatch(source) case final m?) {
+    return '${m[2]} ${m[3]!.toLowerCase().startsWith('k') ? 'kW' : 'W'} * ${m[4]} h${m[1] == null ? '' : ' to kWh'}';
+  }
+  if (_fuel.firstMatch(source) case final m?) {
+    return '${m[1]} km * ${m[2]} L/(100 km)${m[3] == null ? ' to L' : ' * ${m[3]}/L'}';
+  }
+  if (_way.firstMatch(source) case final m?) {
+    final unit = m[2]!.toLowerCase();
+    return '${m[1]} ${unit == 'kmh' ? 'km/h' : unit} * (${_time(m[3]!)}) to ${unit == 'mph' ? 'mi' : unit == 'm/s' ? 'm' : 'km'}';
+  }
+  source = source.replaceFirst(_named, '');
+  return source.replaceAllMapped(
+      _chosen,
+      (m) => known.contains(m[1])
+          ? m[0]!
+          : 'n${m[1]}r(${m[2]!.trim()}, ${m[3]!.trim()})');
+}
+
+/// `1 h + 15 min` for `1h 15min`
+String _time(String text) => text.replaceAllMapped(
+    _re(r'(\d)\s*(?:h|hours?|stunden?|heures?|horas?)\s*(?:and\s+|und\s+|et\s+|y\s+)?(?=\d)'),
+    (m) => '${m[1]} h + ');
+
+List<int> _firstPrimes(int count) {
+  final out = <int>[];
+  for (var n = 2; out.length < count; n++) {
+    if (out.every((p) => p * p > n || n % p != 0)) out.add(n);
+  }
+  return out;
+}
+
+/// Printed signs, `3 × 4` and `12 ÷ 4`, as they come with a pasted text. The
+/// cross between two vectors stays.
+String readPrintedSigns(String source) {
+  if (!source.contains(RegExp('[×÷]'))) return source;
+  return source
+      .replaceAll('÷', '/')
+      .replaceAllMapped(RegExp(r'(\S)(\s*)×(\s*)(?=(\S))'), (m) {
+    final vectors = ')]'.contains(m[1]!) && '(['.contains(m[4]!) && source.contains(',') && !source.contains('[[');
+    return vectors ? m[0]! : '${m[1]}${m[2]}*${m[3]}';
+  });
+}
