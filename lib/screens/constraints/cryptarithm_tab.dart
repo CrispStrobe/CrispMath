@@ -114,7 +114,7 @@ class _CryptarithmTabState extends State<_CryptarithmTab> {
             decoration: InputDecoration(
               labelText: t.constraintsCryptarithmInputLabel,
               hintText: 'SEND + MORE = MONEY',
-              border: const OutlineInputBorder(),
+              border: fieldBorder(context), filled: true, contentPadding: fieldPadding,
             ),
           ),
           const SizedBox(height: 12),

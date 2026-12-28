@@ -19,6 +19,7 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:flutter/material.dart';
 
+import '../widgets/field_border.dart';
 import '../services/graph_sampling_service.dart';
 import '../localization/app_localizations.dart';
 import '../utils/expression_preprocessing_utils.dart';
@@ -151,7 +152,7 @@ class _Graphing3DScreenState extends State<Graphing3DScreen> {
                       prefixText: 'z = ',
                       labelText: t.module3DFunctionLabel,
                       hintText: 'sin(x) * cos(y)',
-                      border: const OutlineInputBorder(),
+                      border: fieldBorder(context), filled: true, contentPadding: fieldPadding,
                     ),
                   ),
                   Row(

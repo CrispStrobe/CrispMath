@@ -1,3 +1,4 @@
+import '../widgets/field_border.dart';
 import '../engine/calc/calc_convert.dart' show hasMeaning, mixesTimes;
 import '../utils/spoken_math.dart';
 import '../utils/written_names.dart';
@@ -3856,7 +3857,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
                                             .text(WorkflowLabel.search)),
                                 hintText: AppLocalizations.of(context)
                                     .searchHistoryHint,
-                                border: const OutlineInputBorder(),
+                                border: fieldBorder(context, named: false), filled: true,
                                 suffixIcon: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [

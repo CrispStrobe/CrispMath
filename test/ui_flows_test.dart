@@ -152,7 +152,7 @@ void main() {
     testWidgets('Unit converter switches dimensions', (tester) async {
       await _pumpApp(tester);
       // Round 71: Unit Converter lives in the Analysis hub only.
-      await _gotoAnalysisModule(tester, 'Unit Converter');
+      await _gotoAnalysisModule(tester, 'Unit converter');
 
       // Category chip row visible.
       expect(find.text('Length'), findsOneWidget);
@@ -221,12 +221,12 @@ void main() {
       // before asserting it exists.
       final scrollable = find.byType(Scrollable).first;
       for (final label in const [
-        'Curve Sketching',
+        'Curve sketching',
         'Planes',
-        'Conic Sections',
+        'Conic sections',
         'Statistics',
-        '3D Graphing',
-        'Unit Converter',
+        '3D graphing',
+        'Unit converter',
         'Constants reference', // Round 71: moved from Settings
         'Labs',
         'Constraint problems',

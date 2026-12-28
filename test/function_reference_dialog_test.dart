@@ -3,7 +3,7 @@
 // Round 96 (P6): widget coverage for FunctionReferenceDialog.
 // Mirrors test/worked_examples_dialog_test.dart's approach —
 // pump the dialog inside a minimal MaterialApp, drive the search
-// + category chips, verify the "Try in Calculator" tap stashes
+// + category chips, verify the "Try in calculator" tap stashes
 // onto AppState.
 
 import 'package:crisp_math/engine/app_state.dart';
@@ -91,7 +91,7 @@ void main() {
       // The cross-link button surfaces (the worked-example resolves);
       // the Try-in-Calculator button must not.
       expect(find.text('See worked example'), findsOneWidget);
-      expect(find.text('Try in Calculator'), findsNothing);
+      expect(find.text('Try in calculator'), findsNothing);
     });
 
     testWidgets('round 97: CAS-filtered list shows expand + diff entries',
@@ -133,7 +133,7 @@ void main() {
 
       // First example input now visible in monospace text.
       expect(find.text('solve(x^2 - 1, x)'), findsOneWidget);
-      expect(find.text('Try in Calculator'), findsOneWidget);
+      expect(find.text('Try in calculator'), findsOneWidget);
     });
 
     testWidgets('Try in Calculator stashes the example input', (tester) async {
@@ -144,7 +144,7 @@ void main() {
 
       expect(AppState().pendingInsertExpression, isNull);
 
-      final tryButton = find.text('Try in Calculator');
+      final tryButton = find.text('Try in calculator');
       expect(tryButton, findsOneWidget);
       await tester.ensureVisible(tryButton);
       await tester.pumpAndSettle();

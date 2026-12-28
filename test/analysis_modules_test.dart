@@ -122,14 +122,14 @@ void main() {
     await show(
         tester, const CurveAnalysisInputScreen(initialFunction: 'x^2-4'));
     expect(find.byType(CalculatorKeypad), findsNothing);
-    expect(find.text('Local Minimum'), findsOneWidget);
+    expect(find.text('Local minimum'), findsOneWidget);
     expect(find.bySemanticsLabel('x = -2, x = 2'), findsOneWidget);
     await tester.enterText(find.byType(TextField), '4-x^2');
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('Local Maximum'), findsOneWidget);
+    expect(find.text('Local maximum'), findsOneWidget);
     await tester.enterText(find.byType(TextField), '42');
     await tester.pump(const Duration(milliseconds: 400));
-    expect(find.text('Local Maximum'), findsNothing);
+    expect(find.text('Local maximum'), findsNothing);
     expect(find.textContaining('Enter a function of x'), findsOneWidget);
   }, variant: computer);
 
@@ -161,7 +161,7 @@ void main() {
     await show(tester, const CurveAnalysisInputScreen(initialFunction: 'x^2-4'),
         size: const Size(390, 844));
     expect(find.byType(CalculatorKeypad), findsNothing);
-    expect(find.text('Local Minimum'), findsOneWidget);
+    expect(find.text('Local minimum'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('curve-input')));
     await tester.pump();
     expect(find.byType(CalculatorKeypad), findsOneWidget);

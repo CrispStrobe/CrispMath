@@ -63,6 +63,32 @@ void main() {
     await tester.pumpAndSettle();
   }, variant: computer);
 
+  testWidgets('a function is plotted once', (tester) async {
+    await pump(tester);
+    Future<void> enter(String text) async {
+      await type(tester, text);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+    }
+
+    int plotted() => AppState().graphFunctions.where((f) => f.isNotEmpty).length;
+    await enter('x^2+1');
+    await enter('x^2 + 1');
+    expect(plotted(), 1);
+    expect(find.text('Already plotted as Y1'), findsOneWidget);
+    // Another one is added as before.
+    await enter('x^2 + 2');
+    expect(plotted(), 2);
+    expect(find.text('Already plotted as Y1'), findsNothing);
+
+    // One that is not shown comes back.
+    AppState().setGraphHidden(0, true);
+    await enter('x^2+1');
+    expect(plotted(), 2);
+    expect(AppState().hiddenGraphs, isEmpty);
+    expect(find.text('Already plotted as Y1'), findsNothing);
+  }, variant: computer);
+
   testWidgets('Enter tells what is wrong at the input', (tester) async {
     await pump(tester);
     await type(tester, 'sin(x)+');

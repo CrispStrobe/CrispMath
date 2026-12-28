@@ -451,7 +451,7 @@ class _TestsTabState extends State<_TestsTab>
           isExpanded: true,
           decoration: InputDecoration(
             labelText: _t.statsTestPicker,
-            border: const OutlineInputBorder(),
+            border: fieldBorder(context), filled: true, contentPadding: fieldPadding,
           ),
           items: [
             for (final (kind, label, _) in _tests)

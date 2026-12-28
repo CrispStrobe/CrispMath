@@ -12,6 +12,7 @@
 // narrow breakpoint. Mobile-first; desktop just gets a wider list.
 
 import 'package:flutter/material.dart';
+import 'field_border.dart';
 import 'list_dialog.dart';
 import 'package:flutter/services.dart';
 
@@ -124,7 +125,7 @@ class _FunctionReferenceDialogState extends State<FunctionReferenceDialog> {
                 prefixIcon: Icon(Icons.search,
                     size: 18, semanticLabel: WorkflowLocalizations.of(context).text(WorkflowLabel.search)),
                 hintText: t.functionRefSearchHint,
-                border: const OutlineInputBorder(),
+                border: fieldBorder(context, named: false), filled: true,
               ),
             ),
             const SizedBox(height: 8),

@@ -167,7 +167,7 @@ async def computer(page, report):
 
     # The format applies to past results and leaves their value alone.
     await page.get_by_role('button', name='Calculator menu').click()
-    await page.get_by_role('menuitem', name='Number Display Format').click()
+    await page.get_by_role('menuitem', name='Number format').click()
     await page.get_by_role('checkbox', name='Scientific', exact=True).click()
     await page.wait_for_function("""() => JSON.parse(JSON.parse(
         localStorage.getItem('flutter.crisp.history'))).some(

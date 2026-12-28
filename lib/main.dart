@@ -185,6 +185,8 @@ ThemeData _buildTheme(ColorScheme scheme) => ThemeData(
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
+      inputDecorationTheme:
+          InputDecorationThemeData(fillColor: scheme.surfaceContainerLow),
       dialogTheme: DialogThemeData(
         backgroundColor: scheme.surfaceContainer,
         surfaceTintColor: Colors.transparent,
@@ -236,6 +238,7 @@ ThemeData _buildHighContrastDarkTheme() {
       foregroundColor: Colors.white,
       elevation: 0,
     ),
+    inputDecorationTheme: const InputDecorationThemeData(fillColor: Colors.black),
     colorScheme:
         const ColorScheme.highContrastDark(error: Color(0xFFFF8A80)),
     dividerColor: Colors.white54,
@@ -256,6 +259,7 @@ ThemeData _buildHighContrastLightTheme() {
       foregroundColor: Colors.black,
       elevation: 0,
     ),
+    inputDecorationTheme: const InputDecorationThemeData(fillColor: Colors.white),
     colorScheme: const ColorScheme.highContrastLight(),
     dividerColor: Colors.black54,
     cardTheme: CardThemeData(

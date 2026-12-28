@@ -17,6 +17,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'field_border.dart';
 import '../engine/app_state.dart';
 import '../engine/notepad.dart';
 import '../localization/app_localizations.dart';
@@ -289,9 +290,9 @@ class _NotepadManagerDialogState extends State<NotepadManagerDialog> {
           ? TextField(
               controller: _renameController,
               autofocus: true,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 isDense: true,
-                border: OutlineInputBorder(),
+                border: fieldBorder(context, named: false), filled: true,
               ),
               onSubmitted: (_) => _commitRename(doc),
             )
@@ -401,7 +402,7 @@ class _ImportJsonDialogState extends State<_ImportJsonDialog> {
           maxLines: 12,
           decoration: InputDecoration(
             hintText: t.notepadImportJsonHint,
-            border: const OutlineInputBorder(),
+            border: fieldBorder(context, named: false), filled: true,
           ),
           style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
         ),

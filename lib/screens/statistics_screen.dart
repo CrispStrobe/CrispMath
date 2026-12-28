@@ -13,6 +13,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../widgets/field_border.dart';
 import '../engine/app_state.dart';
 import '../engine/distributions.dart';
 import '../engine/hypothesis_tests.dart';

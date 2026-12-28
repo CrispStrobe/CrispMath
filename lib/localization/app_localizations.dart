@@ -113,6 +113,7 @@ abstract class AppLocalizations {
   String get historyNoMatches;
 
   // -- Graphing screen --
+  String graphAlreadyPlotted(String name);
   String get graphErrorEmpty;
   String get graphErrorUnbalanced;
   String get graphErrorNoVariable;

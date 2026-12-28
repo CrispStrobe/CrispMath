@@ -9,6 +9,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import 'field_border.dart';
 import '../engine/app_state.dart';
 import '../localization/app_localizations.dart';
 
@@ -55,7 +56,7 @@ class _ImportDataDialogState extends State<ImportDataDialog> {
                 ),
                 decoration: InputDecoration(
                   hintText: '{ "version": 1, "history": [...], ... }',
-                  border: const OutlineInputBorder(),
+                  border: fieldBorder(context, named: false), filled: true,
                   errorText: _error,
                 ),
               ),

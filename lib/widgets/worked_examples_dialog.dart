@@ -6,6 +6,7 @@
 // scrollable list with per-row Copy icon.
 
 import 'package:flutter/material.dart';
+import 'field_border.dart';
 import 'list_dialog.dart';
 import 'package:flutter/services.dart';
 
@@ -148,7 +149,7 @@ class _WorkedExamplesDialogState extends State<WorkedExamplesDialog> {
                 prefixIcon:
                     Icon(Icons.search, size: 18, semanticLabel: t.examplesSearchSemantic),
                 hintText: t.workedExamplesSearchHint,
-                border: const OutlineInputBorder(),
+                border: fieldBorder(context, named: false), filled: true,
               ),
             ),
             const SizedBox(height: 8),

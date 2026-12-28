@@ -89,11 +89,11 @@ void main() {
     await tester.pumpAndSettle();
     AppState().addHistoryEntry('1+1', '2');
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Clear History'), findsNothing,
+    expect(find.byTooltip('Clear history'), findsNothing,
         reason: 'clear belongs in the calculator menu, not a permanent row');
     await tester.tap(trigger);
     await tester.pumpAndSettle();
-    expect(find.text('Clear History'), findsOneWidget);
+    expect(find.text('Clear history'), findsOneWidget);
     await tester.tap(find.text('Search history'));
     await tester.pumpAndSettle();
     final field = find.byWidgetPredicate((widget) => widget is TextField &&
@@ -130,7 +130,7 @@ void main() {
         reason: 'loading stays reachable on a fresh install');
     expect(find.text('Save history'), findsNothing,
         reason: 'there is nothing to save yet');
-    expect(find.text('Clear History'), findsNothing);
+    expect(find.text('Clear history'), findsNothing);
     await tester.tapAt(const Offset(10, 700));
     await tester.pumpAndSettle();
     AppState().addHistoryEntry('1+1', '2');
@@ -139,7 +139,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Save history'), findsOneWidget);
     expect(find.text('Load history'), findsOneWidget);
-    expect(find.text('Clear History'), findsOneWidget);
+    expect(find.text('Clear history'), findsOneWidget);
     expect(find.text('Search history'), findsOneWidget);
     await tester.tap(find.text('Load history'));
     await tester.pumpAndSettle();
@@ -152,7 +152,7 @@ void main() {
     expect(AppState().history.single.result, '2');
     await tester.tap(trigger);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Clear History'));
+    await tester.tap(find.text('Clear history'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();

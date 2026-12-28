@@ -4,6 +4,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../widgets/field_border.dart';
 import '../engine/triangle_solver.dart';
 import '../localization/app_localizations.dart';
 import '../widgets/module_help_dialog.dart';
@@ -75,7 +76,7 @@ class _TriangleScreenState extends State<TriangleScreen> {
       decoration: InputDecoration(
         labelText: name,
         isDense: true,
-        border: const OutlineInputBorder(),
+        border: fieldBorder(context), filled: true, contentPadding: fieldPadding,
         // What follows from the others stands where it could be typed.
         floatingLabelBehavior: FloatingLabelBehavior.always,
         hintText: value,

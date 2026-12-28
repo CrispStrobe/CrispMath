@@ -123,6 +123,8 @@ class EnLocalizations implements AppLocalizations {
   String get notepadJsonImportFailed =>
       'Import failed: payload is not valid notepad JSON';
   @override
+  String graphAlreadyPlotted(String name) => 'Already plotted as $name';
+  @override
   String get graphErrorEmpty => 'Function is empty';
   @override
   String get graphErrorUnbalanced =>
@@ -186,7 +188,7 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get clearButton => 'C';
   @override
-  String get clearHistory => 'Clear History';
+  String get clearHistory => 'Clear history';
   @override
   String get clearHistoryConfirm =>
       'Remove all calculation entries from history?';
@@ -220,36 +222,36 @@ class EnLocalizations implements AppLocalizations {
   String get allSlotsFull =>
       'All function slots are full. Clear a function first.';
   @override
-  String get clearAllFunctions => 'Clear All Functions';
+  String get clearAllFunctions => 'Clear all functions';
   @override
   String get clearAllFunctionsConfirm =>
       'Are you sure you want to clear all graphed functions?';
   @override
   String get cancel => 'Cancel';
   @override
-  String get clearAll => 'Clear All';
+  String get clearAll => 'Clear all';
   @override
-  String get zoomIn => 'Zoom In';
+  String get zoomIn => 'Zoom in';
   @override
-  String get zoomOut => 'Zoom Out';
+  String get zoomOut => 'Zoom out';
   @override
-  String get resetView => 'Reset View';
+  String get resetView => 'Reset view';
   @override
-  String get showKeypad => 'Show Keypad';
+  String get showKeypad => 'Show keypad';
   @override
-  String get hideKeypad => 'Hide Keypad';
+  String get hideKeypad => 'Hide keypad';
   @override
   String get showAnnotations => 'Show roots & extrema';
   @override
   String get hideAnnotations => 'Hide roots & extrema';
   @override
-  String get analyzeFunctions => 'Analyze Functions';
+  String get analyzeFunctions => 'Analyze functions';
   @override
-  String get selectFunctionToAnalyze => 'Select Function to Analyze';
+  String get selectFunctionToAnalyze => 'Select function to analyze';
   @override
   String get plotButton => 'Plot';
   @override
-  String get moduleCurveSketching => 'Curve Sketching';
+  String get moduleCurveSketching => 'Curve sketching';
   @override
   String get moduleCurveSketchingSubtitle => 'Full analysis of a function f(x)';
   @override
@@ -258,7 +260,7 @@ class EnLocalizations implements AppLocalizations {
   String get modulePlanesSubtitle =>
       'In coordinate or parametric form';
   @override
-  String get moduleConics => 'Conic Sections';
+  String get moduleConics => 'Conic sections';
   @override
   String get moduleConicsSubtitle =>
       'Circles, ellipses, parabolas, hyperbolas';
@@ -304,7 +306,7 @@ class EnLocalizations implements AppLocalizations {
   String get moduleStatisticsSubtitle =>
       'Averages, regression, distributions';
   @override
-  String get module3DTitle => '3D Graphing';
+  String get module3DTitle => '3D graphing';
   @override
   String get module3DSubtitle =>
       'Surfaces z = f(x, y)';
@@ -314,7 +316,7 @@ class EnLocalizations implements AppLocalizations {
   String get module3DRangeLabel => 'Range';
   // -- P9-A2 --
   @override
-  String get module3DScene => '3D Scene';
+  String get module3DScene => '3D scene';
   @override
   String get module3DSceneSubtitle =>
       'Planes, lines, spheres and quadrics';
@@ -478,7 +480,7 @@ class EnLocalizations implements AppLocalizations {
 
   // -- P9-A5c.3 --
   @override
-  String get conicOpenIn3DScene => 'Open in 3D Scene';
+  String get conicOpenIn3DScene => 'Open in 3D scene';
   // -- P9-A6 --
   @override
   String get scene3DAddParametricSurface => 'Add parametric surface';
@@ -494,14 +496,14 @@ class EnLocalizations implements AppLocalizations {
   String get scene3DParametricCurve => 'Parametric curve';
 
   @override
-  String get moduleUnitConverterTitle => 'Unit Converter';
+  String get moduleUnitConverterTitle => 'Unit converter';
   @override
   String get moduleUnitConverterSubtitle =>
       'Currency, length, energy and more';
   @override
   String get sectionVariables => 'Variables';
   @override
-  String get sectionGraphFunctions => 'Graph Functions';
+  String get sectionGraphFunctions => 'Graph functions';
   @override
   String get funcCtxShowOnGraph => 'Show on graph';
   @override
@@ -539,7 +541,7 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get unitDimAngle => 'Angle';
   @override
-  String get planeAnalysisTitle => 'Plane Analysis';
+  String get planeAnalysisTitle => 'Plane analysis';
   @override
   String get planeRepCoordinate => 'Coordinate';
   @override
@@ -553,9 +555,9 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get curveResultExtrema => 'Extrema (Minima/Maxima)';
   @override
-  String get curveResultInflectionPoints => 'Inflection Points';
+  String get curveResultInflectionPoints => 'Inflection points';
   @override
-  String get extremumSaddlePoint => 'Saddle Point';
+  String get extremumSaddlePoint => 'Saddle point';
   @override
   String get curveNone => 'None';
   @override
@@ -565,11 +567,11 @@ class EnLocalizations implements AppLocalizations {
   String get curveEnterFunctionOfX =>
       'Enter a function of x, such as x^3 - 3x.';
   @override
-  String get extremumLocalMinimum => 'Local Minimum';
+  String get extremumLocalMinimum => 'Local minimum';
   @override
-  String get extremumLocalMaximum => 'Local Maximum';
+  String get extremumLocalMaximum => 'Local maximum';
   @override
-  String get extremumCriticalPoint => 'Critical Point';
+  String get extremumCriticalPoint => 'Critical point';
   @override
   String get statisticsTitle => 'Statistics';
   @override
@@ -614,7 +616,7 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get settingsTitle => 'Settings';
   @override
-  String get settingsNumberFormat => 'Number Display Format';
+  String get settingsNumberFormat => 'Number format';
   @override
   String settingsNumberFormatDecimalPlaces(int n) => 'Decimal places: $n';
   @override
@@ -720,7 +722,7 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get integralTitle => 'Integral';
   @override
-  String get nthRootTitle => 'Nth Root';
+  String get nthRootTitle => 'Nth root';
   @override
   String get nthRootBase => 'Value under the root';
   @override
@@ -1779,7 +1781,7 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get functionRefSeeAlso => 'See also:';
   @override
-  String get functionRefTryInCalculator => 'Try in Calculator';
+  String get functionRefTryInCalculator => 'Try in calculator';
   @override
   String get functionRefOpenModule => 'Open module';
   @override
@@ -2339,7 +2341,7 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get graphModeImplicit => 'Implicit';
   @override
-  String get graphModeVectorField => 'Vector Field';
+  String get graphModeVectorField => 'Vector field';
   @override
   String get graphBounds => 'Graph bounds';
   @override
@@ -3042,7 +3044,7 @@ class EnLocalizations implements AppLocalizations {
   @override
   String settingsWorkflowOpenFailed(String error) => 'Could not open workflow: $error';
   @override
-  String get settingsOcrModelsTitle => 'Math OCR Models';
+  String get settingsOcrModelsTitle => 'Math OCR models';
   @override
   String get settingsOcrModelsSubtitle => 'Download models for equation recognition';
   @override
@@ -3062,7 +3064,7 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get aboutSourceCode => 'Source code:';
   @override
-  String get crashReportsTitle => 'Crash Reports';
+  String get crashReportsTitle => 'Crash reports';
   @override
   String crashReportsCount(int count) => 'Crash Reports ($count)';
   @override
@@ -3070,7 +3072,7 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get crashReportOnGitHub => 'Report on GitHub';
   @override
-  String get crashSendEmail => 'Send Email';
+  String get crashSendEmail => 'Send email';
   @override
   String get assistMathTitle => 'Math assistance';
   @override
@@ -3098,7 +3100,7 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get assistDismiss => 'Dismiss';
   @override
-  String get assistStepNarration => 'Step Narration';
+  String get assistStepNarration => 'Step narration';
   @override
   String get syncDialogTitle => 'Cloud Sync';
   @override
@@ -3224,7 +3226,7 @@ class EnLocalizations implements AppLocalizations {
   @override
   String handwritingRecognitionFailed(String error) => 'Recognition failed: $error';
   @override
-  String get handwritingTitle => 'Write Math';
+  String get handwritingTitle => 'Write math';
   @override
   String get handwritingChooseModel => 'Choose handwriting model';
   @override
@@ -3242,7 +3244,7 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get handwritingRecognize => 'Recognize';
   @override
-  String get ocrRecognizedExpression => 'Recognized Expression';
+  String get ocrRecognizedExpression => 'Recognized expression';
   @override
   String get ocrCamera => 'Camera';
   @override
@@ -3254,7 +3256,7 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get ocrRawOutput => 'Raw output';
   @override
-  String get ocrLicenseTermsTitle => 'License Terms';
+  String get ocrLicenseTermsTitle => 'License terms';
   @override
   String ocrLicenseTermsBody(String license) => 'This model is licensed under $license.\n\nBy downloading, you confirm that you will use these model weights for non-commercial purposes only.';
   @override
@@ -3272,13 +3274,13 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get ocrWebCacheNote => 'Models are cached in your browser (IndexedDB).';
   @override
-  String get ocrAvailableModels => 'Available Models';
+  String get ocrAvailableModels => 'Available models';
   @override
   String get ocrDiskUsageSemantic => 'Disk usage';
   @override
   String ocrDiskUsage(String mb) => 'Disk usage: $mb MB';
   @override
-  String get ocrActiveProvider => 'Active Provider';
+  String get ocrActiveProvider => 'Active provider';
   @override
   String get ocrActive => 'Active';
   @override
@@ -3294,19 +3296,19 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get ocrNoModelActive => 'No model active — download one below';
   @override
-  String get ocrCatPrintedMath => 'Printed Math';
+  String get ocrCatPrintedMath => 'Printed math';
   @override
-  String get ocrCatHandwrittenMath => 'Handwritten Math';
+  String get ocrCatHandwrittenMath => 'Handwritten math';
   @override
-  String get ocrCatTextDetection => 'Text Detection';
+  String get ocrCatTextDetection => 'Text detection';
   @override
-  String get ocrCatTextRecognition => 'Text Recognition';
+  String get ocrCatTextRecognition => 'Text recognition';
   @override
-  String get ocrCatLayoutDetection => 'Layout Detection';
+  String get ocrCatLayoutDetection => 'Layout detection';
   @override
   String get ocrCatVisionLanguage => 'Vision-Language';
   @override
-  String get ocrQualBestQuality => 'Best Quality';
+  String get ocrQualBestQuality => 'Best quality';
   @override
   String get ocrQualChineseEnglish => 'Chinese+English';
   @override

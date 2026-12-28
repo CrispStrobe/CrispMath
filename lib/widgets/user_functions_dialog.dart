@@ -5,6 +5,7 @@
 
 import 'package:flutter/material.dart';
 
+import 'field_border.dart';
 import '../engine/app_state.dart';
 import '../localization/app_localizations.dart';
 import '../utils/user_function_definition.dart';
@@ -109,7 +110,7 @@ class _UserFunctionsDialogState extends State<UserFunctionsDialog> {
                         : t.userFunctionsEdit,
                     hintText: 'f(x) = x^2 + 1',
                     floatingLabelBehavior: FloatingLabelBehavior.always,
-                    border: const OutlineInputBorder(),
+                    border: fieldBorder(context), filled: true, contentPadding: fieldPadding,
                     helperText: t.userFunctionsHelp,
                     helperMaxLines: 3,
                     errorText: _problem,

@@ -124,6 +124,8 @@ class EsLocalizations implements AppLocalizations {
   String get notepadJsonImportFailed =>
       'Importación fallida: la carga no es un JSON de nota válido';
   @override
+  String graphAlreadyPlotted(String name) => 'Ya está dibujado como $name';
+  @override
   String get graphErrorEmpty => 'La función está vacía';
   @override
   String get graphErrorUnbalanced =>

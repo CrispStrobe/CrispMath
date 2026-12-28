@@ -6,6 +6,7 @@
 
 import 'package:flutter/material.dart';
 
+import 'field_border.dart';
 import '../engine/app_state.dart';
 import '../localization/app_localizations.dart';
 import '../utils/expression_preprocessing_utils.dart';
@@ -187,7 +188,7 @@ class _StoreDialogState extends State<_StoreDialog> {
               onEditingComplete: () {},
               decoration: InputDecoration(
                 labelText: widget.label,
-                border: const OutlineInputBorder(),
+                border: fieldBorder(context), filled: true, contentPadding: fieldPadding,
                 helperText: old == null ? null : t.storeReplaces(old),
                 helperMaxLines: 3,
                 errorText: _problem,

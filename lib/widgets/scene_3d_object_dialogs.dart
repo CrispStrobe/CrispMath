@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'field_border.dart';
 import '../engine/plane_math.dart' show Vector3;
 import '../engine/scene_3d/equation_object.dart';
 import '../engine/scene_3d/scene_object.dart';
@@ -246,7 +247,7 @@ Future<QuadricObject?> showQuadricEditorDialog(BuildContext context,
           isExpanded: true,
           decoration: InputDecoration(
             labelText: t.scene3DQuadricKind,
-            border: const OutlineInputBorder(),
+            border: fieldBorder(context), filled: true, contentPadding: fieldPadding,
             isDense: true,
           ),
           items: [
@@ -452,15 +453,17 @@ class _Range {
 
 Widget _formula(
         TextEditingController controller, String label, VoidCallback changed) =>
-    TextField(
-      controller: controller,
-      autocorrect: false,
-      enableSuggestions: false,
-      onChanged: (_) => changed(),
-      decoration: InputDecoration(
-        labelText: label,
-        border: const OutlineInputBorder(),
-        isDense: true,
+    Builder(
+      builder: (context) => TextField(
+        controller: controller,
+        autocorrect: false,
+        enableSuggestions: false,
+        onChanged: (_) => changed(),
+        decoration: InputDecoration(
+          labelText: label,
+          border: fieldBorder(context), filled: true, contentPadding: fieldPadding,
+          isDense: true,
+        ),
       ),
     );
 
@@ -634,7 +637,7 @@ class _ObjectEditorState<T extends SceneObject>
                 labelText: t.scene3DName,
                 hintText: widget.name(),
                 floatingLabelBehavior: FloatingLabelBehavior.always,
-                border: const OutlineInputBorder(),
+                border: fieldBorder(context), filled: true, contentPadding: fieldPadding,
                 isDense: true,
               ),
               onSubmitted: (_) => _save(),

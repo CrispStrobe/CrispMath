@@ -5,6 +5,7 @@
 
 import 'package:flutter/material.dart';
 
+import 'field_border.dart';
 import 'calculator_input_bar.dart' show typesOnKeyboard;
 import 'list_dialog.dart';
 import '../engine/app_state.dart';
@@ -87,7 +88,7 @@ class _CalculatorLibraryDialogState extends State<CalculatorLibraryDialog> {
                     semanticLabel: WorkflowLocalizations.of(context)
                         .text(WorkflowLabel.search)),
                 hintText: t.librarySearchHint,
-                border: const OutlineInputBorder(),
+                border: fieldBorder(context, named: false), filled: true,
               ),
             ),
             const SizedBox(height: 8),

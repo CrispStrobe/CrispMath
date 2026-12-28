@@ -12,6 +12,7 @@
 // there's no live LatexController in scope; clipboard is universal.
 
 import 'package:flutter/material.dart';
+import 'field_border.dart';
 import 'list_dialog.dart';
 import 'package:flutter/services.dart';
 
@@ -74,7 +75,7 @@ class _ConstantsDialogState extends State<ConstantsDialog> {
                     semanticLabel: WorkflowLocalizations.of(context)
                         .text(WorkflowLabel.search)),
                 hintText: t.constantsSearchHint,
-                border: const OutlineInputBorder(),
+                border: fieldBorder(context, named: false), filled: true,
               ),
             ),
             const SizedBox(height: 12),
