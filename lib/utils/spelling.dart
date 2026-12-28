@@ -135,6 +135,29 @@ String? correctedInput(String expression, String error,
   return out;
 }
 
+/// `rent * 12` for `rnet * 12` where rent is one of the [own] names that have a
+/// value and [unknown] has none. Null if nothing is close enough.
+String? ownNameMeant(
+    String expression, Iterable<String> unknown, Iterable<String> own) {
+  final names = [
+    for (final name in own)
+      if (name.length > 2) name
+  ];
+  if (names.isEmpty) return null;
+  var out = expression;
+  for (final word in unknown) {
+    // `x12` beside `x11` is one of a row and no slip.
+    if (names.contains(word) || word.contains(RegExp(r'\d'))) continue;
+    final right = _nearest(word, names);
+    if (right == null) continue;
+    out = out.replaceAll(
+        RegExp('(?<![\\p{L}\\d_])${RegExp.escape(word)}(?![\\p{L}\\d_])',
+            unicode: true),
+        right);
+  }
+  return out == expression ? null : out;
+}
+
 final _pointed = RegExp(r'(?<![\w.,])[1-9]\d{0,2}\.\d{3}(?![\w.,])');
 
 /// `1000 + 2500` for `1.000 + 2.500` where the comma is the decimal separator.

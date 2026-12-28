@@ -20,6 +20,8 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get notepadDocumentMenu => 'Dokumentmenü';
   @override
+  String get notepadThisDocument => 'Dieses Dokument';
+  @override
   String get notepadNewDocument => 'Neues Dokument';
   @override
   String get notepadOpenWelcomeSample => 'Willkommen-Beispiel öffnen';
@@ -77,7 +79,7 @@ class DeLocalizations implements AppLocalizations {
   String get notepadEmptyBody =>
       'Lege ein neues Dokument an oder öffne das Willkommen-Beispiel.';
   @override
-  String notepadFreeVars(String names) => 'frei: $names';
+  String notepadFreeVars(String names) => 'Ohne Wert: $names';
   @override
   String notepadBlockedBy(String alias) => 'Blockiert durch $alias';
   @override
@@ -3994,8 +3996,6 @@ class DeLocalizations implements AppLocalizations {
   String get historyExplainWithAi => 'Mit KI erklären';
   @override
   String get historyIntegrationMethodNotRecorded => 'Integration (Methode nicht erfasst)';
-  @override
-  String get cmdPaletteFindCommand => 'Befehl suchen';
   @override
   String get cmdPaletteHint => 'Funktionen, Werkzeuge oder Ansichten';
   @override

@@ -85,6 +85,17 @@ async def menu(page, label):
     await real_click(page, page.get_by_role('button', name='Document menu', exact=True))
     popup = page.get_by_label('Popup menu', exact=True)
     await popup.wait_for()
+    if label in ('Document history', 'Recalculate all'):
+        await choose(page, 'This document…')
+        # The first menu closes while its submenu opens.
+        await page.get_by_label(label, exact=True).wait_for(state='attached')
+        await expect(popup).to_have_count(1)
+    await choose(page, label)
+    await popup.wait_for(state='hidden')
+    await next_frames(page)
+
+
+async def choose(page, label):
     # Flutter exposes final semantic bounds during its 300 ms canvas popup
     # transition. Let that transition finish before using semantic hit geometry.
     await page.wait_for_timeout(350)
@@ -113,8 +124,6 @@ async def menu(page, label):
         await page.wait_for_timeout(180)
     else:
         raise AssertionError('Document menu action did not settle at an unobscured position')
-    await popup.wait_for(state='hidden')
-    await next_frames(page)
 
 
 async def notepad(page):

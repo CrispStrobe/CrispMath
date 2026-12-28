@@ -124,6 +124,24 @@ void main() {
     }, variant: desktop);
   }
 
+  testWidgets('a name without a value is said, or put right', (tester) async {
+    final doc = await open(tester, const Size(390, 844), [
+      line('rent = 950', '950'),
+      line('rnet * 12', '12*rnet')..cachedFreeVars = ['rnet'],
+      line('tax * 12', '12*tax')..cachedFreeVars = ['tax'],
+      // The result says that c is open; the last line is not finished.
+      line('5 + c', 'c + 5')..cachedFreeVars = ['c'],
+      line('width =', '')..cachedFreeVars = ['width'],
+    ]);
+    expect(find.text('No value: tax'), findsOneWidget);
+    expect(find.textContaining('No value'), findsOneWidget);
+    expect(find.byType(ActionChip), findsOneWidget);
+    await tester.tap(
+        find.byKey(const ValueKey('notepad-did-you-mean:rnet * 12')));
+    await tester.pump(const Duration(seconds: 1));
+    expect(doc.lines[1].source, 'rent * 12');
+  }, variant: phone);
+
   testWidgets('a sine of 30 radians asks whether degrees were meant',
       (tester) async {
     final doc = await open(tester, const Size(390, 844), [

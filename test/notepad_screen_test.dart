@@ -894,8 +894,13 @@ void main() {
       final words = AppLocalizations.of(context);
       await tester.tap(find.byTooltip(AppLocalizations.of(context).notepadDocumentMenu));
       await tester.pumpAndSettle();
-      expect(find.text(labels.text(WorkflowLabel.worksheetHistory)), findsOneWidget);
       expect(find.text('${words.notepadExportMenu}…'), findsOneWidget);
+      final own = find.text('${words.notepadThisDocument}…');
+      await tester.scrollUntilVisible(own, 120,
+          scrollable: find.byType(Scrollable).last);
+      await tester.tap(own);
+      await tester.pumpAndSettle();
+      expect(find.text(labels.text(WorkflowLabel.worksheetHistory)), findsOneWidget);
       await tester.scrollUntilVisible(
           find.text(labels.text(WorkflowLabel.worksheetHistory)), 120,
           scrollable: find.byType(Scrollable).last);
@@ -950,7 +955,7 @@ void main() {
 
       await tester.tap(find.byTooltip('Document menu'));
       await tester.pumpAndSettle();
-      expect(find.text('Document history'), findsOneWidget);
+      expect(find.text('This document…'), findsOneWidget);
       expect(find.text('View linked graph'), findsNothing);
       await tester.tap(find.text('Export…'));
       await tester.pumpAndSettle();
@@ -960,6 +965,8 @@ void main() {
       await tester.tap(find.text('Close'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Document menu'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('This document…'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Document history'));
       await tester.pumpAndSettle();
@@ -1358,6 +1365,8 @@ void main() {
 
       await tester.tap(find.byTooltip('Document menu'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('This document…'));
+      await tester.pumpAndSettle();
       final deleteItem = find.text('Delete document');
       await tester.ensureVisible(deleteItem);
       await tester.pumpAndSettle();
@@ -1552,7 +1561,8 @@ void main() {
 
       await tester.tap(find.byTooltip('Document menu'));
       await tester.pumpAndSettle();
-      expect(find.text('Recalculate all'), findsOneWidget);
+      await tester.tap(find.text('This document…'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Recalculate all'));
       // Recalculate-all calls _runRecalc synchronously; the setState
       // marking the line pending fires before any await, so a single
@@ -1602,6 +1612,8 @@ void main() {
       // engine-isolate-dependent and unreliable in test env).
       await tester.tap(find.byTooltip('Document menu'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('This document…'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Recalculate all'));
       // A short pump is enough — the use-line error is set
       // synchronously inside _runRecalcBody before any await.
@@ -1627,6 +1639,8 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.tap(find.byTooltip('Document menu'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('This document…'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Recalculate all'));
       await tester.pump(const Duration(milliseconds: 100));

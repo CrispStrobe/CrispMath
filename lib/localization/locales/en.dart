@@ -20,6 +20,8 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get notepadDocumentMenu => 'Document menu';
   @override
+  String get notepadThisDocument => 'This document';
+  @override
   String get notepadNewDocument => 'New document';
   @override
   String get notepadOpenWelcomeSample => 'Open Welcome sample';
@@ -77,7 +79,7 @@ class EnLocalizations implements AppLocalizations {
   String get notepadEmptyBody =>
       'Create a new document or open the Welcome sample to get started.';
   @override
-  String notepadFreeVars(String names) => 'free: $names';
+  String notepadFreeVars(String names) => 'No value: $names';
   @override
   String notepadBlockedBy(String alias) => 'Blocked by $alias';
   @override
@@ -2312,8 +2314,6 @@ class EnLocalizations implements AppLocalizations {
   String get historyExplainWithAi => 'Explain with AI';
   @override
   String get historyIntegrationMethodNotRecorded => 'Integration (method not recorded)';
-  @override
-  String get cmdPaletteFindCommand => 'Find a command';
   @override
   String get cmdPaletteHint => 'Functions, tools or screens';
   @override

@@ -27,6 +27,7 @@ async def check(args):
                 await page.get_by_role('textbox').first.wait_for()
                 async def menu(label):
                     await page.get_by_role('button', name='Document menu', exact=True).click()
+                    await page.locator('[aria-label="This document…"]').click()
                     await page.locator('[aria-label=' + json.dumps(label) + ']').click()
                 async def result(value):
                     await page.wait_for_function('''expected => {

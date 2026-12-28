@@ -296,11 +296,33 @@ class CalculatorScreenState extends State<CalculatorScreen>
       pointedThousandsMeant(MathDisplayUtils.asText(entry.expression)) ??
       thousandsMeant(
           MathDisplayUtils.asText(entry.expression), entry.result) ??
+      _ownNameMeant(entry) ??
       realRootMeant(
           MathDisplayUtils.asText(entry.expression), entry.result) ??
       (entry.angleMode == CalcAngleMode.radians
           ? degreesMeant(MathDisplayUtils.asText(entry.expression))
           : null);
+
+  /// `rent * 12` for `rnet * 12`, whose answer still has the word in it.
+  String? _ownNameMeant(CalculationEntry entry) {
+    final values = {
+      ..._appState.userVariables.keys,
+      ..._appState.userFunctions.keys
+    };
+    if (values.isEmpty || EngineErrorFormatter.isStatus(entry.result)) {
+      return null;
+    }
+    final text = MathDisplayUtils.asText(entry.expression);
+    final words = RegExp(r'[\p{L}_][\p{L}\d_]*', unicode: true);
+    final left = {for (final m in words.allMatches(entry.result)) m[0]!};
+    return ownNameMeant(
+        text,
+        {
+          for (final m in words.allMatches(text))
+            if (left.contains(m[0]) && !hasMeaning(m[0]!)) m[0]!
+        },
+        values);
+  }
 
   /// `Did you mean sqrt(9)?` under input with a misspelled name, or a sine of
   /// 30 radians.

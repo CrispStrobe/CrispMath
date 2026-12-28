@@ -82,6 +82,18 @@ void main() {
     await close(tester);
   });
 
+  testWidgets('a slip in the name of a stored value is noticed',
+      (tester) async {
+    await open(tester);
+    await type(tester, 'rent = 950');
+    await type(tester, 'rnet * 12');
+    expect(find.text('Did you mean rent * 12?'), findsOneWidget);
+    await type(tester, 'size * 12');
+    expect(find.byKey(const ValueKey('did-you-mean')), findsNothing);
+    AppState().userVariables.remove('rent');
+    await close(tester);
+  });
+
   testWidgets('a misspelled name is put right with one tap', (tester) async {
     await open(tester);
     await type(tester, 'foo(3)');

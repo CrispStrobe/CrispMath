@@ -4,17 +4,49 @@ import 'package:crisp_math/localization/app_localizations.dart';
 import 'package:crisp_math/main.dart';
 import 'package:crisp_math/services/engine_service.dart';
 import 'package:crisp_math/widgets/command_palette.dart';
+import 'package:crisp_math/widgets/module_navigation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  final appCommands = appCommandsIn(const EnLocalizations());
+  List<AppCommand> search(String query) => searchCommands(query, appCommands);
+
+  test('commands are in the language of the app and found in English too', () {
+    final german = appCommandsIn(const DeLocalizations());
+    expect(searchCommands('Rechner', german).first.title, 'Rechner');
+    expect(searchCommands('calculator', german).map((c) => c.target),
+        contains('tab:0'));
+    expect(searchCommands('dreieck', german).first.target, 'open:triangle');
+    for (final c in german) {
+      expect(c.title, isNotEmpty, reason: c.id);
+    }
+  });
+
+  testWidgets('every tool opens its page', (tester) async {
+    await tester.pumpWidget(const MaterialApp(
+        localizationsDelegates: [AppLocalizationsDelegate()],
+        home: Scaffold(body: SizedBox())));
+    final context = tester.element(find.byType(SizedBox).first);
+    for (final c in appCommands.where((c) => c.target.startsWith('open:'))) {
+      expect(dispatchModuleSentinel(context, c.target), isTrue,
+          reason: c.target);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      Navigator.of(context).pop();
+      await tester.pump(const Duration(seconds: 1));
+    }
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   test('commands rank titles first and require every search term', () {
-    expect(searchCommands('notepad').first.target, 'tab:1');
-    expect(searchCommands('unit converter').first.target, 'units');
-    expect(searchCommands('no-such-command'), isEmpty);
-    expect(searchCommands('  TEMPERATURE '), isNotEmpty);
+    expect(search('notepad').first.target, 'tab:1');
+    expect(search('unit converter').first.target, 'units');
+    expect(search('no-such-command'), isEmpty);
+    expect(search('  TEMPERATURE '), isNotEmpty);
     expect(appCommands.map((c) => c.id).toSet().length, appCommands.length);
   });
   testWidgets('arrow keys select a command while the search field has focus',
@@ -84,7 +116,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Search commands'));
     await tester.pumpAndSettle();
-    expect(find.text('Find a command'), findsWidgets);
+    expect(find.text('Functions, tools or screens'), findsWidgets);
     await tester.tap(find.text('Close'));
     await tester.pumpAndSettle();
     AppState().addHistoryEntry('1+1', '2');

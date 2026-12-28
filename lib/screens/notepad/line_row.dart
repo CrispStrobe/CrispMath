@@ -127,8 +127,7 @@ class _NotepadLineRow extends StatelessWidget {
       !_isBlank &&
       (isPending ||
           line.cachedError != null ||
-          (line.cachedResult ?? '').isNotEmpty ||
-          line.cachedFreeVars.isNotEmpty);
+          (line.cachedResult ?? '').isNotEmpty);
 
   Widget _plotButton(BuildContext context) {
     final label = AppLocalizations.of(context).notepadLinkToGraph;
@@ -286,6 +285,7 @@ class _NotepadLineRow extends StatelessWidget {
                       onOpenGraph: onPlot,
                       onUseResult: onUseResult,
                       onCorrect: onCorrect,
+                      scopeNames: scopeNames,
                     ),
                   ),
                   // Always the same width, so that the results stay in line.
@@ -325,6 +325,7 @@ class _NotepadLineRow extends StatelessWidget {
       onOpenGraph: onPlot,
       onUseResult: onUseResult,
       onCorrect: onCorrect,
+      scopeNames: scopeNames,
     );
     return _maybeHighlight(
         Padding(

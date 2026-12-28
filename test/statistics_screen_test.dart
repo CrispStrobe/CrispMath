@@ -58,9 +58,9 @@ void main() {
     expect(find.textContaining('there is no slope'), findsOneWidget);
     await type(tester, 'x values', '1, 2, 3');
     await type(tester, 'y values', '3, 1, -1');
-    expect(find.text('y = -2·x + 5'), findsOneWidget);
+    expect(find.text('y = -2x + 5'), findsOneWidget);
     await type(tester, 'y values', '-3, -1, 1');
-    expect(find.text('y = 2·x − 5'), findsOneWidget);
+    expect(find.text('y = 2x − 5'), findsOneWidget);
     await type(tester, 'Predict y at x', '10');
     expect(find.text('y ≈ 15'), findsOneWidget);
     await tester.tap(find.text('Exponential'));
@@ -81,7 +81,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('1, 2, 4'), findsOneWidget);
     expect(find.text('2.5, 5, 10'), findsOneWidget);
-    expect(find.text('y = 2.5·x'), findsOneWidget);
+    expect(find.text('y = 2.5x'), findsOneWidget);
   });
 
   testWidgets('dragging in the normal curve moves x', (tester) async {

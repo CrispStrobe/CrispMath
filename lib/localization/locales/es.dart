@@ -20,6 +20,8 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get notepadDocumentMenu => 'Menú del documento';
   @override
+  String get notepadThisDocument => 'Este documento';
+  @override
   String get notepadNewDocument => 'Nuevo documento';
   @override
   String get notepadOpenWelcomeSample => 'Abrir muestra de bienvenida';
@@ -77,7 +79,7 @@ class EsLocalizations implements AppLocalizations {
   String get notepadEmptyBody =>
       'Crea un nuevo documento o abre la muestra de bienvenida para empezar.';
   @override
-  String notepadFreeVars(String names) => 'libre: $names';
+  String notepadFreeVars(String names) => 'Sin valor: $names';
   @override
   String notepadBlockedBy(String alias) => 'Bloqueado por $alias';
   @override
@@ -3901,8 +3903,6 @@ class EsLocalizations implements AppLocalizations {
   String get historyExplainWithAi => 'Explicar con IA';
   @override
   String get historyIntegrationMethodNotRecorded => 'Integración (método no registrado)';
-  @override
-  String get cmdPaletteFindCommand => 'Buscar un comando';
   @override
   String get cmdPaletteHint => 'Funciones, herramientas o pantallas';
   @override

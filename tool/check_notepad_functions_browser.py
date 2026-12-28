@@ -26,6 +26,7 @@ async def check(args):
                 await bootstrap(page, args.url)
                 await page.get_by_role('button', name=re.compile(r'^Notepad')).click()
                 await page.get_by_role('button', name='Document menu', exact=True).click()
+                await page.locator('[aria-label="This document…"]').click()
                 await page.locator('[aria-label="Recalculate all"]').click()
                 async def result(expected):
                     await page.wait_for_function('''expected => {

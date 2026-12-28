@@ -20,6 +20,8 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get notepadDocumentMenu => 'Menu du document';
   @override
+  String get notepadThisDocument => 'Ce document';
+  @override
   String get notepadNewDocument => 'Nouveau document';
   @override
   String get notepadOpenWelcomeSample => 'Ouvrir l\'exemple de bienvenue';
@@ -77,7 +79,7 @@ class FrLocalizations implements AppLocalizations {
   String get notepadEmptyBody =>
       'Créez un nouveau document ou ouvrez l\'exemple de bienvenue pour commencer.';
   @override
-  String notepadFreeVars(String names) => 'libre : $names';
+  String notepadFreeVars(String names) => 'Sans valeur : $names';
   @override
   String notepadBlockedBy(String alias) => 'Bloqué par $alias';
   @override
@@ -3927,8 +3929,6 @@ class FrLocalizations implements AppLocalizations {
   String get historyExplainWithAi => 'Expliquer avec l’IA';
   @override
   String get historyIntegrationMethodNotRecorded => 'Intégration (méthode non enregistrée)';
-  @override
-  String get cmdPaletteFindCommand => 'Rechercher une commande';
   @override
   String get cmdPaletteHint => 'Fonctions, outils ou écrans';
   @override
