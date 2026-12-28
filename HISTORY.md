@@ -15,7 +15,14 @@
 - On the web with a screen reader, a line of the notepad lost the focus while results took a moment: the
   progress bar was merged into the page, whose role changed, and the browser built the page anew.
   Reproduced with a slowed processor in 6 of 23 attempts, in none of 60 since.
+- With a decimal comma, input is read like results are written: `sin(0,5)` was an error, `sqrt(2,25)` was
+  √2 and `3,125 * 2` ambiguous. Arguments are kept apart by `;` or a comma with a space, `max(2,5; 3)`;
+  `gcd(12,18)` still has two. The keypad has `,` and `;` there, and its words are in the language of the app.
+- On the web with a screen reader, the first key after Escape in the field of a graph function could be
+  lost: a button beside the field went, and the browser moved the field. The button now stays.
+- Light or dark as the device, until one is chosen.
 - After `a = pi` no list of suggestions covers the next line any more.
+- `halb 8 bis 17 uhr`, `8h à 17h`: hours between two times.
 - `120 € TTC TVA 20%`, `100 € sin IVA 21%`; French and Spanish spoons are 15 and 5 ml like German ones;
   `45 of 60` is 75%.
 - Pull requests are analyzed and tested on Linux, so that no merge waits for a Mac. The release builds

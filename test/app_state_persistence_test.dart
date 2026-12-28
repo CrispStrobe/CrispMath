@@ -201,11 +201,11 @@ void main() {
   });
 
   group('theme mode persistence', () {
-    test('default is dark', () async {
+    test('default follows the device', () async {
       SharedPreferences.setMockInitialValues({});
       final s = AppState();
       await s.load(force: true);
-      expect(s.themeMode, ThemeMode.dark);
+      expect(s.themeMode, ThemeMode.system);
     });
 
     test('setThemeMode writes through', () async {

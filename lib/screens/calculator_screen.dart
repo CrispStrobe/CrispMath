@@ -677,7 +677,9 @@ class CalculatorScreenState extends State<CalculatorScreen>
         scrollDirection: Axis.horizontal,
         reverse: true,
         child: Math.tex(
-          latex,
+          commaIsDecimal
+              ? latex.replaceAll(RegExp(r'(?<=\d)\.(?=\d)'), '{,}')
+              : latex,
           textStyle: _expressionStyle,
           onErrorFallback: (err) => Text(
             expression,
@@ -704,7 +706,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
       return _renderCachedLatex(MathDisplayUtils.asText(expression));
     }
     return Text(
-      MathDisplayUtils.asText(expression),
+      showLocalNumbers(MathDisplayUtils.asText(expression)),
       style: _expressionStyle,
       textAlign: _atStart ? TextAlign.left : TextAlign.right,
     );
@@ -1407,7 +1409,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
         break;
 
       case 'to':
-        _insertSnippet(' to |');
+        _insertSnippet(' ${AppLocalizations.of(context).keypadFace('to')} |');
         break;
 
       case 'units':
@@ -1743,6 +1745,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
   /// The numbers of [input], where those after the name of a function are a
   /// list if they cannot be read otherwise.
   static NumberReading _numbersOf(String input) {
+    input = readLocalNumbers(input);
     final numbers = readNumbers(input);
     if (numbers.problem == null) return numbers;
     final list = readNumberList(input);

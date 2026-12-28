@@ -355,7 +355,7 @@ class AppState extends ChangeNotifier {
       grouping: _digitGrouping,
       decimalComma: _decimalComma);
 
-  ThemeMode _themeMode = ThemeMode.dark;
+  ThemeMode _themeMode = ThemeMode.system;
   ThemeMode get themeMode => _themeMode;
 
   double _textScale = 1.0;
@@ -468,7 +468,7 @@ class AppState extends ChangeNotifier {
     _digitGrouping = DigitGrouping.none;
     _decimalCommaChoice = null;
     _secondResult = SecondResult.none;
-    _themeMode = ThemeMode.dark;
+    _themeMode = ThemeMode.system;
     _exactIntegerMode = true;
     _angleMode = CalcAngleMode.radians;
     _calculatorAsText = true;
@@ -549,7 +549,7 @@ class AppState extends ChangeNotifier {
       if (themeName != null) {
         _themeMode = ThemeMode.values.firstWhere(
           (v) => v.name == themeName,
-          orElse: () => ThemeMode.dark,
+          orElse: () => ThemeMode.system,
         );
       }
       final textScale = _prefs!.getDouble(_kTextScale);

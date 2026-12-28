@@ -16,7 +16,7 @@ double? readModuleNumber(String text) {
   final trimmed = text.trim().replaceAll('−', '-');
   // `1 2` is a slip, not a product.
   if (trimmed.isEmpty || RegExp(r'\d\s+\d').hasMatch(trimmed)) return null;
-  final read = readNumbers(trimmed);
+  final read = readNumbers(readLocalNumbers(trimmed));
   if (read.problem != null) return null;
   final value = NumericFallbackEvaluator.evalNumeric(readLogarithms(
       read.text.replaceAllMapped(
