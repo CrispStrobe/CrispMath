@@ -121,4 +121,28 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
   });
+
+  test('the curves of a calculation', () {
+    const cases = {
+      ('sin(x)/x', 'sin(x)/x'): ['sin(x)/x'],
+      // Both sides meet at the solutions.
+      ('x^2 = 2x+3', 'x = {-1, 3}'): ['x^2', '2x+3'],
+      ('x^2-5x+6=0', 'x = {2, 3}'): ['x^2-5x+6'],
+      ('solve x^2 = 9', 'x = {-3, 3}'): ['x^2', 'y = 9'],
+      ('sin(x)=1/2', 'x = pi/6'): ['sin(x)', 'y = 1/2'],
+      ('sqrt(x)=4', 'x = 16'): ['sqrt(x)', 'y = 4'],
+      ('f(x)=x^2+1', 'Defined f(x)'): ['x^2+1'],
+      // Numbers, areas, values, two unknowns, letters with a value of their own
+      ('2+2', '4'): <String>[],
+      ('4 m x 5 m', '20 m²'): <String>[],
+      ('5 x 3', '15'): <String>[],
+      ('x+1', '6'): <String>[],
+      ('x=5', 'Stored x = 5'): <String>[],
+      ('x + y = 3', 'y = 3 - x'): <String>[],
+      ('a*x^2', 'a*x^2'): <String>[],
+      ('x>2', 'x > 2'): <String>[],
+    };
+    cases.forEach((asked, curves) =>
+        expect(curvesOf(asked.$1, asked.$2), curves, reason: asked.$1));
+  });
 }

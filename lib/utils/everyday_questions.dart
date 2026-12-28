@@ -6,6 +6,7 @@
 // of the calculator language, so the history shows how it was understood.
 
 import '../engine/triangle_solver.dart';
+import 'small_questions.dart';
 import 'worded_questions.dart';
 import 'world_time.dart';
 import '../engine/calc/calc_constants.dart';
@@ -53,7 +54,8 @@ String? readQuestion(String source,
   if (than != null && RegExp(r'^[\d.(√-]').hasMatch(than[1]!)) {
     return '${than[1]} ${than[2] == null ? '>' : '<'} ${than[3]}';
   }
-  final read = readWorldTime(s, now) ??
+  final read = readSmallQuestion(s, now) ??
+      readWorldTime(s, now) ??
       _clock(s) ??
       _dates(s, now) ??
       _percentages(s) ??

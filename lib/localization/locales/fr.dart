@@ -3388,6 +3388,8 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get libraryInsert => 'Insérer à la position du curseur';
   @override
+  String get resultGraph => 'Graphe';
+  @override
   String get resultFormats => 'Autres formats';
   @override
   String get functionRefTitle => 'Référence des fonctions';

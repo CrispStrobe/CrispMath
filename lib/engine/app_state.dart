@@ -242,8 +242,8 @@ class AppState extends ChangeNotifier {
   AppState._internal() {
     graphFunctions = List.generate(_kGraphSlotCount, (_) => '');
     // Default examples — replaced once load() restores user data.
-    graphFunctions[0] = 'sin(x)';
-    graphFunctions[1] = 'x^2 - 2';
+    graphFunctions[0] = _kExampleCurves[0];
+    graphFunctions[1] = _kExampleCurves[1];
   }
 
   static const _kLocale = 'crisp.locale';
@@ -279,6 +279,8 @@ class AppState extends ChangeNotifier {
   final _storedDocIds = <String>{};
   Future<void> _documentWrites = Future.value();
   int _pendingDocumentWrites = 0;
+  /// What a new graph shows
+  static const _kExampleCurves = ['sin(x)', 'x^2 - 2'];
   static const _kTextScale = 'crisp.textScale';
   static const _kHighContrast = 'crisp.highContrast';
   static const _kCurrentNotepadDoc = 'crisp.currentNotepadDoc';
@@ -500,8 +502,8 @@ class AppState extends ChangeNotifier {
     }
     hiddenGraphs.clear();
     // Restore the demo examples; user data (if any) overwrites them below.
-    graphFunctions[0] = 'sin(x)';
-    graphFunctions[1] = 'x^2 - 2';
+    graphFunctions[0] = _kExampleCurves[0];
+    graphFunctions[1] = _kExampleCurves[1];
 
     try {
       _prefs = await SharedPreferences.getInstance();
@@ -1804,6 +1806,15 @@ class AppState extends ChangeNotifier {
   /// enough of them. A plot that is there already is not drawn twice.
   bool openInGraph(List<String> plots,
       {double? from, double? to, Map<String, double> values = const {}}) {
+    // The examples of a new graph make way for what somebody asks for.
+    if (graphLinks.isEmpty &&
+        graphFunctions[0] == _kExampleCurves[0] &&
+        graphFunctions[1] == _kExampleCurves[1] &&
+        graphFunctions.skip(2).every((f) => f.isEmpty)) {
+      for (final (i, f) in _kExampleCurves.indexed) {
+        if (!plots.contains(f)) clearFunction(i);
+      }
+    }
     final slots = <int>[];
     for (final plot in plots) {
       final there = graphFunctions.indexOf(plot);

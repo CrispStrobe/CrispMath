@@ -729,4 +729,34 @@ void main() {
       'wurzel(16)': '4', 'betrag(-5)': '5',
     });
   });
+
+  test('another way to write a time, a day or a colour', () {
+    String? read(String s) => readQuestion(s, today: day);
+    const cases = {
+      '3 pm in 24h': '15:00',
+      '12:30 PM': '12:30',
+      '12 am in 24h': '0:00',
+      '15:45 in 12h': '"3:45 pm"',
+      '0:15 in 12h': '"12:15 am"',
+      '3600 s in h:mm': '"1:00"',
+      '9000 s to hms': '"2:30:00"',
+      'day 100 of 2027': '2027-04-10 + 0 days',
+      'quarter of 2026-12-28': '4',
+      // The day of these tests is a Tuesday.
+      '5 workdays from today': '2026-03-17 + 0 days',
+      'in 3 workdays': '2026-03-13 + 0 days',
+      '2 working days before 2026-03-09': '2026-03-05 + 0 days',
+      '3 Werktage nach 2026-12-24': '2026-12-29 + 0 days',
+      '2^0.5 rounded to 3': '2^0.5 to 3 decimals',
+      'mixed 17/5': '17/5 to mixed',
+      '4 sur 2': '4 / 2',
+      '#ff8800 to rgb': '"rgb(255, 136, 0)"',
+      '#f80 to hsl': '"hsl(32, 100%, 50%)"',
+      'rgb(255,136,0) to hex': '"#ff8800"',
+    };
+    cases.forEach((asked, formula) => expect(read(asked), formula, reason: asked));
+    for (final s in ['day 366 of 2027', '13:75 in 12h', 'rgb(300,0,0)', '5 workdays']) {
+      expect(read(s), isNull, reason: s);
+    }
+  });
 }

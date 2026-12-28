@@ -97,6 +97,12 @@
 - `lcm(4, 6, 10)` and `gcd` of three were errors in the notepad. `kgV(…)`, `ggT(…)`, `pgcd(…)`, `wurzel(…)`.
 - `6'2" + 3"`, `500 mb + 1 gb`, `now + 3h`, `median of 3,1,2`, `sum 1..100`, `45 € split between 4 people`, `discount
   20% on 80 €`, `100 € in 10 years at 3% inflation`, `resize 4000x3000 to width 800`, `27 inch 2560x1440 ppi`.
+- Under an equation, a formula in x or a derivative stands `Graph`: it draws the formula, or both sides of the equation,
+  which meet at the solutions (not in degrees, as graphs are in radians). The two example curves of a new graph make way for it, and for `plot x^3`.
+- `plot sin(x)` and `plot x^2 from 0 to 3` draw a curve in the notepad; the result was the product `plot·sin(x)`.
+- `5 kg + 3 m` is explained like every other error instead of with a sign and `cannot add 3 m to 5 kg`.
+- `3 pm in 24h`, `15:45 in 12h`, `3600 s in h:mm`, `day 100 of 2027`, `quarter of 2026-12-28`, `5 workdays from today`
+  (weekends are left out, holidays are not known), `2^0.5 rounded to 3`, `mixed 17/5`, `rgb(255,136,0) to hex`.
 
 ## 27 December 2026 — Pages as people write them
 

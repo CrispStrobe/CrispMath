@@ -31,6 +31,7 @@ import '../utils/input_notation.dart';
 import '../utils/number_separators.dart' show readLocalNumbers;
 import '../utils/written_names.dart';
 import 'curve_questions.dart';
+import 'plot_request.dart';
 import '../utils/spoken_math.dart' show factorBefore, plainValues, spellOutPi, withPercentages, withoutRemarks, withoutTermLabels;
 import '../services/integral_arguments.dart';
 

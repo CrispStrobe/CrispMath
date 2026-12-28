@@ -3454,6 +3454,8 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get libraryInsert => 'An der Schreibmarke einfügen';
   @override
+  String get resultGraph => 'Graph';
+  @override
   String get resultFormats => 'Andere Darstellungen';
   @override
   String get functionRefTitle => 'Funktionsreferenz';

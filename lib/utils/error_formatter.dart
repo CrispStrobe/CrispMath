@@ -92,7 +92,7 @@ class EngineErrorFormatter {
     final message = raw.replaceFirst(RegExp(r'^Error:\s*'), '');
     String unit(String text) =>
         text == 'a plain number' ? t.errorPlainNumber : text;
-    final pair = RegExp(r'^cannot (?:add|subtract|compare) (.+) (?:and|with) (.+)$')
+    final pair = RegExp(r'^cannot (?:add|subtract|compare) (.+) (?:and|with|to|from) (.+)$')
         .firstMatch(message);
     if (pair != null) return t.errorUnitsDiffer(unit(pair[1]!), unit(pair[2]!));
     final conversion = RegExp(r'^cannot convert (.+) to (.+)$').firstMatch(message);

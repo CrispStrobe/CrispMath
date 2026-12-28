@@ -15,9 +15,13 @@ class ResultFormatBar extends StatefulWidget {
       {super.key,
       required this.entry,
       required this.onConvert,
+      this.onGraph,
       this.atStart = false});
   final CalculationEntry entry;
   final void Function(ResultFormat format) onConvert;
+
+  /// Shows the calculation as a graph, where there is one.
+  final VoidCallback? onGraph;
 
   /// Under a result at the start of the line instead of at its end.
   final bool atStart;
@@ -48,7 +52,21 @@ class _ResultFormatBarState extends State<ResultFormatBar> {
 
   @override
   Widget build(BuildContext context) {
-    if (_formats.isEmpty) return const SizedBox.shrink();
+    if (_formats.isEmpty && widget.onGraph == null) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
+    ActionChip chip(String key, String label, VoidCallback onPressed,
+            {String? tooltip, IconData? icon}) =>
+        ActionChip(
+          key: ValueKey('result-format:$key'),
+          avatar: icon == null ? null : Icon(icon, color: scheme.primary),
+          label: Text(label),
+          tooltip: tooltip,
+          labelStyle: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+          side: BorderSide.none,
+          backgroundColor: scheme.surfaceContainer,
+          visualDensity: VisualDensity.compact,
+          onPressed: onPressed,
+        );
     return Semantics(
       container: true,
       explicitChildNodes: true,
@@ -62,20 +80,13 @@ class _ResultFormatBarState extends State<ResultFormatBar> {
                 widget.atStart ? WrapAlignment.start : WrapAlignment.end,
             spacing: 8,
             children: [
+              if (widget.onGraph case final onGraph?)
+                chip('graph', AppLocalizations.of(context).resultGraph, onGraph,
+                    icon: Icons.show_chart),
               for (final f in _formats)
-                ActionChip(
-                  key: ValueKey('result-format:${f.target}'),
-                  label: Text(libraryText(context, f.label)),
-                  tooltip: '= ${AppState().showResult(f.outcome.text)}',
-                  labelStyle: TextStyle(
-                      fontSize: 13,
-                      color: Theme.of(context).colorScheme.onSurfaceVariant),
-                  side: BorderSide.none,
-                  backgroundColor:
-                      Theme.of(context).colorScheme.surfaceContainer,
-                  visualDensity: VisualDensity.compact,
-                  onPressed: () => widget.onConvert(f),
-                ),
+                chip(f.target, libraryText(context, f.label),
+                    () => widget.onConvert(f),
+                    tooltip: '= ${AppState().showResult(f.outcome.text)}'),
             ],
           ),
         ),

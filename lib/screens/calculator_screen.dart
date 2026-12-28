@@ -289,6 +289,22 @@ class CalculatorScreenState extends State<CalculatorScreen>
         ansValue: format.outcome.raw, resultEvidence: format.outcome.evidence);
   }
 
+  /// Draws the curves of [entry]; null if it has none.
+  VoidCallback? _graphOf(CalculationEntry entry) {
+    final curves =
+        curvesOf(MathDisplayUtils.asText(entry.expression), entry.ansValue);
+    // A graph is in radians and would not show the 30 of `sin(x) = 1/2`.
+    final turned = (entry.angleMode ?? _appState.angleMode) !=
+            CalcAngleMode.radians &&
+        curves.any((c) => c.contains(RegExp('sin|cos|tan|cot|sec|csc')));
+    return curves.isEmpty || turned
+        ? null
+        : () {
+            if (_openCurves(curves, null, null)) return;
+            _toast(context, AppLocalizations.of(context).allSlotsFull);
+          };
+  }
+
   String? _meantBy(CalculationEntry entry) =>
       correctedInput(entry.expression, entry.result,
           own: _appState.userFunctions.keys,
@@ -2357,6 +2373,19 @@ class CalculatorScreenState extends State<CalculatorScreen>
     });
   }
 
+  /// False if there is no room for all of [plots].
+  bool _openCurves(List<String> plots, double? from, double? to) =>
+      _appState.openInGraph(
+          [for (final p in plots) GraphExpression.stored(p)],
+          from: from,
+          to: to,
+          values: {
+            for (final MapEntry(:key, :value)
+                in _appState.userVariables.entries)
+              if (double.tryParse(value) case final double v when v.isFinite)
+                key: v
+          });
+
   /// `plot x^2` opens the graph.
   bool _plot(String text) {
     final request = _plotRequest(text);
@@ -2373,17 +2402,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
       };
     }
     if (problem == null &&
-        !_appState.openInGraph(
-            [for (final p in request.plots) GraphExpression.stored(p)],
-            from: request.from,
-            to: request.to,
-            values: {
-              for (final MapEntry(:key, :value)
-                  in _appState.userVariables.entries)
-                if (double.tryParse(value) case final double v
-                    when v.isFinite)
-                  key: v
-            })) {
+        !_openCurves(request.plots, request.from, request.to)) {
       problem = t.allSlotsFull;
     }
     setState(() {
@@ -3991,6 +4010,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
                                             ResultFormatBar(
                                                 entry: entry,
                                                 atStart: _atStart,
+                                                onGraph: _graphOf(entry),
                                                 onConvert: (f) =>
                                                     _convertResult(entry, f)),
                                         ],

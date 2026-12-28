@@ -1781,6 +1781,8 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get libraryInsert => 'Insert at the cursor';
   @override
+  String get resultGraph => 'Graph';
+  @override
   String get resultFormats => 'Other formats';
   @override
   String get functionRefTitle => 'Function reference';
