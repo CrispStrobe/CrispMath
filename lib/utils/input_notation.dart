@@ -4,6 +4,7 @@
 // app calculates with: `d/dx x^2`, `∫x^2 dx`, `lim(x->0, f)`, `solve x^2 = 4`,
 // `x + y = 3, x - y = 1`, `10 choose 3`.
 
+import 'everyday_german.dart';
 import 'everyday_questions.dart';
 import '../engine/calc/calc_convert.dart' show hasMeaning;
 import '../engine/ode_question.dart';
@@ -90,6 +91,7 @@ String readNotation(String source,
     Set<String> functions = const {},
     bool anyFunction = false}) {
   if (source.trim().isEmpty || source.length > 2000) return source;
+  source = readEverydayGerman(source, known: known);
   if (_differential(source.trim()) case final equation?) return equation;
   if (readPostfix(source, names: known) case final infix?) return infix;
   if (readGivenValues(source) case final asked?) return asked;

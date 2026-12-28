@@ -12,7 +12,10 @@ concurrency:
 
 jobs:
   build_and_test:
-    runs-on: macos-latest
+    # A pull request is analyzed and tested, which needs no Mac; those are
+    # scarce, and the queue for one held every merge up. The release builds
+    # after a merge do need one.
+    runs-on: ${{ github.event_name == 'push' && 'macos-latest' || 'ubuntu-latest' }}
 
     steps:
       - name: Checkout CrispCalc

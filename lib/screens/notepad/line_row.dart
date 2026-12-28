@@ -150,7 +150,10 @@ class _NotepadLineRow extends StatelessWidget {
         line.cachedError != null ||
         line.cachedFreeVars.isNotEmpty ||
         line.resultFormat != LineResultFormat.auto ||
-        result.contains(RegExp(r'[\n/]|__')) ||
+        // A fraction is drawn, `85 EUR/h` is text.
+        result.contains(RegExp(r'\n|__')) ||
+        result.contains('/') &&
+            !RegExp(r'^-?[\d.]+ [^\s\d]+/[^\s\d]+$').hasMatch(result) ||
         controller.text.contains('\n') ||
         useLatexInput ||
         resultReferencesIn(controller.text).isNotEmpty) {

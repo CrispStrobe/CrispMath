@@ -1,3 +1,14 @@
+## 28 December 2026 — Amounts as they are written, everyday German
+
+- Results show `33.54 €`, `$21.60`, `4333.33 €/month`, `5 ft 10.87 in` and `7 h 15 min` instead of
+  `33.54 EUR` and `5 ft + 10.8661417323 in`. What is stored, copied and calculated with is unchanged.
+- `3 EL in ml` was read as exalitres; it is 45 mL. `Pfund` is 500 g.
+- `100 durch 8`, `200 € auf 4 Personen`, `12 Eier für 3,48 €`, `850 €/Monat in €/Jahr`, `30 Grad in
+  Fahrenheit`, `45 von 60 sind wieviel Prozent`, `Kredit 20000 € 4,5% 5 Jahre`, `BMI 72 kg 1,80 m`,
+  `Notendurchschnitt 1,3 2,0 2,7`, `ggT 12 18`, `12.5.1987 bis heute`.
+- Pull requests are analyzed and tested on Linux, so that no merge waits for a Mac. The release builds
+  after a merge and the iOS and macOS builds keep theirs.
+
 ## 27 December 2026 — Pages as people write them
 
 - `# Trip to Rome` is a title that folds, and `total`, `sum` and `average` below a title are about its list.

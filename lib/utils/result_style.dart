@@ -199,7 +199,10 @@ class ResultStyle {
     // `5*apples/2`, a share of them
     final share = RegExp(r'^(-?\d+)\*([A-Za-z]{3,})/(\d+)$').firstMatch(text.trim());
     if (share != null && !typed && share[3] != '0' && !const {'inf'}.contains(share[2])) {
-      return '${show(format('${int.parse(share[1]!) / int.parse(share[3]!)}'))} ${share[2]}';
+      final value = format('${int.parse(share[1]!) / int.parse(share[3]!)}');
+      return CurrencyEvaluator.knownCodes.contains(share[2])
+          ? show('$value ${share[2]}')
+          : '${show(value)} ${share[2]}';
     }
     // `60 1/min` is 60 a minute.
     final rate = RegExp(r'^(-?[\d.]+(?:e[-+]?\d+)?) 1/([A-Za-z]+)$').firstMatch(text.trim());
@@ -211,6 +214,18 @@ class ResultStyle {
       final yen = const {'JPY', 'KRW', 'VND', 'CLP', 'ISK'}.contains(money[2]);
       if (value.abs() >= 0.01) {
         text = '${value.toStringAsFixed(yen ? 0 : 2)} ${money[2]}';
+      }
+    }
+    if (!typed) {
+      text = _withCurrencySigns(text);
+      // `5 ft + 10.8661417323 in` as people say it: `5 ft 10.87 in`
+      final parts = _severalUnits.hasMatch(text.trim()) ? text.trim().split(' + ') : null;
+      if (parts != null) {
+        text = [
+          for (final part in parts)
+            part.replaceFirstMapped(RegExp(r'^\d+\.\d{3,}'),
+                (m) => _trimZeros(double.parse(m[0]!).toStringAsFixed(2)))
+        ].join(' ');
       }
     }
     // `0.1 cm⁻¹`, `6.67e-11 m³/(kg·s²)`
@@ -229,6 +244,34 @@ class ResultStyle {
           '${exponent == null ? '' : powers ? ' × 10${_superscript(exponent)}' : 'e$exponent'}';
     });
   }
+
+  /// `33.54 €`, `$33.54`, `4333.33 €/month`: money as it was typed. The code
+  /// stays in what is stored, copied and calculated with.
+  static String _withCurrencySigns(String text) => text.replaceAllMapped(_priced, (m) {
+        var number = m[2]!;
+        // `0.3245 €/kWh` is a price, `4333.33333333 €/month` a division.
+        if (m[4] != null && number.contains(RegExp(r'\.\d{5}'))) {
+          final value = double.parse(number);
+          if (value >= 0.01) number = _trimZeros(value.toStringAsFixed(value < 1 ? 4 : 2));
+          if (value >= 1 && number.contains('.')) number = value.toStringAsFixed(2);
+        }
+        final rest = switch (m[4]) {
+          '/yr' => '/year',
+          '/wk' => '/week',
+          '/d' => '/day',
+          final other => other ?? '',
+        };
+        return m[3] == 'EUR'
+            ? '${m[1]}$number €$rest'
+            : '${m[1]}${const {'USD': '\$', 'GBP': '£', 'JPY': '¥'}[m[3]]}$number$rest';
+      });
+
+  static final RegExp _priced = RegExp(
+      r'(?<![\w.]|\d[eE][+-])(-?)(\d+(?:\.\d+)?) (EUR|USD|GBP|JPY)(?![\w²³^·*])(/[^\s,;]+)?');
+  static final RegExp _severalUnits = RegExp(
+      '^-?\\d+ (?:$_steps)(?: \\+ \\d+(?:\\.\\d+)? (?:$_steps))+\$');
+  static const String _steps = 'yr|years?|months?|wk|weeks?|d|days?|h|hours?|min|minutes?|s|seconds?|'
+      'mi|yd|ft|in|km|m|cm|mm|st|stone|lbs?|oz|t|kg|g|cups?|tbsp|tsp';
 
   /// What a copied result looks like: a comma if one is shown, but no digit
   /// groups, which other programs do not read.

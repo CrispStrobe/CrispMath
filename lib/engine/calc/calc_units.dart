@@ -487,7 +487,7 @@ const List<(String, String, String, String)> _definitions = [
   ('ligne|lignes', 'French ligne', '1/12 pouce', ''),
   ('toise|toises', 'French toise', '6 pied_du_roi', ''),
   ('rd_US|US_rod', 'US survey rod', '16.5 ft_US', ''),
-  ('pfund', 'metric pound', '500 g', ''),
+  ('Pfund|pfund', 'metric pound', '500 g', ''),
   ('zentner', 'zentner', '50 kg', ''),
   ('rutherford|rutherfords', 'rutherford', '1000000 Bq', ''),
   ('rad_dose', 'rad (absorbed dose)', '0.01 Gy', ''),
