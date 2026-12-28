@@ -189,6 +189,10 @@ CalcValue convertValue(
   if (text.startsWith('?')) {
     return _best(convertTo(q, _unit(env, text.substring(1).trim()).unit));
   }
+  // `80 to 100` asks for nothing.
+  if (RegExp(r'^\d+(?:\.\d+)?$').hasMatch(text)) {
+    throw CalcError('unknown unit or format "$text"');
+  }
   final unit = _unit(env, text);
   if (const {'mpg', 'km/l'}.contains(key) &&
       q.dim == unitFromText('L/km').dim) {

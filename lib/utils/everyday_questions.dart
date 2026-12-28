@@ -193,6 +193,9 @@ const _nths = [
   'third|dritte|dritten|dritter|troisième|tercer', 'fourth|vierte|vierten|vierter|quatrième|cuarto',
   'fifth|fünfte|fünften|fünfter|cinquième|quinto', 'last|letzte|letzten|letzter|dernier|último',
 ];
+final _yearEnd = _re('(?<![$_l])(?:(?:the\\s+)?end\\s+of\\s+(?:the\\s+|this\\s+)?year|jahresende|ende\\s+des\\s+jahres|(?:la\\s+)?fin\\s+(?:de\\s+l.)?(?:d.)?année|fin\\s+de(?:l)?\\s+año)(?![$_l])');
+final _monthEnd = _re('(?<![$_l])(?:(?:the\\s+)?(?:last\\s+day|end)\\s+(?:of|in)|(?:der\\s+)?letzte[rn]?\\s+tag\\s+(?:im|des|in)|ende(?=\\s+[a-zä]+)|(?:le\\s+)?dernier\\s+jour\\s+(?:de|du)|fin(?:\\s+de|\\s+du)?|(?:el\\s+)?último\\s+día\\s+(?:de|del))\\s+'
+    '(?:(?:the\\s+|this\\s+|des\\s+)?(?:month|monats?|mois|mes)(?![$_l])|$_anyMonth(?:\\s+(?:de\\s+)?(\\d{4}))?)');
 final _nthDay = _re('(?<![$_l\\d])(?:(?:the|der|den|am|le|el)\\s+)?(?:([1-5])(?:st|nd|rd|th|\\.|e|ème|er|º)|'
     '(${_nths.join('|')}))\\s+(${_weekdays.join('|')})\\s+(?:of|in|im|des|de|du|del?)\\s+(?:the\\s+)?'
     '$_anyMonth(?:\\s+(?:de\\s+|del\\s+)?(\\d{4}))?(?!\\d)');
@@ -249,6 +252,20 @@ String _written(String s, DateTime now, {bool? past}) {
     return t.month == month ? _iso(t) : m[0]!;
   }
 
+  // `last day of february 2028`, `Ende März 2027`, `end of month`
+  s = s
+      .replaceFirst(_yearEnd, '${now.year}-12-31')
+      .replaceFirst(_re('(?<![$_l])monatsende(?![$_l])'), _iso(DateTime.utc(now.year, now.month + 1, 0)));
+  s = s.replaceFirstMapped(_monthEnd, (m) {
+    final named = m[1] != null;
+    final month = named ? _month(m[1]!) : today.month;
+    if (month == 0) return m[0]!;
+    DateTime end(int year) => DateTime.utc(year, month + 1, 0);
+    var t = end(m[2] == null ? now.year : int.parse(m[2]!));
+    if (named && m[2] == null && past != true && t.isBefore(today)) t = end(now.year + 1);
+    if (named && m[2] == null && past == true && t.isAfter(today)) t = end(now.year - 1);
+    return _iso(t);
+  });
   // `3rd friday of january 2027`, `letzter Freitag im Mai`
   s = s.replaceAllMapped(_re('(?<![$_l])thanksgiving(?![$_l])'), (_) => '4th thursday of november')
       .replaceAllMapped(_nthDay, (m) {

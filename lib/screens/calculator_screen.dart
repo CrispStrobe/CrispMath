@@ -2439,9 +2439,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
       if (_unknownWords(again).isEmpty) return again;
     }
     // `gas 45 L at 1.75 €/L`: the words are what the amount is for.
-    final amount = withoutAmountLabel(
-        text,
-        (word) =>
+    bool meant(String word) =>
             hasMeaning(word) ||
             _appState.userVariables.containsKey(word) ||
             // `sqt 9 cm`; `trip` and `rent` are no functions
@@ -2450,7 +2448,8 @@ class CalculatorScreenState extends State<CalculatorScreen>
               'min', 'mean', 'median', 'average', 'factorial',
             }.contains(correctedInput('$word(1)', 'Error: unknown function $word')
                 ?.replaceFirst('(1)', '')) &&
-                !RegExp(r'[€$£¥]').hasMatch(text));
+                !RegExp(r'[€$£¥]').hasMatch(text);
+    final amount = withoutTermLabels(text, meant) ?? withoutAmountLabel(text, meant);
     if (amount == null) return read;
     final again = _readNotationOf(amount);
     return _unknownWords(again).isEmpty ? again : read;

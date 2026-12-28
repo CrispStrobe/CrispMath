@@ -46,6 +46,13 @@ void main() {
   });
 
   test('a label before a colon, and a question before one', () {
+    expect(readNotation('one third'), '1/3');
+    expect(withoutTermLabels('rent 850 + electricity 60', (_) => false), '850 + 60');
+    expect(withoutTermLabels('rent 850 € - discount 10%', (_) => false), '850 € - 10%');
+    // One name is no list, and a name with a value is no label.
+    expect(withoutTermLabels('rent 850 + 60', (_) => false), isNull);
+    expect(withoutTermLabels('rent 850 + tax 60', (w) => w == 'tax'), isNull);
+    expect(withoutTermLabels('rent 850 * tax 60', (_) => false), isNull);
     expect(withoutAmountLabel('exam 1: 78', (_) => false), '78');
     expect(withoutAmountLabel('Wed: 2:45', (_) => false), '2:45');
     expect(withoutAmountLabel('prime factors: 60', (_) => false), isNull);

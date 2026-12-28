@@ -4,6 +4,7 @@
 // app calculates with: `d/dx x^2`, `∫x^2 dx`, `lim(x->0, f)`, `solve x^2 = 4`,
 // `x + y = 3, x - y = 1`, `10 choose 3`.
 
+import 'number_words.dart';
 import 'local_questions.dart';
 import 'everyday_questions.dart';
 import '../engine/calc/calc_convert.dart' show hasMeaning;
@@ -86,11 +87,38 @@ String _perHead(String source, Set<String> known) => source
       return m[0]!.startsWith(' ') && unit.isNotEmpty ? ' $unit' : unit;
     });
 
+const _digitWords = [
+  'zero|oh|null|zéro|cero', 'one|eins|un|uno', 'two|zwei|deux|dos', //
+  'three|drei|trois|tres', 'four|vier|quatre|cuatro', 'five|fünf|cinq|cinco',
+  'six|sechs|seis', 'seven|sieben|sept|siete', 'eight|acht|huit|ocho',
+  'nine|neun|neuf|nueve',
+];
+final _digitWord = '(?:\\d|${_digitWords.join('|')})';
+final _spokenPoint = RegExp(
+    '(?<![\\w.])(\\d+|${_digitWords.join('|')}|ten|zehn|dix|diez|eleven|elf|twelve|zwölf) '
+    '(?:point|dot|komma|virgule|coma) ((?:$_digitWord )*$_digitWord|\\d+)(?!\\w)',
+    caseSensitive: false);
+
+String _pointed(Match m) {
+  String digits(String word) {
+    if (RegExp(r'^\d+$').hasMatch(word)) return word;
+    final at = _digitWords.indexWhere((w) => w.split('|').contains(word.toLowerCase()));
+    return at >= 0
+        ? '$at'
+        : const {'ten': '10', 'zehn': '10', 'dix': '10', 'diez': '10', 'eleven': '11', 'elf': '11'}[word.toLowerCase()] ?? '12';
+  }
+
+  return '${digits(m[1]!)}.${m[2]!.split(' ').map(digits).join()}';
+}
+
 String readNotation(String source,
     {Set<String> known = const {},
     Set<String> functions = const {},
     bool anyFunction = false}) {
   if (source.trim().isEmpty || source.length > 2000) return source;
+  source = readNumberWords(source, known: known)
+      // `drei Komma fünf`, `one point five`
+      .replaceAllMapped(_spokenPoint, _pointed);
   source = readLocalQuestions(source, known: known);
   if (_differential(source.trim()) case final equation?) return equation;
   if (readPostfix(source, names: known) case final infix?) return infix;
