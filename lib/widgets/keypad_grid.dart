@@ -169,7 +169,8 @@ class _KeypadGridState extends State<KeypadGrid> {
           Widget button = CalculatorButton(
             text: buttonText,
             compact: cellWidth < 70,
-            onPressed: () => widget.onButtonPressed(buttonText),
+            onPressed: () =>
+                widget.onButtonPressed(CalculatorButton.typed(buttonText)),
           );
           final tooltip = keypadTooltipMessage(context, buttonText, refId);
           if (tooltip != null) {

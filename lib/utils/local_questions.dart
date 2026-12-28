@@ -11,8 +11,8 @@ RegExp _re(String p) => RegExp(p, caseSensitive: false);
 const _n = r'\d+(?:[.,]\d+)?';
 const _people = '(?:personen|person|leute|freunde|kinder|gäste|teile|köpfe)';
 
-final _worthALook = _re(r'\b(?:in in|mois|mes(?:es)?|an|año|jours?|día|semaine|semana|heure|hora|partagé|repartid[oa]|dividid[oa]|degrés?|grados?|moyenne|media|promedio|pgcd|ppcm|mcd|mcm|c|durch|auf|el|tl|grad|degrees?|ttc|ht|iva|hors|esslöffel|teelöffel|cucharad(?:it)?as?|cuill[eè]res?|bis|monat|monate?n?|jahr|jahre?n?|tag|woche|ggt|kgv|gcd|lcm|'
-    r'mittelwert|durchschnitt|notendurchschnitt|notenschnitt|schnitt|kubikwurzel|prozent|für|for|pour|por|pfund|pfd)\b|\d,\d|für|\dh\d|[^\W\d]{3,} (?:in|to|en|nach) ');
+final _worthALook = _re(r'\b(?:in in|mois|mes(?:es)?|an|año|jours?|día|semaine|semana|heure|hora|partagé|repartid[oa]|dividid[oa]|degrés?|grados?|moyenne|media|promedio|pgcd|ppcm|mcd|mcm|c|durch|auf|el|tl|grad|degrees?|ttc|ht|iva|hors|to|a|à|uhr|esslöffel|teelöffel|cucharad(?:it)?as?|cuill[eè]res?|bis|monat|monate?n?|jahr|jahre?n?|tag|woche|ggt|kgv|gcd|lcm|'
+    r'mittelwert|durchschnitt|notendurchschnitt|notenschnitt|schnitt|kubikwurzel|prozent|für|for|pour|por|pfund|pfd)\b|\d,\d|für|\dh\d|[^\W\d]{3,} (?:in|to|en|nach) |\d ?h? à \d');
 
 const _spans = {
   'monat': 'month', 'mois': 'month', 'mes': 'month', //
@@ -21,6 +21,35 @@ const _spans = {
   'woche': 'week', 'semaine': 'week', 'semana': 'week',
   'stunde': 'h', 'heure': 'h', 'hora': 'h',
 };
+
+const _clock = r'(halb|viertel\s+(?:vor|nach)|half\s+past)?\s*([01]?\d|2[0-4])(?::([0-5]\d))?\s*';
+final _shift = _re('^\\s*(?:(?:von|de|from)\\s+)?$_clock(uhr|h)?\\s*(bis|to|à|a|-|–)\\s*$_clock(uhr|h)?(\\s*(?:-|–|,|minus|moins|menos)\\s*\\d.*)?\$');
+
+/// `halb 8 bis 17 uhr`, `de 9 a 17:30`: hours, if anything says that they are.
+String? _hoursBetween(String s) {
+  final m = _shift.firstMatch(s);
+  if (m == null) return null;
+  final word = m[5]!.toLowerCase();
+  final french = word == 'à' || word == 'a';
+  final uhr = [m[4], m[9]].any((u) => u?.toLowerCase() == 'uhr');
+  final said = uhr || m[1] != null || m[6] != null || (m[3] == null) != (m[8] == null) || french && (m[4] ?? m[9]) != null;
+  // `8 - 17`, `8:30 - 17` and `8 h - 2 h` are differences.
+  if (!said || !uhr && (word == '-' || word == '–' || !french && (m[4] ?? m[9]) != null)) return null;
+  int time(String? words, String hour, String? minutes) {
+    var at = int.parse(hour) * 60 + int.parse(minutes ?? '0');
+    if (words != null) {
+      final w = words.toLowerCase();
+      at += w == 'halb' ? -30 : w.startsWith('half') ? 30 : w.endsWith('nach') ? 15 : -15;
+    }
+    return at;
+  }
+  String shown(int at) => '${at ~/ 60}:${(at % 60).toString().padLeft(2, '0')}';
+  final start = time(m[1], m[2]!, m[3]);
+  var end = time(m[6], m[7]!, m[8]);
+  // `halb 8 bis 5`: five in the afternoon, no night of 21 hours
+  if (end < start && start <= 12 * 60 && m[8] == null) end += 12 * 60;
+  return '${shown(start)} to ${shown(end)}${m[10] ?? ''}';
+}
 
 /// `6,5 l`, `1,80 m`, `4,5 %`: with a unit behind it a comma is a decimal one.
 final _commaAmount = RegExp(r'(?<![\d.,])(\d+),(\d{1,2})(?=\s?(€|%|[A-Za-zµ°]+)(?![\d,]))');
@@ -79,6 +108,7 @@ String readLocalQuestions(String source, {Set<String> known = const {}}) {
         ? '${taxed[1]} / (1 + ${taxed[3]}%)'
         : '${taxed[1]} + ${taxed[3]}%';
   }
+  if (_hoursBetween(s) case final hours?) return hours;
   // `45 von 60 sind wie viel Prozent`
   final share = _re('^\\s*($_n)\\s+von\\s+($_n)\\s+(?:sind|ist|entspricht)\\s+(?:wie\\s?viel\\s+)?(?:prozent|%)\\s*\\??\$').firstMatch(s);
   if (share != null) return '${share[1]}/${share[2]} to %';

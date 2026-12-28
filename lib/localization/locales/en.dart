@@ -2423,6 +2423,8 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get graphUndefined => 'undefined';
   @override
+  String keypadFace(String key) => key == 'to' ? 'to' : 'units';
+  @override
   String? keypadSpokenLabel(String key) => switch (key) {
         'to' => 'convert to',
         'units' => 'units',

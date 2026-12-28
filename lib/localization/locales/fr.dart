@@ -4039,6 +4039,8 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get graphUndefined => 'indéfini';
   @override
+  String keypadFace(String key) => key == 'to' ? 'en' : 'unité';
+  @override
   String? keypadSpokenLabel(String key) => switch (key) {
         'to' => 'convertir en',
         'units' => 'unités',

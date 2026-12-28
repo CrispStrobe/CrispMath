@@ -46,7 +46,7 @@ final RegExp _word = RegExp(r'[\p{L}_°][\p{L}\p{N}_°]*$', unicode: true);
 final RegExp _numberTail = RegExp(r'[\p{L}\p{N}_°.]*$', unicode: true);
 final RegExp _conversion = RegExp(
     r'^(.*\S)(?:\s*(?:->|→|\\to(?![a-zA-Z])|\\rightarrow(?![a-zA-Z]))\s*|'
-    r'\s(?:\s*)(to|as|in)\s+)([^,;=]*)$',
+    r'\s(?:\s*)(to|as|in|en)\s+)([^,;=]*)$',
     unicode: true);
 
 /// Suggestions for the text before [cursor], or null.
@@ -426,7 +426,7 @@ CompletionList? _completeTarget(
   }
   // `x in` may be a name in prose, and `5 in` an inch.
   final quantity = value is Quantity && !value.isPlain;
-  if (m[2] != null && value == null || m[2] == 'in' && !quantity) return null;
+  if (m[2] != null && value == null || (m[2] == 'in' || m[2] == 'en') && !quantity) return null;
   if (value == null && typed.isEmpty) return null;
 
   final items = <Completion>[];

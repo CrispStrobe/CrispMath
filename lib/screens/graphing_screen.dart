@@ -29,6 +29,7 @@ import '../controllers/latex_controller.dart';
 import '../engine/app_state.dart';
 import '../localization/app_localizations.dart';
 import '../localization/workflow_localizations.dart';
+import '../utils/number_separators.dart' show commaIsDecimal;
 import '../utils/keypad_insertion.dart';
 import '../utils/keyboard_input_handler.dart';
 import '../utils/latex_conversion_utils.dart';
@@ -575,12 +576,15 @@ class GraphingScreenState extends State<GraphingScreen>
                         color: scheme.onSurfaceVariant,
                         tooltip: t.cancel,
                         onPressed: _stopEditing),
-                  if (_typed.isNotEmpty)
+                  // Stays while a function is edited: when it goes, a browser
+                  // with accessibility on moves the text field, which loses
+                  // the focus and the next key.
+                  if (_typed.isNotEmpty || editing != null)
                     IconButton(
                         icon: Icon(editing == null ? Icons.add : Icons.check),
                         color: scheme.primary,
                         tooltip: t.plotButton,
-                        onPressed: _addFunction),
+                        onPressed: _typed.isEmpty ? null : _addFunction),
                   const SizedBox(width: 4),
                 ],
               ),
@@ -2285,7 +2289,11 @@ class _PlotName extends StatelessWidget {
   final String name;
   final String text;
 
-  static String _tex(String text) {
+  static String _tex(String text) => commaIsDecimal
+      ? _texOf(text).replaceAll(RegExp(r'(?<=\d)\.(?=\d)'), '{,}')
+      : _texOf(text);
+
+  static String _texOf(String text) {
     final range = RegExp(r'^([^{}\\]*)\{([^{}]*)\}$').firstMatch(text.trim());
     String part(String s) =>
         MathDisplayUtils.toHistoryDisplayLatex(LatexConversionUtils.fromLatex(s)

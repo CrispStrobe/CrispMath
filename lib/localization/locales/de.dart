@@ -4106,6 +4106,8 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get graphUndefined => 'undefiniert';
   @override
+  String keypadFace(String key) => key == 'to' ? 'in' : 'Einheit';
+  @override
   String? keypadSpokenLabel(String key) => switch (key) {
         'to' => 'umrechnen in',
         'units' => 'Einheiten',

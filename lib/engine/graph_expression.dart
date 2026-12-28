@@ -7,6 +7,7 @@
 // with a name, `A = (3, 4)`, can be used: `segment(A, B)`, `A.x`.
 
 import '../utils/input_notation.dart';
+import '../utils/number_separators.dart' show readLocalNumbers;
 import '../utils/spoken_math.dart';
 import 'graph_tools.dart' show lineText, shortNumber;
 import 'numeric_fallback.dart';
@@ -146,6 +147,7 @@ class GraphExpression {
   static final _cache = <String, GraphExpression>{};
 
   static GraphExpression read(String typed) {
+    typed = readLocalNumbers(typed);
     final hit = _cache.remove(typed);
     final out = hit ?? _read(typed);
     _cache[typed] = out;

@@ -50,6 +50,7 @@ class MathKeyRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final to = AppLocalizations.of(context).keypadFace('to');
     Widget key(Widget child, VoidCallback onTap, [String? name]) => Padding(
           padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
           child: Material(
@@ -79,8 +80,9 @@ class MathKeyRow extends StatelessWidget {
             children: [
               for (final (label, insert) in _keys)
                 if (!without.contains(label))
-                  key(Text(label, style: const TextStyle(fontSize: 18)),
-                    () => onKey(insert), label),
+                  key(Text(label == 'to' ? to : label,
+                          style: const TextStyle(fontSize: 18)),
+                      () => onKey(label == 'to' ? ' $to ' : insert), label),
               if (onLibrary case final VoidCallback open)
                 key(
                     Icon(Icons.functions,

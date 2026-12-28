@@ -75,6 +75,105 @@ final RegExp _pointedMoney = RegExp(
     r'(?<![\d.,])\d{1,3}(?:\.\d{3})+(?=\s?€(?!\s?(?:/|pro|par|por|je)\s?(?:l|L|kWh|Liter|litre|litro)\b))'
     r'|(?<=€\s?)\d{1,3}(?:\.\d{3})+(?![\d.,])');
 
+/// One number goes in, so that a comma in it can only be a decimal one.
+const _oneArgument = {
+  'sin', 'cos', 'tan', 'cot', 'sec', 'csc', 'asin', 'acos', 'atan', 'acot', //
+  'arcsin', 'arccos', 'arctan', 'sinh', 'cosh', 'tanh', 'asinh', 'acosh',
+  'atanh', 'exp', 'ln', 'log', 'lg', 'ld', 'log2', 'log10', 'sqrt', 'cbrt',
+  'abs', 'sign', 'floor', 'ceil', 'ceiling', 'round', 'trunc', 'frac', 'int',
+  'gamma', 'erf', 'erfc', 'deg', 'rad', 'degrees', 'radians', 'wurzel',
+};
+
+/// Whole numbers go in, so that a comma stands between two of them.
+const _wholeArguments = {
+  'gcd', 'ggt', 'lcm', 'kgv', 'ncr', 'npr', 'binomial', 'comb', 'perm', //
+  'modpow', 'modinv', 'jacobi', 'randint',
+};
+
+/// [source] with `.` in its numbers and `, ` between arguments, where people
+/// write `max(2,5; 3)`, `sin(0,5)` and `1.234,5`. As it is anywhere else, and
+/// where `gcd(12,18)` or `max(1,2)` has two arguments.
+String readLocalNumbers(String source) {
+  if (!commaIsDecimal || !source.contains(RegExp('[,;]')) || source.contains('"')) {
+    return source;
+  }
+  // A formula with `;` in it is one with several arguments, `a = 5; b = 6` two.
+  if (_sequence.hasMatch(source)) return source;
+  final out = source.split('');
+  final open = <int>[-1];
+  final loose = <int, bool>{}, tight = <int, List<int>>{}, semicolons = <int, List<int>>{};
+  for (var i = 0; i < source.length; i++) {
+    final c = source[i];
+    if ('([{'.contains(c)) open.add(i);
+    if (')]}'.contains(c) && open.length > 1) open.removeLast();
+    if (c == ';') (semicolons[open.last] ??= []).add(i);
+    if (c != ',') continue;
+    if (_digit(source, i - 1) && _digit(source, i + 1)) {
+      (tight[open.last] ??= []).add(i);
+    } else {
+      loose[open.last] = true;
+    }
+  }
+  for (final at in {...tight.keys, ...semicolons.keys}) {
+    if (at < 0 || source[at] != '(') continue;
+    final name = RegExp(r'[\p{L}_]\w*$', unicode: true)
+        .firstMatch(source.substring(0, at).trimRight())?[0]
+        ?.toLowerCase();
+    final separated = loose[at] == true || semicolons[at] != null;
+    for (final i in semicolons[at] ?? const <int>[]) {
+      out[i] = source.startsWith(' ', i + 1) ? ',' : ', ';
+    }
+    if (_wholeArguments.contains(name) ||
+        !separated && name != null && !_oneArgument.contains(name)) {
+      continue;
+    }
+    for (final i in tight[at] ?? const <int>[]) {
+      final before = RegExp(r'[\d.,]*$').firstMatch(source.substring(0, i))![0]!;
+      final after = RegExp(r'^\d[\d.,]*').firstMatch(source.substring(i + 1))![0]!;
+      // `1,2,3` is a list, and so is `1.5,2`.
+      if (after.contains(RegExp(r'[.,]\d')) || before.contains(',')) continue;
+      final thousands = RegExp(r'^\d{1,3}(?:\.\d{3})+$').hasMatch(before);
+      if (before.contains('.') && !thousands) continue;
+      out[i] = '.';
+      if (thousands) {
+        for (var j = i - before.length; j < i; j++) {
+          if (out[j] == '.') out[j] = '';
+        }
+      }
+    }
+  }
+  return out.join();
+}
+
+/// The opposite of [readLocalNumbers]: `max(2.5, 3)` as `max(2,5; 3)`, for an
+/// expression that is shown.
+String showLocalNumbers(String text) {
+  if (!commaIsDecimal || text.contains('"')) return text;
+  final out = StringBuffer();
+  var depth = 0;
+  for (var i = 0; i < text.length; i++) {
+    final c = text[i];
+    if ('([{'.contains(c)) depth++;
+    if (')]}'.contains(c)) depth--;
+    final between = _digit(text, i - 1) && _digit(text, i + 1);
+    if (c == '.' && between && !_isDay(text, i)) {
+      out.write(',');
+    } else if (c == ',' && !(depth <= 0 && between)) {
+      out.write(';');
+    } else {
+      out.write(c);
+    }
+  }
+  return out.toString();
+}
+
+/// Whether the point at [i] belongs to `24.12.2027` or `10.0.0.1`.
+bool _isDay(String s, int i) {
+  final before = RegExp(r'[\d.]*$').firstMatch(s.substring(0, i))![0]!;
+  final after = RegExp(r'^[\d.]*').firstMatch(s.substring(i + 1))![0]!;
+  return before.contains('.') || after.contains(RegExp(r'\.\d'));
+}
+
 /// Reads the numbers of [source]. Commas that separate arguments or list
 /// items are left alone.
 NumberReading readNumbers(String source) {
@@ -127,7 +226,7 @@ NumberReading readNumbers(String source) {
     }
     if (frame.decimalComma) {
       final read = _read(number,
-          top: frame.parent == null, comma: frame.semicolon);
+          top: frame.parent == null, comma: frame.semicolon || commaIsDecimal);
       problem ??= read.problem;
       return read.text;
     }

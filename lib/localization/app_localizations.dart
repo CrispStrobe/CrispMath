@@ -1110,6 +1110,9 @@ abstract class AppLocalizations {
   String get graphUndefined;
   /// Screen-reader label for glyph-only keypad buttons; null = read the visible text.
   String? keypadSpokenLabel(String key);
+
+  /// What the keys `to` and `units` show; `to` is what that key types.
+  String keypadFace(String key);
   /// Hover/long-press hint for keypad keys without a FunctionRef entry; null = no tooltip.
   String? keypadKeyHint(String key);
   String keypadTooltipExample(String example);

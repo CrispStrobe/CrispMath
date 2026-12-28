@@ -4013,6 +4013,8 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get graphUndefined => 'indefinido';
   @override
+  String keypadFace(String key) => key == 'to' ? 'en' : 'unidad';
+  @override
   String? keypadSpokenLabel(String key) => switch (key) {
         'to' => 'convertir a',
         'units' => 'unidades',

@@ -27,6 +27,7 @@ import 'unit_expression.dart';
 import 'symbolic_expr.dart';
 import '../services/linear_system_arguments.dart';
 import '../utils/input_notation.dart';
+import '../utils/number_separators.dart' show readLocalNumbers;
 import '../utils/written_names.dart';
 import 'curve_questions.dart';
 import '../utils/spoken_math.dart' show factorBefore, plainValues, spellOutPi, withPercentages, withoutRemarks;

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../localization/app_localizations.dart';
 import '../localization/workflow_localizations.dart';
+import '../utils/number_separators.dart' show commaIsDecimal;
 
 /// A styled button for the calculator keypad.
 class CalculatorButton extends StatelessWidget {
@@ -39,6 +40,19 @@ class CalculatorButton extends StatelessWidget {
   /// Ends the name of a key that shows how the result is found.
   static const _steps = '⌄';
 
+  /// [face] in the language and with the comma of the app.
+  String _faceHere(BuildContext context) => switch (text) {
+        '.' when commaIsDecimal => ',',
+        ',' when commaIsDecimal => ';',
+        'to' || 'units' => AppLocalizations.of(context).keypadFace(text),
+        _ => face(text),
+      };
+
+  /// What the key [text] types.
+  static String typed(String text) => !commaIsDecimal
+      ? text
+      : switch (text) { '.' => ',', ',' => ';', _ => text };
+
   // Glyph-only buttons get a spoken description for screen readers
   // (VoiceOver / TalkBack would otherwise announce "√" as nothing or
   // "u+221A"); see AppLocalizations.keypadSpokenLabel. Plain digits and
@@ -55,7 +69,8 @@ class CalculatorButton extends StatelessWidget {
       // for digits and named functions where the literal is fine.
       label: text == evaluate
           ? WorkflowLocalizations.of(context).text(WorkflowLabel.evaluate)
-          : AppLocalizations.of(context).keypadSpokenLabel(text) ?? text,
+          : AppLocalizations.of(context).keypadSpokenLabel(typed(text)) ??
+              typed(text),
       button: true,
       excludeSemantics: true,
       child: FilledButton(
@@ -79,7 +94,7 @@ class CalculatorButton extends StatelessWidget {
               fit: BoxFit.scaleDown,
               child: Text.rich(
                 TextSpan(children: [
-                  TextSpan(text: face(text)),
+                  TextSpan(text: _faceHere(context)),
                   if (text.endsWith(_steps))
                     TextSpan(
                       text: '\n${AppLocalizations.of(context).keypadStepsCaption}',
