@@ -140,7 +140,7 @@ class _ConicPainter extends CustomPainter {
     double x(double px) => window.left + px * unit;
     double y(double py) => window.top + (size.height - py) * unit;
 
-    _axes(canvas, size, px, py);
+    final numbers = _axes(canvas, size, px, py);
 
     final helper = Paint()
       ..color = scheme.onSurfaceVariant
@@ -195,6 +195,12 @@ class _ConicPainter extends CustomPainter {
           ..strokeWidth = 2.5
           ..strokeCap = StrokeCap.round);
 
+    // The curve does not run through the numbers.
+    for (final (text, at) in numbers) {
+      _text(text, scheme.surfaceContainerLow, border: true).paint(canvas, at);
+      _text(text, scheme.onSurfaceVariant).paint(canvas, at);
+    }
+
     void dot(ConicPoint point, Color color,
         [String? name, Offset side = const Offset(0, 1)]) {
       final at = Offset(px(point.x), py(point.y));
@@ -225,8 +231,10 @@ class _ConicPainter extends CustomPainter {
     if (conic.directrix != null) dot(conic.vertices.single, scheme.primary);
   }
 
-  void _axes(Canvas canvas, Size size, double Function(double) px,
-      double Function(double) py) {
+  /// Draws the grid and gives the numbers that belong to it.
+  List<(String, Offset)> _axes(Canvas canvas, Size size,
+      double Function(double) px, double Function(double) py) {
+    final numbers = <(String, Offset)>[];
     final grid = Paint()
       ..color = scheme.outlineVariant.withValues(alpha: .4)
       ..strokeWidth = 1;
@@ -246,8 +254,10 @@ class _ConicPainter extends CustomPainter {
       final text = _text(tickLabel(tick, step), scheme.onSurfaceVariant);
       final left = px(tick) - text.width / 2;
       if (left < 2 || left + text.width > size.width - 2) continue;
-      text.paint(canvas,
-          Offset(left, math.min(y0 + 3, size.height - text.height - 2)));
+      numbers.add((
+        tickLabel(tick, step),
+        Offset(left, math.min(y0 + 3, size.height - text.height - 2))
+      ));
     }
     final first = (window.top / step).ceil(),
         last = (window.bottom / step).floor();
@@ -259,8 +269,12 @@ class _ConicPainter extends CustomPainter {
       final text = _text(tickLabel(i * step, step), scheme.onSurfaceVariant);
       final top = y - text.height / 2;
       if (top < 2 || top + text.height > size.height - 2) continue;
-      text.paint(canvas, Offset(math.max(x0 - text.width - 5, 4), top));
+      numbers.add((
+        tickLabel(i * step, step),
+        Offset(math.max(x0 - text.width - 5, 4), top)
+      ));
     }
+    return numbers;
   }
 
   /// Where [line] enters and leaves the window.
@@ -292,9 +306,19 @@ class _ConicPainter extends CustomPainter {
     }
   }
 
-  TextPainter _text(String text, Color color) => TextPainter(
+  TextPainter _text(String text, Color color, {bool border = false}) =>
+      TextPainter(
         text: TextSpan(
-            text: showLocalValues(text), style: style.copyWith(color: color)),
+            text: showLocalValues(text),
+            style: border
+                // A style has a colour or a paint.
+                ? style.merge(TextStyle(
+                    foreground: Paint()
+                      ..color = color
+                      ..style = PaintingStyle.stroke
+                      ..strokeJoin = StrokeJoin.round
+                      ..strokeWidth = 4))
+                : style.copyWith(color: color)),
         textDirection: TextDirection.ltr,
         textScaler: scaler,
       )..layout();

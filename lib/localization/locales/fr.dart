@@ -1678,9 +1678,7 @@ class FrLocalizations implements AppLocalizations {
       case ModuleHelpKind.curveSketching:
         return 'Étude complète d\'une fonction à une variable f(x) : '
             'domaine, intersections, dérivée et points critiques, '
-            'extrema, points d\'inflexion, asymptotes, et un croquis. '
-            'Entrez la fonction dans la zone de saisie ; les résultats '
-            'apparaissent au tap.';
+            'extrema, points d\'inflexion, asymptotes, et un croquis.';
       case ModuleHelpKind.planes:
         return 'Analyse de plans 3D donnés sous forme cartésienne '
             '(ax + by + cz = d) ou paramétrique (point + deux vecteurs '
@@ -1736,7 +1734,16 @@ class FrLocalizations implements AppLocalizations {
             'Les niveaux d\'indice révèlent soit la réponse de la '
             'cellule suivante, soit une justification logique.';
       case ModuleHelpKind.notepad:
-        return 'Un bloc-notes multi-documents où chaque ligne est une formule vivante, recalculée à la frappe. Au-delà des maths ordinaires, il gère des directives : `use <document>` importe les variables d\'un autre document ; `fzn:` résout un modèle FlatZinc en ligne ; et `Ans in <unité>` réutilise le résultat de la ligne précédente, avec conversion d\'unités optionnelle. Export en LaTeX ou Markdown.';
+        return 'Chaque ligne est calculée à la frappe, son résultat est à droite.\n'
+            '`loyer = 950 €` Une valeur nommée pour les lignes suivantes\n'
+            '`loyer * 12` Suit quand la valeur change\n'
+            '`Ans / 3` Le résultat de la ligne précédente\n'
+            '`somme` Additionne les lignes précédentes jusqu\'à une ligne vide\n'
+            '`Repas: 48 € + 15%` Les mots avant deux-points sont un libellé\n'
+            '`# Voyage` Un titre qui replie ce qui suit\n'
+            '`12 * 3 // note` Un commentaire\n'
+            '`use Budget` Les noms d\'un autre document\n'
+            '`fzn: …` Résout un modèle FlatZinc';
     }
   }
 
@@ -4115,7 +4122,9 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get keypadTabVarsHint => 'Variables et fonctions enregistrées';
   @override
-  String get statsDataLabel => 'Données, séparées par espaces, points-virgules ou retours à la ligne';
+  String get statsDataLabel => 'Données';
+  @override
+  String get statsDataSeparators => 'Séparées par des espaces, points-virgules ou retours à la ligne';
   @override
   String get statsPaste => 'Coller';
   @override
@@ -4433,9 +4442,9 @@ class FrLocalizations implements AppLocalizations {
   @override
   String planeNormalVector(String vector) => 'Vecteur normal n = $vector';
   @override
-  String planeUnitNormal(String vector) => 'Normale unitaire n̂ = $vector';
+  String planeUnitNormal(String vector) => 'Normale unitaire n₀ = $vector';
   @override
-  String planeHessianNormalForm(String value) => 'Forme normale de Hesse : n̂·x = $value';
+  String planeHessianNormalForm(String value) => 'Forme normale de Hesse : n₀·x = $value';
   @override
   String planeSignedDistance(String value) => 'Distance signée à l’origine : $value';
   @override
@@ -4464,8 +4473,6 @@ class FrLocalizations implements AppLocalizations {
   String get curveSaveAsFunction => 'Enregistrer comme fonction';
   @override
   String get valueTableTitle => 'Tableau de valeurs';
-  @override
-  String get valueTableFunction => 'Fonction';
   @override
   String get valueTableFrom => 'De';
   @override

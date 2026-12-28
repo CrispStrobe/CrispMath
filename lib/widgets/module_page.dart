@@ -126,7 +126,7 @@ class ModuleValue extends StatelessWidget {
       {super.key, required this.plain})
       : text = null;
 
-  /// A sentence such as `Type: Circle` or `Unit normal n̂ = (1, 0, 0)`.
+  /// A sentence such as `Type: Circle` or `Unit normal n₀ = (1, 0, 0)`.
   factory ModuleValue.sentence(String sentence, {Key? key}) {
     final match =
         RegExp(r'^(.+?)(?:\s*:|\s+=)\s+(.+)$').firstMatch(sentence.trim());

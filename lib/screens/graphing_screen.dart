@@ -1665,7 +1665,7 @@ class GraphingScreenState extends State<GraphingScreen>
         context: context,
         builder: (_) => GraphValueTableDialog(functions: {
           for (final slot in _functionSlots) slot: _functionIn(slot),
-        }),
+        }, colorOf: graphFunctionColor),
       );
 
   /// On the plot itself, as on a map.
@@ -2485,7 +2485,6 @@ class GraphPainter extends CustomPainter {
     // Draw grid and axes
     _drawGrid(canvas, size, centerX, centerY, unit);
     _drawAxes(canvas, size, centerX, centerY);
-    _drawAxisLabels(canvas, size, centerX, centerY, unit);
     _drawSpecialPlots(canvas, size, centerX, centerY, unit);
 
     // Areas are under every line.
@@ -2516,11 +2515,9 @@ class GraphPainter extends CustomPainter {
     }
 
     // Draw functions
-    final labels = <Rect>[];
     for (int i = 0; i < functions.length; i++) {
       final func = functions[i];
-      final originalIndex = functionIndices[i];
-      final color = getColorForFunction(originalIndex);
+      final color = getColorForFunction(functionIndices[i]);
       final paint = Paint()
         ..color = color
         ..strokeWidth = 2.5
@@ -2535,12 +2532,21 @@ class GraphPainter extends CustomPainter {
               canvas, size, samples.shapes[i], centerX, centerY, unit, paint,
               GraphExpression.read(func).name);
         }
-        // Who reads one curve needs no points of the others.
-        if (traced != null && traced != i) continue;
-        _drawAnnotations(
-            canvas, size, i, centerX, centerY, unit, color, labels);
       } catch (e) {
         debugPrint('Error plotting function $func: $e');
+      }
+    }
+    // No curve runs through the numbers of the axes.
+    _drawAxisLabels(canvas, size, centerX, centerY, unit);
+    final labels = <Rect>[];
+    for (int i = 0; i < functions.length; i++) {
+      // Who reads one curve needs no points of the others.
+      if (traced != null && traced != i) continue;
+      try {
+        _drawAnnotations(canvas, size, i, centerX, centerY, unit,
+            getColorForFunction(functionIndices[i]), labels);
+      } catch (e) {
+        debugPrint('Error in the points of ${functions[i]}: $e');
       }
     }
     for (final (i, shape) in samples.shapes.indexed) {
@@ -2633,10 +2639,24 @@ class GraphPainter extends CustomPainter {
     double unit,
   ) {
     final textPainter = TextPainter(textDirection: TextDirection.ltr);
-    final textStyle = TextStyle(
-        color: ink.withValues(alpha: 0.75),
+    // Every number has a border of paper around it.
+    final border = TextStyle(
         fontSize: 11,
-        backgroundColor: paper);
+        foreground: Paint()
+          ..color = paper
+          ..style = PaintingStyle.stroke
+          ..strokeJoin = StrokeJoin.round
+          ..strokeWidth = 4);
+    final filled =
+        TextStyle(color: Color.alphaBlend(ink.withValues(alpha: 0.75), paper), fontSize: 11);
+    void write(String text, Offset Function(Size size) at) {
+      for (final style in [border, filled]) {
+        textPainter
+          ..text = TextSpan(text: text, style: style)
+          ..layout()
+          ..paint(canvas, at(textPainter.size));
+      }
+    }
 
     final double step = graphGridStep(unit);
     final int precision =
@@ -2652,16 +2672,10 @@ class GraphPainter extends CustomPainter {
       final x = centerX + i * unit;
       if (x < 15 || x > size.width - 15) continue;
 
-      textPainter.text = TextSpan(
-        text: showLocalValues(i.toStringAsFixed(precision)),
-        style: textStyle,
-      );
-      textPainter.layout();
-
       double labelY = centerY + 8;
       if (labelY > size.height - 20) labelY = centerY - 20;
-
-      textPainter.paint(canvas, Offset(x - textPainter.width / 2, labelY));
+      write(showLocalValues(i.toStringAsFixed(precision)),
+          (text) => Offset(x - text.width / 2, labelY));
     }
 
     // Y-axis labels
@@ -2678,16 +2692,11 @@ class GraphPainter extends CustomPainter {
       final y = centerY - i * unitY;
       if (y < 15 || y > size.height - 15) continue;
 
-      textPainter.text = TextSpan(
-        text: showLocalValues(i.toStringAsFixed(precisionY)),
-        style: textStyle,
-      );
-      textPainter.layout();
-
-      double labelX = centerX + 8;
-      if (labelX > size.width - 30) labelX = centerX - textPainter.width - 8;
-
-      textPainter.paint(canvas, Offset(labelX, y - textPainter.height / 2));
+      final left = centerX + 8 > size.width - 30;
+      write(
+          showLocalValues(i.toStringAsFixed(precisionY)),
+          (text) => Offset(left ? centerX - text.width - 8 : centerX + 8,
+              y - text.height / 2));
     }
   }
 

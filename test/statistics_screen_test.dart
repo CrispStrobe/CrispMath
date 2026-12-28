@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   Finder field(String label) => find.byWidgetPredicate(
       (w) => w is TextField && w.decoration?.labelText == label);
-  const data = 'Data (comma, space, or newline-separated)';
+  const data = 'Data';
 
   Future<void> open(WidgetTester tester, String tab,
       {Size size = const Size(1280, 900)}) async {

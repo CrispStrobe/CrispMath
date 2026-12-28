@@ -1127,6 +1127,7 @@ abstract class AppLocalizations {
   String get keypadTabAdvancedHint;
   String get keypadTabVarsHint;
   String get statsDataLabel;
+  String get statsDataSeparators;
   String get statsPaste;
   String get statsPasteFromClipboard;
   String statsError(String error);
@@ -1301,7 +1302,6 @@ abstract class AppLocalizations {
   String get curveSelectFromSaved;
   String get curveSaveAsFunction;
   String get valueTableTitle;
-  String get valueTableFunction;
   String get valueTableFrom;
   String get valueTableTo;
   String get valueTableStep;

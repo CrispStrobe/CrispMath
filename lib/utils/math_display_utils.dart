@@ -240,7 +240,10 @@ String matrixLatex(List<List<String>> cells, {String Function(String)? show}) {
           .replaceAll(RegExp(r'\s'), r'\,')
           .replaceAll(RegExp("['’]"), "\\text{'}");
     }
-    return formulaLatex(text) ?? '\\text{${text.replaceAll(RegExp(r'[{}\\$%&#_^~]'), ' ')}}';
+    // `-1/2` with its sign before the fraction
+    return formulaLatex(text)?.replaceFirstMapped(
+            RegExp(r'^\\frac\{-(\d+)\}'), (m) => '-\\frac{${m[1]}}') ??
+        '\\text{${text.replaceAll(RegExp(r'[{}\\$%&#_^~]'), ' ')}}';
   }
 
   final rows = [for (final row in cells) row.map(drawn).join(' & ')];

@@ -65,6 +65,24 @@ class ModuleHelpDialog extends StatelessWidget {
 
   final ModuleHelpKind kind;
 
+  /// `` `rent * 12` what it does `` is an example over its explanation.
+  Widget _line(BuildContext context, String line) {
+    final scheme = Theme.of(context).colorScheme;
+    final example = RegExp(r'^`([^`]+)` (.+)$').firstMatch(line);
+    if (example == null) return Text(line);
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(example[1]!,
+              style: TextStyle(fontSize: 15, color: scheme.primary)),
+          Text(example[2]!,
+              style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant)),
+        ]),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
@@ -86,7 +104,12 @@ class ModuleHelpDialog extends StatelessWidget {
       content: SizedBox(
         width: 420,
         child: SingleChildScrollView(
-          child: Text(t.moduleHelpDescription(kind)),
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final line in t.moduleHelpDescription(kind).split('\n'))
+                  _line(context, line),
+              ]),
         ),
       ),
       actions: [

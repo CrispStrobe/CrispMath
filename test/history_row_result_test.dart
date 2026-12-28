@@ -33,6 +33,16 @@ void main() {
     expect(find.text('No real solution'), findsOneWidget);
     expect(find.textContaining('(no real'), findsNothing);
 
+    // A definition shows what is defined.
+    AppState().addHistoryEntry('hyp(a, b) = a^2 + b/2', 'Defined hyp(a, b)');
+    await tester.pumpAndSettle();
+    expect(
+        find.byWidgetPredicate((w) =>
+            w is Math &&
+            w.parseError == null),
+        findsWidgets);
+    expect(find.text('Defined hyp(a, b)'), findsNothing);
+
     // A long sum takes several lines and does not overflow.
     AppState().addHistoryEntry('expand((x+y+2)^4)',
         'x^4 + 4*x^3*y + 6*x^2*y^2 + 4*x*y^3 + y^4 + 8*x^3 + 24*x^2*y + 24*x*y^2');

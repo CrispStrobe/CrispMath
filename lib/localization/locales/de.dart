@@ -1675,9 +1675,7 @@ class DeLocalizations implements AppLocalizations {
       case ModuleHelpKind.curveSketching:
         return 'Vollständige Analyse einer Funktion f(x) einer Variablen: '
             'Definitionsbereich, Nullstellen, Ableitung und kritische '
-            'Punkte, Extrema, Wendepunkte, Asymptoten sowie eine Skizze. '
-            'Funktion in das Eingabefeld eingeben — Ergebnisse erscheinen '
-            'bei Tipp.';
+            'Punkte, Extrema, Wendepunkte, Asymptoten sowie eine Skizze.';
       case ModuleHelpKind.planes:
         return 'Analyse von 3D-Ebenen in Koordinatenform '
             '(ax + by + cz = d) oder Parameterform (Punkt + zwei '
@@ -1730,7 +1728,16 @@ class DeLocalizations implements AppLocalizations {
             'einschränkt. Tippstufen zeigen entweder die nächste '
             'Zellantwort oder eine logische Begründung dafür.';
       case ModuleHelpKind.notepad:
-        return 'Ein Mehrdokument-Notizblock, in dem jede Zeile eine lebende Formel ist, die beim Tippen neu berechnet wird. Neben gewöhnlicher Mathematik unterstützt er Direktiven: `use <Dokument>` importiert die Variablen eines anderen Dokuments; `fzn:` löst ein eingebettetes FlatZinc-Modell; und `Ans in <Einheit>` verwendet das Ergebnis der vorherigen Zeile weiter, optional mit Einheitenumrechnung. Export nach LaTeX oder Markdown.';
+        return 'Jede Zeile wird beim Tippen berechnet, ihr Ergebnis steht rechts.\n'
+            '`miete = 950 €` Ein Wert mit Namen für die Zeilen darunter\n'
+            '`miete * 12` Rechnet mit, wenn sich der Wert ändert\n'
+            '`Ans / 3` Das Ergebnis der Zeile darüber\n'
+            '`summe` Addiert die Zeilen darüber bis zur Leerzeile\n'
+            '`Essen: 48 € + 15%` Wörter vor einem Doppelpunkt sind eine Beschriftung\n'
+            '`# Reise` Eine Überschrift, die das Folgende einklappt\n'
+            '`12 * 3 // Notiz` Ein Kommentar\n'
+            '`use Budget` Die Namen eines anderen Dokuments\n'
+            '`fzn: …` Löst ein FlatZinc-Modell';
     }
   }
 
@@ -4182,7 +4189,9 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get keypadTabVarsHint => 'Gespeicherte Variablen und Funktionen';
   @override
-  String get statsDataLabel => 'Daten, getrennt durch Leerzeichen, Semikolon oder Zeilenumbruch';
+  String get statsDataLabel => 'Daten';
+  @override
+  String get statsDataSeparators => 'Getrennt durch Leerzeichen, Semikolon oder Zeilenumbruch';
   @override
   String get statsPaste => 'Einfügen';
   @override
@@ -4500,9 +4509,9 @@ class DeLocalizations implements AppLocalizations {
   @override
   String planeNormalVector(String vector) => 'Normalenvektor n = $vector';
   @override
-  String planeUnitNormal(String vector) => 'Normaleneinheitsvektor n̂ = $vector';
+  String planeUnitNormal(String vector) => 'Normaleneinheitsvektor n₀ = $vector';
   @override
-  String planeHessianNormalForm(String value) => 'Hessesche Normalform: n̂·x = $value';
+  String planeHessianNormalForm(String value) => 'Hessesche Normalform: n₀·x = $value';
   @override
   String planeSignedDistance(String value) => 'Vorzeichenbehafteter Abstand zum Ursprung: $value';
   @override
@@ -4531,8 +4540,6 @@ class DeLocalizations implements AppLocalizations {
   String get curveSaveAsFunction => 'Als Funktion speichern';
   @override
   String get valueTableTitle => 'Wertetabelle';
-  @override
-  String get valueTableFunction => 'Funktion';
   @override
   String get valueTableFrom => 'Von';
   @override

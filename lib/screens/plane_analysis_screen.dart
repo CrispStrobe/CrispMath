@@ -6,7 +6,7 @@
 //   - both forms (parametric ↔ normal),
 //   - the unit normal,
 //   - signed distance from the origin,
-//   - the Hessian normal form (n̂·x = p),
+//   - the Hessian normal form (n₀·x = p),
 //   - intercepts with the axes when finite.
 //
 // All math is plain Dart — no SymEngine dependency. The actual geometry is

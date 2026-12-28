@@ -34,6 +34,13 @@
 - One look for the text fields of all pages: a soft box with the name inside. Titles in English are written alike.
 - Typing a function that is plotted already drew a second curve on top of the first. Now it says `Already plotted as Y1`,
   and a hidden one is shown again.
+- The value table of the graphs has all functions side by side, each with the colour of its curve; there was one at a
+  time to choose from a list. The copies name the columns.
+- `f(x) = x^2/3` in the calculator answers with the drawn definition instead of `Defined f(x)`.
+- Curves no longer run through the numbers of the axes, in the graphs and in the plot of a conic section.
+- The help of the notepad is a list of examples with what each does, instead of a paragraph about directives.
+- The field for statistics data is called `Data` and says how to separate values while it is empty. `-1/2` in a matrix
+  has its sign before the fraction.
 - With `c = 2` stored and `h(x) = c*x`, `h(4)` was `4c` and is 8. `f2(3,7)` of a function with a number in its name
   read 3.7: `f2(a,b) = a*b` gave `37f/5` instead of 21.
 - `x=5; x^2` and `f(x)=2x+1; f(3)` in one line. The calculator stores what is defined, the notepad uses it in the line.

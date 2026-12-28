@@ -1651,8 +1651,7 @@ class EnLocalizations implements AppLocalizations {
       case ModuleHelpKind.curveSketching:
         return 'Full analysis of a single-variable function f(x): '
             'domain, intercepts, derivative + critical points, extrema, '
-            'inflection points, asymptotes, and a sketch. Enter the '
-            'function in the input box; results appear on tap.';
+            'inflection points, asymptotes, and a sketch.';
       case ModuleHelpKind.planes:
         return 'Analyze 3D planes given in coordinate form '
             '(ax + by + cz = d) or parametric form (point + two direction '
@@ -1703,7 +1702,16 @@ class EnLocalizations implements AppLocalizations {
             'how the engine narrows the candidates. Hint levels expose '
             'either the next-cell answer or a logical reason for it.';
       case ModuleHelpKind.notepad:
-        return 'A multi-document scratchpad where every line is a live formula, recomputed as you type. Beyond ordinary math it supports directives: `use <doc>` imports another document\'s variables; `fzn:` solves an inline FlatZinc model; and `Ans in <unit>` reuses the previous line\'s result, optionally converting units. Export to LaTeX or Markdown.';
+        return 'Every line is calculated as you type, and its result stands on the right.\n'
+            '`rent = 950 €` A value with a name, for the lines below\n'
+            '`rent * 12` Follows when the value changes\n'
+            '`Ans / 3` The result of the line above\n'
+            '`sum` Adds the lines above, up to a blank line\n'
+            '`Dinner: 48 € + 15%` Words before a colon are a label\n'
+            '`# Trip` A heading that folds what is below\n'
+            '`12 * 3 // note` A comment\n'
+            '`use Budget` The names of another document\n'
+            '`fzn: …` Solves a FlatZinc model';
     }
   }
 
@@ -2499,7 +2507,9 @@ class EnLocalizations implements AppLocalizations {
   @override
   String get keypadTabVarsHint => 'Stored variables and functions';
   @override
-  String get statsDataLabel => 'Data (comma, space, or newline-separated)';
+  String get statsDataLabel => 'Data';
+  @override
+  String get statsDataSeparators => 'Separated by commas, spaces or line breaks';
   @override
   String get statsPaste => 'Paste';
   @override
@@ -2817,9 +2827,9 @@ class EnLocalizations implements AppLocalizations {
   @override
   String planeNormalVector(String vector) => 'Normal vector n = $vector';
   @override
-  String planeUnitNormal(String vector) => 'Unit normal n̂ = $vector';
+  String planeUnitNormal(String vector) => 'Unit normal n₀ = $vector';
   @override
-  String planeHessianNormalForm(String value) => 'Hessian normal form: n̂·x = $value';
+  String planeHessianNormalForm(String value) => 'Hessian normal form: n₀·x = $value';
   @override
   String planeSignedDistance(String value) => 'Signed distance from origin: $value';
   @override
@@ -2848,8 +2858,6 @@ class EnLocalizations implements AppLocalizations {
   String get curveSaveAsFunction => 'Save as function';
   @override
   String get valueTableTitle => 'Value table';
-  @override
-  String get valueTableFunction => 'Function';
   @override
   String get valueTableFrom => 'From';
   @override

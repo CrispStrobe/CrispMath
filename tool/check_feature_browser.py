@@ -73,10 +73,11 @@ async def check(args):
                 print('Value table open', flush=True)
                 await page.get_by_role('button', name='Copy CSV', exact=True).click(timeout=90000)
                 csv = await page.evaluate('navigator.clipboard.readText()')
-                assert csv.startswith('x,y\n'), csv
+                assert csv.startswith('x,Y1,Y2\n'), csv
                 rows = [tuple(map(float, r.split(','))) for r in csv.strip().splitlines()[1:]]
                 assert rows[0][0] == -5 and rows[-1][0] == 5, rows
-                assert all(math.isclose(y, math.sin(x), abs_tol=1e-12) for x,y in rows), rows
+                assert all(math.isclose(y, math.sin(x), abs_tol=1e-12) for x, y, _ in rows), rows
+                assert all(math.isclose(y, x * x - 2, abs_tol=1e-12) for x, _, y in rows), rows
                 assert len(csv.strip().splitlines()) == 12, csv
                 print('CSV copied and verified', flush=True)
                 await page.get_by_role('button', name='Close', exact=True).evaluate('(el)=>el.click()')

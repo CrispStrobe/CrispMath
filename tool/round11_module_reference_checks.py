@@ -12,9 +12,9 @@ STATISTICS=[
   {'P(lower ≤ T ≤ upper)':'0.333333'}),
  ('three-bin-chi-square','Tests',{'Observed counts':'4,8,12','Expected counts':'8,8,8'},
   {'χ² statistic':'4','Degrees of freedom':'2','p-value (upper tail)':'0.135335'}),
- ('eighth-full-precision','Descriptive',{'Data (comma, space, or newline-separated)':'0.125,0.25,0.375'},
+ ('eighth-full-precision','Descriptive',{'Data':'0.125,0.25,0.375'},
   {'Mean':0.25,'Median':0.25,'Sample standard deviation':0.125}),
- ('trillion-full-precision','Descriptive',{'Data (comma, space, or newline-separated)':'1000000000000,1000000000001,1000000000002'},
+ ('trillion-full-precision','Descriptive',{'Data':'1000000000000,1000000000001,1000000000002'},
   {'Mean':1000000000001.0,'Median':1000000000001.0,'Sample standard deviation':1.0}),
 ]
 ENUMERATIONS=[

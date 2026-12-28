@@ -50,7 +50,10 @@ void main() {
         .pumpWidget(host(const ModuleHelpDialog(kind: ModuleHelpKind.notepad)));
 
     expect(find.text('Notepad'), findsOneWidget);
-    expect(find.textContaining('live formula'), findsOneWidget);
+    // Examples, each with what it does
+    expect(find.text('rent * 12'), findsOneWidget);
+    expect(find.text('Follows when the value changes'), findsOneWidget);
+    expect(find.textContaining('`'), findsNothing);
     // No single FunctionRef summarizes the notepad — Learn-more absent.
     expect(find.text('Learn more'), findsNothing);
     expect(find.text('Close'), findsOneWidget);
