@@ -132,9 +132,13 @@ class _NotepadResultColumn extends StatelessWidget {
         SizedBox(
           width: 12,
           height: 12,
-          child: CircularProgressIndicator(
-            strokeWidth: 1.5,
-            color: cs.primary.withValues(alpha: 0.7),
+          // Not merged into the row, see [NotepadActivity]
+          child: Semantics(
+            container: true,
+            child: CircularProgressIndicator(
+              strokeWidth: 1.5,
+              color: cs.primary.withValues(alpha: 0.7),
+            ),
           ),
         ),
       ],

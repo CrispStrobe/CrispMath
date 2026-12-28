@@ -37,6 +37,14 @@ void main() {
     expect(labels('me').first, contains('('));
   });
 
+  test('a complete constant needs no list', () {
+    for (final text in ['a=pi', '2 pi', 'Ans', 'today']) {
+      expect(completeCalc(text, text.length), isNull, reason: text);
+    }
+    expect(completeCalc('a=pin', 5), isNotNull);
+    expect(completeCalc('2 pi', 4, names: {'pitch'})!.items.first.label, 'pitch');
+  });
+
   test('a conversion to a complete unit is finished', () {
     bool? finished(String text) => completeCalc(text, text.length)?.finished;
     for (final text in ['1 atm in bar', '5 km to m', '1 kg to g']) {

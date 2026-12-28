@@ -179,6 +179,7 @@ class _MiniPlotWidgetState extends State<MiniPlotWidget> {
     Widget body;
     if (_busy) {
       body = Semantics(
+        container: true,
         liveRegion: true,
         label: t.graphSampling,
         child: Stack(children: [
@@ -188,6 +189,7 @@ class _MiniPlotWidgetState extends State<MiniPlotWidget> {
       );
     } else if (_bounds == null) {
       body = Semantics(
+        container: true,
         liveRegion: true,
         child: Center(
           child: SingleChildScrollView(

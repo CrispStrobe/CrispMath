@@ -522,7 +522,9 @@ String? _percentages(String s) {
   // `45 of 60 in %`, `45 out of 60`
   final part = _re('^$_amount\\s+$_of\\s+$_amount\\s+(?:in|as|als|en|to)\\s+(?:an?\\s+)?$_pct\$')
           .firstMatch(s) ??
-      _re('^$_amount\\s+out\\s+of\\s+$_amount\$').firstMatch(s);
+      _re('^$_amount\\s+out\\s+of\\s+$_amount\$').firstMatch(s) ??
+      // `45 of 60`: points, no part of an amount
+      _re(r'^(\d+(?:\.\d+)?)\s+of\s+(\d+(?:\.\d+)?)$').firstMatch(s);
   if (part != null) return share(part[1]!, part[2]!);
   // `80 + 19% VAT`
   final named = _re('^(.*\\d.*[-+]\\s*\\d+(?:[.,]\\d+)?\\s*%)\\s+(?:vat|tax|sales\\s+tax|gst|tip|discount|off|'

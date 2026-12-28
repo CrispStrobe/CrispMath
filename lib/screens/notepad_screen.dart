@@ -1234,7 +1234,11 @@ class NotepadScreenState extends State<NotepadScreen> {
                     },
                   ),
                   const SizedBox(height: 12),
-                  if (loading) const Center(child: CircularProgressIndicator()),
+                  if (loading)
+                    Center(
+                        child: Semantics(
+                            container: true,
+                            child: const CircularProgressIndicator())),
                   if (error != null)
                     Text(error!,
                         style: TextStyle(color: cs.error, fontSize: 12)),

@@ -103,6 +103,12 @@ CompletionList? completeCalc(String text, int cursor,
   // `2 days` is finished; a list would only cover the next notepad line.
   if (afterNumber && CalcUnits.byName(typed) != null) return null;
 
+  // So is `pi`, unless there is a `pitch`.
+  if (_symbols.contains(typed) &&
+      !own.followedBy(scope.functions.keys).any((n) => n != typed && n.startsWith(typed))) {
+    return null;
+  }
+
   final found = <(int, int, Completion)>[];
   final seen = <String>{};
   var order = 0;
