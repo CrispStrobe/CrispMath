@@ -4161,7 +4161,7 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get statsStddevSigma => 'écart type σ';
   @override
-  String get statsXForCdf => 'x pour la fonction de répartition';
+  String get statsXForCdf => 'x pour P(X ≤ x)';
   @override
   String get statsPForQuantile => 'p pour le quantile';
   @override
@@ -4482,11 +4482,11 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get valueTableCopied => 'Tableau copié';
   @override
-  String get valueTableCopyTable => 'Copier le tableau';
+  String get valueTableCopyTable => 'Copier';
   @override
   String get valueTableCsvCopied => 'CSV copié';
   @override
-  String get valueTableCopyCsv => 'Copier en CSV';
+  String get valueTableCopyCsv => 'En CSV';
   @override
   String get matrixEdTitle => 'Matrice';
   @override

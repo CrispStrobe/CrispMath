@@ -40,6 +40,8 @@
 - Typing a function that is plotted already drew its preview over the curve in another colour.
 - On a phone the corners of a 3D surface were cut off, and the last tab of the statistics hidden. `G_Catalan`, `k_B`
   and their like have their index below the line in the list of constants.
+- In German, French and Spanish the buttons of the table of values stood below each other on a phone, in the room of
+  three rows, and labels of the table and the distributions were cut off.
 - `10 over 4`, `5 über 2` (choices), `1101 in binary to decimal`.
 - In the notepad `3 × 4` and `12 ÷ 4` were errors, and `1.1.2027 - 24.12.2026` a difference of numbers instead of 8 days.
 - `|(3,4)|` was 3.4 instead of 5, `matrix [[1,2],[3,4]]` a stack overflow, `0.1 + 0.2 = 0.3` an error in the calculator.
