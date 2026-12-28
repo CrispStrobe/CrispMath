@@ -6,6 +6,7 @@
 import '../engine/calc/calc_completion.dart';
 import '../engine/calc/calc_units.dart';
 import '../engine/symbolic_expr.dart';
+import 'number_separators.dart' show commaIsDecimal;
 
 /// Names from school and other languages that no typing mistake explains.
 const _otherNames = {
@@ -132,6 +133,16 @@ String? correctedInput(String expression, String error,
   }
   return out;
 }
+
+final _pointed = RegExp(r'(?<![\w.,])[1-9]\d{0,2}\.\d{3}(?![\w.,])');
+
+/// `1000 + 2500` for `1.000 + 2.500` where the comma is the decimal separator.
+/// Nobody ends a decimal number with a zero, and no result does, so that one
+/// such number is needed. Null if there is none.
+String? pointedThousandsMeant(String expression) => commaIsDecimal &&
+        _pointed.allMatches(expression).any((m) => m[0]!.endsWith('0'))
+    ? expression.replaceAllMapped(_pointed, (m) => m[0]!.replaceAll('.', ''))
+    : null;
 
 /// `10000 * 3` for `10k * 3`, where [result] shows that k was read as an
 /// unknown. Null if nothing looks like thousands or millions.

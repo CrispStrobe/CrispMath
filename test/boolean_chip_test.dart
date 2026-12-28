@@ -5,8 +5,10 @@
 // boolean predicate results in both the calculator history column
 // and the notepad result column.
 
+import 'package:crisp_math/localization/app_localizations.dart';
 import 'package:crisp_math/widgets/boolean_chip.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _wrap(Widget child) {
@@ -15,6 +17,19 @@ Widget _wrap(Widget child) {
 
 void main() {
   group('BooleanChip', () {
+    testWidgets('speaks the language of the app', (tester) async {
+      await tester.pumpWidget(const MaterialApp(
+          locale: Locale('de'),
+          supportedLocales: [Locale('en'), Locale('de')],
+          localizationsDelegates: [
+            AppLocalizationsDelegate(),
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          home: Scaffold(body: BooleanChip(value: false))));
+      await tester.pump();
+      expect(find.text('falsch'), findsOneWidget);
+    });
+
     testWidgets('true renders "true" label with secondaryContainer palette',
         (tester) async {
       await tester.pumpWidget(_wrap(const BooleanChip(value: true)));

@@ -151,7 +151,13 @@ Quantity addQuantities(Quantity a, Quantity b, {bool subtract = false}) {
   final right = b.unit.toString() == unit.toString()
       ? b.n
       : b.base / (unit.isEmpty ? Num.one : unit.scale);
-  return Quantity(subtract ? a.n - right : a.n + right, unit);
+  final sum = Quantity(subtract ? a.n - right : a.n + right, unit);
+  // `3 weeks + 2 days` is 23 days and not 3.2857 weeks.
+  final smaller = switch ((unit.single?.name, b.unit.single?.name)) {
+    ('week', 'day') || ('Julian year', 'mean month') => !sum.n.isInteger,
+    _ => false,
+  };
+  return smaller ? convertTo(sum, b.unit) : sum;
 }
 
 Quantity multiplyQuantities(Quantity a, Quantity b, {bool divide = false}) {

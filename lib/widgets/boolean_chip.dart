@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../localization/app_localizations.dart';
+
 /// Boolean result chip used by both the calculator history column and
 /// the notepad result column (Round 110 + Round 113, P7). `false` is an
 /// answer like `true`, not a failure, so it is quiet instead of red.
@@ -20,7 +22,7 @@ class BooleanChip extends StatelessWidget {
       backgroundColor:
           value ? scheme.secondaryContainer : scheme.surfaceContainerHighest,
       label: Text(
-        value ? 'true' : 'false',
+        AppLocalizations.of(context).truth(value),
         style: TextStyle(
           fontSize: fontSize,
           fontWeight: FontWeight.w600,

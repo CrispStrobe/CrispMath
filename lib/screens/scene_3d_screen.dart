@@ -25,6 +25,7 @@ import '../widgets/scene_3d_object_dialogs.dart';
 import '../widgets/scene_3d_painter.dart';
 import '../widgets/start_examples.dart';
 import '../widgets/view_3d.dart';
+import '../utils/number_separators.dart';
 
 class Scene3DScreen extends StatefulWidget {
   const Scene3DScreen({super.key});
@@ -494,7 +495,7 @@ class _Scene3DScreenState extends State<Scene3DScreen> {
             null => null,
             final text when text.replaceAll(' ', '') ==
                 obj.label.replaceAll(' ', '') => null,
-            final text => Text(text,
+            final text => Text(showLocalValues(text),
                 style: const TextStyle(fontSize: 13),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis),

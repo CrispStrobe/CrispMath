@@ -51,6 +51,22 @@ void main() {
     });
   });
 
+  test('values on the pages of the analysis', () {
+    const cases = {
+      '(0.5, -1.25)': '(0,5; -1,25)',
+      'ha = 4,  hb = 3,  hc = 2.4': 'ha = 4;  hb = 3;  hc = 2,4',
+      'Odd, symmetric about 1.5': 'Odd, symmetric about 1,5',
+      'a = 3, b = 4': 'a = 3, b = 4',
+      '1.2300e-7': '1,2300e-7',
+      '2.1, 3.9, 6.0': '2,1; 3,9; 6,0',
+    };
+    cases.forEach((stored, shown) => expect(showLocalValues(stored), stored));
+    expect(showLocalLatex('0.5x'), '0.5x');
+    commaIsDecimal = true;
+    cases.forEach((stored, shown) => expect(showLocalValues(stored), shown));
+    expect(showLocalLatex('0.5x'), '0{,}5x');
+  });
+
   test('and shown the same way', () {
     const cases = {
       'max(2.5, 3)': 'max(2,5; 3)',
@@ -58,6 +74,7 @@ void main() {
       '2,5 * 1,3': '2,5 * 1,3',
       '2.5 * sin(0.5)': '2,5 * sin(0,5)',
       '24.12.2027 - 1.5 days': '24.12.2027 - 1,5 days',
+      'Tage bis 24.12.': 'Tage bis 24.12.',
     };
     cases.forEach((stored, shown) => expect(showLocalNumbers(stored), stored));
     commaIsDecimal = true;

@@ -7,6 +7,7 @@
 import '../engine/currency_evaluator.dart';
 import '../engine/calc/calc_evaluator.dart';
 import 'exact_integer.dart';
+import 'time_words.dart';
 
 enum ResultNotation { automatic, scientific, engineering }
 
@@ -52,6 +53,7 @@ class ResultStyle {
     this.exactIntegers = true,
     this.grouping = DigitGrouping.none,
     this.decimalComma = false,
+    this.language = 'en',
   });
 
   /// The engine carries about 15 digits. Hiding three absorbs its rounding
@@ -72,6 +74,9 @@ class ResultStyle {
   final bool exactIntegers;
   final DigitGrouping grouping;
   final bool decimalComma;
+
+  /// Of the words for days, weeks, months and years.
+  final String language;
 
   bool get _isDefault =>
       notation == ResultNotation.automatic &&
@@ -227,6 +232,7 @@ class ResultStyle {
                 (m) => _trimZeros(double.parse(m[0]!).toStringAsFixed(2)))
         ].join(' ');
       }
+      text = timeInWords(_readable(text), language);
     }
     // `0.1 cm⁻¹`, `6.67e-11 m³/(kg·s²)`
     if (!typed && text.contains('^') && RegExp(r'^\S+ [A-Za-zµμΩ°/·()²³^\d-]+$').hasMatch(text)) {
@@ -244,6 +250,38 @@ class ResultStyle {
           '${exponent == null ? '' : powers ? ' × 10${_superscript(exponent)}' : 'e$exponent'}';
     });
   }
+
+  static final RegExp _endless = RegExp(
+      r'^-?(\d+\.\d{4,})(?:%|°| [\p{L}°Ω]\S*(?: per \p{L}+)?)$',
+      unicode: true);
+
+  /// `33.33%` for `33.3333333333%`, `5.9055 ft` for `5.90551181102 ft`: an
+  /// amount that fills all the digits there are goes on without end. The
+  /// digits that say something stay, and all of them if a setting asks for a
+  /// number of them.
+  String _readable(String text) {
+    if (digits != defaultDigits || decimalPlaces >= 0) return text;
+    if (notation != ResultNotation.automatic) return text;
+    final m = _endless.firstMatch(text);
+    if (m == null) return text;
+    final number = m[1]!;
+    final said = number.replaceFirst('.', '').replaceFirst(RegExp(r'^0+'), '');
+    // `938.2720894 MeV` is all that is known, `0.66666667 m` was asked for.
+    // Conversions stop after ten decimals.
+    if (said.length < defaultDigits - 1 && number.split('.')[1].length < 9) {
+      return text;
+    }
+    final value = double.parse(number);
+    final short = value < 1
+        ? value.toStringAsPrecision(5)
+        : value.toStringAsFixed(text.endsWith('%') ? 2 : 4);
+    return short.contains('e')
+        ? text
+        : text.replaceFirst(number, _trimZeros(short));
+  }
+
+  /// Whether [show] leaves out digits of [text].
+  bool shortens(String text) => _readable(text) != text;
 
   /// `33.54 €`, `$33.54`, `4333.33 €/month`: money as it was typed. The code
   /// stays in what is stored, copied and calculated with.

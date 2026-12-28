@@ -16,6 +16,33 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test('an amount without end is shown to a few digits', () {
+    const cases = {
+      '33.3333333333%': '33.33%', '-33.3333333333%': '-33.33%', //
+      '5.90551181102 ft': '5.9055 ft', '176.666666667 °C': '176.6667 °C',
+      '5.905511811 ft': '5.9055 ft', '0.6213711922 mi': '0.62137 mi',
+      '0.000000125 m': '0.000000125 m',
+      '30.9637565321°': '30.9638°', '0.0333333333333 m': '0.033333 m',
+      '1.99999999997 m': '2 m',
+      // Exact, known to so many digits, asked for, too small, no amount
+      '8.04672 km': '8.04672 km', '473.176473 mL': '473.176473 mL',
+      '938.2720894 MeV': '938.2720894 MeV', '0.66666667 m': '0.66666667 m',
+      '0.00000123456789012 m': '0.0000012346 m',
+      '78.5398163397': '78.5398163397', '1.23456789012e-7 m': '1.23456789012 × 10⁻⁷ m',
+      '3.14159265359*x': '3.14159265359*x',
+    };
+    cases.forEach((stored, shown) =>
+        expect(const ResultStyle().show(stored), shown, reason: stored));
+    // Who asks for a number of digits gets them.
+    for (final style in const [ResultStyle(digits: 13), ResultStyle(decimalPlaces: 6), ResultStyle(notation: ResultNotation.engineering)]) {
+      expect(style.show('5.90551181102 ft'), '5.90551181102 ft');
+      expect(style.shortens('5.90551181102 ft'), isFalse);
+    }
+    expect(const ResultStyle().shortens('5.90551181102 ft'), isTrue);
+    expect(const ResultStyle().shortens('8.04672 km'), isFalse);
+    expect(const ResultStyle().show('5.90551181102 ft', typed: true), '5.90551181102 ft');
+  });
+
   test('money has cents and counted things no asterisk', () {
     const style = ResultStyle();
     expect(style.show('108.695652174 USD'), r'$108.70');

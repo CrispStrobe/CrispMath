@@ -1,3 +1,4 @@
+import 'package:crisp_math/utils/number_separators.dart';
 import 'package:crisp_math/utils/spelling.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -52,6 +53,22 @@ void main() {
     };
     inputs.forEach((typed, meant) => expect(
         thousandsMeant(typed.$1, typed.$2), meant, reason: typed.$1));
+  });
+
+  test('thousands with a point, where the comma is decimal', () {
+    addTearDown(() => commaIsDecimal = false);
+    const inputs = {
+      '1.000 + 2.500': '1000 + 2500',
+      'Miete: 1.250 * 12': 'Miete: 1250 * 12',
+      '3 * 1.234 + 2.000': '3 * 1234 + 2000',
+      // A decimal number, a result put in, a day
+      '3.142 * 2': null, '1.125 + 1': null, '0.500 * 2': null,
+      '24.12.2027 - 10': null, '1000 + 2500': null,
+    };
+    expect(pointedThousandsMeant('1.000 + 2.500'), isNull);
+    commaIsDecimal = true;
+    inputs.forEach((typed, meant) =>
+        expect(pointedThousandsMeant(typed), meant, reason: typed));
   });
 
   test('degrees that were calculated as radians', () {

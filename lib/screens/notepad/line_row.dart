@@ -149,6 +149,8 @@ class _NotepadLineRow extends StatelessWidget {
     if (result == null ||
         line.cachedError != null ||
         line.cachedFreeVars.isNotEmpty ||
+        // It has a question below it.
+        pointedThousandsMeant(controller.text) != null ||
         line.resultFormat != LineResultFormat.auto ||
         // A fraction is drawn, `85 EUR/h` is text.
         result.contains(RegExp(r'\n|__')) ||

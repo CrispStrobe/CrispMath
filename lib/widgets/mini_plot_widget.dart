@@ -15,6 +15,7 @@ import '../engine/plot_types.dart';
 import '../localization/app_localizations.dart';
 import '../localization/workflow_localizations.dart';
 import '../services/graph_sampling_service.dart';
+import '../utils/number_separators.dart';
 
 export '../engine/notepad_plot.dart' show PlotSpec;
 
@@ -172,8 +173,8 @@ class _MiniPlotWidgetState extends State<MiniPlotWidget> {
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final range =
-        '${_number(widget.spec.lo)} ≤ ${widget.spec.variable} ≤ ${_number(widget.spec.hi)}';
+    final range = showLocalValues(
+        '${_number(widget.spec.lo)} ≤ ${widget.spec.variable} ≤ ${_number(widget.spec.hi)}');
     final openLabel = WorkflowLocalizations.of(context)
         .text(WorkflowLabel.worksheetGraph);
     Widget body;

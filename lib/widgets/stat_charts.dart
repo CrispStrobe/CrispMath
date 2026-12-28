@@ -10,6 +10,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../utils/number_separators.dart';
+
 /// Round numbers from [min] to [max], about [count] steps apart.
 List<double> niceTicks(double min, double max, int count) {
   final step = niceStep((max - min) / math.max(1, count));
@@ -247,7 +249,7 @@ class _Look {
 
   TextPainter text(String text, {bool strong = false}) => TextPainter(
         text: TextSpan(
-            text: text,
+            text: showLocalValues(text),
             style: style.copyWith(
                 color: strong ? scheme.onSurface : scheme.onSurfaceVariant,
                 fontWeight: strong ? FontWeight.w600 : null)),

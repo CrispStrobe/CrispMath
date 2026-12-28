@@ -120,6 +120,67 @@ void main() {
     expect(app.showResult('32.08 EUR'), '32.08 €');
   });
 
+  test('money, powers and days without a year', () {
+    const cases = {
+      '87,50 € geteilt durch 5': '17.5 EUR',
+      '87.50 € divided by 5': '17.5 EUR',
+      '80 € entre 4': '20 EUR',
+      '5 Freunde teilen 87,50 €': '17.5 EUR',
+      '2 friends share 80 €': '40 EUR',
+      '19% MwSt von 250 €': '47.5 EUR',
+      'VAT of 250 € at 19%': '47.5 EUR',
+      'TVA de 250 € à 20%': '50 EUR',
+      'IVA de 250 € al 21%': '52.5 EUR',
+      '3% Zinsen auf 5000 € für 10 Jahre': '1719.58 EUR',
+      '45 l à 1.759 €': '79.155 EUR',
+      '3 Äpfel à 0.50 €': '1.5 EUR',
+      '2 elevado a 10': '1024',
+      '2 raised to the power of 10': '1024',
+      '2 elevado al cubo': '8',
+      '5 weniger 3': '2',
+      'was sind 5 Meilen in km': '8.04672 km',
+      'quel est 15% de 80': '12',
+    };
+    cases.forEach(
+        (typed, expected) => expect(answer(typed), expected, reason: typed));
+    expect(readLocalQuestions('Tage bis 24.12.'), 'Tage bis 24 december');
+    expect(readLocalQuestions('days until 24/12'), 'days until 24 december');
+    expect(readLocalQuestions('days until 12/24'), 'days until 24 december');
+    expect(readLocalQuestions('heute bis 1.4.'), 'days until 1 april');
+    // Either way round, no such day, a price of a gram, a numbered line
+    for (final s in ['days until 5/6', '31.2.', '100 g à 3.20 €', '1.2. Miete 500', '3 a 2']) {
+      expect(readLocalQuestions(s), s);
+    }
+  });
+
+  test('shares, sides and clocks', () {
+    const cases = {
+      '15 of 60 €': '25%', '45 von 60': '75%', //
+      '80 auf 100 in Prozent': '25%', '80 to 60 in %': '-25%',
+      '850 € per month per year': '10200 EUR',
+      '2.5 x 1.8 m': '4.5 m²', '3 x 1.8 m': '5.4 m',
+      '20% off 60 € shoes': '48 EUR',
+      'split 120 € 3 ways with 15% tip': '46 EUR',
+      '120 € TTC en HT 20%': '100 EUR',
+      '100 € netto in brutto 19%': '119 EUR',
+      'half past 8 to 5pm': '8:30', 'quarter to 5 - half past 1': '3:15',
+      '60 miles per hour': '60 mph',
+      'partager 87.50 € entre 5 personnes': '17.5 EUR',
+      '120 km en 1h30': '80 km/h', '3 au cube': '27', '3 al cubo': '27',
+      'IMC 80 kg 2 m': '20', 'Primzahl 91': 'false',
+      'welcher Tag war der 14.7.1998': 'Dienstag',
+    };
+    cases.forEach(
+        (typed, expected) => expect(answer(typed), expected, reason: typed));
+    expect(readLocalQuestions('time until 17:30'),
+        matches(r'^(\d+ h )?\d+ min$'));
+    expect(readLocalQuestions('wie spät ist es in 90 min'),
+        matches(r'^\d+:\d\d \+ 90 min$'));
+    for (final s in ['time until friday', 'time * 2', 'half of 30', '3 x 1.8 m']) {
+      expect(readLocalQuestions(s), s);
+    }
+  });
+
   test('what has another meaning stays', () {
     for (final s in [
       '5 square feet in m^2', '1 cup butter in g', '17h15 - 9h30',

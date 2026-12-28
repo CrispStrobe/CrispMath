@@ -291,6 +291,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
       correctedInput(entry.expression, entry.result,
           own: _appState.userFunctions.keys,
           decimalComma: _appState.resultStyle.decimalComma) ??
+      pointedThousandsMeant(MathDisplayUtils.asText(entry.expression)) ??
       thousandsMeant(
           MathDisplayUtils.asText(entry.expression), entry.result) ??
       realRootMeant(

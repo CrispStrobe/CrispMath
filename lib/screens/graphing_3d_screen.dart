@@ -25,6 +25,7 @@ import '../utils/expression_preprocessing_utils.dart';
 import '../widgets/math_key_row.dart';
 import '../widgets/module_help_dialog.dart';
 import '../widgets/view_3d.dart';
+import '../utils/number_separators.dart';
 
 class Graphing3DScreen extends StatefulWidget {
   const Graphing3DScreen({super.key});
@@ -360,7 +361,8 @@ class _Surface3DPainter extends CustomPainter {
     final tp = TextPainter(
       textDirection: TextDirection.ltr,
       text: TextSpan(
-        text: 'z: ${zMin.toStringAsFixed(2)} … ${zMax.toStringAsFixed(2)}',
+        text: showLocalValues(
+            'z: ${zMin.toStringAsFixed(2)} … ${zMax.toStringAsFixed(2)}'),
         style: TextStyle(
             color: dark ? Colors.white70 : Colors.black87, fontSize: 12),
       ),

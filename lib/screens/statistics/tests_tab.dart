@@ -56,11 +56,11 @@ class _TestsTabState extends State<_TestsTab>
     _kind = _TestKind.values.asNameMap()[preset.testId] ?? _kind;
     // Field overrides. Keys match the controller names below; unknown
     // keys are silently ignored so a typo degrades gracefully.
-    preset.fields.forEach((key, value) => _controllers[key]?.text = value);
+    preset.fields.forEach((key, value) => _controllers[key]?.text = showLocalValues(value));
   }
 
   static TextEditingController _with(String text) =>
-      TextEditingController(text: text);
+      TextEditingController(text: showLocalValues(text));
 
   // One-sample t-test inputs.
   final _oneSampleData = _with('172, 174, 168, 180, 176');

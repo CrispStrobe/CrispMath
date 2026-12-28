@@ -7,6 +7,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../engine/triangle_solver.dart';
+import '../utils/number_separators.dart';
 import 'module_page.dart' show formatModuleNumber;
 
 class TrianglePlot extends StatelessWidget {
@@ -117,14 +118,14 @@ class _TrianglePainter extends CustomPainter {
         canvas.drawArc(Rect.fromCircle(center: at, radius: reach), start,
             sweep, false, edge);
       }
-      _write(canvas, size, '$name ${_number(triangle[name])}°', at,
+      _write(canvas, size, '$name ${showLocalValues(_number(triangle[name]))}°', at,
           at - middle, name);
 
       // The side across, away from the corner it belongs to
       final half = (p + q) / 2;
       var out = Offset(-(q - p).dy, (q - p).dx);
       if ((out.dx * (at - half).dx + out.dy * (at - half).dy) > 0) out = -out;
-      _write(canvas, size, '$side = ${_number(triangle[side])}', half, out, side);
+      _write(canvas, size, '$side = ${showLocalValues(_number(triangle[side]))}', half, out, side);
     }
   }
 

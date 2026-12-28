@@ -29,7 +29,7 @@ import '../controllers/latex_controller.dart';
 import '../engine/app_state.dart';
 import '../localization/app_localizations.dart';
 import '../localization/workflow_localizations.dart';
-import '../utils/number_separators.dart' show commaIsDecimal;
+import '../utils/number_separators.dart' show showLocalLatex, showLocalValues;
 import '../utils/keypad_insertion.dart';
 import '../utils/keyboard_input_handler.dart';
 import '../utils/latex_conversion_utils.dart';
@@ -2289,9 +2289,7 @@ class _PlotName extends StatelessWidget {
   final String name;
   final String text;
 
-  static String _tex(String text) => commaIsDecimal
-      ? _texOf(text).replaceAll(RegExp(r'(?<=\d)\.(?=\d)'), '{,}')
-      : _texOf(text);
+  static String _tex(String text) => showLocalLatex(_texOf(text));
 
   static String _texOf(String text) {
     final range = RegExp(r'^([^{}\\]*)\{([^{}]*)\}$').firstMatch(text.trim());
@@ -2630,7 +2628,7 @@ class GraphPainter extends CustomPainter {
       if (x < 15 || x > size.width - 15) continue;
 
       textPainter.text = TextSpan(
-        text: i.toStringAsFixed(precision),
+        text: showLocalValues(i.toStringAsFixed(precision)),
         style: textStyle,
       );
       textPainter.layout();
@@ -2656,7 +2654,7 @@ class GraphPainter extends CustomPainter {
       if (y < 15 || y > size.height - 15) continue;
 
       textPainter.text = TextSpan(
-        text: i.toStringAsFixed(precisionY),
+        text: showLocalValues(i.toStringAsFixed(precisionY)),
         style: textStyle,
       );
       textPainter.layout();
@@ -2782,7 +2780,8 @@ class GraphPainter extends CustomPainter {
       canvas.drawCircle(o, 5, Paint()..color = paint.color);
       if (shape.points.length > 12) continue;
       text.text = TextSpan(
-          text: '${name == null ? '' : '$name '}(${_plain(p.x)}, ${_plain(p.y)})',
+          text: showLocalValues(
+              '${name == null ? '' : '$name '}(${_plain(p.x)}, ${_plain(p.y)})'),
           style: TextStyle(
               color: ink,
               fontSize: 12,
@@ -2875,7 +2874,8 @@ class GraphPainter extends CustomPainter {
       for (final m in markers)
         if (m != named) m,
     ]) {
-      final at = '(${_fmt(marker.x)}, ${_fmt(marker.y)})';
+      final at =
+          showLocalValues('(${_fmt(marker.x)}, ${_fmt(marker.y)})');
       drawMarker(
           marker.x,
           marker.y,
@@ -3090,7 +3090,7 @@ class _ParameterSlider extends StatelessWidget {
               child: Container(
                 constraints: const BoxConstraints(minWidth: 44, minHeight: 36),
                 alignment: Alignment.center,
-                child: Text(shortNumber(value, 4),
+                child: Text(showLocalValues(shortNumber(value, 4)),
                     style: const TextStyle(fontSize: 13)),
               ),
             ),
@@ -3466,6 +3466,9 @@ class _SampledGraphState extends State<_SampledGraph> {
           } else if (trace != null) {
             readout.add('x = ${trace.x.toStringAsPrecision(6)}, y = '
                 '${trace.ok ? trace.y.toStringAsPrecision(6) : t.graphUndefined}');
+          }
+          for (var i = 0; i < readout.length; i++) {
+            readout[i] = showLocalValues(readout[i]);
           }
           _readout = readout;
           final painter = _painter = view.withSamples(_samples,

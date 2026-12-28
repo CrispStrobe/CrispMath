@@ -1430,6 +1430,14 @@ Set<String> freeVariablesOfLine(
           includeOutputVariables: true, excludeKnownCallees: true));
     }
   }
+  // `3/4 to %`, `0.5 to fraction`: what a result is to look like
+  final form = _toForm.firstMatch(body);
+  if (form != null) {
+    final value = body.substring(0, form.start);
+    words.removeWhere((id) =>
+        RegExp('\\b$id\\b').hasMatch(form[0]!) &&
+        !RegExp('\\b$id\\b').hasMatch(value));
+  }
   return words
       .where((id) =>
           !scopeKeys.contains(id) &&
@@ -1456,6 +1464,12 @@ Set<String> freeVariablesOfLine(
       .toSet();
 }
 
+final _toForm = RegExp(
+    r'\s(?:to|in|as)\s+(?:%|‰|percent|permille|(?:simple\s+|improper\s+)?fraction|frac|improper|rational|rat|mixed|'
+    r'(?:bin|binary|oct|octal|hex|hexadecimal|duo|duodecimal|dec|decimal)\s*\d*|base\s*\d+|bases|'
+    r'\d+\s+(?:decimals?|digits?|places?|decimal\s+places)|sci|scientific|eng|engineering|simple|optimal|'
+    r'roman|bijective|unicode|time|dms|sexa(?:gesimal)?|(?:prime\s+)?factors?|rect(?:angular)?|complex|'
+    r'polar|cis|phasor|unix|timestamp|date|words)\s*$');
 final _toSeveralUnits = RegExp(
     r'\d.*\s(?:to|in|as)\s+[A-Za-z]+(?:(?:\s*\+\s*|\s+and\s+)[A-Za-z]+)+\s*$');
 

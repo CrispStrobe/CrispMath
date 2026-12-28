@@ -24,6 +24,7 @@ import '../widgets/function_ref_help_popover.dart';
 import '../widgets/help_target.dart';
 import '../widgets/module_help_dialog.dart';
 import '../widgets/stat_charts.dart';
+import '../utils/number_separators.dart';
 
 part 'statistics/descriptive_tab.dart';
 part 'statistics/distributions_tab.dart';

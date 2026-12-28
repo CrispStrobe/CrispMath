@@ -10,6 +10,7 @@ import '../widgets/module_help_dialog.dart';
 import '../widgets/module_page.dart';
 import '../widgets/start_examples.dart';
 import '../widgets/triangle_plot.dart';
+import '../utils/number_separators.dart';
 
 class TriangleScreen extends StatefulWidget {
   const TriangleScreen({super.key, this.initial});
@@ -61,7 +62,9 @@ class _TriangleScreenState extends State<TriangleScreen> {
     final empty = controller.text.trim().isEmpty;
     final wrong = !empty && _read(controller.text) == null;
     final scheme = Theme.of(context).colorScheme;
-    final value = shown == null ? null : formatModuleNumber(shown[name]);
+    final value = shown == null
+        ? null
+        : showLocalValues(formatModuleNumber(shown[name]));
     return TextField(
       controller: controller,
       keyboardType: TextInputType.text,
@@ -200,6 +203,6 @@ class _TriangleScreenState extends State<TriangleScreen> {
   /// `c = 11.4` tells one of two triangles from the other.
   static String _difference(Map<String, double> given, Triangle one) {
     final side = const ['a', 'b', 'c'].firstWhere((n) => !given.containsKey(n));
-    return '$side = ${formatModuleNumber(one[side])}';
+    return '$side = ${showLocalValues(formatModuleNumber(one[side]))}';
   }
 }

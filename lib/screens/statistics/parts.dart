@@ -208,7 +208,8 @@ class _ResultRow extends StatelessWidget {
                         color:
                             Theme.of(context).colorScheme.onSurfaceVariant))),
             const SizedBox(width: 12),
-            Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
+            Text(showLocalValues(value),
+                style: const TextStyle(fontWeight: FontWeight.w600)),
           ],
         ),
       );
@@ -232,8 +233,9 @@ String _reason(Object error) {
 }
 
 /// [v] as it would be typed into a field: `3`, not `3.0`.
-String _typed(double v) =>
-    v == v.roundToDouble() && v.abs() < 1e15 ? v.toStringAsFixed(0) : '$v';
+String _typed(double v) => v == v.roundToDouble() && v.abs() < 1e15
+    ? v.toStringAsFixed(0)
+    : showLocalValues('$v');
 
 String _fmt(double v) {
   if (v.isNaN) return 'Undefined';
@@ -241,8 +243,12 @@ String _fmt(double v) {
   if (v == 0) return '0';
   final abs = v.abs();
   if (abs >= 1e9 || (abs > 0 && abs < 1e-4)) {
-    return v.toStringAsExponential(4);
+    return showLocalValues(v.toStringAsExponential(4));
   }
+  return showLocalValues(_rounded(v));
+}
+
+String _rounded(double v) {
   var text = v.toStringAsFixed(6);
   if (text.contains('.')) {
     text = text.replaceAll(RegExp(r'0+$'), '');

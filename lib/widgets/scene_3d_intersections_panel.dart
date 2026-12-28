@@ -9,6 +9,7 @@ import '../engine/plane_math.dart' show Vector3;
 import '../engine/scene_3d/intersections.dart';
 import '../engine/scene_3d/scene_object.dart';
 import '../localization/app_localizations.dart';
+import '../utils/number_separators.dart';
 
 /// Bundles a [SceneObject] pair with their [Intersection] result so
 /// the panel can show "Plane 1 × Plane 2: Line through (0, 0, 0)
@@ -59,7 +60,7 @@ class Scene3DIntersectionsPanel extends StatelessWidget {
           ListTile(
             title: Text('${entry.a.label} ∩ ${entry.b.label}'),
             subtitle: SelectableText(
-              _describe(entry.result, t),
+              showLocalValues(_describe(entry.result, t)),
               style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
             ),
           ),
