@@ -2,6 +2,7 @@
 // screen and in the notepad.
 
 import 'package:crisp_math/engine/app_state.dart';
+import 'package:crisp_math/engine/calc/calc_evaluator.dart';
 import 'package:crisp_math/main.dart';
 import 'package:crisp_math/screens/calculator_screen.dart';
 import 'package:crisp_math/widgets/calculator_input_bar.dart';
@@ -166,6 +167,33 @@ void main() {
         text: '5', selection: TextSelection.collapsed(offset: 1)));
     await pick('parsec');
     expect(text(tester), '5 pc');
+  });
+
+  testWidgets('a button draws an equation, in place of the example curves',
+      (tester) async {
+    await open(tester);
+    final graph = find.byKey(const ValueKey('result-format:graph'));
+    AppState().addHistoryEntry('2+2', '4');
+    await tester.pumpAndSettle();
+    expect(graph, findsNothing);
+    // A graph is in radians.
+    AppState().setAngleMode(CalcAngleMode.degrees);
+    AppState().addHistoryEntry('sin(x) = 1/2', 'x = 30');
+    await tester.pumpAndSettle();
+    expect(graph, findsNothing);
+    AppState().setAngleMode(CalcAngleMode.radians);
+    await tester.pumpAndSettle();
+    expect(graph, findsOneWidget);
+    AppState().addHistoryEntry('x^2 = 2x+3', 'x = {-1, 3}');
+    await tester.pumpAndSettle();
+    await tester.tap(graph);
+    await tester.pump();
+    List<String> drawn() =>
+        AppState().graphFunctions.where((f) => f.isNotEmpty).toList();
+    expect(drawn(), ['x^2', '2x+3']);
+    // What somebody has drawn stays.
+    AppState().openInGraph(['x^3']);
+    expect(drawn(), ['x^2', '2x+3', 'x^3']);
   });
 
   testWidgets('buttons under the newest result convert it', (tester) async {

@@ -27,6 +27,14 @@ void main() {
     });
   });
 
+  test('units that do not go together, in either wording', () {
+    for (final raw in ['Error: cannot add 5 kg and 3 m',
+        'Error: cannot subtract 5 kg from 3 m', 'Error: cannot add 5 kg to 3 m']) {
+      expect(EngineErrorFormatter.format(raw, t),
+          '5 kg and 3 m do not measure the same thing.', reason: raw);
+    }
+  });
+
   group('format — non-error inputs pass through', () {
     test('numeric result returned unchanged', () {
       expect(EngineErrorFormatter.format('3.14', t), equals('3.14'));

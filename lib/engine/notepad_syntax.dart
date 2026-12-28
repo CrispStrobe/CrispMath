@@ -433,6 +433,8 @@ ParsedNotepadLine classifyNotepadLine(
       );
     }
     // Wrong arg count — fall through to expression so the engine errors.
+  } else if (_plotted(_stripComment(trimmed)) case final plot?) {
+    return plot;
   }
 
   // FlatZinc detection runs BEFORE comment stripping because the
@@ -958,6 +960,24 @@ Iterable<RegExpMatch> _identifierWordMatches(String source) =>
 /// immediately following whitespace, including embedded newlines
 /// (the screen's TextField uses `maxLines: null` so a single
 /// NotepadLine.source can carry multi-line FlatZinc).
+/// `plot sin(x) from 0 to 5`, one curve as the calculator reads it
+ParsedNotepadLine? _plotted(String line) {
+  final request = readPlotRequest(line);
+  if (request == null || request.plots.length != 1) return null;
+  final curve = request.plots.single;
+  // `plot f(x)`: the page knows f.
+  final body = RegExp(r'^[A-Za-z]\w*\(x\)$').hasMatch(curve)
+      ? curve
+      : isCurve(curve)
+          ? curve
+          : null;
+  if (body == null) return null;
+  return ParsedNotepadLine.plot(
+      expression: body,
+      lo: '${request.from ?? -10}',
+      hi: '${request.to ?? 10}');
+}
+
 final RegExp _plotRegex = RegExp(r'^plot\((.+)\)\s*$');
 
 /// Split a string by top-level commas (depth-0 only).

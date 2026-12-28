@@ -3,6 +3,7 @@
 // `plot x^2` in the calculator: what is drawn, and from where to where.
 
 import 'graph_expression.dart';
+import 'symbolic_expr.dart' show kKnownFunctions;
 
 typedef PlotRequest = ({List<String> plots, double? from, double? to});
 
@@ -130,4 +131,50 @@ List<String> _split(String s) {
     }
   }
   return out..add(s.substring(from));
+}
+
+final _x = RegExp(r'(?<![A-Za-z_])x(?![A-Za-z_(])');
+
+final _constant = RegExp(r'^(?:[\d\s.+\-−*/^()π]|pi|sqrt)*\d(?:[\d\s.+\-−*/^()π]|pi|sqrt)*$');
+
+/// Whether [text] is a formula in x, such as `sin(x)/x`
+bool isCurve(String text) {
+  if (!_x.hasMatch(text) || text.contains(RegExp(r'[=<>≤≥{"\[;:]'))) return false;
+  final read = GraphExpression.read(text);
+  return read.problem == null && read.isFunction && read.parameters.isEmpty;
+}
+
+/// What a graph says about a calculation: the formula that was typed, both
+/// sides of an equation, which meet at its solutions, or a formula that came
+/// out. Empty if there is nothing to see.
+List<String> curvesOf(String typed, String result) {
+  final text = typed.trim();
+  final defined = RegExp(r'^([A-Za-z]\w*)\s*\(\s*x\s*\)\s*:?=\s*([^=]+)$').firstMatch(text);
+  // `sin(x) = 1/2` is an equation.
+  if (defined != null && !kKnownFunctions.containsKey(defined[1])) {
+    return [if (isCurve(defined[2]!)) defined[2]!.trim()];
+  }
+  final sides = text
+      .replaceFirst(
+          RegExp(r'^(?:solve|löse|résoudre|résous|resolver|resuelve)\s+(?!for\b)',
+              caseSensitive: false),
+          '')
+      .split('=');
+  if (sides.length == 2 && !text.contains(RegExp('[<>;:!]'))) {
+    final both = [for (final side in sides) side.trim()];
+    bool flat(String s) => _constant.hasMatch(s);
+    if (!both.any((s) => s != 'x' && isCurve(s)) ||
+        !both.every((s) => isCurve(s) || flat(s))) {
+      return const [];
+    }
+    return [
+      for (final side in both)
+        if (!flat(side)) side else if (double.tryParse(side) != 0) 'y = $side',
+    ];
+  }
+  // A number came out: x had a value.
+  if (!_x.hasMatch(result)) return const [];
+  if (isCurve(text)) return [text];
+  final out = result.replaceFirst(RegExp(r'\s*\+\s*C$'), '');
+  return [if (isCurve(out)) out];
 }

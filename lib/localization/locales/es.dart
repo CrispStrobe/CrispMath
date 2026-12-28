@@ -3361,6 +3361,8 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get libraryInsert => 'Insertar en la posición del cursor';
   @override
+  String get resultGraph => 'Gráfica';
+  @override
   String get resultFormats => 'Otros formatos';
   @override
   String get functionRefTitle => 'Referencia de funciones';

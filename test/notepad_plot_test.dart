@@ -25,6 +25,19 @@ double? at(PlotSpec spec, double x) =>
     NumericFallbackEvaluator.evalNumeric(spec.graphExpression, {'x': x});
 
 void main() {
+  test('a plot in words, as the calculator reads it', () async {
+    final doc = document(
+        ['a = 2', 'f(t) = a*t^2', 'plot f(x)', 'plot sin(x)/x from 0 to 5',
+          'graph paper = 5', 'plot 12']);
+    await evaluator().evaluateAll(doc);
+    PlotSpec? plot(int row) => PlotSpec.tryParse(doc.lines[row].cachedResult);
+    expect(at(plot(2)!, 3), 18);
+    expect((plot(2)!.lo, plot(2)!.hi), (-10, 10));
+    expect((plot(3)!.lo, plot(3)!.hi), (0, 5));
+    expect(plot(4), isNull);
+    expect(plot(5), isNull);
+  });
+
   test('inline and linked plots share local functions and captured bindings',
       () async {
     final doc = document(['a=2', 'f(t)=a*t^2', 'plot(f(x),x,-2,2)']);
