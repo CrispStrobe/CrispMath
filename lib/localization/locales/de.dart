@@ -126,6 +126,8 @@ class DeLocalizations implements AppLocalizations {
   String get notepadJsonImportFailed =>
       'Import fehlgeschlagen: kein gültiges Rechenblock-JSON';
   @override
+  String graphAlreadyPlotted(String name) => 'Schon gezeichnet als $name';
+  @override
   String get graphErrorEmpty => 'Funktion ist leer';
   @override
   String get graphErrorUnbalanced =>

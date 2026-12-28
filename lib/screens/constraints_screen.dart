@@ -29,6 +29,7 @@ import 'package:dart_csp/dart_csp.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../widgets/field_border.dart';
 import '../engine/app_state.dart';
 import '../engine/csp_solver.dart';
 import '../engine/magic_square.dart';

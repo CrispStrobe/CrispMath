@@ -16,7 +16,7 @@ RegExp _word(String words) =>
 
 /// Words that make a text worth reading. Most input has none.
 final _worth = _word(
-    'plus|minus|moins|menos|times|multiplied|mal|fois|por|divided|geteilt|'
+    'plus|más|minus|moins|menos|times|multiplied|mal|fois|por|divided|geteilt|'
     'divisé|dividido|entre|power|hoch|puissance|elevado|squared|cubed|quadrat|'
     'carré|cuadrado|cube|cubo|root|quadratwurzel|wurzel|racine|raíz|raiz|half|hälfte|moitié|mitad|'
     r'double|triple|dreifache|twice|doppelte|percent|prozent|pourcent|cent|ciento|off|on|auf|'
@@ -81,6 +81,32 @@ String? withoutAmountLabel(String source, bool Function(String) isKnown) {
   return m[1]!.trim().split(RegExp(r'\s+')).any((w) => isKnown(w) || _worth.hasMatch(w))
       ? null
       : m[2];
+}
+
+final _labelledTerm = RegExp(
+    '^((?:[$_l]{2,}\\s+)*)'
+    '([\$€£¥]?\\s?\\d+(?:\\.\\d+)?(?:\\s?(?:%|[\$€£¥]|EUR|USD|GBP|CHF|kg|g|km|m|h|min|l|L|kcal|kWh))?)\$');
+
+/// `850 + 60` for `rent 850 + electricity 60`, or null. At least two of the
+/// terms have a name, and no name means anything to [isKnown].
+String? withoutTermLabels(String source, bool Function(String) isKnown) {
+  final terms = source.trim().split(RegExp(r'\s*[+−-]\s+|\s+[+−-]\s*'));
+  final signs = RegExp(r'\s*([+−-])\s+|\s+([+−-])\s*').allMatches(source.trim()).toList();
+  if (terms.length < 2) return null;
+  var named = 0;
+  final out = StringBuffer();
+  for (final (i, term) in terms.indexed) {
+    final m = _labelledTerm.firstMatch(term);
+    if (m == null) return null;
+    final words = m[1]!.trim();
+    if (words.isNotEmpty) {
+      if (words.split(RegExp(r'\s+')).any((w) => isKnown(w) || _worth.hasMatch(w))) return null;
+      named++;
+    }
+    if (i > 0) out.write(' ${signs[i - 1][1] ?? signs[i - 1][2]} ');
+    out.write(m[2]);
+  }
+  return named < 2 ? null : '$out';
 }
 
 /// `180 € / 4 nights`: what is counted, in a product or quotient, is left out.

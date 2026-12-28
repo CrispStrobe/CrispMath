@@ -10,6 +10,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'field_border.dart';
 import '../engine/ocr_provider.dart';
 import 'ai_content_notice.dart';
 import '../localization/app_localizations.dart';
@@ -103,7 +104,7 @@ class _OcrCaptureDialogState extends State<_OcrCaptureDialog> {
               maxLines: 3,
               style: const TextStyle(fontFamily: 'monospace', fontSize: 16),
               decoration: InputDecoration(
-                border: const OutlineInputBorder(),
+                border: fieldBorder(context), filled: true, contentPadding: fieldPadding,
                 labelText: t.dialogExpression,
                 helperText: t.ocrEditBeforeInsert,
                 suffixIcon: IconButton(

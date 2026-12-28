@@ -547,7 +547,7 @@ Committee contains 1''',
             style: const TextStyle(fontFamily: 'monospace', fontSize: 15),
             decoration: InputDecoration(
               labelText: t.constraintsDslInputLabel,
-              border: const OutlineInputBorder(),
+              border: fieldBorder(context), filled: true, contentPadding: fieldPadding,
               alignLabelWithHint: true,
             ),
           ),

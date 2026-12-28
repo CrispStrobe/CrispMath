@@ -7,6 +7,33 @@ void main() {
       cases.forEach((n, words) =>
           expect(numberInWords(n, language), words, reason: '$language $n'));
 
+  test('what is written out is read back', () {
+    for (final language in ['en', 'de', 'fr', 'es']) {
+      for (final n in [
+        for (var n = 21; n < 1000; n++) n, //
+        1001, 1100, 31000, 101000, 1999, 2005, 2026, 12345, 21021, 80000, 100001, 200080, 999999,
+        1000001, 3200000, 45006007, 999999999,
+      ]) {
+        final words = numberInWords('$n', language)!;
+        // `thirty`, `cien`, `mille`: one word is read where it is calculated with.
+        if (!words.contains(RegExp('[ -]')) && language != 'de') continue;
+        // Money in English, 600 in French: it is left alone.
+        if (words == 'six cents') continue;
+        if (words == 'einhundert' || n < 100 && language == 'de') continue;
+        expect(readNumberWords(words), '$n', reason: '$language $words');
+      }
+    }
+  });
+
+  test('words that are no such number stay', () {
+    for (final s in ['two and three', 'six cents', '5 cent', 'mil', 'once', 'cent', 'dix', 'twenty minutes', 'percent of', 'thousands', 'x + mille']) {
+      expect(readNumberWords(s), s);
+    }
+    expect(readNumberWords('cent vingt', known: {'cent'}), 'cent vingt');
+    expect(readNumberWords('cent vingt plus deux cents'), '120 plus 200');
+    expect(readNumberWords('a hundred and five km'), '105 km');
+  });
+
   test('English', () => says('en', {
         '0': 'zero',
         '13': 'thirteen',

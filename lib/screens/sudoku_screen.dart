@@ -27,6 +27,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../widgets/field_border.dart';
 import '../engine/app_state.dart';
 import '../engine/sudoku.dart';
 import '../engine/sudoku_explainer.dart';
@@ -1130,7 +1131,7 @@ class _PresetPicker extends StatelessWidget {
           : null,
       decoration: InputDecoration(
         labelText: AppLocalizations.of(context).sudokuPresetLabelChooser,
-        border: const OutlineInputBorder(),
+        border: fieldBorder(context), filled: true, contentPadding: fieldPadding,
         isDense: true,
       ),
       items: [

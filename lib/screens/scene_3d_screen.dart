@@ -11,6 +11,7 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
+import '../widgets/field_border.dart';
 import '../engine/app_state.dart';
 import '../engine/plane_math.dart' show Vector3;
 import '../engine/scene_3d/equation_object.dart';
@@ -351,7 +352,7 @@ class _Scene3DScreenState extends State<Scene3DScreen> {
           labelText: t.scene3DEquation,
           hintText: 'x + y + 2z = 2',
           floatingLabelBehavior: FloatingLabelBehavior.always,
-          border: const OutlineInputBorder(),
+          border: fieldBorder(context), filled: true, contentPadding: fieldPadding,
           errorText: _unreadable ? t.scene3DEquationHint : null,
           errorMaxLines: 4,
           suffixIcon: _equation.text.trim().isEmpty

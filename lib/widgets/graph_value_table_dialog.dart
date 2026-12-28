@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'field_border.dart';
 import '../engine/graph_inspection.dart';
 import '../localization/app_localizations.dart';
 import '../services/graph_sampling_service.dart';
@@ -113,7 +114,7 @@ class _GraphValueTableDialogState extends State<GraphValueTableDialog> {
           decoration: InputDecoration(
               labelText: label,
               isDense: true,
-              border: const OutlineInputBorder())));
+              border: fieldBorder(context), filled: true, contentPadding: fieldPadding)));
 
   Widget _row(Widget x, Widget y) => Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
@@ -173,7 +174,7 @@ class _GraphValueTableDialogState extends State<GraphValueTableDialog> {
                       decoration: InputDecoration(
                           labelText: _t.valueTableFunction,
                           isDense: true,
-                          border: const OutlineInputBorder()),
+                          border: fieldBorder(context), filled: true, contentPadding: fieldPadding),
                       items: [
                         for (final entry in widget.functions.entries)
                           DropdownMenuItem(

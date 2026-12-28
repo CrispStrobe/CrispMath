@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 
+import 'field_border.dart';
 import '../engine/graph_tools.dart';
 import '../localization/app_localizations.dart';
 import '../utils/math_display_utils.dart';
@@ -46,7 +47,7 @@ class _DataPointsState extends State<_DataPoints> {
             keyboardType: TextInputType.multiline,
             style: const TextStyle(fontFamily: 'monospace'),
             decoration: InputDecoration(
-              border: const OutlineInputBorder(),
+              border: fieldBorder(context, named: false), filled: true,
               hintText: '1, 2.1\n2, 3.9\n3, 6.2',
               helperText: _text.text.trim().isEmpty || points == null
                   ? t.graphDataHint
@@ -173,7 +174,7 @@ class _NumberDialogState extends State<_NumberDialog> {
         autofocus: true,
         keyboardType:
             const TextInputType.numberWithOptions(decimal: true, signed: true),
-        decoration: const InputDecoration(border: OutlineInputBorder()),
+        decoration: InputDecoration(border: fieldBorder(context, named: false), filled: true),
         onChanged: (_) => setState(() {}),
         onSubmitted: (_) {
           if (_value != null) Navigator.pop(context, _value);

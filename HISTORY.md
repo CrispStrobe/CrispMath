@@ -31,6 +31,15 @@
 - In the notepad `3/4 to %` and `0.5 to fraction` had `free: to` below them and a button that plots.
 - `3 weeks + 2 days` is 23 days in the calculator too and not 3.2857 weeks.
 - Results say `361 Tage`, `1159,92 € pro Monat` and `wahr` in the language of the app, `1.5 days` instead of `1.5 d`.
+- One look for the text fields of all pages: a soft box with the name inside. Titles in English are written alike.
+- Typing a function that is plotted already drew a second curve on top of the first. Now it says `Already plotted as Y1`,
+  and a hidden one is shown again.
+- Numbers in words are read as such in the four languages: `quatre-vingt-dix plus dix` was -16, `cent vingt` 20 in the
+  notepad, `one point five` a product. `zweihundertfünfzig`, `dos mil veintiséis`, `drei Komma fünf`.
+- `1 in 6` was a product with `in`, `from 80 to 100` one with `from`, `3 to 1` was `3 1`. They are a chance, a change in
+  percent and an error; `odds 3 to 1`.
+- `rent 850 + electricity 60`: amounts with names can be added. `4 nights 85 €/night`, `from 2 to 4 pm`, `2 to the 8th`,
+  `last day of february 2028` (was 2028 in the notepad), `days until end of year`.
 - An amount without end is shown to a few digits, `33.33%` and `5.9055 ft` instead of `33.3333333333%` and
   `5.90551181102 ft`. All digits are in the tooltip, copied and calculated with, and shown when a setting asks for a number of them.
 - French and Spanish: `3 au cube` was a product of letters, `120 km en 1h30` too; `IMC 70 kg 1,75 m`, `nombre premier 97`.

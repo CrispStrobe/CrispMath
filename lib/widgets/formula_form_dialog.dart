@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
 
+import 'field_border.dart';
 import '../localization/app_localizations.dart';
 import '../utils/expression_editing.dart';
 
@@ -167,7 +168,7 @@ class _FormulaFormState extends State<_FormulaForm> {
       decoration: InputDecoration(
         labelText: blank.label,
         hintText: blank.hint,
-        border: const OutlineInputBorder(),
+        border: fieldBorder(context), filled: true, contentPadding: fieldPadding,
       ),
     );
   }

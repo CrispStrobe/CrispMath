@@ -3,6 +3,7 @@
 // What the analysis modules share: a centred page, groups of labelled values
 // and fields for numbers that say when they cannot be read.
 
+import 'field_border.dart';
 import '../utils/logarithms.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_math_fork/flutter_math.dart';
@@ -193,7 +194,6 @@ class ModuleNumberField extends StatelessWidget {
   Widget build(BuildContext context) {
     final readable = controller.text.trim().isEmpty ||
         readModuleNumber(controller.text) != null;
-    final wrong = BorderSide(color: Theme.of(context).colorScheme.error);
     return TextField(
       controller: controller,
       // Not a number pad: 1/3 and sqrt(2) are numbers too.
@@ -205,11 +205,10 @@ class ModuleNumberField extends StatelessWidget {
       decoration: InputDecoration(
         labelText: label,
         isDense: true,
-        border: const OutlineInputBorder(),
-        enabledBorder: readable ? null : OutlineInputBorder(borderSide: wrong),
-        focusedBorder: readable
-            ? null
-            : OutlineInputBorder(borderSide: wrong.copyWith(width: 2)),
+        border: fieldBorder(context), filled: true, contentPadding: fieldPadding,
+        // Red without a text that would move the page
+        errorText: readable ? null : '',
+        errorStyle: const TextStyle(height: .01, fontSize: 1),
       ),
     );
   }
@@ -238,7 +237,7 @@ class ModuleEquationField extends StatelessWidget {
         onChanged: (_) => onChanged(),
         decoration: InputDecoration(
           labelText: label,
-          border: const OutlineInputBorder(),
+          border: fieldBorder(context), filled: true, contentPadding: fieldPadding,
           helperText: controller.text.trim().isEmpty ? hint : null,
           helperMaxLines: 3,
           errorText: readable || controller.text.trim().isEmpty ? null : hint,

@@ -324,6 +324,7 @@ extension on NotepadEvaluator {
   /// [source] without the words that name it, `Hotel 3 nights * 120 $`, or
   /// null if it has none.
   String? _withoutLabel(String source, String typed, bool Function(String) isKnown) {
+    if (withoutTermLabels(source, (w) => isKnown(w) || hasMeaning(w)) case final sum?) return sum;
     // `3x beer 4 €`
     final each = RegExp('^(\\d+)\\s*[x×*]\\s*(?:[$_letters]{2,}\\s+)+(?:à\\s+|a\\s+|@\\s*)?'
             r'([$€£¥]?\s?\d.*)$')

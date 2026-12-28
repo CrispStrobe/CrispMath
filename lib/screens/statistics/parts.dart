@@ -116,7 +116,7 @@ class _ListField extends StatelessWidget {
       },
       decoration: InputDecoration(
         labelText: label,
-        border: const OutlineInputBorder(),
+        border: fieldBorder(context), filled: true, contentPadding: fieldPadding,
         errorText: skipped.isEmpty
             ? null
             : t.statsLeftOut(
@@ -180,7 +180,7 @@ class _NumberField extends StatelessWidget {
       onChanged: (_) => onChanged(),
       decoration: InputDecoration(
         labelText: label,
-        border: const OutlineInputBorder(),
+        border: fieldBorder(context), filled: true, contentPadding: fieldPadding,
         isDense: true,
         errorText: !bad
             ? null

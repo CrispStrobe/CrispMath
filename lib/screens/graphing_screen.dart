@@ -1,5 +1,6 @@
 // lib/screens/graphing_screen.dart - with LaTeX Input & Keypad
 
+import '../widgets/field_border.dart';
 import '../widgets/linked_source_dialog.dart';
 import '../engine/linked_graph.dart';
 import 'package:file_picker/file_picker.dart';
@@ -462,7 +463,7 @@ class GraphingScreenState extends State<GraphingScreen>
               decoration: InputDecoration(
                 labelText: label,
                 isDense: true,
-                border: const OutlineInputBorder(),
+                border: fieldBorder(context), filled: true, contentPadding: fieldPadding,
               ),
               style: const TextStyle(fontSize: 16),
               autocorrect: false,
@@ -672,9 +673,6 @@ class GraphingScreenState extends State<GraphingScreen>
         HardwareKeyboard.instance.isMetaPressed) {
       return false;
     }
-    debugPrint(
-      "DEBUG: GraphingScreen _handleKeyboardInput | isFocused: $_isInputFocused",
-    );
     return KeyboardInputHandler.handleKeyboardInput(
       event,
       (text) => _onButtonPressed(text),
@@ -818,6 +816,22 @@ class GraphingScreenState extends State<GraphingScreen>
     String? nameOf(String text) =>
         GraphExpression.read(text).name ?? GraphReferences.nameOf(text);
     final name = nameOf(textToAdd);
+    // A second curve on top of the first would not be seen.
+    final stored = _storedText(textToAdd).replaceAll(' ', '');
+    final twin = name != null
+        ? -1
+        : _appState.graphFunctions
+            .indexWhere((f) => f.isNotEmpty && f.replaceAll(' ', '') == stored);
+    if (twin >= 0) {
+      if (_appState.hiddenGraphs.contains(twin)) {
+        _latexController.clear();
+        _appState.setGraphHidden(twin, false);
+      } else {
+        setState(() => _inputError = t.graphAlreadyPlotted('Y${twin + 1}'));
+      }
+      _showChip(twin);
+      return;
+    }
     final same = name == null
         ? -1
         : _appState.graphFunctions

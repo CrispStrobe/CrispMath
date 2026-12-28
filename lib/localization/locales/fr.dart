@@ -127,6 +127,8 @@ class FrLocalizations implements AppLocalizations {
   String get notepadJsonImportFailed =>
       'Échec de l\'import : charge utile JSON de note invalide';
   @override
+  String graphAlreadyPlotted(String name) => 'Déjà tracé : $name';
+  @override
   String get graphErrorEmpty => 'La fonction est vide';
   @override
   String get graphErrorUnbalanced =>

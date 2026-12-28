@@ -42,7 +42,7 @@ void main() {
 
   testWidgets('an empty scene offers examples that meet', (tester) async {
     await pumpScene(tester);
-    expect(find.text('3D Scene'), findsOneWidget);
+    expect(find.text('3D scene'), findsOneWidget);
     await tester.tap(find.text('Sphere + Plane'));
     await tester.pumpAndSettle();
     expect(AppState().scene3D.objects.map((o) => o.label), ['Sphere', 'Plane']);
