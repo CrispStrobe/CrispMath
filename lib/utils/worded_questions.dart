@@ -11,6 +11,7 @@ import '../engine/calc/calc_datasets.dart';
 import '../engine/calc/calc_units.dart';
 import '../engine/polynomial.dart' show Rational;
 import 'physics_questions.dart';
+import 'school_questions.dart';
 
 final _patterns = <String, RegExp>{};
 RegExp _re(String pattern) =>
@@ -21,7 +22,11 @@ const _number = r'(\d+(?:\.\d+)?)';
 /// [s], which has single spaces and no question mark, as a formula or null.
 String? readWordedQuestion(String s) =>
     _substance(s) ??
+    readSchoolQuestion(s) ??
     _points(s) ??
+    _vectors(s) ??
+    _data(s) ??
+    _divided(s) ??
     _kitchen(s) ??
     _spans(s) ??
     _interest(s) ??
@@ -522,6 +527,10 @@ String? _atoms(String formula) {
 String? _points(String s) {
   const c = r'([-−]?\d+(?:\.\d+)?)';
   const point = '(?:[A-Z]\\s?=?\\s?)?\\(\\s*$c\\s*[,;|]\\s*$c(?:\\s*[,;|]\\s*$c)?\\s*\\)';
+  // `slope of the line through …`
+  s = s.replaceFirstMapped(
+      _re(r'^((?:the )?(?:slope|gradient|steigung|pente|pendiente|length|länge)) (?:of|der|von|de) (?:(?:the |a |la )?(?:line(?: segment)?|gerade|strecke|droite|recta) )?(?:through|between|from|durch|zwischen|von|par|por) '),
+      (m) => '${_re('length|länge').hasMatch(m[1]!) ? 'distance' : m[1]} ');
   final m = _re('^(?:the )?(?:equation of (?:the |a )?)?'
               '(?:(distance|abstand|entfernung|distancia)|'
               '(slope|gradient|steigung|pente|pendiente)|'
@@ -567,6 +576,81 @@ Rational _exact(String v) {
   return Rational(BigInt.parse(v.replaceFirst('.', '')), BigInt.from(10).pow(digits));
 }
 
+/// `cross product (1,2,3) and (4,5,6)`, `Skalarprodukt [1,2] [3,4]`
+String? _vectors(String s) {
+  const v = r'(?:[A-Za-z] ?= ?)?[(\[<]([^()\[\]<>]*[,;|][^()\[\]<>]*)[)\]>]';
+  final m = _re('^(?:the |das )?(?:(cross|vector|kreuz|vektor|produit vectoriel|producto vectorial)|(?:dot|scalar|inner|skalar|produit scalaire|producto escalar))'
+          '(?: ?-?(?:product|produkt))?(?: (?:of|von|de|between))? ?$v(?:,| and| x| und| et| y)? ?$v\$')
+      .firstMatch(s);
+  if (m == null) return null;
+  String list(String t) => '[${t.split(RegExp('[,;|]')).map((p) => p.trim()).join(', ')}]';
+  return '${m[1] != null ? 'cross' : 'dot'}(${list(m[2]!)}, ${list(m[3]!)})';
+}
+
+/// `quartiles 1 2 3 4 5`, `linear regression (1,2) (2,4) (3,5)`,
+/// `correlation (1,2) (2,4) (3,5)`, `poisson lambda 3 k 2`
+String? _data(String s) {
+  const n = r'[-−]?\d+(?:\.\d+)?';
+  final quarters = _re('^(?:the )?(?:quartiles?|quartile|cuartiles) (?:(?:of|von|de|der) )?\\[?($n(?:(?:, ?|; ?| )(?:and |und )?$n)+)\\]?\$').firstMatch(s);
+  if (quarters != null) {
+    final list = '[${RegExp(n).allMatches(quarters[1]!).map((m) => m[0]).join(', ')}]';
+    return '[quartile($list, 1), quartile($list, 2), quartile($list, 3)]';
+  }
+  const p = r'\(\s*[-−]?\d+(?:\.\d+)?\s*[,;|]\s*[-−]?\d+(?:\.\d+)?\s*\)';
+  final points = _re('^(?:the )?(?:(correlation|korrelation|corrélation|correlación)(?: coefficient)?|'
+          '(?:linear |lineare |least squares )?(?:regression|fit)(?: line| linéaire)?|line of best fit|best fit line|ausgleichsgerade|regressionsgerade|(?:régression|regresión)(?: linéaire| lineal)?|droite de régression|recta de regresión)'
+          '(?: (?:of|for|through|von|für|durch|de|pour|para))?:? ?($p(?:,? ?$p)+)\$')
+      .firstMatch(s);
+  if (points != null) {
+    final all = [
+      for (final m in RegExp(p).allMatches(points[2]!))
+        [for (final v in RegExp(n).allMatches(m[0]!)) v[0]!.replaceFirst('−', '-')]
+    ];
+    if (points[1] != null) {
+      return all.length < 3 ? null : 'cor([${all.map((q) => q[0]).join(', ')}], [${all.map((q) => q[1]).join(', ')}])';
+    }
+    return _bestLine([for (final q in all) (double.parse(q[0]), double.parse(q[1]))]);
+  }
+  final rare = _re('^poisson(?: distribution)?,? (?:with )?(?:lambda|λ|mean|mu|μ|rate) ?=? ?(\\d+(?:\\.\\d+)?),? (?:and )?[kx] ?=? ?(\\d+)\$').firstMatch(s);
+  return rare == null ? null : 'poissonpdf(${rare[1]}, ${rare[2]})';
+}
+
+String? _bestLine(List<(double, double)> points) {
+  final n = points.length;
+  var mx = 0.0, my = 0.0;
+  for (final (x, y) in points) {
+    mx += x / n;
+    my += y / n;
+  }
+  var xx = 0.0, xy = 0.0, yy = 0.0;
+  for (final (x, y) in points) {
+    xx += (x - mx) * (x - mx);
+    xy += (x - mx) * (y - my);
+    yy += (y - my) * (y - my);
+  }
+  if (xx == 0) return null;
+  final slope = xy / xx, start = my - slope * mx;
+  String show(double v) => v
+      .toStringAsPrecision(6)
+      .replaceFirstMapped(RegExp(r'(\.\d*?)0+(?=e|$)'), (m) => m[1] == '.' ? '' : m[1]!);
+  final tail = start.abs() < 1e-12 ? '' : ' ${start < 0 ? '-' : '+'} ${show(start.abs())}';
+  final fit = yy == 0 ? '' : ', r² = ${show(xy * xy / (xx * yy))}';
+  return '"y = ${show(slope)}x$tail$fit"';
+}
+
+/// `long division (x^3 - 1) / (x - 1)`, `Polynomdivision (x^3-1):(x-1)`
+String? _divided(String s) {
+  final m = _re(r'^(?:(?:polynomial |synthetic )?(?:long )?division|divide polynomials?|polynomdivision|division (?:euclidienne|de polynômes)|división de polinomios)(?: (?:of|von|de))? (.*[a-z].*?)(?: ?[/:÷] ?(?=\()| (?:by|durch|par|entre|por) )(.*[a-z].*)$')
+      .firstMatch(s);
+  String bare(String t) {
+    t = t.trim();
+    return RegExp(r'^\([^()]*\)$').hasMatch(t) ? t.substring(1, t.length - 1) : t;
+  }
+  if (m != null) return 'polydiv(${bare(m[1]!)}, ${bare(m[2]!)})';
+  final root = _re(r'^(?:rationali[sz]e(?: the denominator(?: of)?)?|nenner rational machen|rationaliser|racionalizar) (\S.*)$').firstMatch(s);
+  return root == null ? null : 'simplify(${bare(root[1]!)})';
+}
+
 // === Kitchen ===============================================================
 
 /// Grams in a cup of 236.6 mL, as in the food tables of the USDA.
@@ -589,6 +673,13 @@ const _cups = {
 };
 
 String? _kitchen(String s) {
+  // `100 g in cups flour`, `100 g in cups of flour`
+  final turned = _re('^([\\d./ ]+ ?[a-zé.]+) (?:in|to|en) ([a-zéü]+) (?:of |de |von )?([a-zäöüéè\' ]+)\$').firstMatch(s);
+  if (turned != null &&
+      _measure(turned[2]!) != null &&
+      _cups.values.any((names) => names.split('|').contains(turned[3]!.toLowerCase()))) {
+    s = '${turned[1]} ${turned[3]} in ${turned[2]}';
+  }
   final m = _re('^(\\d+(?:\\.\\d+)?|(?:\\d+ )?\\d+/\\d+|an?|eine?) ?([a-zé.]+)(?: of| de| d\'| von)? '
               '(.+?)(?: (?:in|to|into|en|à|a) (?:the )?([a-zéü]+))?\$')
       .firstMatch(s);
@@ -684,7 +775,7 @@ String? _interest(String s) {
   const years = r'(\d+(?:\.\d+)?) ?(?:years?|yrs?|jahre?n?|ans|années|años)';
   // `1000 at 5% for 10 years compounded monthly`
   final often = _re('^(?:(compound interest|interest)(?: (?:on|of))? )?$amount,? (?:at |with )?$rate,? (?:for |over )?$years,? '
-          r'(?:compound(?:ed|ing) )(annually|yearly|semi-?annually|quarterly|monthly|weekly|daily)$')
+          r'(?:compound(?:ed|ing) )?(annually|yearly|semi-?annually|quarterly|monthly|weekly|daily)$')
       .firstMatch(s);
   if (often != null) {
     final n = switch (often[5]!.toLowerCase()[0]) {

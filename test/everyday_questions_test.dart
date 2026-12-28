@@ -4,6 +4,7 @@
 import 'package:crisp_math/engine/calc/calc_evaluator.dart';
 import 'package:crisp_math/engine/calc/high_precision.dart';
 import 'package:crisp_math/engine/calculator_engine.dart';
+import 'package:crisp_math/engine/unit_expression.dart';
 import 'package:crisp_math/utils/everyday_questions.dart';
 import 'package:crisp_math/utils/input_notation.dart';
 import 'package:crisp_math/utils/spoken_math.dart';
@@ -651,5 +652,40 @@ void main() {
     expect(readNotation('x^2 + y with x = 3, y = 2'), cases['x^2 + y with x = 3, y = 2']);
     expect(readNotation('sum k=1 to 10 of k^2'), 'sum(k^2, k, 1, 10)');
     expect(writtenDefinition('sum k = 1 to 10 of k^2'), isNull);
+  });
+
+  test('a fraction belongs to its unit wherever it stands', () {
+    String said(String s) => ExtendedCalculator.evaluate(readPhrases(s)).text;
+    const cases = {
+      'half of 3/4 cup': '0.375 cup', 'double 3/4 cup': '1.5 cup', //
+      '2 * 3/4 cup': '1.5 cup', '5 N * 1/2 m': '2.5 J',
+      '60 km/h * 3/4 h': '45 km', '3 5/8 in in mm': '92.075 mm',
+      '2 1/2 in to cm': '6.35 cm',
+      // A rate stays below the line.
+      '100 km / 50 km/h': '2 h', '3 / 4 h': '0.75 h',
+    };
+    cases.forEach((typed, value) => expect(said(typed), value, reason: typed));
+    expect(UnitExpressionEvaluator.tryEvaluate('5 kW * 1/2 h'), isNull);
+  });
+
+  test('shop, signal and clock', () {
+    answers({
+      'markup 25% on 80': '100',
+      'profit margin cost 60 price 100': '40%',
+      'price without vat 119 at 19%': '100.00',
+      '100 increased by 10% three times': '133.1',
+      '100 reduced by 10% twice': '81',
+      '255 in base 7': '513 (base 7)',
+      'prime factors 360': '2^3 × 3^2 × 5',
+      'compound interest 1000 at 5% for 10 years monthly': '647.01',
+      '-20 dB as ratio': '0.1',
+      '20 dB as power ratio': '100',
+      'unix time 1700000000': '2023-11-14 22:13:20',
+      'KW heute': '11',
+      'distance earth moon': '384400 km',
+      'surface area of cube a = 2': '24',
+    });
+    expect(writtenDefinition('volume of sphere r = 3'), isNull);
+    expect(writtenDefinition('volume tank = 5')?.name, 'volume tank');
   });
 }

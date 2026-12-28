@@ -134,6 +134,63 @@ void main() {
         'Summe / 2': '539 EUR',
       }));
 
+  test('a page about a trip, as it is typed', () => check({
+        '# Trip to Rome': null,
+        'people = 4': '4',
+        'nights = 5': '5',
+        'hotel = 120 € per night': '120 EUR',
+        'flights: 180 € * people': '720 EUR',
+        '# Car': null,
+        'distance = 1300 km': '1300 km',
+        'speed = 100 km/h': '100 km/h',
+        'distance / speed + 2 h break': '15 h',
+        'arrival = 8:00 + distance / 110 km/h': '19:49:05',
+        '# Shopping': null,
+        '2 x milk 1.19 €': '2.38 EUR',
+        'apples 1.5 kg x 2.99 €/kg': '4.485 EUR',
+        // Of the shopping, not of the trip
+        'sum': '6.865 EUR',
+        'discount = 15%': '0.15',
+        'sum - discount': '5.83525 EUR',
+        'average': '3.4325 EUR',
+        'grand total': '846.865 EUR',
+      }));
+
+  test('a unit that is asked for is no name of the page', () => check({
+        'm = 2.5 g': '2.5 g',
+        'V = 2 ml': '2 mL',
+        'density = m / V': '1.25 g/mL',
+        'density in kg/m^3': '1250 kg/m³',
+      }));
+
+  test('temperatures differ by kelvins', () => check({
+        'T1 = 20 °C': '20 °C',
+        'T2 = 85 °C': '85 °C',
+        'T2 - T1': '65 K',
+        'T1 + 5 K': '25 °C',
+        '# python style': null,
+      }));
+
+  test('hours at work, with what else the page knows', () => check({
+        'lunch 12 €': '12 EUR',
+        'weight = 72 kg': '72 kg',
+        'height = 1.8 m': '1.8 m',
+        'pay = 85 €/h': '85 EUR/h',
+        'mon: 3.5 h': '3.5 h',
+        'tue: 4 h 15 min': '4 h 15 min',
+        'wed: 2:45': '2:45',
+        'total hours': '10 h 30 min',
+        'total hours * pay': '892.5 EUR',
+      }));
+
+  test('what electricity costs', () => check({
+        'power = 60 W': '60 W',
+        'power * 5 h': '300 Wh',
+        'power * 5 h * 30 * 0.32 €/kWh': '2.88 EUR',
+        'paint = 0.1 l/m^2': '0.1 L/m²',
+        '32 m^2 * paint': '3.2 L',
+      }));
+
   test('totals of lengths and times', () => check({
         'Walk 3 km': '3 km',
         'Run 500 m': '500 m',

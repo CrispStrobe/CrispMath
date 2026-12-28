@@ -198,8 +198,32 @@ void main() {
     await ask('let w = 7');
     expect(await ask('v as % of w'), '71.4285714286%');
     expect(await ask('triangle 1 2 5'), 'Error: there is no such triangle');
+    // Percentages and days stay what they are under a name.
+    await ask('VAT = 19%');
+    await ask('net = 1200 €');
+    expect(await ask('net + VAT'), '1428 EUR');
+    expect(await ask('net * VAT'), '228 EUR');
+    await app.load(force: true);
+    expect(await ask('net + VAT'), '1428 EUR');
+    await ask('VAT = 5 €');
+    expect(await ask('net + VAT'), '1205 EUR');
+    await ask('start = 1 March 2027');
+    await ask('end = 15 June 2027');
+    expect(await ask('end - start'), '106 d');
+    await ask('weight = 72 kg');
+    expect(await ask('weight * 2'), '144 kg');
+    expect(await ask('weight of 72 kg'), '706.0788 N');
+    await ask('sales = 92');
+    await ask('budget = 80');
+    expect(await ask('sales / budget - 1 in %'), '15%');
+    expect(await ask('Mon: 3.5 h'), '3.5 h');
+    expect(await ask('0.75 as fraction'), '3/4');
+    expect(await ask('3/8 in decimal'), '0.375');
     app.clearHistory();
-    for (final n in ['m', 'A', 's', 'data', 'v', 'w']) {
+    for (final n in [
+      'm', 'A', 's', 'data', 'v', 'w', 'VAT', 'net', 'start', 'end', //
+      'weight', 'sales', 'budget'
+    ]) {
       app.removeVariable(n);
     }
     await tester.pumpWidget(const SizedBox.shrink());

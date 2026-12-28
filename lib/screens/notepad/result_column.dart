@@ -147,7 +147,8 @@ class _NotepadResultColumn extends StatelessWidget {
       : shown;
 
   /// The sides and angles of a triangle: as text they take a second line.
-  static final _anglesInRow = RegExp(r'°, .*°, ');
+  // Also `5:00/km` and `750 g, 8.3% cheaper`
+  static final _anglesInRow = RegExp(r'°, .*°, |^\d+:\d\d/|\d% [a-zäöü]+$');
 
   static final _amount = RegExp(r'^(?:-?\d+(?:\.\d+)?(?:\s+[^\d\s=+*/^(-][^=+*^(]*)?|'
       r'-?\d+:\d\d(?::\d\d)?(?: \([\d-]+\))?|\d{4}-\d\d-\d\d(?:[T ][\d:]+)?)$');

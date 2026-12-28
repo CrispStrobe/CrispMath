@@ -70,6 +70,8 @@ class CalcOutcome {
           ComputationMethod.calculatorLanguage);
 }
 
+final _storedDay = RegExp(r'^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$');
+
 class ExtendedCalculator {
   /// The result, or null when the input belongs to another evaluator.
   static CalcOutcome? tryEvaluate(String input,
@@ -252,6 +254,10 @@ class ExtendedCalculator {
           final value = scope.variables[name];
           if (bound.contains(name)) return;
           if (value != null) {
+            if (_storedDay.hasMatch(value)) {
+              quantities = true;
+              return;
+            }
             // A stored `5 km` makes the whole line a quantity.
             if (RegExp(r'^(?=-?[\d.(\[]).*[\d)] ?[A-Za-zµμΩ°]').hasMatch(value) &&
                 double.tryParse(value) == null &&
@@ -458,6 +464,11 @@ class CalcEnv {
     final local = locals[name];
     if (local != null) return local;
     final stored = scope.variables[name];
+    // A stored day is no subtraction.
+    if (stored != null && _storedDay.hasMatch(stored)) {
+      final day = DateTime.parse(stored);
+      return DateValue(DateTime.utc(day.year, day.month, day.day));
+    }
     if (stored != null) return evalText(stored);
     switch (name) {
       case 'i' || 'I':

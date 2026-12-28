@@ -232,8 +232,10 @@ class GraphingScreenState extends State<GraphingScreen>
     });
     _previewTimer?.cancel();
     if (text.isEmpty) return;
+    // Of several, the one that is being typed
+    final shown = severalGraphs(text)?.last ?? text;
     _previewTimer = Timer(const Duration(milliseconds: 120), () {
-      if (mounted && _canPreview(text)) setState(() => _preview = text);
+      if (mounted && _canPreview(shown)) setState(() => _preview = shown);
     });
   }
 
@@ -333,9 +335,13 @@ class GraphingScreenState extends State<GraphingScreen>
   }
 
   /// `tangent to f at 1` is a formula by now.
-  String _readInput() => GraphReferences(
-          _appState.graphFunctions, _sliders)
-      .readTangent(LatexConversionUtils.fromLatex(_latexController.text.trim()));
+  String _readInput() {
+    final typed = _latexController.text.trim();
+    return isGraphData(typed)
+        ? typed
+        : GraphReferences(_appState.graphFunctions, _sliders)
+            .readTangent(LatexConversionUtils.fromLatex(typed));
+  }
 
   /// How a slot keeps [text], with its name if it has one.
   String _storedText(String text) => GraphExpression.stored(text,
@@ -773,6 +779,13 @@ class GraphingScreenState extends State<GraphingScreen>
     // at every sample point still slip through (e.g.
     // `sqrt(-x^2 - 1)`) — that case is handled by the plot
     // painter's empty-curve render.
+    // `sin(x), cos(x)` are two curves.
+    if (_editingSlot == null) {
+      if (severalGraphs(textToAdd) case final many?) {
+        _addSeveral(many, t);
+        return;
+      }
+    }
     final validationError = _validateGraphInput(textToAdd, t);
     if (validationError != null) {
       setState(() => _inputError = validationError);
@@ -821,6 +834,29 @@ class GraphingScreenState extends State<GraphingScreen>
     } else {
       setState(() => _inputError = t.allSlotsFull);
     }
+  }
+
+  void _addSeveral(List<String> texts, AppLocalizations t) {
+    var error = texts
+        .map((text) => _validateGraphInput(text, t))
+        .firstWhere((e) => e != null, orElse: () => null);
+    final free = [
+      for (final (i, f) in _appState.graphFunctions.indexed)
+        if (f.isEmpty) i
+    ];
+    if (error == null && free.length < texts.length) error = t.allSlotsFull;
+    if (error != null) {
+      setState(() => _inputError = error);
+      return;
+    }
+    _recordGraph();
+    for (final (i, text) in texts.indexed) {
+      _appState.updateFunction(free[i], _storedText(text));
+    }
+    _showChip(free[texts.length - 1]);
+    _latexController.clear();
+    setState(() => _isInputFocused = true);
+    _focusInput();
   }
 
   /// Cheap syntactic validation for a graph-function string. Returns
@@ -1932,17 +1968,19 @@ class GraphingScreenState extends State<GraphingScreen>
     return paramsPerSlot;
   }
 
-  Widget _examples() => _typed.isNotEmpty
+  /// [all], where they have a column of their own and leave the keys their room
+  Widget _examples({required bool all}) => _typed.isNotEmpty
       ? const SizedBox.shrink()
       : Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
           child: StartExamples(
-            examples: const [
+            examples: [
               'x^2 - 2',
               'sin(x)',
               'a*x + b',
               'x^2 + y^2 = 9',
               'y > x',
+              if (all) ...['{x < 0: -x, x^2}', "y' = x - y, y(0) = 1"],
             ],
             onExample: (example) {
               _latexController.insert(example);
@@ -1997,7 +2035,7 @@ class GraphingScreenState extends State<GraphingScreen>
                 ],
               ),
             ),
-          if (functions.isEmpty) _examples(),
+          if (functions.isEmpty) _examples(all: true),
           KeyedSubtree(key: _inputKey, child: _functionInput()),
         ],
       ),
@@ -2196,7 +2234,7 @@ class GraphingScreenState extends State<GraphingScreen>
     List<int> activeFunctionIndices,
     List<String> activeFunctions,
   ) {
-    if (activeFunctions.isEmpty) return _examples();
+    if (activeFunctions.isEmpty) return _examples(all: false);
     final paramsPerSlot = _parametersOf(activeFunctionIndices, activeFunctions);
 
     // Two parameters are in sight; more of them scroll.
@@ -2255,7 +2293,9 @@ class _PlotName extends StatelessWidget {
             .replaceAll('>=', '≥'));
     return range == null
         ? part(text)
-        : '${part(range[1]!)}\\;\\{${part(range[2]!)}\\}';
+        : '${range[1]!.isEmpty ? '' : '${part(range[1]!)}\\;'}\\{${[
+            for (final piece in range[2]!.split(':')) part(piece.trim())
+          ].join(':\\;')}\\}';
   }
 
   @override
@@ -2677,6 +2717,18 @@ class GraphPainter extends CustomPainter {
       double centerY, double unit, Paint paint, String? name) {
     Offset at(GraphPoint p) =>
         Offset(centerX + p.x * unit, centerY - p.y * unit * yRatio);
+    if (shape.ticks.isNotEmpty) {
+      final ticks = Path();
+      for (final t in shape.ticks) {
+        ticks.addPolygon([for (final p in t) at(p)], false);
+      }
+      canvas.drawPath(
+          ticks,
+          Paint()
+            ..color = paint.color.withValues(alpha: 0.6)
+            ..strokeWidth = 1.3
+            ..style = PaintingStyle.stroke);
+    }
     final path = Path();
     for (final line in shape.lines) {
       final points = [for (final p in line) at(p)];
@@ -2891,6 +2943,7 @@ class GraphPainter extends CustomPainter {
       'mode': plotMode.name,
       'width': size.width,
       'scale': scale,
+      'yRatio': yRatio,
       'xMin': -cx / unit,
       'xMax': (size.width - cx) / unit,
       'yMin': (cy - size.height) / (unit * yRatio),

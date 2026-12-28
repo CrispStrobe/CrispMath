@@ -74,7 +74,7 @@ class _NotepadLineRow extends StatelessWidget {
     // and divider patterns (the full classify needs firstCodeLineIndex
     // which we don't carry here).
     final t = line.source.trim();
-    if (t.startsWith('## ')) return NotepadLineKind.heading;
+    if (isNotepadTitle(t)) return NotepadLineKind.heading;
     if (_dividerPattern.hasMatch(t)) return NotepadLineKind.divider;
     return NotepadLineKind.expression; // generic fallback
   }

@@ -415,7 +415,8 @@ class NotepadDispatcher {
       op = EngineOp('solve', _native(trimmed),
           ExpressionPreprocessingUtils.detectVariable(trimmed));
     } else if (_equation.firstMatch(trimmed) case final equation?
-        when !trimmed.startsWith('"')) {
+        when !trimmed.startsWith('"') &&
+            !trimmed.startsWith('implicitdiff(')) {
       // `2x + 3 = 11` asks for x; without a letter it is right or wrong.
       return _hasLetter.hasMatch(trimmed) || _hasName(trimmed)
           ? await _maybeDispatchCas('solve($trimmed)', plain: plain)

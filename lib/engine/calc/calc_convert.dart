@@ -393,7 +393,12 @@ String _time(Quantity q) {
       ? q.n
       : convertTo(q, UnitExpr.of(CalcUnits.byName('h')!)).n;
   return formatSexagesimal(hours,
-      first: ':', second: ':', third: '', secondDigits: 3, pad: true);
+      first: ':',
+      second: ':',
+      third: '',
+      // `19:49:05`: nobody arrives at a thousandth of a second.
+      secondDigits: hours.isReal && hours.real.abs() >= 1 ? 0 : 3,
+      pad: true);
 }
 
 /// Sexagesimal output reads plain numbers as degrees, like Qalculate; in

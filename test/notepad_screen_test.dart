@@ -562,6 +562,31 @@ void main() {
     });
   }
 
+  testWidgets('a title with one # folds its section, a comment does not',
+      (tester) async {
+    await _bootApp(tester, size: const Size(390, 844));
+    await _gotoNotepad(tester);
+    final state = AppState();
+    final doc = state.notepadDocuments[state.currentNotepadDocId]!;
+    doc.lines
+      ..clear()
+      ..add(NotepadLine(id: 'trip', source: '# Trip to Rome'))
+      ..add(NotepadLine(id: 'a', source: '3+4', cachedResult: '7'))
+      ..add(NotepadLine(id: 'c', source: '# only a note'))
+      ..add(NotepadLine(id: 'b', source: '5+6', cachedResult: '11'))
+      ..add(NotepadLine(id: 'next', source: '# Shopping'))
+      ..add(NotepadLine(id: 'd', source: '8+9', cachedResult: '17'));
+    state.setNotepadDocument(doc);
+    await tester.pumpAndSettle();
+    expect(_rowIconButton('Collapse section'), findsNWidgets(2));
+    await tester.tap(_rowIconButton('Collapse section').first);
+    await tester.pumpAndSettle();
+    expect(_editorWithSource('3+4'), findsNothing);
+    expect(_editorWithSource('5+6'), findsNothing);
+    expect(_editorWithSource('8+9'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('source chips reveal distant rows inside collapsed sections',
       (tester) async {
     await _bootApp(tester, size: const Size(390, 844));

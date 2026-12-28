@@ -529,6 +529,24 @@ class CalcParser {
             _tokens[divisorStart - 2].type == _T.number &&
             // not `1/(10 cm)`, which is a reciprocal length
             _tokens[divisorStart].type == _T.number;
+        // `2 * 3/4 cup`, `half of 3/4 cup`: as `3/4 cup` stands alone
+        if (op == '/' &&
+            dividend is BinaryNode &&
+            dividend.op == '*' &&
+            dividend.right is NumberNode &&
+            divisorStart > 2 &&
+            const {'*', 'times', 'of'}.contains(_tokens[divisorStart - 3].text) &&
+            _tokens[divisorStart - 2].type == _T.number &&
+            _tokens[divisorStart].type == _T.number &&
+            !_tokens[divisorStart - 1].spaced &&
+            !_tokens[divisorStart].spaced &&
+            _tokens[divisorStart + 1].spaced &&
+            _isBareQuantity(right)) {
+          final q = right as BinaryNode, top = dividend.right as NumberNode;
+          left = BinaryNode('*', dividend.left,
+              _replaceMagnitude(q, NumberNode(top.value / _magnitudeOf(q).value)));
+          return;
+        }
         if (op == '/' && !fraction && _isBareQuantity(right)) {
           right = _rate(right);
         }

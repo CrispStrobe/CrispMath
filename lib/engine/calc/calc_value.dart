@@ -116,6 +116,19 @@ Quantity convertTo(Quantity q, UnitExpr target) {
 final Dim levelDim = Dim.base(9);
 final UnitExpr _decibel = UnitExpr.of(CalcUnits.byName('dB')!);
 
+/// `85 °C - 20 °C` is a difference of 65 K, `20 °C + 5 K` is 25 °C. Null for
+/// other units, and for `20 °C + 5 °C`, which could be 25 °C or 298 K more.
+Quantity? _temperatures(Quantity a, Quantity b, bool subtract) {
+  final from = a.unit.single, by = b.unit.single;
+  if (from?.offset == null || by == null) return null;
+  // The unit of a step in the scale
+  final step = UnitExpr.of(CalcUnits.byName(from!.name.contains('Celsius') ? 'K' : '°R')!);
+  if (subtract && by.offset != null) return Quantity(step.fromBase(a.base - b.base), step);
+  if (by.offset != null || a.dim != b.dim) return null;
+  final size = convertTo(b, step).n;
+  return Quantity(subtract ? a.n - size : a.n + size, a.unit);
+}
+
 Quantity addQuantities(Quantity a, Quantity b, {bool subtract = false}) {
   // `30 dBm + 3 dB` is amplified, `30 dBm - 20 dBm` is a difference in dB.
   final k = a.unit.single?.decibels, k2 = b.unit.single?.decibels;
@@ -131,6 +144,7 @@ Quantity addQuantities(Quantity a, Quantity b, {bool subtract = false}) {
     throw CalcError('cannot ${subtract ? 'subtract' : 'add'} '
         '${_describe(a)} and ${_describe(b)}');
   }
+  if (_temperatures(a, b, subtract) case final sum?) return sum;
   if (a.isAbsolute || b.isAbsolute) throw _absolute(a, b);
   // A plain number next to an angle counts as radians.
   final unit = a.unit;

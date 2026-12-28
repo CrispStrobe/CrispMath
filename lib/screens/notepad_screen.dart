@@ -942,7 +942,7 @@ class NotepadScreenState extends State<NotepadScreen> {
     String? collapsedUntilNextHeading;
     for (var i = 0; i < doc.lines.length; i++) {
       final line = doc.lines[i];
-      final isHeading = line.source.trim().startsWith('## ');
+      final isHeading = isNotepadTitle(line.source.trim());
       if (isHeading) {
         // A heading always shows; it also ends any prior collapse.
         collapsedUntilNextHeading = null;
@@ -963,7 +963,7 @@ class NotepadScreenState extends State<NotepadScreen> {
   int _hiddenLinesUnder(NotepadDocument doc, int headingIndex) {
     var count = 0;
     for (var i = headingIndex + 1; i < doc.lines.length; i++) {
-      if (doc.lines[i].source.trim().startsWith('## ')) break;
+      if (isNotepadTitle(doc.lines[i].source.trim())) break;
       count++;
     }
     return count;
@@ -1851,7 +1851,7 @@ class NotepadScreenState extends State<NotepadScreen> {
     // the source, leaving the user's other collapsed sections alone.
     for (var i = idx - 1; i >= 0; i--) {
       final line = doc.lines[i];
-      if (!line.source.trim().startsWith('## ')) continue;
+      if (!isNotepadTitle(line.source.trim())) continue;
       if (_collapsedHeadings.contains(line.id)) {
         setState(() => _collapsedHeadings.remove(line.id));
       }
@@ -2483,7 +2483,7 @@ class NotepadScreenState extends State<NotepadScreen> {
         itemBuilder: (context, visIdx) {
           final realIndex = visibleIndices[visIdx];
           final line = doc.lines[realIndex];
-          final isHeading = line.source.trim().startsWith('## ');
+          final isHeading = isNotepadTitle(line.source.trim());
           final isCollapsed = _collapsedHeadings.contains(line.id);
           // Count hidden lines for the collapse chip.
           final hiddenCount =

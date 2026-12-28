@@ -37,6 +37,26 @@ String withValues(String source, Map<String, String> values) =>
             RegExp(r'(?<![\w.\\])[A-Za-z_]\w*(?![\w(])'),
             (m) => values[m[0]] == null ? m[0]! : '(${values[m[0]]})'));
 
+final _addedName = RegExp(r'([-+−])(\s*)([A-Za-z_]\w*)(?=\s*(?:$|[-+−)]))');
+
+/// `price + 8%` for `price + tax`, where [percents] has `tax` as `8%`.
+String withPercentages(String source, Map<String, String> percents,
+        [void Function(String name)? onUse]) =>
+    source.replaceAllMapped(_addedName, (m) {
+      final percent = percents[m[3]];
+      final left = source.substring(0, m.start);
+      if (percent == null ||
+          left.trim().isEmpty ||
+          // `tax + fee`: both are rates.
+          RegExp(r'^[\s(]*\d+(?:\.\d+)?\s*%').hasMatch(left) ||
+          percents.containsKey(
+              RegExp(r'^[\s(]*([A-Za-z_]\w*)').firstMatch(left)?[1])) {
+        return m[0]!;
+      }
+      onUse?.call(m[3]!);
+      return '${m[1]}${m[2]}$percent';
+    });
+
 /// `(80 EUR)` as `80 EUR`: brackets around a single value
 String plainValues(String source) => source.replaceAllMapped(
     RegExp(r'(?<![\w)])\((\d{4}-\d\d-\d\d|[\d.]+(?: ?[A-Za-zµ°€$£][\w°²³/^]*)?)\)(?!\s*[\^²³!(\w])'
@@ -47,6 +67,15 @@ String plainValues(String source) => source.replaceAllMapped(
 /// are none. Only before an amount with a unit or a currency: `sqt 9` is a
 /// misspelling. [isKnown] tells words that mean something.
 String? withoutAmountLabel(String source, bool Function(String) isKnown) {
+  // `exam 1: 78`, `Mon: 3.5 h`
+  final named = RegExp('^\\s*[$_l][$_l\\d .]{1,30}:\\s+([\$€£¥]?\\s?\\d(?:[^:=]*|\\d?:\\d\\d))\$').firstMatch(source);
+  if (named != null &&
+      // `prime factors: 60` asks for something.
+      !_word('sqrt|sin|cos|tan|log|ln|gcd|lcm|hex|bin|binary|octal|roman|factor|factors|prime|'
+              'factorial|ratio|round|abs|solve|convert|primfaktoren|binär|römisch|verhältnis')
+          .hasMatch(source)) {
+    return named[1];
+  }
   final m = RegExp('^\\s*((?:[$_l]{2,}\\s+)+)([\$€£¥]?\\s?\\d.*)\$').firstMatch(source);
   if (m == null || !RegExp('\\d\\s?[$_l\$€£¥°]|[\$€£¥]').hasMatch(m[2]!)) return null;
   return m[1]!.trim().split(RegExp(r'\s+')).any((w) => isKnown(w) || _worth.hasMatch(w))
@@ -62,6 +91,20 @@ String withoutCounted(String source, bool Function(String) isKnown) =>
             RegExp(r'(?<=(?<![A-Za-z_\d.])\d+(?:\.\d+)?)\s+([^\W\d_][A-Za-zÀ-ÿ]{2,})(?=\s*(?:[*/×÷]|$))'),
             (m) => isKnown(m[1]!) ? m[0]! : '')
         : source;
+
+/// `7 h + 2 h` for `7 h + 2 h break`: a word after an amount says what it is
+/// for. [isKnown] tells names and units.
+String withoutRemarks(String source, bool Function(String) isKnown) =>
+  source.replaceAllMapped(
+      RegExp('((?<![A-Za-z_\\d.])\\d+(?:\\.\\d+)?\\s?(?:([$_l]{1,4})|[\$€£¥])|[\$€£¥]\\d+(?:\\.\\d+)?)'
+          '\\s+([$_l]{3,})(?=\\s*(?:[-+*/×÷)]|\$))'),
+      (m) => m[2] != null && !isKnown(m[2]!) ||
+              // `0.75 as fraction`, `3/8 in decimal`: no attosecond, no inch
+              const {'as', 'in', 'to', 'at', 'a', 'of', 'en', 'im', 'by', 'mal'}.contains(m[2]) ||
+              isKnown(m[3]!) ||
+              const {'per', 'pro', 'each', 'off', 'left', 'later', 'ago'}.contains(m[3]!.toLowerCase())
+          ? m[0]!
+          : m[1]!);
 
 const _operand = r'(\d+(?:[.,]\d+)*%?|[A-Za-z]\w*|\([^()]*\))';
 const _of = r'(?:of|von|vom|aus|der|de|del|du|des)';
@@ -178,7 +221,9 @@ String readPhrases(String source, {Set<String> known = const {}}) {
   // An answer in words is not to be read again.
   if (question != null && RegExp(r'^"[^"]*"$').hasMatch(question)) return question;
   if (question != null) source = question;
-  source = _mixedNumbers(source);
+  // `3 5/8 in in mm`: the first is an inch.
+  source = _mixedNumbers(source).replaceFirstMapped(
+      RegExp(r'(?<=\d/\d+\)?) in(?= (?:in|to|as) )'), (_) => ' inch');
   if (_numberWord.hasMatch(source)) source = _countedWords(source, known);
   source = _smallCodes(source, known);
   // `0.125 as a fraction`

@@ -14,10 +14,13 @@ const curveFunctions = {
   'extrema', 'minpoint', 'maxpoint', 'inflection', 'domain', 'tangent', //
   'inversefunction', 'vertexform', 'intersection', 'meanvalue',
   'valuerange', 'asymptotes', 'period', 'symmetry', 'iseven', 'isodd',
-  'solvewithin',
+  'solvewithin', 'areabetween', 'arclength', 'implicitdiff', 'gradient',
 };
 
-const _arguments = {'solvewithin': 2, 'tangent': 2, 'intersection': 2, 'meanvalue': 3};
+const _arguments = {
+  'solvewithin': 2, 'tangent': 2, 'intersection': 2, 'meanvalue': 3, //
+  'areabetween': 2, 'arclength': 3,
+};
 
 /// These can be asked for a part of the curve: `maxpoint(sin(x), 0 <= x <= 2)`.
 const _onPart = {'minpoint', 'maxpoint', 'extrema', 'valuerange'};
@@ -40,8 +43,21 @@ const _onPart = {'minpoint', 'maxpoint', 'extrema', 'valuerange'};
   }
   args.add(body.substring(from).trim());
   final part = args.length == 2 && _onPart.contains(m[1]);
-  if (!part && args.length != (_arguments[m[1]] ?? 1) || args.any((a) => a.isEmpty)) {
+  if (!part &&
+          args.length != (_arguments[m[1]] ?? 1) &&
+          !(m[1] == 'areabetween' && args.length == 4) ||
+      args.any((a) => a.isEmpty)) {
     return null;
+  }
+  if (m[1] == 'implicitdiff') {
+    final sides = args[0].split('=');
+    if (sides.length > 2 || sides.any((s) => s.trim().isEmpty)) return null;
+    return (
+      what: m[1]!,
+      function: sides.length == 1 ? args[0] : '(${sides[0].trim()}) - (${sides[1].trim()})',
+      variable: 'x',
+      at: null
+    );
   }
   if (_onPart.contains(m[1]) && args.length == 2) {
     final x = _limits(args[1])?.name;
@@ -65,7 +81,7 @@ const _onPart = {'minpoint', 'maxpoint', 'extrema', 'valuerange'};
   return (
     what: m[1]!,
     function: args[0],
-    variable: m[1] == 'intersection' ? 'x' : variableOf(args[0]),
+    variable: m[1] == 'intersection' || m[1] == 'areabetween' || m[1] == 'gradient' ? 'x' : variableOf(args[0]),
     at: args.length > 1 ? args.sublist(1).join(';') : null
   );
 }
@@ -76,6 +92,13 @@ String curveAnswer(CalculatorEngine engine, String function, String what,
   function = explicitProducts(function);
   if (what == 'domain') return InequalitySolver.domain(function, variable);
   if (what == 'inversefunction') return _inverse(engine, function, variable);
+  if (what == 'implicitdiff' || what == 'gradient') {
+    // `6xy` holds an x and a y.
+    function = function.replaceAllMapped(
+        RegExp(r'(?<![A-Za-z_])[xyz]{2,3}(?![A-Za-z_0-9(])'),
+        (m) => m[0]!.split('').join('*'));
+    return what == 'gradient' ? _gradient(engine, function) : _implicit(engine, function);
+  }
   // The analysis is about functions of x.
   final f = variable == 'x' ? function : _renamed(function, variable, 'x');
   final analysis = AnalysisEngine(engine);
@@ -93,6 +116,8 @@ String curveAnswer(CalculatorEngine engine, String function, String what,
   }
   if (what == 'solvewithin') return _within(analysis, f, variable, at!);
   if (what == 'meanvalue') return _average(engine, f, at!);
+  if (what == 'areabetween') return _between(engine, analysis, f, at!);
+  if (what == 'arclength') return _length(engine, f, at!);
   if (what == 'vertexform') return _square(engine, analysis.analyze(f), variable);
   if (what == 'intersection') {
     // The points where the difference is zero, with the height of one of them
@@ -282,6 +307,83 @@ String _average(CalculatorEngine engine, String f, String range) {
   final area = engine.integrate(f, 'x', from, to);
   if (area.startsWith('Error')) return area;
   return engine.evaluate('($area)/(($to) - ($from))');
+}
+
+/// The area between [f] and the first of [others], `x`, between their first and
+/// last meeting or over a range, `x;0;2`. Each piece counts with its size.
+String _between(CalculatorEngine engine, AnalysisEngine analysis, String f, String others) {
+  const unknown = 'Error: could not be determined';
+  final [g, ...range] = others.split(';');
+  final gap = '($f) - (${explicitProducts(g)})';
+  final List<(String, double)> ends;
+  if (range.isEmpty) {
+    final met = analysis.analyze(gap).roots;
+    if (met.coverage == CurveCoverage.unknown) return unknown;
+    ends = [for (final p in met.points) (p.x, p.value)]
+      ..sort((a, b) => a.$2.compareTo(b.$2));
+    if (ends.length < 2) return 'Error: the curves enclose no area';
+  } else {
+    final [from, to] = [for (final r in range) explicitProducts(r)];
+    final low = NumericFallbackEvaluator.evalNumeric(from);
+    final high = NumericFallbackEvaluator.evalNumeric(to);
+    if (low == null || high == null || low >= high) return unknown;
+    final met = analysis.zerosBetween(gap, low, high);
+    if (met == null) return unknown;
+    ends = [
+      (from, low),
+      for (final z in met)
+        if (z.value > low && z.value < high) (z.text, z.value),
+      (to, high)
+    ];
+  }
+  final parts = <String>[];
+  for (var i = 1; i < ends.length; i++) {
+    final part = engine.integrate(gap, 'x', ends[i - 1].$1, ends[i].$1);
+    final size = part.startsWith('Error')
+        ? null
+        : NumericFallbackEvaluator.evalNumeric(part.replaceAll('**', '^'));
+    if (size == null || !size.isFinite) return part.startsWith('Error') ? part : unknown;
+    parts.add(size < 0 ? '-($part)' : '($part)');
+  }
+  return engine.evaluate(parts.join(' + '));
+}
+
+/// The length of the curve over a range, `0;1`
+String _length(CalculatorEngine engine, String f, String range) {
+  final [from, to] = range.split(';');
+  final slope = engine.differentiate(f, 'x');
+  if (slope.startsWith('Error')) return slope;
+  final flat = NumericFallbackEvaluator.evalNumeric(slope.replaceAll('**', '^'));
+  return flat != null
+      ? engine.evaluate('sqrt(1 + ($slope)^2)*(($to) - ($from))')
+      : engine.integrate('sqrt(1 + ($slope)^2)', 'x', from, to);
+}
+
+/// `dy/dx = -x/y` for `x^2 + y^2 - 25`
+String _implicit(CalculatorEngine engine, String f) {
+  final up = engine.differentiate(f, 'x'), down = engine.differentiate(f, 'y');
+  if (up.startsWith('Error')) return up;
+  if (down.startsWith('Error')) return down;
+  if (down.trim() == '0') return 'Error: could not be determined';
+  final whole = '-($up)/($down)';
+  final short = engine.simplify(whole);
+  if (!short.startsWith('Error') && !short.startsWith('-(')) return 'dy/dx = $short';
+  // The sign goes into the sum above the line.
+  final top = engine.expand('-($up)');
+  return 'dy/dx = ${top.startsWith('Error') ? whole : '($top)/($down)'}';
+}
+
+/// `[2*x, 2*y]` for `x^2 + y^2`
+String _gradient(CalculatorEngine engine, String f) {
+  final names = {
+    for (final m in RegExp(r'(?<![A-Za-z_])([A-Za-z])(?![A-Za-z_0-9(])').allMatches(f))
+      if (m[1] != 'e' && m[1] != 'i') m[1]!
+  }.toList()
+    ..sort();
+  if (names.isEmpty) return 'Error: could not be determined';
+  final parts = [for (final x in names) engine.differentiate(f, x)];
+  return parts.where((p) => p.startsWith('Error')).firstOrNull ??
+      '[${parts.join(', ')}]';
 }
 
 /// `(x + 3)^2 - 7` for `x^2 + 6x + 2`

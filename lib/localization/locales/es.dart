@@ -2158,6 +2158,14 @@ class EsLocalizations implements AppLocalizations {
         return 'La distancia más corta tras la que una curva se repite.';
       case 'symmetry':
         return 'Si una función es par, impar o ninguna de las dos.';
+      case 'areabetween':
+        return 'El área entre dos curvas, entre sus intersecciones o de a a b.';
+      case 'arclength':
+        return 'La longitud de una curva entre dos puntos.';
+      case 'implicitdiff':
+        return 'La pendiente dy/dx de una curva descrita por una ecuación en x e y.';
+      case 'gradient':
+        return 'Las derivadas de una función respecto a cada una de sus variables.';
       case 'solvewithin':
         return 'Las soluciones de una ecuación entre dos límites.';
       case 'apart':
@@ -2669,6 +2677,18 @@ class EsLocalizations implements AppLocalizations {
     ],
     'symmetry': [
       'También con palabras: `simetría de x^3 - x`.',
+    ],
+    'areabetween': [
+      'También con palabras: `área entre x^2 y x`.',
+    ],
+    'arclength': [
+      'También con palabras: `longitud de arco de x^2 de 0 a 1`.',
+    ],
+    'implicitdiff': [
+      'También con palabras: `derivada implícita de x^2 + y^2 = 25`.',
+    ],
+    'gradient': [
+      'También con palabras: `gradiente de x^2 + y^2`.',
     ],
     'solvewithin': [
       'También con palabras: `sin(x) = 1/2 entre 0 y 2pi`, `x^2 = 4, x > 0`.',

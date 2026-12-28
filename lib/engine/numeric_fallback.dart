@@ -167,6 +167,18 @@ final _alongCurves = <String, double Function(List<double>)>{
   // What integrals such as that of e^(-x^2) are written with
   'erf': (a) => _special(special.erf, a),
   'erfi': (a) => _special(special.erfi, a),
+  'erfc': (a) => 1 - _special(special.erf, a),
+  'factorial': (a) => a.length == 1 ? _factorial(a[0]) : double.nan,
+  // `{x < 0: -x, x^2}` is `piecewise(above(0 - x), -x, x^2)`.
+  'above': (a) => a.single > 0 ? 1 : 0,
+  'least': (a) => a.single >= 0 ? 1 : 0,
+  'equal': (a) => a.single.abs() < 1e-12 ? 1 : 0,
+  'piecewise': (a) {
+    for (var i = 0; i + 1 < a.length; i += 2) {
+      if (a[i] != 0) return a[i + 1];
+    }
+    return a.length.isOdd ? a.last : double.nan;
+  },
   'Si': (a) => _special(special.sinIntegral, a),
   'Ci': (a) => _special(special.cosIntegral, a),
   'Ei': (a) => _special(special.expIntegralEi, a),
@@ -174,6 +186,51 @@ final _alongCurves = <String, double Function(List<double>)>{
   'fresnels': (a) => _special((x) => special.fresnel(x).$2, a),
   'fresnelc': (a) => _special((x) => special.fresnel(x).$1, a),
 };
+
+double _factorial(double x) {
+  final y = _gamma(x + 1);
+  return x == x.roundToDouble() && x.abs() < 18 && y.isFinite ? y.roundToDouble() : y;
+}
+
+/// The middles and weights of Gauss with five points
+const _gauss = [
+  (0.0, 0.5688888888888889),
+  (0.5384693101056831, 0.47862867049936647),
+  (-0.5384693101056831, 0.47862867049936647),
+  (0.9061798459386640, 0.23692688505618908),
+  (-0.9061798459386640, 0.23692688505618908),
+];
+
+/// What counts a variable of its own, along a curve as well: `sum(x^n, n, 0,
+/// 5)`, with the formula at a value of that variable, and both limits.
+final _counting = <String,
+    double Function(double Function(double) f, double from, double to)>{
+  'sum': (f, from, to) => _steps(f, from, to, 0, (a, b) => a + b),
+  'product': (f, from, to) => _steps(f, from, to, 1, (a, b) => a * b),
+  'integrate': (f, from, to) {
+    if (!from.isFinite || !to.isFinite) return double.nan;
+    final n = (to - from).abs().ceil().clamp(8, 48);
+    final half = (to - from) / n / 2;
+    var out = 0.0;
+    for (var i = 0; i < n; i++) {
+      final middle = from + (2 * i + 1) * half;
+      for (final (x, w) in _gauss) {
+        out += w * f(middle + x * half);
+      }
+    }
+    return out * half;
+  },
+};
+
+double _steps(double Function(double) f, double from, double to, double start,
+    double Function(double, double) join) {
+  if (!(to - from).isFinite || to - from > 5000) return double.nan;
+  var out = start;
+  for (var k = from; k <= to + 1e-9; k++) {
+    out = join(out, f(k));
+  }
+  return out;
+}
 
 double _special(double Function(double) f, List<double> a) {
   if (a.length != 1 || a[0].isNaN) return double.nan;
@@ -320,8 +377,17 @@ class _Parser {
 
   // power := primary ('^' unary)?   (right-associative; `2^-3`, `-2^2`)
   _NumericNode _parsePower() {
-    final base = _parsePrimary();
+    var base = _parsePrimary();
     _skipWs();
+    // `n!`, not `n != 2`; a single value is exact elsewhere.
+    while (_peek() == '!' && !src.startsWith('!=', _pos)) {
+      _pos++;
+      final of = base;
+      base = (vars) => vars.isEmpty
+          ? throw _EvalException('factorial')
+          : _factorial(of(vars));
+      _skipWs();
+    }
     if (_peek() == '^') {
       _pos++;
       final exp = _parseUnary();
@@ -389,6 +455,40 @@ class _Parser {
     _skipWs();
     // Function call?
     if (_peek() == '(') {
+      final counting = _counting[name];
+      if (counting != null) {
+        _pos++;
+        final of = _parseExpr();
+        void comma() {
+          _skipWs();
+          if (_peek() != ',') throw _EvalException('expected , in $name(');
+          _pos++;
+          _skipWs();
+        }
+
+        comma();
+        final from = _pos;
+        while (_pos < src.length && _isWordChar(src[_pos])) {
+          _pos++;
+        }
+        final variable = src.substring(from, _pos);
+        if (variable.isEmpty) throw _EvalException('no variable in $name(');
+        comma();
+        final low = _parseExpr();
+        comma();
+        final high = _parseExpr();
+        _skipWs();
+        if (_peek() != ')') throw _EvalException('expected ) after $name(');
+        _pos++;
+        return (vars) {
+          if (vars.isEmpty) throw _EvalException('unknown function "$name"');
+          final a = low(vars), b = high(vars), inner = {...vars};
+          return counting((v) {
+            inner[variable] = v;
+            return of(inner);
+          }, a, b);
+        };
+      }
       final along = _alongCurves[name];
       if (along != null) {
         _pos++;

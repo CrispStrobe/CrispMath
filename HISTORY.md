@@ -1,3 +1,54 @@
+## 27 December 2026 — Pages as people write them
+
+- `# Trip to Rome` is a title that folds, and `total`, `sum` and `average` below a title are about its list.
+  `grand total` counts the whole page, `total hours` and `total cost` are totals as well.
+- `120 € per night`, `35 € per person per day`, `apples 1.5 kg x 2.99 €/kg`, `7 h + 2 h break`,
+  `Mon: 3.5 h`, `interest = 2% per year`, `10 km at 5:30 min/km`, `5 km in 27:30`.
+- Hours as `3.5 h`, `4 h 15 min` and `2:45` add up; a rate such as `85 €/h` is left out of a total.
+- `T2 - T1` of 85 °C and 20 °C is 65 K, `20 °C + 5 K` is 25 °C.
+- In the calculator `net + VAT` with `VAT = 19%` is 19% more, as in the notepad, and `end - start` of
+  two stored days was -17 instead of 106 days.
+- `9:30 to 17:15 minus 30 min`, `87.50 € + 15% tip split 3 ways`, `350 km at 6.5 l/100km * 1.75 €/l`,
+  `250 g flour for 4 servings, for 6`, `3 h at 80 km/h`, `100 km in 1 h 10 min`, `score 45 out of 60`,
+  `mass of earth / mass of moon`.
+- `weight = 72 kg` was stored as a force. `density in kg/m^3` works on a page that has an m.
+- `power * hours` is in Wh, `distance / time` in km/h, `0.1 l/m^2` stays litres per square metre, and a
+  time of day has no thousandths.
+
+## 27 December 2026 — School and everyday questions
+
+- `area between x^2 and x` (each piece counts, wherever the curves cross), `arc length of x^2 from 0
+  to 1`, `implicit derivative of x^3 + y^3 = 6xy`, `gradient of x^2 y + z`, also as the functions
+  `areabetween`, `arclength`, `implicitdiff` and `gradient`.
+- Figures by what is known: `sector area radius 5 angle 60`, `area of regular hexagon side 4`,
+  `radius of circle with area 50`, `volume of torus 5 2`, `interior angle of regular pentagon`.
+- `cross product (1,2,3) (4,5,6)`, `linear regression (1,2) (2,4) (3,5)`, `quartiles …`, `long
+  division …`, `P(X < 85) mean 70 sd 10`, `confidence interval mean 50 sd 10 n 100`, `anagrams of
+  banana`, `probability of sum 7 with two dice`.
+- `moles in 18 g H2O`, `pH of 0.001 M`, `ideal gas law n=1 T=300 P=101325`, `resistors 100 220
+  parallel`, `free fall 3 s`.
+- `which is cheaper 500 g for 3.99 or 750 g for 5.49`, `fuel cost …`, `break even …`, `pace 10k in
+  50:00`, `marathon at 5:00/km`.
+- `6 cm * 8 cm` was 0.0048 m²; it is 48 cm². `1200 g / 300 cm^3` is 4 g/cm³.
+- `taylor sin(x) order 5` left out its x⁵.
+- The notepad kept no x for `polydiv` and its kin once a line had given x a value.
+
+## 27 December 2026 — The graph reads what other graphing calculators read
+
+- Functions in pieces: `{x < 0: -x, x^2}`, `if(x < 0, -x, x^2)`, `-x for x < 0, x^2 for x >= 0`.
+  `floor(x)` and pieces have a gap where they leap; upright lines joined the steps before.
+- `y' = x - y, y(0) = 1` draws the directions and the curve from that start, also as
+  `dy/dx = …`, `through (0, 1)` and through a point that can be pulled.
+- `sum(x^n/n!, n, 0, 5)`, products, integrals with x as a limit, `x!`, `∛x`, `⌊x⌋`, `normal(0, 1)`,
+  `histogram(…)`, `boxplot(…)`, lines by slope and point, and parabolas through three points.
+- `sin(x), cos(x)` or `y = 2x and y = x^2` in one line are a line each in the list.
+- A function that lies on the axis or on another curve for a while no longer gets a string of points.
+- `half of 3/4 cup` was 0.375 per cup, and `5 kW * 1/2 h` a wrong number: a fraction before a unit
+  belongs to it wherever it stands. `volume of sphere r = 3` was stored as a name; it is 113.1.
+- `255 in base 7`, `markup 25% on 80`, `profit margin cost 60 price 100`, `price without vat 119 at
+  19%`, `100 increased by 10% three times`, `-3 dB as ratio`, `unix time 1700000000`, `KW heute`,
+  `3 5/8 in in mm`.
+
 ## 26 December 2026 — Geometry in the graph
 
 - A point has a name, `A = (1, 2)`, and `segment(A, B)`, `line(A, B)`, `ray AB`, `triangle ABC`,

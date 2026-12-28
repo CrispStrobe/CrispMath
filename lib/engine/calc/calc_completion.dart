@@ -269,6 +269,7 @@ final List<_Function> _functions = () {
     'solve', 'expand', 'simplify', 'factor', 'apart', 'diff', 'integrate', 'limit', //
     'extrema', 'inflection', 'domain', 'tangent',
     'valuerange', 'asymptotes', 'period', 'symmetry', 'solvewithin',
+    'areabetween', 'arclength', 'implicitdiff', 'gradient',
     'subst', 'factorial', 'fibonacci', 'log10', 'average', 'subtotal', //
   ]) {
     if (known.add(name)) {

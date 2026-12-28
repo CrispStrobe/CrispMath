@@ -58,8 +58,11 @@ final _sequence = RegExp(
     r'|.*\bterms?\s+(?:of|in)\s.*\d,\s*-?\d'
     // `(1,2,3) dot (4,5,6)`, `length of (3,4)`
     r'|.*(?:\)\s*(?:dot|cross|x)|\b(?:length|magnitude|norm|vector|betrag|länge|einheitsvektor|norme|longueur|módulo)(?:\s+(?:of|von|de))?)\s*\((?:-?[\d.]+,\s*)+-?[\d.]+\)\s*$'
-    // `distance (1,2) (4,6)`
-    r'|[^\d(]{4,}\(\s*-?[\d.]+,\s*-?[\d.]+\s*\)[^\d(*/+^-]*\(\s*-?[\d.]+,\s*-?[\d.]+\s*\)\s*$'
+    // `distance (1,2) (4,6)`, `linear regression (1,2) (2,4) (3,5)`
+    r'|[^\d(]{4,}\(\s*-?[\d.]+(?:,\s*-?[\d.]+){1,2}\s*\)(?:[^\d(*/+^-]*\(\s*-?[\d.]+(?:,\s*-?[\d.]+){1,2}\s*\))+\s*$'
+    // `resistors 100 220 parallel`
+    r'|(?:resistors?|widerstände|résistances|resistencias)\s.*(?:parallel|series|reihe)\s*$'
+    r'|(?:roi|return on investment|rendite)\s+[\d.]+\s+[\d.]+\s*$'
     r'|(?:-?[\d.]+,\s*){2,}(?:-?[\d.]*\d,?\s*)?(?:\.{2,3}|…)\s*$)',
     caseSensitive: false);
 

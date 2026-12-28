@@ -1,5 +1,8 @@
+import 'dart:math' as math;
+
 import 'calc/calc_functions.dart' show calcFunctions;
 import 'calc/calc_convert.dart' show hasMeaning;
+import 'calc/calc_units.dart' show CalcUnits;
 import 'currency_evaluator.dart';
 import 'date_time_evaluator.dart';
 import '../utils/logarithms.dart';
@@ -26,7 +29,7 @@ import '../services/linear_system_arguments.dart';
 import '../utils/input_notation.dart';
 import '../utils/written_names.dart';
 import 'curve_questions.dart';
-import '../utils/spoken_math.dart' show factorBefore, plainValues, spellOutPi;
+import '../utils/spoken_math.dart' show factorBefore, plainValues, spellOutPi, withPercentages, withoutRemarks;
 import '../services/integral_arguments.dart';
 
 part 'notepad_syntax.dart';
@@ -1030,11 +1033,21 @@ class NotepadEvaluator {
       _valueWithUnit.hasMatch(result) &&
       // `1 cup flour in grams` is worked out `to 3 digits`: not a word of the
       // person who wrote the line.
-      (!RegExp('(?<!\\w)${RegExp.escape(name)}(?!\\w)').hasMatch(source) ||
+      // `moles in 18 g H2O`
+      (RegExp('\\d (?:[kmµ]?g|mol) (?:of )?(?:[A-Z][a-z]?\\d*|\\((?:[A-Z][a-z]?\\d*)+\\)\\d*)+\$')
+                  .stringMatch(source)
+                  ?.split(RegExp('[ ()]'))
+                  .contains(name) ==
+              true ||
+          !RegExp('(?<!\\w)${RegExp.escape(name)}(?!\\w)').hasMatch(source) ||
           (name.length > 1
           ? hasMeaning(name) || name == 'now' || CurrencyEvaluator.knownCodes.contains(name)
           // A letter only as in `32 °F in K` with its `273.15 K`
-          : result.endsWith(' $name') || source.contains('°$name')));
+          // or right after a number or another unit, `85 €/h`, `5 K`
+          : CalcUnits.byName(name) != null &&
+                  RegExp('(?:\\d ?|[A-Za-z€£\$²³] ?[/*·] ?|\\d [A-Za-z]{1,3} )$name(?![\\w(])')
+                      .hasMatch(source) ||
+              result.endsWith(' $name') || source.contains('°$name')));
 
   static bool _cachedNumericValue(String value) => RegExp(
           r'^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?(?:/[+-]?\d+)?$')

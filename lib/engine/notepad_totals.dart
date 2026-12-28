@@ -21,6 +21,19 @@ const _totalWords = {
 /// Reserved names that a note may still define, `total = a + b`.
 const _definableNames = {'total', 'subtotal', 'average', 'count', 'sum'};
 
+final _totalUnits = {
+  'total (?:hours|time)|gesamtzeit': RegExp(r'^(?:h|min|s|d|days?|hours?|minutes?)(?:\s|$)'),
+  'total (?:distance|length)|gesamt(?:strecke|länge)': RegExp(r'^(?:[kcmd]?m|mi|miles?|ft|in|yd)$'),
+  'total weight|gesamtgewicht': RegExp(r'^(?:[km]?g|t|lbs?|oz)$'),
+  'total area|gesamtfläche': RegExp(r'^(?:[kcmd]?m|ft|in|yd)(?:²|\^2)$'),
+  'total volume': RegExp(r'^(?:[kcmd]?m|ft|in)(?:³|\^3)$|^[mcd]?[lL]$'),
+};
+
+/// `total cost`, `total hours`: the total by what it is about
+final _totalOf = RegExp(
+    r'^(?:total (?:costs?|price|area|hours|time|weight|distance|length|expenses|amount|income|volume|points|sum)|'
+    r'gesamt(?:kosten|preis|fläche|zeit|gewicht|strecke|länge|betrag)|(?:coût|prix|montant|costo?|precio|importe) total)$');
+
 const _letters = 'A-Za-zÀ-ÖØ-öø-ÿ';
 
 /// `Rent: 900`, `Food (May): 300`, not `5:30`, `x:3 = 4:6` or `x := 3`.
@@ -42,6 +55,7 @@ final _labelRegex = RegExp(
 /// it makes it a function or a question, `sum(1, 2)`, `average of 3 and 4`.
 final _totalInFormula = RegExp(
     '(?<![$_letters\\d_{:.])(${(_totalWords.keys.where((w) => !w.contains(RegExp(r'[ -]'))).toList()..sort((a, b) => b.length - a.length)).join('|')})'
+    r'(?:(?<=total) (?:costs?|price|area|hours|time|weight|distance|length|expenses|amount|income|volume|points))?'
     r'(?=\s*(?:$|[-+*/^),%×÷·−])|\s+(?:in|to|as|nach|en|à)\s)',
     caseSensitive: false);
 final _nameAndAmount =
@@ -52,8 +66,7 @@ final _anyName = RegExp('(?<![$_letters\\d_{:.])[$_letters]{3,}(?![$_letters\\d_
 final _listMark = RegExp('^(?:\\d+[.)]\\s+(?=[$_letters]{3})|[-*]?\\s*\\[[ xX]?\\]\\s*(?=\\S))');
 final _previousWord = RegExp(r'(?<![\w{:.])(?:ans|prev|previous)(?![\w(])');
 final _spacedLine = RegExp(r'(?<![\w])line\s+(\d+)(?!\w)', caseSensitive: false);
-final _percentOnly = RegExp(r'^\d+(?:\.\d+)?\s*%$');
-final _addedName = RegExp(r'([-+−])(\s*)([A-Za-z_]\w*)(?=\s*(?:$|[-+−)]))');
+final _percentOnly = RegExp(r'^\d+(?:\.\d+)?\s*%(?: (?:per|a|pro|im|par|por) (?:year|month|jahr|monat|an|mois|año|mes)| p\.? ?a\.?| annually)?$');
 
 typedef _Note = ({
   Map<int, ParsedNotepadLine> lines,
@@ -78,7 +91,7 @@ _Note _readNote(NotepadDocument doc, Set<String> external) {
     if (line.kind != NotepadLineKind.assignment) continue;
     defined.add(line.name!);
     if (!line.isFunction && _percentOnly.hasMatch(line.body!)) {
-      percents[line.name!] = line.body!;
+      percents[line.name!] = line.body!.substring(0, line.body!.indexOf('%') + 1);
     } else {
       percents.remove(line.name);
     }
@@ -127,7 +140,7 @@ _Note _readNote(NotepadDocument doc, Set<String> external) {
             _previousWord, (m) => defined.contains(m[0]) ? m[0]! : 'Ans')
         .replaceAllMapped(_totalInFormula, (m) {
       if (defined.contains(m[0])) return m[0]!;
-      final kind = _totalWords[m[0]!.toLowerCase()]!;
+      final kind = _totalWords[m[1]!.toLowerCase()]!;
       final at = shown[kind];
       if (at != null) return 'line${at + 1}';
       (totals[i] ??= {}).add(kind);
@@ -143,20 +156,7 @@ _Note _readNote(NotepadDocument doc, Set<String> external) {
     }
     if (percents.isNotEmpty) {
       // `price + tax` with `tax = 8%` is 8% more, as `price + 8%` is.
-      body = body.replaceAllMapped(_addedName, (m) {
-        final percent = percents[m[3]];
-        final left = body.substring(0, m.start);
-        if (percent == null ||
-            left.trim().isEmpty ||
-            // `tax + fee`: both are rates.
-            RegExp(r'^[\s(]*\d+(?:\.\d+)?\s*%').hasMatch(left) ||
-            percents.containsKey(
-                RegExp(r'^[\s(]*([A-Za-z_]\w*)').firstMatch(left)?[1])) {
-          return m[0]!;
-        }
-        (rates[i] ??= {}).add(m[3]!);
-        return '${m[1]}${m[2]}$percent';
-      });
+      body = withPercentages(body, percents, (name) => (rates[i] ??= {}).add(name));
     }
     if (references != null) body = references.restore(body);
     if (body == before) continue;
@@ -176,11 +176,25 @@ int _groupStart(Map<int, ParsedNotepadLine> lines, int index) {
   var any = false;
   for (var i = index - 1; i >= 0; i--) {
     final line = lines[i]!;
-    if (_isAnswer(line)) any = true;
+    if (_isAnswer(line) && !_isNoItem(line, lines)) any = true;
     if (line.kind == NotepadLineKind.aggregate && any) return i + 1;
   }
   return 0;
 }
+
+/// Where the section of [index] starts: a title ends the list before it, as
+/// long as something is listed below it.
+int _sectionStart(Map<int, ParsedNotepadLine> lines, int index) {
+  var any = false;
+  for (var i = index - 1; i >= 0; i--) {
+    final line = lines[i]!;
+    if (line.kind == NotepadLineKind.heading && any) return i + 1;
+    if (_isAnswer(line) && !_isNoItem(line, lines)) any = true;
+  }
+  return 0;
+}
+
+final _grandTotal = RegExp(r'^\W*(?:grand total|gesamtsumme|insgesamt|total général|total general)', caseSensitive: false);
 
 /// Whether [line] of a note adds nothing to a total: a rate such as `8%`, and
 /// what starts from the total itself, `total in USD`, `total / 2`.
@@ -207,9 +221,15 @@ extension on NotepadEvaluator {
   /// `Dinner 80 €` is no price.
   Future<String> _totalAbove(NotepadDocument doc, int lineIndex, String kind,
       Map<int, ParsedNotepadLine> lines) async {
-    final start = kind == 'total' ? 0 : _groupStart(lines, lineIndex);
+    final section = _grandTotal.hasMatch(doc.lines[lineIndex].source)
+        ? 0
+        : _sectionStart(lines, lineIndex);
+    final start = kind == 'total'
+        ? section
+        : math.max(section, _groupStart(lines, lineIndex));
     final plain = <double>[], items = <double>[];
-    final quantities = <(double, String, String)>[];
+    final quantities = <(double, String, String)>[], clocks = <(double, String, String)>[];
+    final named = <(double, String, String)>[];
     for (var i = start; i < lineIndex; i++) {
       final parsed = lines[i];
       final value = doc.lines[i].cachedResult?.trim();
@@ -227,8 +247,36 @@ extension on NotepadEvaluator {
             _labelOf(_stripComment(doc.lines[i].source).trim()) != null) {
           items.add(number);
         }
+      } else if (RegExp(r'^(\d+):([0-5]\d)$').firstMatch(value) case final m?) {
+        // `2:45` in a list of hours
+        final hours = int.parse(m[1]!) + int.parse(m[2]!) / 60;
+        clocks.add((hours, 'h', '$hours h'));
       } else if (_quantity.firstMatch(value) case final m?) {
+        // `rate = 85 €/h` is a price, not a part of the sum.
+        if (parsed.kind == NotepadLineKind.assignment && m[2]!.contains('/')) continue;
         quantities.add((double.parse(m[1]!), m[2]!, value));
+        if (parsed.kind == NotepadLineKind.assignment &&
+            _labelOf(_stripComment(doc.lines[i].source).trim()) == null) {
+          named.add(quantities.last);
+        }
+      }
+    }
+    if (clocks.isNotEmpty && quantities.any((q) => RegExp(r'^(?:h|min|s)(?:\s|$)').hasMatch(q.$2))) {
+      quantities.addAll(clocks);
+    }
+    // `total hours * pay` counts the hours, whatever else has a price.
+    final about = _totalUnits.entries
+        .where((e) => RegExp('(?<![$_letters])(?:${e.key})(?![$_letters])', caseSensitive: false)
+            .hasMatch(doc.lines[lineIndex].source))
+        .firstOrNull;
+    if (about != null) {
+      final asked = quantities.where((q) => about.value.hasMatch(q.$2)).toList();
+      if (asked.isNotEmpty) {
+        quantities
+          ..clear()
+          ..addAll(asked);
+        items.clear();
+        plain.clear();
       }
     }
     bool isMoney((double, String, String) q) =>
@@ -260,8 +308,17 @@ extension on NotepadEvaluator {
       final sum = counted.fold<double>(0, (a, q) => a + q.$1) / by;
       return '${NotepadEvaluator._formatAggregate(sum)} $unit';
     }
-    final sum = counted.map((q) => '(${q.$3})').join(' + ');
-    return dispatcher(by == 1 ? sum : '($sum) / $by');
+    Future<String> all(List<(double, String, String)> parts, int by) {
+      final sum = parts.map((q) => '(${q.$3})').join(' + ');
+      return dispatcher(by == 1 ? sum : '($sum) / $by');
+    }
+
+    final whole = await all(counted, by);
+    // `height = 1.78 m` is a value to use, the hours below it are the list.
+    final listed = counted.where((q) => !named.contains(q)).toList();
+    return whole.startsWith('Error') && listed.isNotEmpty && listed.length < counted.length
+        ? await all(listed, kind == 'average' ? listed.length : 1)
+        : whole;
   }
 
   /// [source] without the words that name it, `Hotel 3 nights * 120 $`, or
@@ -291,6 +348,7 @@ extension on NotepadEvaluator {
     rest = rest.replaceAllMapped(
         RegExp('(\\d)\\s+([$_letters]{3,})(?=\\s*(?:[-+*/×]|\$))'),
         (w) => hasMeaning(w[2]!) || isKnown(w[2]!) ? w[0]! : w[1]!);
+    rest = withoutRemarks(rest, (w) => hasMeaning(w) || isKnown(w));
     return rest == source ? null : rest;
   }
 
