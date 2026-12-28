@@ -49,7 +49,7 @@ void main() {
   testWidgets('full precision preserves trillion-centered mean and median', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: StatisticsScreen()));
     final input = find.byWidgetPredicate((widget) => widget is TextField &&
-        widget.decoration?.labelText == 'Data (comma, space, or newline-separated)');
+        widget.decoration?.labelText == 'Data');
     await tester.enterText(input, '1000000000000, 1000000000001, 1000000000002');
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('Full precision'));

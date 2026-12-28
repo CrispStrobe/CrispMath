@@ -70,7 +70,6 @@ class _ListField extends StatelessWidget {
     required this.onChanged,
     this.helper,
     this.rows = false,
-    this.minLines = 1,
     this.onPaste,
   });
 
@@ -81,7 +80,6 @@ class _ListField extends StatelessWidget {
 
   /// Every line is a list of its own.
   final bool rows;
-  final int minLines;
 
   /// Takes a pasted text that is more than this list; true when it did.
   final bool Function(String text)? onPaste;
@@ -107,7 +105,7 @@ class _ListField extends StatelessWidget {
         .map((s) => s.length > 12 ? '${s.substring(0, 12)}…' : s);
     return TextField(
       controller: controller,
-      minLines: rows ? 3 : minLines,
+      minLines: rows ? 3 : 1,
       maxLines: 6,
       keyboardType: TextInputType.multiline,
       onChanged: (text) {

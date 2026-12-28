@@ -17,11 +17,13 @@ import '../localization/app_localizations.dart';
 import '../services/exchange_rates.dart';
 import '../utils/error_formatter.dart';
 import '../utils/exact_integer.dart';
+import '../utils/formula_latex.dart';
 import '../utils/line_note.dart';
 import '../utils/math_display_utils.dart';
 import '../utils/number_separators.dart';
 import '../utils/result_latex.dart';
 import '../utils/result_style.dart';
+import '../utils/user_function_definition.dart';
 import 'angle_mode_button.dart';
 import 'boolean_chip.dart';
 import 'fitted_result_text.dart';
@@ -215,6 +217,18 @@ class _HistoryRowState extends State<HistoryRow> {
         );
       });
 
+  /// `f(x) = x²`: a definition says what is defined.
+  String? _definition() {
+    final function = readUserFunction(_entry.expression).function;
+    final body =
+        function == null ? null : formulaLatex(function.body, textbook: true);
+    // More than one letter is a name and no product.
+    String name(String text) => text.length == 1 ? text : '\\mathrm{$text}';
+    return body == null
+        ? null
+        : '${name(function!.name)}(${function.params.map(name).join(',')})=$body';
+  }
+
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
@@ -269,15 +283,17 @@ class _HistoryRowState extends State<HistoryRow> {
     final latex = isValue && matrix == null
         ? resultLatex(result,
             show: (text) => widget.style.show(widget.style.format(text)))
-        : null;
+        : result.startsWith('Defined ')
+            ? _definition()
+            : null;
     // `x = 2` says it all; `= x = 2` only repeats a sign.
-    final equation = speaksForItself(result);
+    final equation = !isValue || speaksForItself(result);
     Widget value = flag != null
         ? BooleanChip(value: flag)
         : matrix != null
             ? _matrix(matrix, matrixInLine(shown), scheme, name: stored?[1])
         : latex != null
-            ? _formula(equation ? latex : '=$latex', '= $shown', scheme)
+            ? _formula(equation ? latex : '=$latex', isValue ? '= $shown' : shown, scheme)
         : FittedResultText(
             isValue && !equation ? '= $shown' : shown,
             sizes: isError

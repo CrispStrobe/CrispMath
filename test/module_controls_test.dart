@@ -7,6 +7,7 @@ import 'package:crisp_math/screens/constraints_screen.dart';
 import 'package:crisp_math/screens/sudoku_screen.dart';
 import 'package:crisp_math/widgets/graph_value_table_dialog.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -60,15 +61,28 @@ void main() {
     testWidgets('names undefined values and rounds only what it shows',
         (tester) async {
       await openTable(tester);
-      await tester.tap(find.byType(DropdownButtonFormField<int>));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Y2 = 1/x').last);
       await _until(tester, () => shows('undefined'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byType(DropdownButtonFormField<int>));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Y3 = x/3').last);
-      await _until(tester, () => shows('0.3333333333'));
+      // All functions are side by side: 1/x at -3 and x/3 at -1
+      expect(find.text('-0.3333333'), findsNWidgets(2));
+      expect(shows('Y1'), isTrue);
+      expect(shows('Y3'), isTrue);
+      // The copy names the columns and has every digit.
+      final copied = <String>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform, (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied.add((call.arguments as Map)['text'] as String);
+        }
+        return null;
+      });
+      addTearDown(() => tester.binding.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, null));
+      await tester.tap(find.widgetWithText(TextButton, 'Copy CSV'));
+      await tester.pump();
+      expect(copied.single, startsWith('x,Y1,Y2,Y3\n'));
+      expect(copied.single, contains('0.3333333333333333'));
+      expect(copied.single, contains('0.0,1.0,undefined,0.0'));
+      await tester.pump(const Duration(seconds: 3));
     });
 
     testWidgets('says what is wrong with an interval and recovers',

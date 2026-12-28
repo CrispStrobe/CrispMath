@@ -1671,9 +1671,7 @@ class EsLocalizations implements AppLocalizations {
       case ModuleHelpKind.curveSketching:
         return 'Análisis completo de una función de una variable f(x): '
             'dominio, intersecciones, derivada y puntos críticos, '
-            'extremos, puntos de inflexión, asíntotas y un croquis. '
-            'Introduce la función en el cuadro de entrada; los '
-            'resultados aparecen al tocar.';
+            'extremos, puntos de inflexión, asíntotas y un croquis.';
       case ModuleHelpKind.planes:
         return 'Analiza planos 3D dados en forma cartesiana '
             '(ax + by + cz = d) o paramétrica (punto + dos vectores '
@@ -1729,7 +1727,16 @@ class EsLocalizations implements AppLocalizations {
             'niveles de pista exponen la respuesta de la siguiente '
             'celda o una justificación lógica.';
       case ModuleHelpKind.notepad:
-        return 'Un bloc de notas multidocumento donde cada línea es una fórmula viva, recalculada mientras escribes. Además de matemáticas ordinarias admite directivas: `use <documento>` importa las variables de otro documento; `fzn:` resuelve un modelo FlatZinc en línea; y `Ans in <unidad>` reutiliza el resultado de la línea anterior, con conversión de unidades opcional. Exporta a LaTeX o Markdown.';
+        return 'Cada línea se calcula mientras escribes; el resultado está a la derecha.\n'
+            '`renta = 950 €` Un valor con nombre para las líneas siguientes\n'
+            '`renta * 12` Se actualiza cuando cambia el valor\n'
+            '`Ans / 3` El resultado de la línea anterior\n'
+            '`suma` Suma las líneas anteriores hasta una línea vacía\n'
+            '`Cena: 48 € + 15%` Las palabras antes de los dos puntos son una etiqueta\n'
+            '`# Viaje` Un título que pliega lo que sigue\n'
+            '`12 * 3 // nota` Un comentario\n'
+            '`use Budget` Los nombres de otro documento\n'
+            '`fzn: …` Resuelve un modelo FlatZinc';
     }
   }
 
@@ -4089,7 +4096,9 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get keypadTabVarsHint => 'Variables y funciones guardadas';
   @override
-  String get statsDataLabel => 'Datos, separados por espacios, puntos y coma o saltos de línea';
+  String get statsDataLabel => 'Datos';
+  @override
+  String get statsDataSeparators => 'Separados por espacios, puntos y coma o saltos de línea';
   @override
   String get statsPaste => 'Pegar';
   @override
@@ -4407,9 +4416,9 @@ class EsLocalizations implements AppLocalizations {
   @override
   String planeNormalVector(String vector) => 'Vector normal n = $vector';
   @override
-  String planeUnitNormal(String vector) => 'Normal unitario n̂ = $vector';
+  String planeUnitNormal(String vector) => 'Normal unitario n₀ = $vector';
   @override
-  String planeHessianNormalForm(String value) => 'Forma normal de Hesse: n̂·x = $value';
+  String planeHessianNormalForm(String value) => 'Forma normal de Hesse: n₀·x = $value';
   @override
   String planeSignedDistance(String value) => 'Distancia con signo al origen: $value';
   @override
@@ -4438,8 +4447,6 @@ class EsLocalizations implements AppLocalizations {
   String get curveSaveAsFunction => 'Guardar como función';
   @override
   String get valueTableTitle => 'Tabla de valores';
-  @override
-  String get valueTableFunction => 'Función';
   @override
   String get valueTableFrom => 'Desde';
   @override

@@ -56,5 +56,7 @@ int? traceSampleIndex(List<PlotPt> points, double x) {
   return lo;
 }
 
-String graphValuesText(List<List<double?>> rows, {String separator = ','}) =>
-    'x${separator}y\n${rows.map((r) => '${r[0]}$separator${r[1] ?? 'undefined'}').join('\n')}\n';
+String graphValuesText(List<List<double?>> rows,
+        {String separator = ',', List<String> names = const ['y']}) =>
+    '${['x', ...names].join(separator)}\n'
+    '${rows.map((r) => r.map((v) => v ?? 'undefined').join(separator)).join('\n')}\n';

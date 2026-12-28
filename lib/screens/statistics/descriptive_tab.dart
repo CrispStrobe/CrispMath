@@ -68,7 +68,7 @@ class _DescriptiveTabState extends State<_DescriptiveTab>
         _ListField(
           controller: _input,
           label: _t.statsDataLabel,
-          minLines: 2,
+          helper: _input.text.trim().isEmpty ? _t.statsDataSeparators : null,
           onChanged: () => setState(() {}),
         ),
         if (stats != null && bins != null) ...[
