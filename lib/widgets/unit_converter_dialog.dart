@@ -14,6 +14,7 @@ import '../engine/converter_units.dart';
 import '../engine/unit_converter.dart';
 import '../localization/app_localizations.dart';
 import '../localization/calc_library_texts.dart';
+import '../utils/number_separators.dart';
 import 'calculator_input_bar.dart' show typesOnKeyboard;
 import 'exchange_rates_tile.dart';
 import 'module_page.dart';
@@ -135,7 +136,7 @@ class _UnitConverterDialogState extends State<UnitConverterDialog> {
                 child: Semantics(
                   liveRegion: true,
                   child: SelectableText(
-                    _result ?? '–',
+                    showLocalValues(_result ?? '–'),
                     key: const ValueKey('unit-result'),
                     style: TextStyle(
                         fontSize: 22,

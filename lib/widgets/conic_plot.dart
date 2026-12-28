@@ -9,6 +9,7 @@ import 'dart:ui' show PointMode;
 import 'package:flutter/material.dart';
 
 import '../engine/conic_math.dart';
+import '../utils/number_separators.dart';
 import 'stat_charts.dart' show niceTicks, tickLabel;
 
 /// The part of the plane that shows what matters of [conic], in the
@@ -292,7 +293,8 @@ class _ConicPainter extends CustomPainter {
   }
 
   TextPainter _text(String text, Color color) => TextPainter(
-        text: TextSpan(text: text, style: style.copyWith(color: color)),
+        text: TextSpan(
+            text: showLocalValues(text), style: style.copyWith(color: color)),
         textDirection: TextDirection.ltr,
         textScaler: scaler,
       )..layout();

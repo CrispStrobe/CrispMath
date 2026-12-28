@@ -353,7 +353,8 @@ class AppState extends ChangeNotifier {
       digits: _resultDigits,
       exactIntegers: _exactIntegerMode,
       grouping: _digitGrouping,
-      decimalComma: _decimalComma);
+      decimalComma: _decimalComma,
+      language: _locale.languageCode);
 
   ThemeMode _themeMode = ThemeMode.system;
   ThemeMode get themeMode => _themeMode;

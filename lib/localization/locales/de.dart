@@ -885,6 +885,8 @@ class DeLocalizations implements AppLocalizations {
   @override
   String errorNothingAfter(String sign) => 'Nach $sign fehlt noch etwas.';
   @override
+  String truth(bool value) => value ? 'wahr' : 'falsch';
+  @override
   String didYouMean(String input) => 'War $input gemeint?';
   @override
   String currencyRateNote(String month) => 'Ungefährer Kurs, Stand $month';
@@ -4178,7 +4180,7 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get keypadTabVarsHint => 'Gespeicherte Variablen und Funktionen';
   @override
-  String get statsDataLabel => 'Daten (durch Komma, Leerzeichen oder Zeilenumbruch getrennt)';
+  String get statsDataLabel => 'Daten, getrennt durch Leerzeichen, Semikolon oder Zeilenumbruch';
   @override
   String get statsPaste => 'Einfügen';
   @override

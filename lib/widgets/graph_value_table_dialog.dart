@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import '../engine/graph_inspection.dart';
 import '../localization/app_localizations.dart';
 import '../services/graph_sampling_service.dart';
+import '../utils/number_separators.dart';
 import 'module_page.dart';
 
 /// Values of a plotted function. The table is there from the start and
@@ -141,10 +142,10 @@ class _GraphValueTableDialogState extends State<GraphValueTableDialog> {
           itemCount: rows.length,
           itemBuilder: (_, i) => MergeSemantics(
             child: _row(
-              Text(_number(rows[i][0]!), style: tabular),
+              Text(showLocalValues(_number(rows[i][0]!)), style: tabular),
               rows[i][1] == null
                   ? Text(_t.graphUndefined, style: TextStyle(color: muted))
-                  : Text(_number(rows[i][1]!), style: tabular),
+                  : Text(showLocalValues(_number(rows[i][1]!)), style: tabular),
             ),
           ),
         ),

@@ -23,12 +23,12 @@ class _DistributionsTabState extends State<_DistributionsTab>
   // Normal
   final _normMean = TextEditingController(text: '0');
   final _normSd = TextEditingController(text: '1');
-  final _normX = TextEditingController(text: '1.96');
-  final _normP = TextEditingController(text: '0.975');
+  final _normX = TextEditingController(text: showLocalValues('1.96'));
+  final _normP = TextEditingController(text: showLocalValues('0.975'));
 
   // Binomial
   final _binN = TextEditingController(text: '10');
-  final _binP = TextEditingController(text: '0.5');
+  final _binP = TextEditingController(text: showLocalValues('0.5'));
   final _binK = TextEditingController(text: '5');
 
   final _tDf = TextEditingController(text: '5');

@@ -120,6 +120,39 @@ void main() {
     expect(app.showResult('32.08 EUR'), '32.08 €');
   });
 
+  test('money, powers and days without a year', () {
+    const cases = {
+      '87,50 € geteilt durch 5': '17.5 EUR',
+      '87.50 € divided by 5': '17.5 EUR',
+      '80 € entre 4': '20 EUR',
+      '5 Freunde teilen 87,50 €': '17.5 EUR',
+      '2 friends share 80 €': '40 EUR',
+      '19% MwSt von 250 €': '47.5 EUR',
+      'VAT of 250 € at 19%': '47.5 EUR',
+      'TVA de 250 € à 20%': '50 EUR',
+      'IVA de 250 € al 21%': '52.5 EUR',
+      '3% Zinsen auf 5000 € für 10 Jahre': '1719.58 EUR',
+      '45 l à 1.759 €': '79.155 EUR',
+      '3 Äpfel à 0.50 €': '1.5 EUR',
+      '2 elevado a 10': '1024',
+      '2 raised to the power of 10': '1024',
+      '2 elevado al cubo': '8',
+      '5 weniger 3': '2',
+      'was sind 5 Meilen in km': '8.04672 km',
+      'quel est 15% de 80': '12',
+    };
+    cases.forEach(
+        (typed, expected) => expect(answer(typed), expected, reason: typed));
+    expect(readLocalQuestions('Tage bis 24.12.'), 'Tage bis 24 december');
+    expect(readLocalQuestions('days until 24/12'), 'days until 24 december');
+    expect(readLocalQuestions('days until 12/24'), 'days until 24 december');
+    expect(readLocalQuestions('heute bis 1.4.'), 'days until 1 april');
+    // Either way round, no such day, a price of a gram, a numbered line
+    for (final s in ['days until 5/6', '31.2.', '100 g à 3.20 €', '1.2. Miete 500', '3 a 2']) {
+      expect(readLocalQuestions(s), s);
+    }
+  });
+
   test('what has another meaning stays', () {
     for (final s in [
       '5 square feet in m^2', '1 cup butter in g', '17h15 - 9h30',

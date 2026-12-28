@@ -7,6 +7,7 @@
 import '../engine/currency_evaluator.dart';
 import '../engine/calc/calc_evaluator.dart';
 import 'exact_integer.dart';
+import 'time_words.dart';
 
 enum ResultNotation { automatic, scientific, engineering }
 
@@ -52,6 +53,7 @@ class ResultStyle {
     this.exactIntegers = true,
     this.grouping = DigitGrouping.none,
     this.decimalComma = false,
+    this.language = 'en',
   });
 
   /// The engine carries about 15 digits. Hiding three absorbs its rounding
@@ -72,6 +74,9 @@ class ResultStyle {
   final bool exactIntegers;
   final DigitGrouping grouping;
   final bool decimalComma;
+
+  /// Of the words for days, weeks, months and years.
+  final String language;
 
   bool get _isDefault =>
       notation == ResultNotation.automatic &&
@@ -227,6 +232,7 @@ class ResultStyle {
                 (m) => _trimZeros(double.parse(m[0]!).toStringAsFixed(2)))
         ].join(' ');
       }
+      text = timeInWords(text, language);
     }
     // `0.1 cm⁻¹`, `6.67e-11 m³/(kg·s²)`
     if (!typed && text.contains('^') && RegExp(r'^\S+ [A-Za-zµμΩ°/·()²³^\d-]+$').hasMatch(text)) {

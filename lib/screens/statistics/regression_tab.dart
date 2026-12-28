@@ -25,7 +25,8 @@ class _RegressionTabState extends State<_RegressionTab>
   AppLocalizations get _t => AppLocalizations.of(context);
 
   final _xs = TextEditingController(text: '1, 2, 3, 4, 5');
-  final _ys = TextEditingController(text: '2.1, 3.9, 6.0, 8.1, 10.0');
+  final _ys = TextEditingController(
+      text: showLocalValues('2.1, 3.9, 6.0, 8.1, 10.0'));
   final _predictAt = TextEditingController();
   _RegressionModel _model = _RegressionModel.linear;
   int _polyDegree = 2;
@@ -266,7 +267,7 @@ class _RegressionTabState extends State<_RegressionTab>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SizedBox(
-                  width: 170,
+                  width: 230,
                   child: _NumberField(
                     controller: _predictAt,
                     label: _t.statsPredictAt,

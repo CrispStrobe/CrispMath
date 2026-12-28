@@ -100,6 +100,10 @@ class _NotepadResultColumn extends StatelessWidget {
     }
 
     if (children.isEmpty) return const SizedBox.shrink();
+    if (pointedThousandsMeant(line.source) case final meant?
+        when onCorrect != null) {
+      children.add(_didYouMean(context, meant));
+    }
 
     return Align(
       alignment: align,
@@ -109,6 +113,21 @@ class _NotepadResultColumn extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: children,
       ),
+    );
+  }
+
+  /// Puts [meant] into the line.
+  Widget _didYouMean(BuildContext context, String meant) {
+    final cs = Theme.of(context).colorScheme;
+    return ActionChip(
+      key: ValueKey('notepad-did-you-mean:${line.id}'),
+      label: Text(AppLocalizations.of(context).didYouMean(meant),
+          overflow: TextOverflow.ellipsis),
+      labelStyle: TextStyle(fontSize: 13, color: cs.primary),
+      side: BorderSide.none,
+      backgroundColor: cs.surfaceContainer,
+      visualDensity: VisualDensity.compact,
+      onPressed: () => onCorrect!(meant),
     );
   }
 
@@ -503,15 +522,7 @@ class _NotepadResultColumn extends StatelessWidget {
       final meant = correctedInput(line.source, engine,
           decimalComma: AppState().resultStyle.decimalComma);
       if (meant != null && onCorrect != null) {
-        return ActionChip(
-          key: ValueKey('notepad-did-you-mean:${line.id}'),
-          label: Text(t.didYouMean(meant), overflow: TextOverflow.ellipsis),
-          labelStyle: TextStyle(fontSize: 13, color: cs.primary),
-          side: BorderSide.none,
-          backgroundColor: cs.surfaceContainer,
-          visualDensity: VisualDensity.compact,
-          onPressed: () => onCorrect!(meant),
-        );
+        return _didYouMean(context, meant);
       }
       final formatted = EngineErrorFormatter.format(engine, t);
       return Text(

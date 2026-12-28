@@ -886,6 +886,8 @@ class FrLocalizations implements AppLocalizations {
   @override
   String errorNothingAfter(String sign) => 'Il manque quelque chose après $sign.';
   @override
+  String truth(bool value) => value ? 'vrai' : 'faux';
+  @override
   String didYouMean(String input) => 'Vouliez-vous dire $input ?';
   @override
   String currencyRateNote(String month) => 'Taux approximatif de $month';
@@ -4111,7 +4113,7 @@ class FrLocalizations implements AppLocalizations {
   @override
   String get keypadTabVarsHint => 'Variables et fonctions enregistrées';
   @override
-  String get statsDataLabel => 'Données (séparées par virgules, espaces ou retours à la ligne)';
+  String get statsDataLabel => 'Données, séparées par espaces, points-virgules ou retours à la ligne';
   @override
   String get statsPaste => 'Coller';
   @override

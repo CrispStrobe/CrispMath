@@ -139,9 +139,9 @@ class ModuleValue extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     const size = 16.0;
     final value = text != null
-        ? SelectableText(text!, style: const TextStyle(fontSize: size))
+        ? SelectableText(showLocalValues(text!), style: const TextStyle(fontSize: size))
         : Semantics(
-            label: plain,
+            label: plain == null ? null : showLocalValues(plain!),
             excludeSemantics: true,
             child: Wrap(
               crossAxisAlignment: WrapCrossAlignment.center,
@@ -151,7 +151,7 @@ class ModuleValue extends StatelessWidget {
                 for (final formula in latex)
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
-                    child: Math.tex(formula,
+                    child: Math.tex(showLocalLatex(formula),
                         textStyle: const TextStyle(fontSize: size + 1),
                         onErrorFallback: (_) => Text(plain ?? formula)),
                   ),

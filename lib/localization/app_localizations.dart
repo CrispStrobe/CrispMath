@@ -461,6 +461,9 @@ abstract class AppLocalizations {
   String errorSignsSideBySide(String a, String b);
   String errorNothingAfter(String sign);
   String didYouMean(String input);
+
+  /// `true` or `false` as an answer.
+  String truth(bool value);
   String currencyRateNote(String month);
   String get ratesUpdate;
   String get ratesTitle;

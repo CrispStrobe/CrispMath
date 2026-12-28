@@ -18,6 +18,7 @@ import 'package:flutter/services.dart';
 import '../engine/constants_catalog.dart';
 import '../localization/app_localizations.dart';
 import '../localization/workflow_localizations.dart';
+import '../utils/number_separators.dart';
 import 'calculator_input_bar.dart' show typesOnKeyboard;
 
 class ConstantsDialog extends StatefulWidget {
@@ -128,7 +129,7 @@ class _ConstantsDialogState extends State<ConstantsDialog> {
                     const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
           ),
         ),
-        title: Text(_formatValue(c), style: const TextStyle(fontSize: 15)),
+        title: Text(showLocalValues(_formatValue(c)), style: const TextStyle(fontSize: 15)),
         subtitle: Text([c.name, if (c.note != null) c.note!].join(' · '),
             style: quiet),
         onTap: () async {

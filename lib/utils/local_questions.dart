@@ -11,7 +11,7 @@ RegExp _re(String p) => RegExp(p, caseSensitive: false);
 const _n = r'\d+(?:[.,]\d+)?';
 const _people = '(?:personen|person|leute|freunde|kinder|gäste|teile|köpfe)';
 
-final _worthALook = _re(r'\b(?:in in|mois|mes(?:es)?|an|año|jours?|día|semaine|semana|heure|hora|partagé|repartid[oa]|dividid[oa]|degrés?|grados?|moyenne|media|promedio|pgcd|ppcm|mcd|mcm|c|durch|auf|el|tl|grad|degrees?|ttc|ht|iva|hors|to|a|à|uhr|esslöffel|teelöffel|cucharad(?:it)?as?|cuill[eè]res?|bis|monat|monate?n?|jahr|jahre?n?|tag|woche|ggt|kgv|gcd|lcm|'
+final _worthALook = _re(r'\d\s?\.\s?\d{1,2}\.|\d/\d|elevad[oa]|raised|(?:divided|geteilt|divisé|dividido) |entre|quel|quelle|what|how|was|(?:at|@|à|a|zu|al) [€$£\d]|share|teilen|partagent|interest|zinsen|intérêts|weniger|less|mwst|ust|mehrwertsteuer|tva|iva|vat|tax|\b(?:in in|mois|mes(?:es)?|an|año|jours?|día|semaine|semana|heure|hora|partagé|repartid[oa]|dividid[oa]|degrés?|grados?|moyenne|media|promedio|pgcd|ppcm|mcd|mcm|c|durch|auf|el|tl|grad|degrees?|ttc|ht|iva|hors|to|a|à|uhr|esslöffel|teelöffel|cucharad(?:it)?as?|cuill[eè]res?|bis|monat|monate?n?|jahr|jahre?n?|tag|woche|ggt|kgv|gcd|lcm|'
     r'mittelwert|durchschnitt|notendurchschnitt|notenschnitt|schnitt|kubikwurzel|prozent|für|for|pour|por|pfund|pfd)\b|\d,\d|für|\dh\d|[^\W\d]{3,} (?:in|to|en|nach) |\d ?h? à \d');
 
 const _spans = {
@@ -55,6 +55,61 @@ String? _hoursBetween(String s) {
 final _commaAmount = RegExp(r'(?<![\d.,])(\d+),(\d{1,2})(?=\s?(€|%|[A-Za-zµ°]+)(?![\d,]))');
 final _commaMoney = RegExp(r'(?<=[€$£]\s?\d+),(?=\d\d(?![\d,]))');
 
+const _months = [
+  'january', 'february', 'march', 'april', 'may', 'june', 'july', //
+  'august', 'september', 'october', 'november', 'december',
+];
+
+/// `24 december` for the 24th of the 12th, or null if there is no such day.
+String? _dayOf(String day, String month) {
+  final d = int.parse(day), m = int.parse(month);
+  return d < 1 || m < 1 || m > 12 || DateTime.utc(2028, m, d).month != m
+      ? null
+      : '$d ${_months[m - 1]}';
+}
+
+// `1.2. Miete 500` is a numbered line.
+final _shortDay = _re(r'(?<![\w.,/])(\d{1,2})\.\s?(\d{1,2})\.(?=\s*(?:$|[-+−–)?]|(?:bis|und|until|to|and|in|als|minus|plus)\b))');
+final _slashDay = _re(r"(?<=\b(?:until|till|since|bis|seit|depuis|hasta|desde|jusqu'au|before)\s+(?:zum\s+|the\s+|el\s+|le\s+)?)(\d{1,2})/(\d{1,2})(?![\d/])");
+final _throughToday = _re(r"^\s*(?:(?:von|from|de|du)\s+)?(?:heute|today|now|aujourd'hui|hoy)\s+(?:bis(?:\s+(?:zum|zu))?|until|till|to|jusqu'(?:au|à)|hasta(?:\s+el)?)\s+(?=\d)");
+final _raised = _re(r'(?<=[\w)])\s+(?:elevad[oa]\s+a(?:\s+la)?(?:\s+potencia(?:\s+de)?)?|raised\s+to(?:\s+the)?(?:\s+power(?:\s+of)?)?)\s+(?=[-\d(a-z])');
+final _raisedTo = _re(r'(?<=[\w)])\s+elevad[oa]\s+al\s+(cubo|cuadrado)\b');
+final _sharedMoney = _re(r'(?<=[€$£%]\s*|[€$£]\s?[\d.,]+)\s+(?:divided\s+(?:by|between|among)|geteilt\s+durch|divisée?s?\s+par|dividid[oa]s?\s+(?:por|entre)|entre)\s+(?=\d)');
+final _asks = _re(r"^\s*(?:what\s+are|what's|how\s+much\s+(?:is|are)|was\s+sind|quel(?:le)?s?\s+(?:est|sont)|combien\s+(?:est|sont))\s+(?=[\d€$£])");
+const _sum = '((?:[\$€£]\\s?)?$_n(?:\\s?(?:[€£\$]|EUR|USD|GBP|CHF|euros?|dollars?))?)';
+final _unitPrice = _re('^\\s*($_n)\\s*(?:([^\\W\\d]+)\\s+)?(?:at|@|à|a|zu(?:\\s+je)?)\\s+((?:[\$€£]\\s?$_n)|(?:$_n\\s?(?:[€£\$]|EUR|USD|GBP|CHF)))\\s*\$');
+final _friendsShare = _re('^\\s*(\\d+)\\s+(?:$_people|people|friends|persons|amis|personnes|amigos|personas)\\s+(?:teilen(?:\\s+sich)?|share|split|partagent|se\\s+partagent|comparten|reparten)\\s+$_sum\\s*\$');
+const _vat = '(?:vat|(?:sales\\s+)?tax|gst|mwst\\.?|ust\\.?|mehrwertsteuer|tva|iva)';
+final _taxOf = _re('^\\s*$_vat\\s+(?:of|on|von|auf|für|de|sur|sobre)\\s+$_sum,?\\s+(?:at|with|bei|mit|zu|à|al|con|avec)\\s+(?:el\\s+)?($_n)\\s?%\\s*\$');
+final _rateOf = _re('^\\s*($_n)\\s?%\\s+$_vat\\s+(?:von|de|für|for|para|pour)\\s+$_sum\\s*\$');
+final _interest = _re('^\\s*($_n)\\s?%\\s+(?:interest|zinsen|(?:d\'|de\\s+)?intérêts?|de\\s+interés|interés)\\s+(?:on|auf|sur|sobre)\\s+$_sum\\s+(?:for|over|für|über|pour|sur|pendant|durante|por|en)\\s+(\\d+)\\s+(?:years?|jahre?|ans?|años?)\\s*\$');
+
+/// Dates without a year, questions about money and powers in words.
+String? _asked(String s) {
+  if (_friendsShare.firstMatch(s) case final m?) return '${m[2]} / ${m[1]}';
+  if (_taxOf.firstMatch(s) case final m?) return '${m[2]}% of ${m[1]}';
+  if (_rateOf.firstMatch(s) case final m?) return '${m[1]}% of ${m[2]}';
+  if (_interest.firstMatch(s) case final m?) {
+    return 'interest on ${m[2]} at ${m[1]}% for ${m[3]} years';
+  }
+  // `45 l à 1.759 €`, `3 Äpfel à 0.50 €`
+  // Nobody pays 3.20 € for one gram.
+  if (_unitPrice.firstMatch(s) case final m?
+      when !_re(r'^(?:m?g|gr|gramm?s?|[mc]l)$').hasMatch(m[2] ?? '')) {
+    return '${m[1]} * ${m[3]}';
+  }
+  return null;
+}
+
+String _shortDays(String s) => s
+    .replaceAllMapped(_shortDay, (m) => _dayOf(m[1]!, m[2]!) ?? m[0]!)
+    // `12/24` in the USA, `24/12` elsewhere; `5/6` could be either.
+    .replaceAllMapped(_slashDay, (m) {
+      final a = int.parse(m[1]!), b = int.parse(m[2]!);
+      return (a > 12 ? _dayOf(m[1]!, m[2]!) : b > 12 ? _dayOf(m[2]!, m[1]!) : null) ?? m[0]!;
+    })
+    .replaceFirst(_throughToday, 'days until ');
+
 String readLocalQuestions(String source, {Set<String> known = const {}}) {
   if (source.length > 200 || !_worthALook.hasMatch(source)) return source;
   if (known.isNotEmpty &&
@@ -72,6 +127,13 @@ String readLocalQuestions(String source, {Set<String> known = const {}}) {
                 : m[0]!)
         .replaceAll(_commaMoney, '.');
   }
+  s = _shortDays(s)
+      .replaceFirst(_asks, '')
+      .replaceAll(_raised, '^')
+      .replaceAllMapped(_raisedTo, (m) => m[1]!.toLowerCase() == 'cubo' ? '^3' : '^2')
+      .replaceAll(_sharedMoney, ' / ')
+      .replaceAll(_re(r'(?<=\d)\s+(?:weniger|less)\s+(?=\d)'), ' - ');
+  if (_asked(s) case final asked?) return asked;
   // `Notendurchschnitt 1,3 2,0 2,7`, `Mittelwert 3, 5, 10`
   final mean = _re('^\\s*(?:(?:der|mein)\\s+)?(?:noten(?:durch)?schnitt|schnitt|mittelwert|durchschnitt|moyenne|media|promedio)(?:\\s+(?:von|aus|de))?:?\\s+(\\d.*)\$').firstMatch(s);
   if (mean != null) {

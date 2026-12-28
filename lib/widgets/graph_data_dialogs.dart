@@ -4,6 +4,7 @@ import 'package:flutter_math_fork/flutter_math.dart';
 import '../engine/graph_tools.dart';
 import '../localization/app_localizations.dart';
 import '../utils/math_display_utils.dart';
+import '../utils/number_separators.dart';
 
 /// Asks for a table of points; the result is their text for a graph slot.
 Future<String?> askDataPoints(BuildContext context) =>
@@ -109,13 +110,15 @@ Future<String?> askFit(BuildContext context, List<(double, double)> points) {
                   child: SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
                     child: Math.tex(
-                      MathDisplayUtils.toHistoryDisplayLatex(fit.formula),
+                      showLocalLatex(
+                          MathDisplayUtils.toHistoryDisplayLatex(fit.formula)),
                       textStyle: const TextStyle(fontSize: 15),
                       onErrorFallback: (_) => Text(fit.formula),
                     ),
                   ),
                 ),
-                trailing: Text('R² = ${fit.rSquared.toStringAsFixed(4)}'),
+                trailing: Text(showLocalValues(
+                    'R² = ${fit.rSquared.toStringAsFixed(4)}')),
                 onTap: () => Navigator.pop(context, fit.formula),
               ),
           ],

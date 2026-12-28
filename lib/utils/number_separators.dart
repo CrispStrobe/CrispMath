@@ -167,11 +167,28 @@ String showLocalNumbers(String text) {
   return out.toString();
 }
 
+final _pointInNumber = RegExp(r'(?<=\d)\.(?=\d)');
+
+/// Values on a page, `(0,5; 1,5)` for `(0.5, 1.5)`. Words around them and
+/// whole numbers keep their commas.
+String showLocalValues(String text) =>
+    !commaIsDecimal || !_pointInNumber.hasMatch(text)
+        ? text
+        : text
+            .replaceAll(RegExp(r'(?<=\d),(?=\s)'), ';')
+            .replaceAll(_pointInNumber, ',');
+
+/// The same for a formula in LaTeX, `0{,}5`.
+String showLocalLatex(String latex) => commaIsDecimal
+    ? latex.replaceAll(_pointInNumber, '{,}')
+    : latex;
+
 /// Whether the point at [i] belongs to `24.12.2027` or `10.0.0.1`.
 bool _isDay(String s, int i) {
   final before = RegExp(r'[\d.]*$').firstMatch(s.substring(0, i))![0]!;
   final after = RegExp(r'^[\d.]*').firstMatch(s.substring(i + 1))![0]!;
-  return before.contains('.') || after.contains(RegExp(r'\.\d'));
+  // Also `24.12.`
+  return before.contains('.') || after.contains('.');
 }
 
 /// Reads the numbers of [source]. Commas that separate arguments or list

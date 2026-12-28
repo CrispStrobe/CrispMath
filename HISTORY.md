@@ -20,6 +20,13 @@
   `gcd(12,18)` still has two. The keypad has `,` and `;` there, and its words are in the language of the app.
 - On the web with a screen reader, the first key after Escape in the field of a graph function could be
   lost: a button beside the field went, and the browser moved the field. The button now stays.
+- The statistics, triangles, conics, planes, the unit converter, the table of values and the axes and points
+  of a graph show and read a decimal comma like the calculator.
+- Under `1.000 + 2.500` = 3,5 stands `War 1000 + 2500 gemeint?`; what is stored is not read anew.
+- `2 elevado a 10` was 20 instead of 1024. `87,50 € geteilt durch 5`, `19% MwSt von 250 €`, `Tage bis 24.12.`,
+  `3 Äpfel à 0,50 €`, `5 Freunde teilen 80 €` and their like in English, French and Spanish.
+- `3 weeks + 2 days` is 23 days in the calculator too and not 3.2857 weeks.
+- Results say `361 Tage`, `1159,92 € pro Monat` and `wahr` in the language of the app, `1.5 days` instead of `1.5 d`.
 - Light or dark as the device, until one is chosen.
 - After `a = pi` no list of suggestions covers the next line any more.
 - `halb 8 bis 17 uhr`, `8h à 17h`: hours between two times.

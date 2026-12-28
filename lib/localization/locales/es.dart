@@ -881,6 +881,8 @@ class EsLocalizations implements AppLocalizations {
   @override
   String errorNothingAfter(String sign) => 'Falta algo después de $sign.';
   @override
+  String truth(bool value) => value ? 'verdadero' : 'falso';
+  @override
   String didYouMean(String input) => '¿Quisiste decir $input?';
   @override
   String currencyRateNote(String month) => 'Cambio aproximado de $month';
@@ -4085,7 +4087,7 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get keypadTabVarsHint => 'Variables y funciones guardadas';
   @override
-  String get statsDataLabel => 'Datos (separados por comas, espacios o saltos de línea)';
+  String get statsDataLabel => 'Datos, separados por espacios, puntos y coma o saltos de línea';
   @override
   String get statsPaste => 'Pegar';
   @override
