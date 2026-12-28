@@ -224,7 +224,7 @@ void main() {
     const degrees = CalcAngleMode.degrees, grads = CalcAngleMode.gradians;
     expect(run('sin(30)', mode: degrees), '0.5');
     expect(run('atan(1)', mode: degrees), '45°');
-    expect(run('atan(1)', mode: grads), '50 grad');
+    expect(run('atan(1)', mode: grads), '50 gon');
     expect(run('cos(200)', mode: grads), '-1');
     expect(run('sin(pi/2 rad)', mode: degrees), '1');
     expect(run('sin(x)', mode: degrees), isNull);

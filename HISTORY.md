@@ -109,6 +109,14 @@
   together, but do not follow the page there as a single curve does.
 - Worked examples have one button in a row instead of two, and those that open a page say so; a long press copies.
 - A failed publication of the web preview can be run again; the second bundle had the name of the first.
+- Dates are read as they are written: `24.12.2027` was 24.12 times 0.2027 and `24/12/2027` a fraction. The day is first,
+  for English in the United States the month; where a date has both readings, a button under the result has the other one.
+- `30 grad` are degrees in German, also with a small g; it was read as the 400th part of a turn, which results now call
+  `gon`.
+- `3 for 2 at 4.50 €`, `2.49 € for 400 g` (by the kilo), `save 50 € per month for 3 years`, `80 um 20% erhöht`,
+  `15 is 20% of what`, `Satz des Pythagoras 3 4`, `augmenter 80 de 20%`, `100 km en 1 h 15 min`, `27 inch 16:9`.
+- A date in the notepad is written out, `Friday, December 24, 2027`, with and without a name before it. Words of a question
+  that was answered are no longer listed under the answer as names without a value.
 
 ## 27 December 2026 — Pages as people write them
 

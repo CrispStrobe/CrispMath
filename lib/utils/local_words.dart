@@ -6,6 +6,7 @@
 
 import '../engine/calc/calc_units.dart';
 import '../engine/currency_evaluator.dart';
+import 'number_separators.dart' show gradIsDegree;
 
 const _l = 'A-Za-zÀ-ÖØ-öø-ÿ';
 RegExp _re(String p) => RegExp(p, caseSensitive: false);
@@ -57,7 +58,7 @@ final _conversion = _re('^(.*\\d.*?|.*[€\$£].*?)\\s+(to|in|into|as|nach|en|à
 /// The name in the app of a unit or currency in [word], null if it is none or
 /// is one already.
 String? _name(String word) {
-  if (word == 'Grad') return '°';
+  if (word == 'Grad' || gradIsDegree && word.toLowerCase() == 'grad') return '°';
   // Nobody asks for the one of the French king.
   if (_re('^pouces?\$').hasMatch(word)) return 'in';
   if (word == '€' || CalcUnits.byName(word) != null && word.toLowerCase() != 'euro') {

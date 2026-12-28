@@ -23,7 +23,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../utils/expression_preprocessing_utils.dart';
 import '../utils/latex_conversion_utils.dart';
-import '../utils/number_separators.dart' show commaIsDecimal;
+import '../utils/number_separators.dart' show commaIsDecimal, gradIsDegree;
+import '../utils/written_dates.dart' show monthFirst;
 import '../utils/result_style.dart';
 import 'calc/calc_evaluator.dart';
 import 'calc/calc_hint.dart';
@@ -343,6 +344,11 @@ class AppState extends ChangeNotifier {
     return const Locale('en');
   }
 
+  /// `05/12/2027` is in May for English in the United States.
+  bool get _monthFirst =>
+      _locale.languageCode == 'en' &&
+      deviceLocales().firstOrNull?.countryCode == 'US';
+
   SecondResult _secondResult = SecondResult.none;
 
   /// The form shown below each result.
@@ -545,6 +551,8 @@ class AppState extends ChangeNotifier {
               DigitGrouping.none;
       _decimalCommaChoice = _prefs!.getBool(_kDecimalComma);
       commaIsDecimal = _decimalComma;
+      gradIsDegree = _locale.languageCode == 'de';
+    monthFirst = _monthFirst;
       _secondResult =
           _named(SecondResult.values, _prefs!.getString(_kSecondResult)) ??
               SecondResult.none;
@@ -786,6 +794,8 @@ class AppState extends ChangeNotifier {
     if (_locale.languageCode == locale.languageCode) return;
     _locale = locale;
     commaIsDecimal = _decimalComma;
+    gradIsDegree = _locale.languageCode == 'de';
+    monthFirst = _monthFirst;
     _notify({AppStateDomain.appearance, AppStateDomain.settings});
   }
 

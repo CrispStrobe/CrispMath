@@ -345,7 +345,7 @@ const List<(String, String, String, String)> _definitions = [
   // Angle
   ('rad|radian|radians', 'radian', '1', 'sl'),
   ('°|deg|degree|degrees', 'degree', 'pi/180', ''),
-  ('grad|gon|gons|gradian|gradians|grads', 'gradian', 'pi/200', ''),
+  ('gon|gons|grad|gradian|gradians|grads', 'gradian', 'pi/200', ''),
   ('turn|turns|rev|revolution|revolutions', 'turn', '360 °', ''),
   ('arcmin|arcminute|arcminutes|′', 'arcminute', '1/60 °', ''),
   ('arcsec|arcsecond|arcseconds|″', 'arcsecond', '1/60 arcmin', ''),

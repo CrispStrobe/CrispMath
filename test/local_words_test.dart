@@ -4,6 +4,7 @@
 import 'package:crisp_math/engine/usual_units.dart';
 import 'package:crisp_math/utils/input_notation.dart';
 import 'package:crisp_math/utils/local_words.dart';
+import 'package:crisp_math/utils/number_separators.dart' show gradIsDegree;
 import 'package:crisp_math/utils/spoken_math.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -91,5 +92,16 @@ void main() {
     };
     cases.forEach((c, shown) =>
         expect(inUsualUnit(c.$1, c.$2), shown, reason: c.$1));
+  });
+
+  test('Grad is a degree in German, however it is written', () {
+    expect(readLocalWords('sin(30 grad)'), 'sin(30 grad)');
+    gradIsDegree = true;
+    addTearDown(() => gradIsDegree = false);
+    for (final typed in ['30 grad', '30 Grad', '30 GRAD']) {
+      expect(readLocalWords('sin($typed)'), contains('30°'), reason: typed);
+    }
+    expect(readLocalWords('100 gon to Grad'), '100 gon to °');
+    expect(readLocalWords('50 gon'), '50 gon');
   });
 }

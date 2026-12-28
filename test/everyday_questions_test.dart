@@ -777,4 +777,43 @@ void main() {
       expect(readQuestion(s, today: day), isNull, reason: s);
     }
   });
+
+  test('offers, unit prices and savings', () {
+    const cases = {
+      '3 for 2 at 4.50 €': '2 * 4.50 €',
+      '2.49 € for 400 g per kg': '2.49 € / (400 g) * 1 kg',
+      'price per 100g 1.19 € for 125 g': '1.19 € / (125 g) * 100 g',
+      '3.60 € für 12 Stück pro Stück': '3.60 € / 12',
+      '2.49 € for 400 g': '2.49 € / (400 g) to €/kg',
+      'save 50 € per month for 3 years': '50 € * 12 * 3',
+      '50 € per week for 6 months': '50 € * 52/12 * 6',
+      '5 Liter auf 100 km bei 1.75 €': '5 * 1.75 €',
+      '27 inch 16:9 width': '27 in * 16 / sqrt(16^2 + 9^2)',
+    };
+    cases.forEach((asked, formula) =>
+        expect(readQuestion(asked, today: day), formula, reason: asked));
+    for (final s in ['4 for 20 min', '2 for 3 at 4 €', '5 for 3']) {
+      expect(readQuestion(s, today: day), isNull, reason: s);
+    }
+  });
+
+  test('more and less by a percentage, twice and half', () {
+    final cases = {
+      '80 um 20% erhöht': '80 + 20%',
+      'um 20% erhöht 80': '80 + 20%',
+      '80 € um 15% reduziert': '80 € - 15%',
+      '200 decreased by 10%': '200 - 10%',
+      '15 ist 20% von': '15 / 20%',
+      '15 is 20% of what': '15 / 20%',
+      'doppelt so viel wie 45': '2 * 45',
+      'halb so viel wie 45 €': '45 € / 2',
+      'Quadrat von 12': '(12)^2',
+      '72 kg bei 180 cm BMI': 'bmi(72 kg, 180 cm)',
+      'wie alt 1990-05-12': '(today - 1990-05-12) to years',
+      'Satz des Pythagoras 3 4': readQuestion('hypotenuse 3 4', today: day)!,
+    };
+    cases.forEach((asked, formula) =>
+        expect(readQuestion(asked, today: day), formula, reason: asked));
+    expect(readQuestion('Münzwurf'), readQuestion('flip a coin'));
+  });
 }

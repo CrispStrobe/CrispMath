@@ -3063,6 +3063,7 @@ const Map<String, (String, String, String)> libraryTexts = {
   'hour': ('Stunde', 'heure', 'hora'),
   'day': ('Tag', 'jour', 'día'),
   'week': ('Woche', 'semaine', 'semana'),
+  'year': ('Jahr', 'an', 'año'),
   'fortnight': ('vierzehn Tage', 'quinzaine (14 jours)', 'quincena'),
   'Julian year': ('julianisches Jahr', 'année julienne', 'año juliano'),
   'mean month': ('mittlerer Monat', 'mois moyen', 'mes medio'),

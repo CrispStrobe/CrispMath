@@ -72,6 +72,10 @@ final _sequence = RegExp(
 /// Whether numbers are written `1.234,5` here. Set with the look of results.
 bool commaIsDecimal = false;
 
+/// Whether `30 grad` are degrees, as in German. Elsewhere it is the four
+/// hundredth part of a turn, which is written `gon` in results.
+bool gradIsDegree = false;
+
 /// `1.500 €` is fifteen hundred where a comma is the decimal separator. Prices
 /// of a litre have three decimals.
 final RegExp _pointedMoney = RegExp(

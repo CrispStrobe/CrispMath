@@ -19,7 +19,12 @@ List<String> _namesWithoutValue(NotepadLine line) =>
         ? const []
         : [
             for (final name in line.cachedFreeVars)
-              if (name.length > 1) name
+              // `Friday` has been found without a value for `weekday`, and in
+              // `13.2 in` it is a unit.
+              if (name.length > 1 &&
+                  RegExp('(?<!\\w|\\d )${RegExp.escape(name)}(?!\\w)')
+                      .hasMatch(line.cachedResult!))
+                name
           ];
 
 class _NotepadResultColumn extends StatelessWidget {
@@ -202,6 +207,7 @@ class _NotepadResultColumn extends StatelessWidget {
   // Also `5:00/km` and `750 g, 8.3% cheaper`
   static final _anglesInRow = RegExp(r'°, .*°, |^\d+:\d\d/|\d% [a-zäöü]+$');
 
+  static final _plainDate = RegExp(r'^\d{4}-\d\d-\d\d$');
   static final _amount = RegExp(r'^(?:-?\d+(?:\.\d+)?%|-?\d+(?:\.\d+)?(?:\s+[^\d\s=+*/^(-][^=+*^(]*)?|'
       r'-?\d+:\d\d(?::\d\d)?(?: \([\d-]+\))?|\d{4}-\d\d-\d\d(?:[T ][\d:]+)?)$');
 
@@ -238,9 +244,11 @@ class _NotepadResultColumn extends StatelessWidget {
     final style = TextStyle(fontSize: 16, color: color);
     // `Saturday, 26 December 2026` in the language of the app
     final day = DateTimeEvaluator.reusable(res);
-    final date = day == res ? null : DateTime.tryParse(day);
+    final date = day == res && !_plainDate.hasMatch(res)
+        ? null
+        : DateTime.tryParse(day);
     final english = Localizations.localeOf(context).languageCode == 'en';
-    final shown = date == null || english
+    final shown = date == null || english && day != res
         ? AppState().showResult(res)
         : MaterialLocalizations.of(context).formatFullDate(date);
     // Algebra as in a book, the same as in the calculator.

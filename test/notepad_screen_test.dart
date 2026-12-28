@@ -1399,13 +1399,42 @@ void main() {
       expect(find.text('4'), findsOneWidget);
       expect(find.text('3 €'), findsOneWidget);
       expect(find.text('10:00'), findsOneWidget);
-      expect(find.text('2026-12-25'), findsOneWidget);
+      expect(find.text('Friday, December 25, 2026'), findsOneWidget);
+      // A name that the answer does not need is no slip.
+      doc.lines.addAll([
+        NotepadLine(id: 'r6', source: 'weekday x', cachedResult: 'Friday')
+          ..cachedFreeVars = ['weekday'],
+        NotepadLine(id: 'r8', source: 'x + 5', cachedResult: '[3 in, 2 in]')
+          ..cachedFreeVars = ['in'],
+        NotepadLine(id: 'r7', source: 'rnet*2', cachedResult: '2*rnet')
+          ..cachedFreeVars = ['rnet'],
+      ]);
+      AppState().setNotepadDocument(doc);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('weekday'), findsOneWidget);
+      expect(find.textContaining('No value'), findsOneWidget);
+      expect(find.textContaining(RegExp('No value.*rnet')), findsOneWidget);
+      doc.lines.removeRange(doc.lines.length - 3, doc.lines.length);
 
       doc.lines.add(NotepadLine(
           id: 'r3', source: 'x*x/2', cachedResult: 'x^2/2'));
       AppState().setNotepadDocument(doc);
       await tester.pumpAndSettle();
       expect(find.byType(Math), findsOneWidget);
+    });
+
+    testWidgets('a formula with a letter can be drawn', (tester) async {
+      await _bootApp(tester, size: const Size(1280, 800));
+      await _gotoNotepad(tester);
+      final doc = AppState().notepadDocuments[AppState().currentNotepadDocId!]!;
+      doc.lines
+        ..clear()
+        ..add(NotepadLine(id: 'p1', source: 'x + 5', cachedResult: 'x + 5')
+          ..cachedFreeVars = ['x'])
+        ..add(NotepadLine(id: 'p2', source: '2 + 5', cachedResult: '7'));
+      AppState().setNotepadDocument(doc);
+      await tester.pumpAndSettle();
+      expect(find.byIcon(Icons.show_chart), findsNWidgets(2)); // and its tab
     });
 
     testWidgets('Round 113: cachedResult "true" renders a BooleanChip',
