@@ -444,7 +444,8 @@ ParsedNotepadLine classifyNotepadLine(
     final body = fznMatch.group(1) ?? '';
     return ParsedNotepadLine.flatzinc(body);
   }
-  final code = readLocalNumbers(_stripComment(source).trim());
+  final code =
+      closePlainBrackets(readLocalNumbers(_stripComment(source).trim()));
   // `solve for r: A = pi r^2`
   final label = asksToSolve(code) ? null : _labelOf(code);
   if (label != null && !_totalWords.containsKey(label.label.toLowerCase())) {

@@ -117,6 +117,9 @@ String readNotation(String source,
     Set<String> functions = const {},
     bool anyFunction = false}) {
   if (source.trim().isEmpty || source.length > 2000) return source;
+  if (definitionsThenQuestion(source) case final steps?) {
+    source = asOneExpression(steps);
+  }
   source = readNumberWords(source, known: known)
       // `drei Komma fünf`, `one point five`
       .replaceAllMapped(_spokenPoint, _pointed);

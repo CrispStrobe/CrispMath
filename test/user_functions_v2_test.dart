@@ -48,6 +48,26 @@ void main() {
   });
 
   group('UDF V2 expansion', () {
+    test('stored values in the body are put in, parameters win', () async {
+      final s = await _fresh();
+      s.userVariables['c'] = '2';
+      s.userVariables['x'] = '9';
+      s.setUserFunction(UserFunction(name: 'h', params: ['x'], body: 'c*x'));
+      expect(expand('h(4)', s), '((2)*(4))');
+      // A later value counts.
+      s.userVariables['c'] = '3';
+      expect(expand('h(4)', s), '((3)*(4))');
+      expect(expand('h(d)', s), '((3)*(d))');
+    });
+
+    test('a function that calls itself comes to an end', () async {
+      final s = await _fresh();
+      s.userVariables['c'] = '2';
+      s.setUserFunction(UserFunction(name: 'r', params: ['x'], body: 'c*r(x-1)'));
+      expect(expand('r(4)', s), contains('r('));
+      expect(ExpressionPreprocessingUtils.substituteVariables('r(4)', s), contains('r('));
+    });
+
     test('two-parameter call substitutes positionally', () async {
       final s = await _fresh();
       s.setUserFunction(UserFunction(

@@ -278,6 +278,19 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
   }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
+  testWidgets('definitions and a question in one line are done one by one',
+      (tester) async {
+    await open(tester);
+    await enter(tester, 'width = 5 km; width * 2');
+    await tester.pump(const Duration(seconds: 1));
+    expect(AppState().userVariables['width'], '5 km');
+    expect([for (final e in AppState().history.take(2)) e.expression],
+        ['width * 2', 'width = 5 km']);
+    expect(AppState().history.first.result, '10 km');
+    expect(editor(tester).text, isEmpty);
+    await tester.pump(const Duration(seconds: 2));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+
   testWidgets('a date is a date and no subtraction', (tester) async {
     await open(tester);
     await enter(tester, '2026-12-26');

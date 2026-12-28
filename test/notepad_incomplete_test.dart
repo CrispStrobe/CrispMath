@@ -52,10 +52,11 @@ void main() {
       '2 /',
       '2 ^',
       'x +',
-      '(3+4',
+      '(3+',
       '((',
       'sin(',
-      'sin(x',
+      'max(3',
+      'solve(x^2',
       'max(1,',
       '+',
       '.',
@@ -80,7 +81,9 @@ void main() {
   });
 
   group('finished lines still evaluate', () {
-    const complete = ['2 + 3', 'sin(x)', '(3+4)', 'x = 5', 'max(1, 2)'];
+    // A bracket that is only missing at the end is added, as in the calculator:
+    // a line has no Enter that would say that it is finished.
+    const complete = ['2 + 3', 'sin(x)', '(3+4)', 'x = 5', 'max(1, 2)', '(3+4', 'sin(x'];
 
     for (final src in complete) {
       test('"$src" reaches the dispatcher', () async {
