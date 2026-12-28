@@ -191,12 +191,25 @@ bool _isDay(String s, int i) {
   return before.contains('.') || after.contains('.');
 }
 
+final _length = RegExp(r'(?<![\w)|])\|\s*\(((?:\s*[-+]?[\w.]+\s*[,;])+\s*[-+]?[\w.]+\s*)\)\s*\|');
+
+/// `norm([3, 4])` for `|(3,4)|`, the length of a vector. With a decimal comma
+/// `(3,4)` is one number and `(3; 4)` or `(3, 4)` two.
+String readLengths(String source) => !source.contains('|')
+    ? source
+    : source.replaceAllMapped(
+        _length,
+        (m) => commaIsDecimal && RegExp(r'\d,\d').hasMatch(m[1]!)
+            ? m[0]!
+            : 'norm([${m[1]!.split(RegExp('[,;]')).map((n) => n.trim()).join(', ')}])');
+
 /// Reads the numbers of [source]. Commas that separate arguments or list
 /// items are left alone.
 NumberReading readNumbers(String source) {
   if (commaIsDecimal && source.contains('€')) {
     source = source.replaceAllMapped(_pointedMoney, (m) => m[0]!.replaceAll('.', ''));
   }
+  source = readLengths(source);
   if (!_worthALook.hasMatch(source)) return (text: source, problem: null);
   // `next number in 2,4,8,16`, `1,3,5,7,...`: a sequence, whose commas are
   // between its numbers.

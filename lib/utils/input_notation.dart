@@ -4,6 +4,7 @@
 // app calculates with: `d/dx x^2`, `∫x^2 dx`, `lim(x->0, f)`, `solve x^2 = 4`,
 // `x + y = 3, x - y = 1`, `10 choose 3`.
 
+import 'maths_questions.dart';
 import 'number_words.dart';
 import 'local_questions.dart';
 import 'everyday_questions.dart';
@@ -119,7 +120,8 @@ String readNotation(String source,
   source = readNumberWords(source, known: known)
       // `drei Komma fünf`, `one point five`
       .replaceAllMapped(_spokenPoint, _pointed);
-  source = readLocalQuestions(source, known: known);
+  source = readMathsQuestion(source, known: {...known, ...functions});
+  source = readPrintedSigns(readLocalQuestions(source, known: known));
   if (_differential(source.trim()) case final equation?) return equation;
   if (readPostfix(source, names: known) case final infix?) return infix;
   if (readGivenValues(source) case final asked?) return asked;

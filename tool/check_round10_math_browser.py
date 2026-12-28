@@ -99,7 +99,10 @@ async def check_modules(args):
                             item['lowerGeometry']=await table.bounding_box()
                             await page.screenshot(path=str(output/f'{name}-{width}-lower.png'))
                         else:
-                            await real_click(page,page.get_by_role('button',name='Solve',exact=True))
+                            # While the tabs slide, the one that leaves is still on the screen.
+                            solve = page.get_by_role('button',name='Solve',exact=True)
+                            await expect(solve).to_have_count(1)
+                            await real_click(page,solve)
                             header = page.get_by_text(re.compile(r'^Optimal: objective =')).first
                             await header.wait_for(state='attached',timeout=30000)
                             item['header']=await header.inner_text()
