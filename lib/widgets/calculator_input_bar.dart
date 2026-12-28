@@ -30,6 +30,7 @@ import 'angle_mode_button.dart';
 import 'calc_suggestions.dart';
 import 'latex_input_field.dart';
 import '../localization/workflow_localizations.dart';
+import 'one_line_paste.dart';
 
 // Explicitly opted-in debug-web browser probes only. Never log input text.
 @visibleForTesting
@@ -409,9 +410,11 @@ class CalculatorInputBarState extends State<CalculatorInputBar> {
           alignment: side,
           constraints: BoxConstraints(minHeight: stack ? 60 : 48),
           child: _plain
-              ? TextField(
+              ? OneLinePaste(
+                  child: TextField(
                   controller: _editor,
                   focusNode: _editorFocus,
+                  contextMenuBuilder: OneLinePaste.menu,
                   style: const TextStyle(fontSize: 22),
                   textAlign: textAlign,
                   autocorrect: false,
@@ -438,7 +441,7 @@ class CalculatorInputBarState extends State<CalculatorInputBar> {
                       hintStyle: TextStyle(
                           color: scheme.onSurfaceVariant
                               .withValues(alpha: 0.6))),
-                )
+                ))
               : GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: widget.onFieldTap,

@@ -149,10 +149,13 @@ String? _written(String s) {
   final far = _re(r'^(?:how far|distance|wie weit)(?: (?:do|can|would|will) (?:i|you|we) (?:get|go|travel|drive))? (?:at|with|mit|bei) (\d+(?:[.,]\d+)? ?(?:km/h|kmh|mph|m/s)) (?:in|for|during) (\d+(?:[.,]\d+)? ?[a-z]+)$').firstMatch(s);
   if (far != null) return '${far[1]!.replaceFirst('kmh', 'km/h')} * ${far[2]} to ${far[1]!.contains('mph') ? 'mi' : far[1]!.contains('m/s') ? 'm' : 'km'}';
   // `12345 in words`, `80 en toutes lettres`
-  final written = _re(r'^(?:(?:write|spell)(?: out)? )?(-?\d[\d.,]*) (?:(?:in|as|to) (words)|in (worten)|en (?:toutes )?(lettres)|en (letras|palabras))$').firstMatch(s) ??
+  final written = _re(r'^(?:(?:write|spell)(?: out)? )?(-?\d[\d.,]*(?:e\+?\d{1,2})?) (?:(?:in|as|to) (words)|in (worten)|en (?:toutes )?(lettres)|en (letras|palabras))$').firstMatch(s) ??
       _re(r'^spell(?: out)? (-?\d[\d.,]*)$').firstMatch(s);
   if (written != null) {
-    final number = readNumbers(written[1]!);
+    // `1e3`
+    final power = _re(r'^(-?\d+)e\+?(\d+)$').firstMatch(written[1]!);
+    final number = readNumbers(
+        power == null ? written[1]! : '${power[1]}${'0' * int.parse(power[2]!)}');
     String? asked(int i) => written.groupCount < i ? null : written[i];
     final words = number.problem != null
         ? null
@@ -773,6 +776,17 @@ String? _interest(String s) {
   const amount = r'([$€£]?\s?\d+(?:\.\d+)?(?:\s?(?:[$€£]|EUR|USD|GBP|CHF)(?![a-z]))?)';
   const rate = '$_number ?(?:%|percent|prozent)';
   const years = r'(\d+(?:\.\d+)?) ?(?:years?|yrs?|jahre?n?|ans|années|años)';
+  // `inflation 100 € 3% 10 years`: what costs 100 € now costs then.
+  final dearer = _re('^(?:inflation|teuerung|inflación)(?: (?:of|on|for|auf|von|für|sur|de|sobre))? $amount,?(?: (?:at|bei|mit|zu|à|al))? $rate,?(?: (?:for|over|in|after|über|nach|sur|pendant|en|durante))? $years\$')
+      .firstMatch(s);
+  final later = _re('^$amount (?:in|after|nach|dans|en) $years (?:at|with|bei|mit|avec|con) $rate (?:inflation|teuerung|d.inflation|de inflación)\$')
+      .firstMatch(s);
+  if (dearer != null || later != null) {
+    final (price, percent, time) = dearer != null
+        ? (dearer[1], dearer[2], dearer[3])
+        : (later![1], later[3], later[2]);
+    return '$price * (1 + $percent/100)^$time to 2 decimals';
+  }
   // `1000 at 5% for 10 years compounded monthly`
   final often = _re('^(?:(compound interest|interest)(?: (?:on|of))? )?$amount,? (?:at |with )?$rate,? (?:for |over )?$years,? '
           r'(?:compound(?:ed|ing) )?(annually|yearly|semi-?annually|quarterly|monthly|weekly|daily)$')

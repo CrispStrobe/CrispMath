@@ -325,6 +325,7 @@ class _PlaneViewState extends State<_PlaneView> {
                   intersections: [
                     for (final p in widget.intercepts) PointIntersection(p)
                   ],
+                  text: MediaQuery.textScalerOf(context),
                   ink: scheme.onSurface,
                   highlight: scheme.primary,
                 ),

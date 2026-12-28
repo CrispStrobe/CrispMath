@@ -364,6 +364,10 @@ const _ours = {
   'arsinh': 'asinh', 'arcosh': 'acosh', 'artanh': 'atanh',
   'arcsinh': 'asinh', 'arccosh': 'acosh', 'arctanh': 'atanh',
   'sen': 'sin', 'tg': 'tan', 'ctg': 'cot', 'arctg': 'atan', 'arcsen': 'asin',
+  'ggT': 'gcd', 'ggt': 'gcd', 'gcf': 'gcd', 'hcf': 'gcd', 'pgcd': 'gcd', 'mcd': 'gcd',
+  'kgV': 'lcm', 'kgv': 'lcm', 'ppcm': 'lcm', 'mcm': 'lcm',
+  'wurzel': 'sqrt', 'Wurzel': 'sqrt', 'racine': 'sqrt', 'raíz': 'sqrt', 'raiz': 'sqrt',
+  'betrag': 'abs', 'Betrag': 'abs',
 };
 final _otherNames = RegExp('(?<![A-Za-z_\\\\])(?:${_ours.keys.join('|')})(?=\\s*\\(|\\s+[\\dA-Za-z])');
 

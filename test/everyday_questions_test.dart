@@ -688,4 +688,45 @@ void main() {
     expect(writtenDefinition('volume of sphere r = 3'), isNull);
     expect(writtenDefinition('volume tank = 5')?.name, 'volume tank');
   });
+
+  test('prices, bills and pictures in more words', () {
+    answers({
+      'inflation 100 € 3% 10 years': '134.39 EUR',
+      '100 € in 10 years at 3% inflation': '134.39 EUR',
+      'inflation of \$1000 at 2.5% over 20 years': '1638.62 USD',
+      '45 € split between 4 people': '11.25 EUR',
+      '3 people split 90 €': '30 EUR',
+      'discount 20% on 80 €': '64 EUR',
+      'resize 4000x3000 to width 800': '600',
+      '4000x3000 to height 600': '800',
+      '27 inch 2560x1440 ppi': '108.8',
+      'sum of squares 3 4 5': '50',
+      'sum of squares 1 to 10': '385',
+    });
+    expect(readQuestion('1e3 in words', today: day), '"one thousand"');
+  });
+
+  test('sizes of files, feet and inches, times', () {
+    answers({
+      '500 mb + 1 gb': '1500 MB',
+      '3 gb / 50 mbit/s': '480 s',
+      // Beside a pressure it is a millibar.
+      '1013 mb to hPa': '1013 hPa',
+      '6\'2" + 3"': '6 ft + 5 in',
+      '6\'2" + 3" to cm': '195.58 cm',
+      '0.5" + 1"': '1.5 in',
+      'pace 10 km 52:30': '5:15/km',
+      'sum 1..100': '5050',
+      'summe 1...10': '55',
+    });
+    expect(answer('now + 3h'), answer('now + 3 h'));
+    expect(answer('now - 1h30'), answer('now - 90 min'));
+  });
+
+  test('functions by their names in other languages', () {
+    answers({
+      'kgV(4,6,10)': '60', 'ggT(12,18)': '6', 'pgcd(12, 18)': '6',
+      'wurzel(16)': '4', 'betrag(-5)': '5',
+    });
+  });
 }

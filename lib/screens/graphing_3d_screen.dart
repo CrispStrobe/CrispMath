@@ -229,6 +229,7 @@ class _Graphing3DScreenState extends State<Graphing3DScreen> {
               elevation: _elevation,
               zoom: _zoom,
               dark: theme.brightness == Brightness.dark,
+              text: MediaQuery.textScalerOf(context),
             ),
             size: Size.infinite,
           ),
@@ -245,6 +246,7 @@ class _Surface3DPainter extends CustomPainter {
   final double elevation;
   final double zoom;
   final bool dark;
+  final TextScaler text;
 
   _Surface3DPainter({
     required this.zs,
@@ -253,6 +255,7 @@ class _Surface3DPainter extends CustomPainter {
     required this.elevation,
     required this.zoom,
     required this.dark,
+    required this.text,
   });
 
   @override
@@ -315,7 +318,7 @@ class _Surface3DPainter extends CustomPainter {
           Paint()
             ..strokeWidth = 1.2
             ..color = color);
-      paintAxisName(canvas, name, origin, to, ink);
+      paintAxisName(canvas, name, origin, to, ink, text);
     }
 
     // Pre-project all grid points to screen coordinates.
@@ -362,6 +365,7 @@ class _Surface3DPainter extends CustomPainter {
 
     // Tiny legend in the corner.
     final tp = TextPainter(
+      textScaler: text,
       textDirection: TextDirection.ltr,
       text: TextSpan(
         text: showLocalValues(
@@ -380,5 +384,6 @@ class _Surface3DPainter extends CustomPainter {
       old.elevation != elevation ||
       old.zoom != zoom ||
       old.dark != dark ||
+      old.text != text ||
       !identical(old.zs, zs);
 }

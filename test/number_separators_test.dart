@@ -12,6 +12,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test('one number has no median: a list without spaces', () {
+    for (final s in ['median of 3,1,2', 'average of 10,20,300', 'Mittelwert von 1,2']) {
+      expect(readNumbers(s), (text: s, problem: null));
+    }
+    expect(readNumbers('half of 1,234,567').text, 'half of 1234567');
+  });
+
   test('clear numbers are rewritten with a decimal point', () {
     const cases = {
       '1.234,5*2': '1234.5*2',

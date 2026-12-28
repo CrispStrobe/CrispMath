@@ -67,6 +67,8 @@ import 'package:image_picker/image_picker.dart';
 import '../engine/notepad_templates.dart';
 import '../engine/notepad_undo.dart' as undo;
 import '../localization/app_localizations.dart';
+import '../utils/maths_questions.dart' show definitionsOnly;
+import '../utils/pasted_rows.dart';
 import '../utils/result_latex.dart';
 import '../utils/result_style.dart';
 import '../utils/error_formatter.dart';
@@ -448,6 +450,22 @@ class NotepadScreenState extends State<NotepadScreen> {
   void _onLineEdited(NotepadDocument doc, NotepadLine line, String value,
       [int? knownIndex]) {
     if (line.source == value) return;
+    // A line break is in the text after Shift+Enter, after Enter of a keyboard
+    // on the screen, and in a pasted list.
+    if (rowsOf(value, before: line.source) case final rows?) {
+      final enter = value.replaceFirst('\n', '') == line.source;
+      if (!enter) {
+        final at = _controllers[line.id]?.selection.extentOffset ?? -1;
+        _toRows(doc, line, rows, behind: at < 0 ? 0 : value.length - at);
+        return;
+      }
+      if (!HardwareKeyboard.instance.isShiftPressed) {
+        // As with the key: whatever stands behind the cursor stays.
+        _syncControllersFor(doc, overwriteFocused: true);
+        _insertLineAfter(doc, knownIndex ?? doc.lines.indexOf(line));
+        return;
+      }
+    }
     _dismissPendingLineUndo(doc);
     final prev = line.source;
     final index = knownIndex ?? doc.lines.indexOf(line);
@@ -514,9 +532,63 @@ class NotepadScreenState extends State<NotepadScreen> {
     });
   }
 
+  /// [line] becomes [rows], in one step of undo. The cursor goes into the last
+  /// one, before the [behind] characters that stood behind it.
+  void _toRows(NotepadDocument doc, NotepadLine line, List<String> rows,
+      {int behind = 0}) {
+    _dismissPendingLineUndo(doc);
+    final index = doc.lines.indexOf(line);
+    if (index < 0) return;
+    final steps = [
+      if (line.source != rows.first)
+        undo.UndoOp(
+          kind: undo.UndoOpKind.edit,
+          index: index,
+          lineId: line.id,
+          previousValue: line.source,
+          newValue: rows.first,
+        ),
+    ];
+    line
+      ..source = rows.first
+      ..cachedResult = null
+      ..resultEvidence = null
+      ..cachedError = null
+      ..cachedFreeVars = [];
+    for (final (i, row) in rows.skip(1).indexed) {
+      final added = NotepadLine.fresh(source: row);
+      doc.lines.insert(index + 1 + i, added);
+      steps.add(undo.UndoOp(
+        kind: undo.UndoOpKind.insert,
+        index: index + 1 + i,
+        lineId: added.id,
+        newValue: row,
+      ));
+    }
+    if (steps.isNotEmpty) {
+      _undoFor(doc).record(undo.UndoOp(
+          kind: undo.UndoOpKind.group, index: index, steps: steps));
+    }
+    _syncControllersFor(doc, overwriteFocused: true);
+    _persistDoc(doc);
+    _scheduleFullRecalc(doc);
+    final last = doc.lines[index + rows.length - 1];
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _currentDoc?.id != doc.id) return;
+      _controllers[last.id]?.selection = TextSelection.collapsed(
+          offset: (last.source.length - behind).clamp(0, last.source.length));
+      _focusNodes[last.id]?.requestFocus();
+      _scrollToLineId(last.id);
+    });
+  }
+
   /// Enter in a row: insert an empty row directly below [index] and move the
-  /// keyboard focus into it.
+  /// keyboard focus into it. `a = 5; b = 6` gets a row for each value.
   void _insertLineAfter(NotepadDocument doc, int index) {
+    if (index >= 0 && index < doc.lines.length) {
+      final rows = definitionsOnly(doc.lines[index].source);
+      if (rows != null) return _toRows(doc, doc.lines[index], [...rows, '']);
+    }
     _dismissPendingLineUndo(doc);
     final at = (index + 1).clamp(0, doc.lines.length);
     final line = NotepadLine.fresh(source: '');

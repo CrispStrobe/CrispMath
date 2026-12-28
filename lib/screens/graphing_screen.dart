@@ -444,7 +444,7 @@ class GraphingScreenState extends State<GraphingScreen>
                   title: Text('${name[0].toUpperCase()}${name.substring(1)}'))),
       ],
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 12, 4, 12),
+        padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1907,6 +1907,7 @@ class GraphingScreenState extends State<GraphingScreen>
                                 getColorForFunction: graphFunctionColor,
                                 ink: Theme.of(context).colorScheme.onSurface,
                                 paper: Theme.of(context).colorScheme.surface,
+                                text: MediaQuery.textScalerOf(context),
                                 showAnnotations: _showAnnotations,
                                 parameters: {
                                   for (final i in plotted.keys)
@@ -2408,6 +2409,9 @@ class GraphPainter extends CustomPainter {
   /// Grid, axes and numbers are shades of [ink] on [paper].
   final Color ink, paper;
 
+  /// The numbers grow with the text of the app.
+  final TextScaler text;
+
   GraphPainter({
     this.samples = const GraphSamples(),
     this.tracePoint,
@@ -2437,6 +2441,7 @@ class GraphPainter extends CustomPainter {
     this.specialColor = const Color(0xFF26A69A),
     this.ink = Colors.white,
     this.paper = Colors.black,
+    this.text = TextScaler.noScaling,
   });
 
   GraphPainter withSamples(GraphSamples geometry,
@@ -2472,6 +2477,7 @@ class GraphPainter extends CustomPainter {
         vfU: vfU,
         vfV: vfV,
         specialColor: specialColor,
+        text: text,
         ink: ink,
         paper: paper,
       );
@@ -2638,7 +2644,8 @@ class GraphPainter extends CustomPainter {
     double centerY,
     double unit,
   ) {
-    final textPainter = TextPainter(textDirection: TextDirection.ltr);
+    final textPainter =
+        TextPainter(textDirection: TextDirection.ltr, textScaler: text);
     // Every number has a border of paper around it.
     final border = TextStyle(
         fontSize: 11,
@@ -2807,7 +2814,8 @@ class GraphPainter extends CustomPainter {
       }
     }
 
-    final text = TextPainter(textDirection: TextDirection.ltr);
+    final text =
+        TextPainter(textDirection: TextDirection.ltr, textScaler: this.text);
     for (final p in shape.points) {
       final o = at(p);
       if (!(Offset.zero & size).contains(o)) continue;
@@ -2856,7 +2864,7 @@ class GraphPainter extends CustomPainter {
       ..strokeWidth = 2.0
       ..style = PaintingStyle.stroke;
 
-    final tp = TextPainter(textDirection: TextDirection.ltr);
+    final tp = TextPainter(textDirection: TextDirection.ltr, textScaler: text);
 
     void drawMarker(double mx, double my, String label, bool shown) {
       final sx = centerX + mx * unit;
@@ -3014,6 +3022,7 @@ class GraphPainter extends CustomPainter {
         !identical(oldDelegate.samples, samples) ||
         oldDelegate.ink != ink ||
         oldDelegate.paper != paper ||
+        oldDelegate.text != text ||
         oldDelegate.scale != scale ||
         oldDelegate.yRatio != yRatio ||
         oldDelegate.offset != offset ||
@@ -3384,6 +3393,7 @@ class _SampledGraphState extends State<_SampledGraph> {
                   fontSize: 14,
                   backgroundColor: painter.paper.withValues(alpha: 0.8))),
           textDirection: direction,
+          textScaler: painter.text,
           maxLines: 1,
           ellipsis: '…')
         ..layout(maxWidth: math.max(40, size.width - 36));

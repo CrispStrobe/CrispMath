@@ -38,11 +38,15 @@ class Scene3DPainter extends CustomPainter {
   /// meet.
   final Color ink, highlight;
 
+  /// The names of the axes grow with the text of the app.
+  final TextScaler text;
+
   Scene3DPainter({
     required this.scene,
     this.intersections = const [],
     this.ink = Colors.white,
     this.highlight = kIntersectionColor,
+    this.text = TextScaler.noScaling,
   });
 
   @override
@@ -120,9 +124,9 @@ class Scene3DPainter extends CustomPainter {
     paint.color = Colors.blue;
     canvas.drawLine(project(0, 0, -r), project(0, 0, r), paint);
     final origin = project(0, 0, 0);
-    paintAxisName(canvas, 'x', origin, project(r, 0, 0), ink);
-    paintAxisName(canvas, 'y', origin, project(0, r, 0), ink);
-    paintAxisName(canvas, 'z', origin, project(0, 0, r), ink);
+    paintAxisName(canvas, 'x', origin, project(r, 0, 0), ink, text);
+    paintAxisName(canvas, 'y', origin, project(0, r, 0), ink, text);
+    paintAxisName(canvas, 'z', origin, project(0, 0, r), ink, text);
   }
 
   // ----------------------------------------------------------------
@@ -725,6 +729,7 @@ class Scene3DPainter extends CustomPainter {
   bool shouldRepaint(covariant Scene3DPainter old) =>
       old.scene != scene ||
       old.ink != ink ||
+      old.text != text ||
       old.highlight != highlight ||
       old.intersections != intersections ||
       old.scene.azimuth != scene.azimuth ||

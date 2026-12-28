@@ -38,6 +38,12 @@ const _day = r'(0?[1-9]|[12]\d|3[01])\.\s?(0?[1-9]|1[0-2])\.\s?(\d{4})';
 final _dayMinusDay = RegExp('^\\s*$_day\\s*[-–−]\\s*$_day\\s*\$');
 final _blank = RegExp(r'(?<![\w?_□])(?:\?|_+|□)(?![\w?_□])');
 final _bits = _re(r'(?<=\d\s?|\b(?:in|to|as)\s)([kmg])bits?(?=\b)');
+final _bytes = _re(r'(?<=\d\s?|\b(?:in|to|as)\s)([kmgt])b(?![\w.])');
+final _pressure = _re(r'\b(?:[kmh]?pa|m?bar|atm|mmhg|psi|torr)\b');
+final _later = _re(r'^\s*(?:now|jetzt|maintenant|ahora)\s*([+−-])\s*(\d+(?:\.\d+)?)\s*(h|min|s)(?:\s*(\d+)\s*(?:min|m)?)?\s*$');
+final _dotted = _re('^\\s*(sum|product|summe|produkt|somme|produit|suma|producto)\\s+(?:$_of\\s+)?(\\d+)\\s*(?:\\.{2,3}|…)\\s*(\\d+)\\s*\$');
+final _pace = _re(r'^\s*(?:pace|tempo|allure|ritmo)\s+(\d[\d.]*\s*(?:km|mi|miles?))\s+(\d{1,2}(?::\d\d){1,2})\s*$');
+final _inches = RegExp(r'''^\s*(?=.*\d\s*["″].*[+\-*/]|.*[+\-*/].*\d\s*["″]|.*['′].*[+\-*/])[\d\s.+\-*/()'"′″]+(?:\s+(?:to|in|as)\s+\w+)?\s*$''');
 final _sorted = _re(r'^\s*(?:sort|sortiere|trier|ordenar)\s*(?:\(|\s)\s*'
     r'(-?\d+(?:\.\d+)?(?:(?:\s*[,;]\s*|\s+)-?\d+(?:\.\d+)?)+)\s*\)?\s*$');
 final _over = _re(r'^\s*(-?\d+(?:\.\d+)?)\s+over\s+(\d+(?:\.\d+)?)\s*$');
@@ -90,6 +96,32 @@ String readMathsQuestion(String source, {Set<String> known = const {}}) {
   }
   source = source.replaceAll(_seaMile, 'nmi').replaceAllMapped(_bits,
       (m) => '${const {'k': 'k', 'm': 'M', 'g': 'G'}[m[1]!.toLowerCase()]}bit');
+  // `500 mb + 1 gb`; beside a pressure `mb` is a millibar.
+  source = source.replaceAllMapped(_bytes, (m) {
+    final kilo = m[1]!.toLowerCase();
+    if (known.contains(m[0])) return m[0]!;
+    if (_pressure.hasMatch(source)) return kilo == 'm' ? 'mbar' : m[0]!;
+    return '${kilo == 'k' ? 'k' : kilo.toUpperCase()}B';
+  });
+  if (_later.firstMatch(source) case final m?) {
+    final sign = m[1] == '+' ? '+' : '-';
+    return 'now $sign ${m[2]} ${m[3]!.toLowerCase()}'
+        '${m[4] == null ? '' : ' $sign ${m[4]} min'}';
+  }
+  if (_dotted.firstMatch(source) case final m?) {
+    return '${m[1]} from ${m[2]} to ${m[3]}';
+  }
+  if (_pace.firstMatch(source) case final m?) return '${m[1]} in ${m[2]}';
+  // `6'2" + 3"`
+  if (_inches.hasMatch(source)) {
+    // The answer is in feet and inches as well.
+    final both = source.contains(RegExp("['′]")) && !source.contains(RegExp('[a-z*/]'));
+    return '$source${both ? ' to ft + in' : ''}'
+        .replaceAllMapped(RegExp(r'''(\d+)\s*['′]\s*(\d+(?:\.\d+)?)\s*["″]'''),
+            (m) => '(${m[1]} ft + ${m[2]} in)')
+        .replaceAllMapped(RegExp(r'''(\d)\s*['′]'''), (m) => '${m[1]} ft')
+        .replaceAllMapped(RegExp(r'(\d)\s*["″]'), (m) => '${m[1]} in');
+  }
   if (_sorted.firstMatch(source) case final m? when !known.contains('sort')) {
     return 'sort([${m[1]!.trim().split(RegExp(r'\s*[,;]\s*|\s+')).join(', ')}])';
   }
@@ -187,6 +219,19 @@ final _definition = RegExp(r'^\s*[A-Za-z]\w*\s*(?:\(\s*[A-Za-z]\w*(?:\s*,\s*[A-Z
 /// `x = 5; x^2`: the definitions and, last, what is asked. Null for anything
 /// else, such as `a = 5; b = 6` or two equations.
 List<String>? definitionsThenQuestion(String source) {
+  final parts = _steps(source);
+  if (parts == null || parts.last.contains(RegExp('[=<>]'))) return null;
+  return parts.take(parts.length - 1).every(_definition.hasMatch) ? parts : null;
+}
+
+/// `a = 5; b = 6`, where nothing is asked. Null for two equations.
+List<String>? definitionsOnly(String source) {
+  final parts = _steps(source);
+  return parts != null && parts.every(_definition.hasMatch) ? parts : null;
+}
+
+/// What stands between the semicolons outside of brackets
+List<String>? _steps(String source) {
   if (!source.contains(';') || !source.contains('=') || source.contains('"')) return null;
   final parts = <String>[];
   var depth = 0, start = 0;
@@ -200,8 +245,7 @@ List<String>? definitionsThenQuestion(String source) {
     }
   }
   parts.add(source.substring(start).trim());
-  if (parts.length < 2 || parts.last.isEmpty || parts.last.contains(RegExp('[=<>]'))) return null;
-  return parts.take(parts.length - 1).every(_definition.hasMatch) ? parts : null;
+  return parts.length < 2 || parts.last.isEmpty ? null : parts;
 }
 
 final _function = RegExp(r'^\s*([A-Za-z]\w*)\s*\(([^()]*)\)\s*:?=\s*(.+)$');

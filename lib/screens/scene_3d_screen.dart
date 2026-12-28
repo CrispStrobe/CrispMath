@@ -450,6 +450,7 @@ class _Scene3DScreenState extends State<Scene3DScreen> {
             painter: Scene3DPainter(
               scene: scene,
               intersections: intersections,
+              text: MediaQuery.textScalerOf(context),
               ink: Theme.of(context).colorScheme.onSurface,
               highlight: Theme.of(context).brightness == Brightness.dark
                   ? kIntersectionColor
