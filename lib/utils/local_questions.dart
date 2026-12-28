@@ -11,7 +11,7 @@ RegExp _re(String p) => RegExp(p, caseSensitive: false);
 const _n = r'\d+(?:[.,]\d+)?';
 const _people = '(?:personen|person|leute|freunde|kinder|gäste|teile|köpfe)';
 
-final _worthALook = _re(r'\d\s?\.\s?\d{1,2}\.|\d/\d|elevad[oa]|raised|(?:divided|geteilt|divisé|dividido) |entre|quel|quelle|what|how|was|(?:at|@|à|a|zu|al) [€$£\d]|share|teilen|partagent|interest|zinsen|intérêts|weniger|less|mwst|ust|mehrwertsteuer|tva|iva|vat|tax|\b(?:in in|mois|mes(?:es)?|an|año|jours?|día|semaine|semana|heure|hora|partagé|repartid[oa]|dividid[oa]|degrés?|grados?|moyenne|media|promedio|pgcd|ppcm|mcd|mcm|c|durch|auf|el|tl|grad|degrees?|ttc|ht|iva|hors|to|a|à|uhr|esslöffel|teelöffel|cucharad(?:it)?as?|cuill[eè]res?|bis|monat|monate?n?|jahr|jahre?n?|tag|woche|ggt|kgv|gcd|lcm|'
+final _worthALook = _re(r'half past|quarter (?:past|to)|\bhour|stunde|\d (?:in|en|as) (?:%|p)|\d\.\d+ ?x ?\d|what time|time until|zeit bis|lange bis|temps jusqu|tiempo hasta|heure (?:sera|dans)|wie spät|(?:per|pro|par|al) (?:month|monat|mois|mes) |^split|\d of \d|\d (?:von|sur) \d|% off|ttc|\bht\b|brutto|gross|\d\s?\.\s?\d{1,2}\.|\d/\d|elevad[oa]|raised|(?:divided|geteilt|divisé|dividido) |entre|quel|quelle|what|how|was|(?:at|@|à|a|zu|al) [€$£\d]|share|teilen|partagent|interest|zinsen|intérêts|weniger|less|mwst|ust|mehrwertsteuer|tva|iva|vat|tax|\b(?:in in|mois|mes(?:es)?|an|año|jours?|día|semaine|semana|heure|hora|partagé|repartid[oa]|dividid[oa]|degrés?|grados?|moyenne|media|promedio|pgcd|ppcm|mcd|mcm|c|durch|auf|el|tl|grad|degrees?|ttc|ht|iva|hors|to|a|à|uhr|esslöffel|teelöffel|cucharad(?:it)?as?|cuill[eè]res?|bis|monat|monate?n?|jahr|jahre?n?|tag|woche|ggt|kgv|gcd|lcm|'
     r'mittelwert|durchschnitt|notendurchschnitt|notenschnitt|schnitt|kubikwurzel|prozent|für|for|pour|por|pfund|pfd)\b|\d,\d|für|\dh\d|[^\W\d]{3,} (?:in|to|en|nach) |\d ?h? à \d');
 
 const _spans = {
@@ -84,8 +84,55 @@ final _taxOf = _re('^\\s*$_vat\\s+(?:of|on|von|auf|für|de|sur|sobre)\\s+$_sum,?
 final _rateOf = _re('^\\s*($_n)\\s?%\\s+$_vat\\s+(?:von|de|für|for|para|pour)\\s+$_sum\\s*\$');
 final _interest = _re('^\\s*($_n)\\s?%\\s+(?:interest|zinsen|(?:d\'|de\\s+)?intérêts?|de\\s+interés|interés)\\s+(?:on|auf|sur|sobre)\\s+$_sum\\s+(?:for|over|für|über|pour|sur|pendant|durante|por|en)\\s+(\\d+)\\s+(?:years?|jahre?|ans?|años?)\\s*\$');
 
+final _yearly = _re('^\\s*((?:[\$€£]\\s?)?$_n\\s?(?:[€£\$]|EUR|USD|GBP|CHF)?)\\s*(?:per|pro|par|al|im|/)\\s*(month|monat|mois|mes|week|woche|semaine|semana)\\s+(?:per|a|pro|im|par|al|por)\\s+(?:year|jahr|an|año)\\s*\$');
+final _part = _re('^\\s*($_n)\\s+(?:(?:of|von|sur)\\s+($_n)\\s?(?:€|EUR|\\\$|£)|von\\s+($_n))\\s*\$');
+final _change = _re('^\\s*($_n)\\s+(?:to|auf|à|a)\\s+($_n)\\s+(?:in|en|as)\\s+(?:%|percent|prozent|pourcentage|porcentaje)\\s*\$');
+final _sides = _re('^\\s*(\\d+[.,]\\d+)\\s?[x×]\\s?($_n)(?:\\s?[x×]\\s?($_n))?\\s?(m|cm|mm|ft|in)\\s*\$');
+final _until = _re("^\\s*(?:time|how\\s+long|zeit|wie\\s+lange|combien\\s+de\\s+temps|temps|tiempo|cuánto)(?:\\s+(?:is\\s+it|noch|falta|left))?\\s+(?:until|till|bis(?:\\s+um)?|jusqu'?à|hasta(?:\\s+las?)?)\\s+([01]?\\d|2[0-3])(?::([0-5]\\d))?\\s*(am|pm|uhr|h)?\\s*\\??\$");
+final _later = _re("^\\s*(?:what\\s+time\\s+(?:is\\s+it|will\\s+it\\s+be)|wie\\s+spät\\s+ist\\s+es|quelle\\s+heure\\s+(?:sera-t-il|est-il)|qué\\s+hora\\s+(?:será|es))\\s+(?:in|dans|en)\\s+(\\d.*?)\\s*\\??\$");
+final _splitWays = _re('^\\s*split\\s+$_sum\\s+(\\d+)\\s+ways?(?:\\s+(?:with|plus|and)\\s+($_n)\\s?%(?:\\s+tip)?)?\\s*\$');
+final _untaxed = _re('^\\s*$_sum\\s+(?:(ttc|brutto|gross)\\s+(?:en|in|to)\\s+(?:ht|netto|net)|(?:ht|netto|net)\\s+(?:en|in|to)\\s+(?:ttc|brutto|gross)),?\\s+(?:(?:at|à|bei|mit)\\s+)?($_n)\\s?%(?:\\s+$_vat)?\\s*\$');
+final _offNamed = _re('^(\\s*$_n\\s?%\\s+off\\s+(?:[\$€£]\\s?$_n|$_n\\s?[€£\$]))\\s+(?!and|plus|minus|with|to|in|per|then|x)[a-z]+\\s*\$');
+final _spokenClock = _re(r'\b(half|quarter)\s+(past|to)\s+(1[0-2]|[1-9])(?=\s*(?:am|pm|$|to|until|till|-|\+))');
+
+/// `8:30` for `half past 8`, `4:45` for `quarter to 5`
+String _clocks(String s) => s.replaceAllMapped(_spokenClock, (m) {
+      final hour = int.parse(m[3]!);
+      if (m[2]!.toLowerCase() == 'past') {
+        return '$hour:${m[1]!.toLowerCase() == 'half' ? 30 : 15}';
+      }
+      return m[1]!.toLowerCase() == 'half' ? m[0]! : '${hour == 1 ? 12 : hour - 1}:45';
+    });
+
 /// Dates without a year, questions about money and powers in words.
 String? _asked(String s) {
+  if (_yearly.firstMatch(s) case final m?) {
+    return '${m[1]} * ${m[2]!.toLowerCase().startsWith('m') ? 12 : 52}';
+  }
+  if (_part.firstMatch(s) case final m?) return '${m[1]}/${m[2] ?? m[3]} to %';
+  if (_change.firstMatch(s) case final m?) return '(${m[2]}/${m[1]} - 1) to %';
+  // `3 x 1.8 m` may be three boards, `2.5 x 1.8 m` is an area.
+  if (_sides.firstMatch(s) case final m?) {
+    return [m[1], m[2], if (m[3] != null) m[3]].map((n) => '$n ${m[4]}').join(' * ');
+  }
+  if (_until.firstMatch(s) case final m?
+      when m[2] != null || m[3] != null) {
+    final now = DateTime.now(), half = m[3]?.toLowerCase();
+    final hour = int.parse(m[1]!) % (half == 'am' || half == 'pm' ? 12 : 24) + (half == 'pm' ? 12 : 0);
+    final left = (hour * 60 + int.parse(m[2] ?? '0') - now.hour * 60 - now.minute) % 1440;
+    return left < 60 ? '$left min' : '${left ~/ 60} h ${left % 60} min';
+  }
+  if (_later.firstMatch(s) case final m?) {
+    final now = DateTime.now();
+    return '${now.hour}:${'${now.minute}'.padLeft(2, '0')} + ${m[1]}';
+  }
+  if (_splitWays.firstMatch(s) case final m?) {
+    return m[3] == null ? '${m[1]} / ${m[2]}' : '(${m[1]} + ${m[3]}%) / ${m[2]}';
+  }
+  if (_untaxed.firstMatch(s) case final m?) {
+    return m[2] != null ? '${m[1]} / (1 + ${m[3]}%)' : '${m[1]} + ${m[3]}%';
+  }
+  if (_offNamed.firstMatch(s) case final m?) return m[1]!;
   if (_friendsShare.firstMatch(s) case final m?) return '${m[2]} / ${m[1]}';
   if (_taxOf.firstMatch(s) case final m?) return '${m[2]}% of ${m[1]}';
   if (_rateOf.firstMatch(s) case final m?) return '${m[1]}% of ${m[2]}';
@@ -127,11 +174,13 @@ String readLocalQuestions(String source, {Set<String> known = const {}}) {
                 : m[0]!)
         .replaceAll(_commaMoney, '.');
   }
-  s = _shortDays(s)
+  s = _shortDays(_clocks(s))
       .replaceFirst(_asks, '')
       .replaceAll(_raised, '^')
       .replaceAllMapped(_raisedTo, (m) => m[1]!.toLowerCase() == 'cubo' ? '^3' : '^2')
       .replaceAll(_sharedMoney, ' / ')
+      .replaceAll(_re(r'(?<=\d\s?)miles?\s+(?:per|an)\s+hour\b'), 'mph')
+      .replaceAll(_re(r'(?<=\d\s?)(?:km|kilomet(?:er|re)s?|kilómetros?|kilomètres?)\s+(?:per\s+hour|pro\s+stunde|par\s+heure|à\s+l.heure|por\s+hora)\b'), 'km/h')
       .replaceAll(_re(r'(?<=\d)\s+(?:weniger|less)\s+(?=\d)'), ' - ');
   if (_asked(s) case final asked?) return asked;
   // `Notendurchschnitt 1,3 2,0 2,7`, `Mittelwert 3, 5, 10`

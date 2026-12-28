@@ -25,6 +25,9 @@
 - Under `1.000 + 2.500` = 3,5 stands `War 1000 + 2500 gemeint?`; what is stored is not read anew.
 - `2 elevado a 10` was 20 instead of 1024. `87,50 € geteilt durch 5`, `19% MwSt von 250 €`, `Tage bis 24.12.`,
   `3 Äpfel à 0,50 €`, `5 Freunde teilen 80 €` and their like in English, French and Spanish.
+- `850 € per month per year` was 70.83 €/month² and `20 of 60 €` 1200 €; they are 10200 € and 33.3%.
+  `half past 8 to 5pm`, `time until 17:30`, `what time is it in 5 hours`, `80 auf 100 in Prozent`,
+  `120 € TTC en HT 20%`, `split 120 € 3 ways with 15% tip`, and `2.5 x 1.8 m` is an area.
 - `3 weeks + 2 days` is 23 days in the calculator too and not 3.2857 weeks.
 - Results say `361 Tage`, `1159,92 € pro Monat` and `wahr` in the language of the app, `1.5 days` instead of `1.5 d`.
 - Light or dark as the device, until one is chosen.

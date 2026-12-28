@@ -20,12 +20,13 @@ void main() {
       'sales / budget - 1 in %': 'sales / budget - 1 to %',
       'pace = 5:30 min/km': 'pace = 5.5 min/km',
       '10 km at 5:30 min/km': '10 km * 5.5 min/km',
+      '80 km per hour': '80 km/h',
     };
     cases.forEach((typed, read) =>
         expect(readNotation(typed).replaceAll('€ *', '€*'), read, reason: typed));
     // Units keep their place, in whatever case they are written.
     for (final s in [
-      '60 W * 5 h * 0.32 €/kWh', '15 €/m^2', '80 km per hour', '3 €/GB', //
+      '60 W * 5 h * 0.32 €/kWh', '15 €/m^2', '80 km/h', '3 €/GB', //
       '2 mg/ml', '5 €/month', '3 in + 2 cm',
     ]) {
       expect(readNotation(s), s);

@@ -153,6 +153,30 @@ void main() {
     }
   });
 
+  test('shares, sides and clocks', () {
+    const cases = {
+      '15 of 60 €': '25%', '45 von 60': '75%', //
+      '80 auf 100 in Prozent': '25%', '80 to 60 in %': '-25%',
+      '850 € per month per year': '10200 EUR',
+      '2.5 x 1.8 m': '4.5 m²', '3 x 1.8 m': '5.4 m',
+      '20% off 60 € shoes': '48 EUR',
+      'split 120 € 3 ways with 15% tip': '46 EUR',
+      '120 € TTC en HT 20%': '100 EUR',
+      '100 € netto in brutto 19%': '119 EUR',
+      'half past 8 to 5pm': '8:30', 'quarter to 5 - half past 1': '3:15',
+      '60 miles per hour': '60 mph',
+    };
+    cases.forEach(
+        (typed, expected) => expect(answer(typed), expected, reason: typed));
+    expect(readLocalQuestions('time until 17:30'),
+        matches(r'^(\d+ h )?\d+ min$'));
+    expect(readLocalQuestions('wie spät ist es in 90 min'),
+        matches(r'^\d+:\d\d \+ 90 min$'));
+    for (final s in ['time until friday', 'time * 2', 'half of 30', '3 x 1.8 m']) {
+      expect(readLocalQuestions(s), s);
+    }
+  });
+
   test('what has another meaning stays', () {
     for (final s in [
       '5 square feet in m^2', '1 cup butter in g', '17h15 - 9h30',
