@@ -237,7 +237,13 @@ class GraphingScreenState extends State<GraphingScreen>
     // Of several, the one that is being typed
     final shown = severalGraphs(text)?.last ?? text;
     _previewTimer = Timer(const Duration(milliseconds: 120), () {
-      if (mounted && _canPreview(shown)) setState(() => _preview = shown);
+      if (!mounted || !_canPreview(shown)) return;
+      final twin = _twinOf(shown);
+      setState(() => _preview = twin >= 0 &&
+              twin != _targetSlot &&
+              !_appState.hiddenGraphs.contains(twin)
+          ? null
+          : shown);
     });
   }
 
@@ -254,6 +260,18 @@ class GraphingScreenState extends State<GraphingScreen>
     return !read.isFunction ||
         read.parameters.isEmpty ||
         _usesX.hasMatch(read.parts.single);
+  }
+
+  static String? _nameOf(String text) =>
+      GraphExpression.read(text).name ?? GraphReferences.nameOf(text);
+
+  /// The slot with the same graph as [text], or -1. A second curve on top of
+  /// the first would not be seen.
+  int _twinOf(String text) {
+    if (_nameOf(text) != null) return -1;
+    final stored = _storedText(text).replaceAll(' ', '');
+    return _appState.graphFunctions
+        .indexWhere((f) => f.isNotEmpty && f.replaceAll(' ', '') == stored);
   }
 
   /// The slot that Enter would write to, or -1.
@@ -813,15 +831,8 @@ class GraphingScreenState extends State<GraphingScreen>
     }
 
     // A second `A = (3, 1)` moves the point; there is no second A.
-    String? nameOf(String text) =>
-        GraphExpression.read(text).name ?? GraphReferences.nameOf(text);
-    final name = nameOf(textToAdd);
-    // A second curve on top of the first would not be seen.
-    final stored = _storedText(textToAdd).replaceAll(' ', '');
-    final twin = name != null
-        ? -1
-        : _appState.graphFunctions
-            .indexWhere((f) => f.isNotEmpty && f.replaceAll(' ', '') == stored);
+    final name = _nameOf(textToAdd);
+    final twin = _twinOf(textToAdd);
     if (twin >= 0) {
       if (_appState.hiddenGraphs.contains(twin)) {
         _latexController.clear();
@@ -835,7 +846,7 @@ class GraphingScreenState extends State<GraphingScreen>
     final same = name == null
         ? -1
         : _appState.graphFunctions
-            .indexWhere((f) => f.isNotEmpty && nameOf(f) == name);
+            .indexWhere((f) => f.isNotEmpty && _nameOf(f) == name);
     final emptySlotIndex = same >= 0
         ? same
         : _appState.graphFunctions.indexWhere((f) => f.isEmpty);

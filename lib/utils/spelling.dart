@@ -3,6 +3,7 @@
 // `sqt(9)`, `5 kilomters to miles`: what was probably meant. It is offered,
 // never calculated without a word.
 
+import '../engine/calc/calc_hint.dart' show withBrackets;
 import '../engine/calc/calc_completion.dart';
 import '../engine/calc/calc_units.dart';
 import '../engine/symbolic_expr.dart';
@@ -176,7 +177,7 @@ String? realRootMeant(String expression, String result) {
 /// the like are hardly ever meant that way. Null if nothing looks like it.
 String? degreesMeant(String expression) {
   var found = false, other = false;
-  final text = expression.replaceAllMapped(
+  final text = withBrackets(expression).replaceAllMapped(
       RegExp(r'(?<![A-Za-z])(sin|cos|tan|cot|sec|csc)\(([^()]*)\)'), (m) {
     final angle = int.tryParse(m[2]!.trim());
     if (angle != null && angle.abs() >= 15 && angle % 5 == 0) {

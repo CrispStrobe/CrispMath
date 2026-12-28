@@ -34,6 +34,15 @@
 - One look for the text fields of all pages: a soft box with the name inside. Titles in English are written alike.
 - Typing a function that is plotted already drew a second curve on top of the first. Now it says `Already plotted as Y1`,
   and a hidden one is shown again.
+- The Sudoku board was stretched on a computer and its lines broken at the crossings. Its cells are square, and the
+  lines drawn once.
+- `sin(30)` in radians asked `Did you mean sin(30°)?` in the calculator only; now also for `sin 30` and in the notepad.
+- Typing a function that is plotted already drew its preview over the curve in another colour.
+- On a phone the corners of a 3D surface were cut off, and the last tab of the statistics hidden. `G_Catalan`, `k_B`
+  and their like have their index below the line in the list of constants.
+- In German, French and Spanish the buttons of the table of values stood below each other on a phone, in the room of
+  three rows, and labels of the table and the distributions were cut off.
+- `10 over 4`, `5 über 2` (choices), `1101 in binary to decimal`.
 - In the notepad `3 × 4` and `12 ÷ 4` were errors, and `1.1.2027 - 24.12.2026` a difference of numbers instead of 8 days.
 - `|(3,4)|` was 3.4 instead of 5, `matrix [[1,2],[3,4]]` a stack overflow, `0.1 + 0.2 = 0.3` an error in the calculator.
 - `20 € + 30` is 50 €, `? + 3 = 10` has the solution 7, `12 : 4` is 3. `C(5,2)`, `mean of 1 2 3`, `conjugate of 2+3i`,

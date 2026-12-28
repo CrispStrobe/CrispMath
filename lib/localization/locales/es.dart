@@ -4456,11 +4456,11 @@ class EsLocalizations implements AppLocalizations {
   @override
   String get valueTableCopied => 'Tabla copiada';
   @override
-  String get valueTableCopyTable => 'Copiar tabla';
+  String get valueTableCopyTable => 'Copiar';
   @override
   String get valueTableCsvCopied => 'CSV copiado';
   @override
-  String get valueTableCopyCsv => 'Copiar CSV';
+  String get valueTableCopyCsv => 'Como CSV';
   @override
   String get matrixEdTitle => 'Matriz';
   @override

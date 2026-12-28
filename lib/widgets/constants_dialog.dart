@@ -125,9 +125,7 @@ class _ConstantsDialogState extends State<ConstantsDialog> {
           child: FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(c.symbol,
-                style:
-                    const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+            child: _symbol(c.symbol),
           ),
         ),
         title: Text(showLocalValues(_formatValue(c)), style: const TextStyle(fontSize: 15)),
@@ -144,6 +142,26 @@ class _ConstantsDialogState extends State<ConstantsDialog> {
           );
         },
       ),
+    );
+  }
+
+  /// `k_B` with its index below the line
+  static Widget _symbol(String symbol) {
+    final [name, ...index] = symbol.split('_');
+    return Text.rich(
+      TextSpan(text: name, children: [
+        if (index.isNotEmpty)
+          WidgetSpan(
+            child: Transform.translate(
+              offset: const Offset(1, 4),
+              child: Text(index.join(),
+                  style: const TextStyle(
+                      fontSize: 11, fontWeight: FontWeight.w600)),
+            ),
+          ),
+      ]),
+      semanticsLabel: symbol,
+      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
     );
   }
 

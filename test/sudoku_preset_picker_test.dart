@@ -81,6 +81,24 @@ void main() {
     return index;
   }
 
+  testWidgets('the cells are square whatever the shape of the window',
+      (tester) async {
+    for (final size in const [Size(1280, 800), Size(1000, 1000), Size(390, 844)]) {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+          MaterialApp(key: ValueKey(size), home: const SudokuScreen()));
+      await tester.pumpAndSettle();
+      final cells = find.descendant(
+          of: find.byType(SudokuGrid), matching: find.byType(InkWell));
+      expect(cells, findsNWidgets(81), reason: '$size');
+      final cell = tester.getSize(cells.first);
+      expect(cell.width, closeTo(cell.height, .01), reason: '$size');
+      expect(cell.width, greaterThan(30), reason: '$size');
+    }
+  });
+
   testWidgets('preset field names the preset, then Custom after Generate',
       (tester) async {
     await pumpScreen(tester);

@@ -4228,7 +4228,7 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get statsStddevSigma => 'Standardabw. σ';
   @override
-  String get statsXForCdf => 'x für Verteilungsfunktion';
+  String get statsXForCdf => 'x für P(X ≤ x)';
   @override
   String get statsPForQuantile => 'p für Quantil';
   @override
@@ -4538,7 +4538,7 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get valueTableTo => 'Bis';
   @override
-  String get valueTableStep => 'Schrittweite';
+  String get valueTableStep => 'Schritt';
   @override
   String get valueTableGenerateFailed => 'Werte konnten nicht erzeugt werden. Prüfe Intervall und Ausdruck.';
   @override
@@ -4549,11 +4549,11 @@ class DeLocalizations implements AppLocalizations {
   @override
   String get valueTableCopied => 'Tabelle kopiert';
   @override
-  String get valueTableCopyTable => 'Tabelle kopieren';
+  String get valueTableCopyTable => 'Kopieren';
   @override
   String get valueTableCsvCopied => 'CSV kopiert';
   @override
-  String get valueTableCopyCsv => 'CSV kopieren';
+  String get valueTableCopyCsv => 'Als CSV';
   @override
   String get matrixEdTitle => 'Matrix';
   @override
