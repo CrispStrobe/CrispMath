@@ -28,6 +28,7 @@
 - `850 € per month per year` was 70.83 €/month² and `20 of 60 €` 1200 €; they are 10200 € and 33.3%.
   `half past 8 to 5pm`, `time until 17:30`, `what time is it in 5 hours`, `80 auf 100 in Prozent`,
   `120 € TTC en HT 20%`, `split 120 € 3 ways with 15% tip`, and `2.5 x 1.8 m` is an area.
+- In the notepad `3/4 to %` and `0.5 to fraction` had `free: to` below them and a button that plots.
 - `3 weeks + 2 days` is 23 days in the calculator too and not 3.2857 weeks.
 - Results say `361 Tage`, `1159,92 € pro Monat` and `wahr` in the language of the app, `1.5 days` instead of `1.5 d`.
 - Light or dark as the device, until one is chosen.

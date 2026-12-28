@@ -522,6 +522,11 @@ void main() {
       expect(free('1.75 m to ft + in'), isEmpty);
       expect(free('90 min to h and min'), isEmpty);
       expect(free('2 pi r with r = 3'), isEmpty);
+      expect(free('3/4 to %'), isEmpty);
+      expect(free('0.5 to fraction'), isEmpty);
+      expect(free('255 in hex'), isEmpty);
+      expect(free('b/4 to %'), {'b'});
+      expect(free('3/4 to foo'), {'to', 'foo'});
       expect(free('a*x with x = 3'), {'a'});
       expect(free('2 x + 1'), {'x'});
       expect(free('10 * apples'), {'apples'});
