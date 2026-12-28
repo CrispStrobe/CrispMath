@@ -759,4 +759,22 @@ void main() {
       expect(read(s), isNull, reason: s);
     }
   });
+
+  test('numbers in a row are a list', () {
+    const cases = {
+      '2,4,4,5': '[2, 4, 4, 5]',
+      '2; 4; 4; 5;': '[2, 4, 4, 5]',
+      '12.5, 13, -9.75': '[12.5, 13, -9.75]',
+      '12 €, 15 €, 9 €': '[12 €, 15 €, 9 €]',
+      r'$45, $50, $60': r'[$45, $50, $60]',
+      'statistics of 2 4 4 5': '[2, 4, 4, 5]',
+      'stats [2,4,4,5]': '[2, 4, 4, 5]',
+    };
+    cases.forEach((asked, formula) =>
+        expect(readQuestion(asked, today: day), formula, reason: asked));
+    // A number with separators, a point, mixed units, an incomplete sum
+    for (final s in ['1,234,567', '3, 4', '5 ft, 3 in, 2 in', '2 4 4 5', '2,4,4+']) {
+      expect(readQuestion(s, today: day), isNull, reason: s);
+    }
+  });
 }

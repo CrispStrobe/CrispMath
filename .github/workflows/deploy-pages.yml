@@ -84,11 +84,16 @@ jobs:
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
+          # A name of its own for every attempt: with two of the same name a
+          # rerun can never be published.
+          name: github-pages-${{ github.run_attempt }}
           path: build/web
 
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
 
       - name: Verify published Pages workflows
         env:

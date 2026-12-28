@@ -93,6 +93,47 @@ const _wholeArguments = {
   'modpow', 'modinv', 'jacobi', 'randint',
 };
 
+final _aboutList = RegExp(
+    r'^(?:statistics?|stats|summary|summari[sz]e|statistik|statistiques?|estadísticas?)(?:\s+(?:of|for|von|zu|de))?\s+[\[(]?(.*?)[\])]?$',
+    caseSensitive: false);
+final _listItem = RegExp(r'^([€$£]?)[-−]?(?:\d+(?:\.\d+)?|\.\d+)((?: ?[€$£%]| [A-Za-zµ°]{1,3})?)$');
+final _thousands = RegExp(r'(?<!\d)[1-9]\d{0,2}(?:,\d{3})+(?!\d)');
+
+/// `2, 4, 4, 5`, `2,5; 4; 5` and `12 €, 15 €, 9 €` as a list. Three numbers at
+/// least, as `3, 4` can be a point, and not the thousands of `1,234,567`.
+String? readBareList(String source) {
+  var s = source.trim();
+  final about = _aboutList.firstMatch(s);
+  s = (about?[1] ?? s).replaceFirst(RegExp(r'[,;]$'), '');
+  if (s.length < 5 || !RegExp(r'^[-−.\d€$£]').hasMatch(s) || _thousands.stringMatch(s) == s) {
+    return null;
+  }
+  final semicolons = s.contains(';');
+  final parts = s.split(RegExp(semicolons
+      ? r'\s*;\s*'
+      : s.contains(RegExp(r',\s'))
+          ? r'\s*,\s+'
+          : s.contains(',')
+              ? ','
+              : about == null
+                  ? r'$^'
+                  : r'\s+'));
+  if (parts.length < 3) return null;
+  final items = [
+    for (final part in parts)
+      commaIsDecimal || semicolons && !_thousands.hasMatch(part)
+          ? part.replaceFirst(',', '.')
+          : part.replaceAllMapped(_thousands, (m) => m[0]!.replaceAll(',', '')),
+  ];
+  final kinds = <String>{};
+  for (final item in items) {
+    final m = _listItem.firstMatch(item);
+    if (m == null) return null;
+    kinds.add('${m[1]}|${m[2]!.trim()}');
+  }
+  return kinds.length > 1 ? null : '[${items.join(', ')}]';
+}
+
 /// [source] with `.` in its numbers and `, ` between arguments, where people
 /// write `max(2,5; 3)`, `sin(0,5)` and `1.234,5`. As it is anywhere else, and
 /// where `gcd(12,18)` or `max(1,2)` has two arguments.

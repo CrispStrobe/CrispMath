@@ -502,7 +502,9 @@ CalcValue? _valueOf(
   final value = ExtendedCalculator.valueOf(text, scope: limited);
   if (value != null) return value.plain;
   final plain = ExtendedCalculator.valueOf(text, scope: limited, force: true);
-  return plain is Quantity && plain.isPlain || plain is DateValue
+  return plain is Quantity && plain.isPlain ||
+          plain is DateValue ||
+          plain is ListValue
       ? plain
       : null;
 }
@@ -516,14 +518,44 @@ CalcScope _limited(CalcScope scope) => CalcScope(
 // --- Buttons under a result ---
 
 class ResultFormat {
-  const ResultFormat(this.target, this.label, this.outcome);
+  const ResultFormat(this.target, this.label, this.outcome,
+      {this.isFunction = false});
 
-  /// What follows `to`.
+  /// What follows `to`, or a function of the whole result
   final String target;
+  final bool isFunction;
+
+  String of(String value) => isFunction ? '$target($value)' : '$value to $target';
 
   /// A unit, or an English name that is a key of `libraryTexts`.
   final String label;
   final CalcOutcome outcome;
+}
+
+/// `12.1666666667 EUR` as `≈ 12.17 EUR`, short enough for a button
+String briefResult(String text) => text.replaceFirstMapped(
+        RegExp(r'^(-?\d+\.\d{3,})(?=$| )( (?:EUR|USD|GBP|[€$£]))?'), (m) {
+      final n = double.parse(m[1]!);
+      final short = m[2] != null || n.abs() >= 1000
+          ? n.toStringAsFixed(2)
+          : n.toStringAsPrecision(5);
+      return double.parse(short) == n ? m[0]! : '≈ ${double.parse(short)}${m[2] ?? ''}';
+    });
+
+/// What is asked of `[2, 4, 4, 5]`
+List<ResultFormat> _ofList(String value, ListValue v, String present) {
+  // Two numbers are rather a point or two solutions.
+  if (v.items.length < 3 || v.items.any((i) => i is! Quantity)) return const [];
+  final out = <ResultFormat>[];
+  for (final (name, label) in const [
+    ('sum', 'sum'), ('mean', 'average'), ('median', 'median'), //
+    ('stdev', 'standard deviation'), ('sort', 'sort'),
+  ]) {
+    final result = ExtendedCalculator.tryEvaluate('$name($value)');
+    if (result == null || result.isError || result.text == present) continue;
+    out.add(ResultFormat(name, label, result, isFunction: true));
+  }
+  return out;
 }
 
 /// Other forms of a result, most useful first. [shown] is what the result
@@ -531,6 +563,7 @@ class ResultFormat {
 List<ResultFormat> resultFormats(String value, {String? shown}) {
   final v = _valueOf(value, const CalcScope(), null);
   final present = (shown ?? value).trim();
+  if (v is ListValue) return _ofList(value, v, present);
   if (v is! Quantity) return const [];
   final out = <ResultFormat>[];
   void offer(String target, String label) {

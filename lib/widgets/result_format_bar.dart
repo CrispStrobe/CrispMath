@@ -31,10 +31,13 @@ class ResultFormatBar extends StatefulWidget {
 }
 
 class _ResultFormatBarState extends State<ResultFormatBar> {
+  static final _vector = RegExp(r'cross|vector|normal\b|unitvec', caseSensitive: false);
   late List<ResultFormat> _formats = _find();
 
   List<ResultFormat> _find() {
     try {
+      // Nobody adds up the parts of a vector.
+      if (_vector.hasMatch(widget.entry.expression)) return const [];
       return resultFormats(widget.entry.ansValue, shown: widget.entry.result);
     } catch (e, s) {
       // An extra must not take the whole history off the screen.
@@ -84,9 +87,15 @@ class _ResultFormatBarState extends State<ResultFormatBar> {
                 chip('graph', AppLocalizations.of(context).resultGraph, onGraph,
                     icon: Icons.show_chart),
               for (final f in _formats)
-                chip(f.target, libraryText(context, f.label),
-                    () => widget.onConvert(f),
-                    tooltip: '= ${AppState().showResult(f.outcome.text)}'),
+                if (AppState().showResult(briefResult(f.outcome.text)) case final value
+                    // A number is short enough to stand there: `sum 15`.
+                    when f.isFunction && value.length <= 12)
+                  chip(f.target, '${libraryText(context, f.label)} $value',
+                      () => widget.onConvert(f))
+                else
+                  chip(f.target, libraryText(context, f.label),
+                      () => widget.onConvert(f),
+                      tooltip: '= ${AppState().showResult(f.outcome.text)}'),
             ],
           ),
         ),

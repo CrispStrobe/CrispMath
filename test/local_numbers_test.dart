@@ -161,4 +161,18 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await AppState().load(force: true);
   });
+
+  test('a list keeps its decimal commas', () {
+    commaIsDecimal = true;
+    addTearDown(() => commaIsDecimal = false);
+    expect(readBareList('2,5; 4; 4; 5'), '[2.5, 4, 4, 5]');
+    expect(readBareList('2,5, 4,5, 3'), '[2.5, 4.5, 3]');
+    expect(readBareList('2,4,4,5'), '[2, 4, 4, 5]');
+    expect(readBareList('12,50 €; 9 €; 1,234 €'), '[12.50 €, 9 €, 1.234 €]');
+    commaIsDecimal = false;
+    expect(readBareList('2,5; 4; 4; 5'), '[2.5, 4, 4, 5]');
+    expect(readBareList('1,200, 950, 1,050'), '[1200, 950, 1050]');
+    expect(readBareList('1,234,567'), isNull);
+    expect(readBareList('a = 5; b = 6; a + b'), isNull);
+  });
 }

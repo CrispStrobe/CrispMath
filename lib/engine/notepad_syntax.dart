@@ -446,8 +446,9 @@ ParsedNotepadLine classifyNotepadLine(
     final body = fznMatch.group(1) ?? '';
     return ParsedNotepadLine.flatzinc(body);
   }
+  final asked = _stripComment(source).trim();
   final code =
-      closePlainBrackets(readLocalNumbers(_stripComment(source).trim()));
+      readBareList(asked) ?? closePlainBrackets(readLocalNumbers(asked));
   // `solve for r: A = pi r^2`
   final label = asksToSolve(code) ? null : _labelOf(code);
   if (label != null && !_totalWords.containsKey(label.label.toLowerCase())) {
@@ -960,20 +961,21 @@ Iterable<RegExpMatch> _identifierWordMatches(String source) =>
 /// immediately following whitespace, including embedded newlines
 /// (the screen's TextField uses `maxLines: null` so a single
 /// NotepadLine.source can carry multi-line FlatZinc).
-/// `plot sin(x) from 0 to 5`, one curve as the calculator reads it
+/// `plot sin(x) and cos(x) from 0 to 5`, as the calculator reads it
 ParsedNotepadLine? _plotted(String line) {
   final request = readPlotRequest(line);
-  if (request == null || request.plots.length != 1) return null;
-  final curve = request.plots.single;
+  if (request == null || request.plots.isEmpty || request.plots.length > 4) {
+    return null;
+  }
   // `plot f(x)`: the page knows f.
-  final body = RegExp(r'^[A-Za-z]\w*\(x\)$').hasMatch(curve)
-      ? curve
-      : isCurve(curve)
-          ? curve
-          : null;
-  if (body == null) return null;
+  final called = RegExp(r'^[A-Za-z]\w*\(x\)$');
+  bool isPlot(String curve) =>
+      called.hasMatch(curve) || isCurve(curve, letters: true);
+  if (!request.plots.every(isPlot)) {
+    return null;
+  }
   return ParsedNotepadLine.plot(
-      expression: body,
+      expression: request.plots.join('; '),
       lo: '${request.from ?? -10}',
       hi: '${request.to ?? 10}');
 }

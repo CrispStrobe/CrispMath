@@ -209,8 +209,10 @@ void main() {
     read_.forEach((from, to) => expect(read(from), to, reason: from));
     expect(readNumbers('(1,5) * (2,5)').text, '(1.5) * (2.5)');
     // No plain rule, no answer; and products of units stay.
-    for (final s in const ['1, 2, 4, 9, ...', '1, 2, 3', '5 ft lb', '5 kg m']) {
+    for (final s in const ['1, 2, 4, 9, ...', '5 ft lb', '5 kg m']) {
       expect(read(s), s);
     }
+    // Nor does one go on that did not ask to: it is a list.
+    expect(read('1, 2, 3'), '[1, 2, 3]');
   });
 }

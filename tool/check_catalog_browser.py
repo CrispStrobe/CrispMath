@@ -9,11 +9,11 @@ from check_feature_browser import labels, type_text
 
 LOCALES = {
     'de': ('Beispielaufgaben', 'Beispiele suchen…', 'Bestimmtes Integral von sin(x)',
-           'Fläche unter sin(x) von 0 bis π.', 'Ausdruck kopieren'),
+           'Fläche unter sin(x) von 0 bis π.', 'In Rechner einfügen'),
     'fr': ('Exemples résolus', 'Rechercher des exemples…', 'Intégrale définie de sin(x)',
-           'Aire sous sin(x) de 0 à π.', "Copier l'expression"),
+           'Aire sous sin(x) de 0 à π.', 'Insérer dans la calculatrice'),
     'es': ('Ejemplos resueltos', 'Buscar ejemplos…', 'Integral definida de sin(x)',
-           'Área bajo sin(x) de 0 a π.', 'Copiar expresión'),
+           'Área bajo sin(x) de 0 a π.', 'Insertar en la calculadora'),
 }
 
 async def wait_for_catalog_content(page, expected, failure_prefix):
@@ -43,7 +43,7 @@ async def check(args):
             options['executable_path'] = args.chromium
         browser = await p.chromium.launch(**options)
         try:
-            for locale, (catalog, hint, title, description, copy) in LOCALES.items():
+            for locale, (catalog, hint, title, description, insert) in LOCALES.items():
                 context = await browser.new_context(viewport={'width': 1200, 'height': 900})
                 page = await context.new_page()
                 page.set_default_timeout(60000)
@@ -63,7 +63,7 @@ async def check(args):
                 await page.get_by_role('menuitem', name=re.compile('^' + re.escape(catalog))).click()
                 search = page.get_by_role('textbox', name=hint, exact=True)
                 await type_text(page, search, title)
-                buttons = page.get_by_role('button', name=re.compile('^' + re.escape(copy)))
+                buttons = page.get_by_role('button', name=re.compile('^' + re.escape(insert)))
                 await expect(buttons).to_have_count(1)
                 await wait_for_catalog_content(
                     page, [title, description],
