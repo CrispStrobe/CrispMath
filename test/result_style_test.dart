@@ -18,11 +18,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   test('money has cents and counted things no asterisk', () {
     const style = ResultStyle();
-    expect(style.show('108.695652174 USD'), '108.70 USD');
-    expect(style.show('92 EUR'), '92 EUR');
-    expect(style.show('1086.95652 JPY'), '1087 JPY');
+    expect(style.show('108.695652174 USD'), r'$108.70');
+    expect(style.show('92 EUR'), '92 €');
+    expect(style.show('1086.95652 JPY'), '¥1087');
     // A rate is no price.
-    expect(style.show('0.00092 EUR'), '0.00092 EUR');
+    expect(style.show('0.00092 EUR'), '0.00092 €');
     expect(style.show('1.23456 ABC'), '1.23456 ABC');
     expect(style.show('2.82842712474619i'), '2.82842712475i');
     expect(style.show('11 - 2i'), '11 - 2i');
@@ -31,6 +31,37 @@ void main() {
     expect(style.show('5*apples'), '5 apples');
     expect(style.show('5*pi'), '5*pi');
     expect(style.show('5*a*b'), '5*a*b');
+  });
+
+  test('amounts look the way they are written', () {
+    const style = ResultStyle();
+    const german = ResultStyle(
+        decimalComma: true, grouping: DigitGrouping.separator);
+    const cases = {
+      '29.1666666667 EUR': '29.17 €',
+      '-3 USD': r'-$3',
+      '1234.5 GBP': '£1234.50',
+      '4333.33333333 EUR/month': '4333.33 €/month',
+      '0.3245 EUR/kWh': '0.3245 €/kWh',
+      '10200 EUR/yr': '10200 €/year',
+      '372.86 EUR per month': '372.86 € per month',
+      '2*EUR/3': '0.67 €',
+      '12 CHF': '12 CHF',
+      '5 ft + 10.8661417323 in': '5 ft 10.87 in',
+      '7 h + 15 min': '7 h 15 min',
+      // Algebra and powers of ten stay.
+      '2 a + 3 b': '2 a + 3 b',
+      '3 EUR²': '3 EUR²',
+      '3.5e+20 USD': '3.5 × 10²⁰ USD',
+    };
+    cases.forEach((stored, shown) => expect(style.show(stored), shown));
+    expect(german.show('4333.33333333 EUR/month'), '4.333,33 €/month');
+    // What is typed, copied and calculated with keeps the code and the digits.
+    for (final stored in cases.keys) {
+      expect(style.show(stored, typed: true), isNot(contains('€')));
+      expect(style.copy(stored), stored);
+      expect(style.format(stored), stored);
+    }
   });
 
   const scientific = ResultStyle(notation: ResultNotation.scientific);

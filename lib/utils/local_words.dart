@@ -15,7 +15,7 @@ const _units = {
   'in': 'zoll|pouces?|pulgadas?', 'yd': 'yardas?',
   'nmi': 'seemeilen?|milles?\\s+marins?|millas?\\s+náuticas?',
   'L': 'litros?', 'mL': 'milliliter|mililitros?', 'gal': 'gallonen?|galon(?:es)?|galón',
-  'lb': 'pfund|livres?|libras?', 'oz': 'unzen?|onces?|onzas?',
+  'lb': 'livres?|libras?', 'oz': 'unzen?|onces?|onzas?',
   't': 'tonnen?|toneladas?', 'g': 'gramm|grammes?|gramos?',
   'kg': 'kilogramm|kilogrammes?|kilogramos?|kilos?',
   'km': 'kilomètres?|kilometres?|kilómetros?|kilometros?',
@@ -23,7 +23,7 @@ const _units = {
   'mm': 'millimètres?|milímetros?',
   'h': 'stunden?|heures?|horas?', 'min': 'minuten?|minutos?',
   's': 'sekunden?|secondes?|segundos?', 'days': 'tage?n?|jours?|d[ií]as?',
-  'weeks': 'wochen?|semaines?|semanas?', 'years': 'jahre?n?|années?|años?',
+  'weeks': 'wochen?|semaines?|semanas?', 'months': 'monate?n?', 'years': 'jahre?n?|années?|años?',
   'cup': 'tassen?|tasses?|tazas?',
   'tbsp': 'esslöffel|el|cuillères?\\s+à\\s+soupe|cucharadas?',
   'tsp': 'teelöffel|tl|cuillères?\\s+à\\s+café|cucharaditas?',
@@ -134,7 +134,7 @@ String _readCompoundUnits(String s) {
 }
 
 String _single(String unit) =>
-    const {'days': 'day', 'weeks': 'week', 'years': 'year'}[unit] ?? unit;
+    const {'days': 'day', 'weeks': 'week', 'months': 'month', 'years': 'year'}[unit] ?? unit;
 
 const _from = '(?:of|von|vom|der|des|de|du|del|d)';
 final _tasks = [
