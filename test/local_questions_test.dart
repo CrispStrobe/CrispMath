@@ -65,6 +65,14 @@ void main() {
       '9h30 à 17h15': '7:45',
       '2 Pfund Kartoffeln in kg': '1 kg',
       '3 hours sleep in min': '180 min',
+      '120 € TTC TVA 20%': '100 EUR',
+      '100 € HT 20% TVA': '120 EUR',
+      '121 € IVA incluido 21%': '100 EUR',
+      '100 € sin IVA 21%': '121 EUR',
+      '2 c. à soupe en ml': '30 mL',
+      '2 cuillères à café en ml': '10 mL',
+      '3 Esslöffel in ml': '45 mL',
+      '45 of 60': '75%',
       '5 ft 3 in in ft': '5.25 ft',
     };
     cases.forEach((typed, result) => expect(answer(typed), result, reason: typed));

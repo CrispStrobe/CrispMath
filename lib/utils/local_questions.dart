@@ -11,7 +11,7 @@ RegExp _re(String p) => RegExp(p, caseSensitive: false);
 const _n = r'\d+(?:[.,]\d+)?';
 const _people = '(?:personen|person|leute|freunde|kinder|gäste|teile|köpfe)';
 
-final _worthALook = _re(r'\b(?:in in|mois|mes(?:es)?|an|año|jours?|día|semaine|semana|heure|hora|partagé|repartid[oa]|dividid[oa]|degrés?|grados?|moyenne|media|promedio|pgcd|ppcm|mcd|mcm|c|durch|auf|el|tl|grad|degrees?|bis|monat|monate?n?|jahr|jahre?n?|tag|woche|ggt|kgv|gcd|lcm|'
+final _worthALook = _re(r'\b(?:in in|mois|mes(?:es)?|an|año|jours?|día|semaine|semana|heure|hora|partagé|repartid[oa]|dividid[oa]|degrés?|grados?|moyenne|media|promedio|pgcd|ppcm|mcd|mcm|c|durch|auf|el|tl|grad|degrees?|ttc|ht|iva|hors|esslöffel|teelöffel|cucharad(?:it)?as?|cuill[eè]res?|bis|monat|monate?n?|jahr|jahre?n?|tag|woche|ggt|kgv|gcd|lcm|'
     r'mittelwert|durchschnitt|notendurchschnitt|notenschnitt|schnitt|kubikwurzel|prozent|für|for|pour|por|pfund|pfd)\b|\d,\d|für|\dh\d|[^\W\d]{3,} (?:in|to|en|nach) ');
 
 const _spans = {
@@ -71,6 +71,14 @@ String readLocalQuestions(String source, {Set<String> known = const {}}) {
       !_re('^(?:$_people|people|persons?|friends|guests|kids|days?|weeks?|months?|years?|hours?|tagen?|wochen?|monaten?|jahren?|stunden?|jours|mois|noches|nights|nächte)\$').hasMatch(each[2]!)) {
     return '${each[3]} / ${each[1]}';
   }
+  // `120 € TTC TVA 20%`, `100 € HT 20% TVA`, `121 € con IVA 21%`
+  const tax = '(?:tva|iva)';
+  final taxed = _re('^\\s*((?:€\\s?)?$_n(?:\\s?(?:€|EUR))?),?\\s+(?:(ttc|(?:con|incl\\.?|incluido)\\s+iva|iva\\s+incl(?:uido|\\.)?)|ht|hors\\s+taxes?|(?:sin|más|\\+)\\s+iva)(?:\\s+(?:$tax|à|avec|con|al|del|de))*\\s+($_n)\\s?%(?:\\s+(?:de\\s+)?$tax)?\\s*\$').firstMatch(s);
+  if (taxed != null) {
+    return taxed[2] != null
+        ? '${taxed[1]} / (1 + ${taxed[3]}%)'
+        : '${taxed[1]} + ${taxed[3]}%';
+  }
   // `45 von 60 sind wie viel Prozent`
   final share = _re('^\\s*($_n)\\s+von\\s+($_n)\\s+(?:sind|ist|entspricht)\\s+(?:wie\\s?viel\\s+)?(?:prozent|%)\\s*\\??\$').firstMatch(s);
   if (share != null) return '${share[1]}/${share[2]} to %';
@@ -102,6 +110,9 @@ String readLocalQuestions(String source, {Set<String> known = const {}}) {
       // A spoon, no exalitre
       .replaceAllMapped(RegExp(r'(\d)\s?(EL|TL)(?![\w/^])'),
           (m) => '${m[1]}*${m[2] == 'EL' ? 15 : 5} mL')
+      .replaceAllMapped(
+          _re(r'(\d)\s?(?:(esslöffel|cucharadas?|c(?:uill[eè]res?|\.)?\s*à\s*s(?:oupe|\.)?)|teelöffel|cucharaditas?|c(?:uill[eè]res?|\.)?\s*à\s*c(?:afé|\.)?)(?![\w/^à-ÿ])'),
+          (m) => '${m[1]}*${m[2] != null ? 15 : 5} mL')
       .replaceFirstMapped(_re(r'(trinkgeld)\s+(durch|auf)\s+(?=\d+(?:\s|$))(?!\d+[^\n]*[€$£])'),
           (m) => '${m[1]} geteilt durch ')
       // `87.50 € partagé en 3`

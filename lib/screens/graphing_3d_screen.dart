@@ -176,7 +176,10 @@ class _Graphing3DScreenState extends State<Graphing3DScreen> {
           ),
           SizedBox(
               height: 2,
-              child: _sampling ? const LinearProgressIndicator() : null),
+              child: _sampling
+                  ? Semantics(
+                      container: true, child: const LinearProgressIndicator())
+                  : null),
           Expanded(child: _surface(t)),
         ],
       )),

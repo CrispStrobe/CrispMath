@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsRole;
+
 import 'package:crisp_math/widgets/notepad_activity.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,6 +53,32 @@ void main() {
     expect(
         find.descendant(of: announcements, matching: find.byType(TextButton)),
         findsNothing);
+  });
+
+  // The web builds a node with a new role anew, with all that is in it. The
+  // line that was being typed then lost the focus.
+  testWidgets('progress leaves the role of the page around it alone',
+      (tester) async {
+    final semantics = tester.ensureSemantics();
+    Future<void> show({required bool busy}) => tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: Semantics(
+                container: true,
+                label: 'page',
+                child: Column(children: [
+                  NotepadActivity(
+                      busy: busy, failed: !busy, total: 3, onRetry: () {}),
+                  Expanded(child: ListView(children: const [TextField()])),
+                ])))));
+    SemanticsRole page() =>
+        tester.getSemantics(find.bySemanticsLabel('page')).getSemanticsData().role;
+    await show(busy: false);
+    expect(page(), SemanticsRole.none);
+    await show(busy: true);
+    expect(page(), SemanticsRole.none);
+    expect(tester.getSemantics(find.byType(LinearProgressIndicator))
+        .getSemanticsData().role, SemanticsRole.progressBar);
+    semantics.dispose();
   });
 
   testWidgets('a stopped batch keeps its message and Retry action',

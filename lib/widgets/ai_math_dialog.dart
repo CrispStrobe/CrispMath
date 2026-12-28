@@ -90,9 +90,11 @@ class _AiMathDialogState extends State<AiMathDialog> {
                 const SizedBox(height: 12),
                 Text(t.text(WorkflowLabel.providerNotice)),
                 if (_busy)
-                  const Padding(
-                      padding: EdgeInsets.all(12),
-                      child: LinearProgressIndicator()),
+                  Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Semantics(
+                          container: true,
+                          child: const LinearProgressIndicator())),
                 if (_clarification != null)
                   Padding(
                       padding: const EdgeInsets.symmetric(vertical: 12),

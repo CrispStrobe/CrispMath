@@ -12,6 +12,12 @@
 - `2,5 * 1,3` had a result but no live preview. The examples of an empty calculator and page are in the
   language of the app.
 - `2 Pfund Kartoffeln in kg`: what is weighed does not matter for the conversion.
+- On the web with a screen reader, a line of the notepad lost the focus while results took a moment: the
+  progress bar was merged into the page, whose role changed, and the browser built the page anew.
+  Reproduced with a slowed processor in 6 of 23 attempts, in none of 60 since.
+- After `a = pi` no list of suggestions covers the next line any more.
+- `120 € TTC TVA 20%`, `100 € sin IVA 21%`; French and Spanish spoons are 15 and 5 ml like German ones;
+  `45 of 60` is 75%.
 - Pull requests are analyzed and tested on Linux, so that no merge waits for a Mac. The release builds
   after a merge and the iOS and macOS builds keep theirs.
 

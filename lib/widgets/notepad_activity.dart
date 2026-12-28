@@ -21,7 +21,14 @@ class NotepadActivity extends StatelessWidget {
     final t = WorkflowLocalizations.of(context);
     return Column(mainAxisSize: MainAxisSize.min, children: [
       if (busy)
-        LinearProgressIndicator(value: total > 0 ? completed / total : null),
+        // A node of its own: merged into that of the page, it changes the role
+        // of the page. The web then builds the page anew, and the line that is
+        // being typed loses the focus.
+        Semantics(
+          container: true,
+          child: LinearProgressIndicator(
+              value: total > 0 ? completed / total : null),
+        ),
       Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           child: Row(children: [
