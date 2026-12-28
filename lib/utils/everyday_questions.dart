@@ -6,6 +6,7 @@
 // of the calculator language, so the history shows how it was understood.
 
 import '../engine/triangle_solver.dart';
+import 'number_separators.dart' show readBareList;
 import 'small_questions.dart';
 import 'worded_questions.dart';
 import 'world_time.dart';
@@ -27,6 +28,8 @@ RegExp _re(String pattern) => _patterns[pattern] ??=
 /// with a value, which are never taken for words.
 String? readQuestion(String source,
     {DateTime? today, Set<String> known = const {}}) {
+  final list = readBareList(source);
+  if (list != null) return list;
   if (source.length > 200 ||
       !_word.hasMatch(source) && !_worthARead.hasMatch(source)) {
     return null;

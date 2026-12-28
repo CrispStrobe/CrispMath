@@ -55,7 +55,7 @@ class _MiniPlotWidgetState extends State<MiniPlotWidget> {
   bool _busy = true;
   bool _failed = false;
   bool _outsideRange = false;
-  List<PlotPt> _points = const [];
+  List<List<PlotPt>> _curves = const [];
   GraphBounds? _bounds;
 
   @override
@@ -90,7 +90,7 @@ class _MiniPlotWidgetState extends State<MiniPlotWidget> {
       _busy = false;
       _failed = false;
       _outsideRange = false;
-      _points = const [];
+      _curves = const [];
       _bounds = null;
       // A tab change and source update can arrive in the same frame, before
       // didChangeDependencies has refreshed the cached visibility.
@@ -110,12 +110,12 @@ class _MiniPlotWidgetState extends State<MiniPlotWidget> {
     _busy = true;
     _failed = false;
     _outsideRange = false;
-    _points = const [];
+    _curves = const [];
     _bounds = null;
     try {
       if (!spec.isValid) throw const FormatException('Invalid plot interval.');
       final samples = await (widget.sampler ?? GraphSamplingService.graph)({
-        'functions': [spec.graphExpression],
+        'functions': spec.curves,
         'xMin': spec.lo,
         'xMax': spec.hi,
         'yMin': -10.0,
@@ -126,10 +126,8 @@ class _MiniPlotWidgetState extends State<MiniPlotWidget> {
         'annotations': false,
       });
       if (!mounted || generation != _generation) return;
-      final points = samples.curves.isEmpty
-          ? const <PlotPt>[]
-          : samples.curves.first;
-      final finite = points
+      final finite = samples.curves
+          .expand((curve) => curve)
           .where((point) => point.ok && point.y.isFinite)
           .map((point) => point.y)
           .toList();
@@ -138,7 +136,7 @@ class _MiniPlotWidgetState extends State<MiniPlotWidget> {
           ? null
           : _aroundMarks(fittedGraphBounds(spec.lo, spec.hi, displayable));
       setState(() {
-        _points = points;
+        _curves = samples.curves;
         _bounds = bounds;
         _busy = false;
         _outsideRange = finite.isNotEmpty && displayable.isEmpty;
@@ -177,6 +175,9 @@ class _MiniPlotWidgetState extends State<MiniPlotWidget> {
         '${_number(widget.spec.lo)} ≤ ${widget.spec.variable} ≤ ${_number(widget.spec.hi)}');
     final openLabel = WorkflowLocalizations.of(context)
         .text(WorkflowLabel.worksheetGraph);
+    // The colours of the graph, as far as they stand out here
+    final colors = [scheme.primary, Colors.red, Colors.green, Colors.purple];
+    final names = widget.spec.curves;
     Widget body;
     if (_busy) {
       body = Semantics(
@@ -228,9 +229,9 @@ class _MiniPlotWidgetState extends State<MiniPlotWidget> {
           key: const ValueKey('notepad-mini-plot-canvas'),
           child: CustomPaint(
             painter: _MiniPlotPainter(
-              samples: _points,
+              curves: _curves,
               bounds: _bounds!,
-              lineColor: scheme.primary,
+              colors: colors,
               axisColor: scheme.onSurface.withValues(alpha: 0.2),
               marks: widget.marks,
             ),
@@ -263,6 +264,12 @@ class _MiniPlotWidgetState extends State<MiniPlotWidget> {
           crossAxisAlignment: WrapCrossAlignment.center,
           spacing: 6,
           children: [
+            if (names.length > 1)
+              for (final (i, name) in names.indexed)
+                Text.rich(TextSpan(children: [
+                  TextSpan(text: '● ', style: TextStyle(color: colors[i % colors.length])),
+                  TextSpan(text: showLocalValues(withoutIdleBrackets(name))),
+                ], style: const TextStyle(fontSize: 11))),
             Text(range, style: const TextStyle(fontSize: 11)),
             if (widget.onOpenGraph != null)
               TextButton.icon(
@@ -282,16 +289,16 @@ class _MiniPlotWidgetState extends State<MiniPlotWidget> {
 }
 
 class _MiniPlotPainter extends CustomPainter {
-  final List<PlotPt> samples;
+  final List<List<PlotPt>> curves;
   final GraphBounds bounds;
-  final Color lineColor;
+  final List<Color> colors;
   final Color axisColor;
   final List<Offset> marks;
 
   _MiniPlotPainter({
-    required this.samples,
+    required this.curves,
     required this.bounds,
-    required this.lineColor,
+    required this.colors,
     required this.axisColor,
     this.marks = const [],
   });
@@ -312,55 +319,57 @@ class _MiniPlotPainter extends CustomPainter {
       canvas.drawLine(Offset(tx(0), 0), Offset(tx(0), size.height), axes);
     }
 
-    final path = Path();
-    var pen = false;
-    double? previousY;
-    for (final point in samples) {
-      final sy = ty(point.y);
-      if (!point.ok ||
-          !point.x.isFinite ||
-          !sy.isFinite ||
-          sy < -size.height * 2 ||
-          sy > size.height * 3) {
-        pen = false;
-        previousY = null;
-        continue;
+    for (final (i, curve) in curves.indexed) {
+      final path = Path();
+      var pen = false;
+      double? previousY;
+      for (final point in curve) {
+        final sy = ty(point.y);
+        if (!point.ok ||
+            !point.x.isFinite ||
+            !sy.isFinite ||
+            sy < -size.height * 2 ||
+            sy > size.height * 3) {
+          pen = false;
+          previousY = null;
+          continue;
+        }
+        // A large jump near a pole must not become a vertical stroke. Undefined
+        // samples remain in the sequence and always lift the pen, just as in the
+        // full graph painter.
+        if (previousY != null && (sy - previousY).abs() > size.height * 2) {
+          pen = false;
+        }
+        final sx = tx(point.x);
+        if (pen) {
+          path.lineTo(sx, sy);
+        } else {
+          path.moveTo(sx, sy);
+        }
+        pen = true;
+        previousY = sy;
       }
-      // A large jump near a pole must not become a vertical stroke. Undefined
-      // samples remain in the sequence and always lift the pen, just as in the
-      // full graph painter.
-      if (previousY != null && (sy - previousY).abs() > size.height * 2) {
-        pen = false;
-      }
-      final sx = tx(point.x);
-      if (pen) {
-        path.lineTo(sx, sy);
-      } else {
-        path.moveTo(sx, sy);
-      }
-      pen = true;
-      previousY = sy;
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = colors[i % colors.length]
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5
+          ..strokeCap = StrokeCap.round,
+      );
     }
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = lineColor
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5
-        ..strokeCap = StrokeCap.round,
-    );
     for (final mark in marks) {
       canvas.drawCircle(
-          Offset(tx(mark.dx), ty(mark.dy)), 3.5, Paint()..color = lineColor);
+          Offset(tx(mark.dx), ty(mark.dy)), 3.5, Paint()..color = colors.first);
     }
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(covariant _MiniPlotPainter old) =>
-      old.samples != samples ||
+      old.curves != curves ||
       old.bounds != bounds ||
-      old.lineColor != lineColor ||
+      !listEquals(old.colors, colors) ||
       old.axisColor != axisColor ||
       !listEquals(old.marks, marks);
 }

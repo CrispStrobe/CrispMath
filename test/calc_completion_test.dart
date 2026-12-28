@@ -183,6 +183,26 @@ void main() {
     }
   });
 
+  test('a list is answered with its sum and averages', () {
+    String all(String value) => [
+          for (final f in resultFormats(value)) '${f.of(value)}: ${f.outcome.text}'
+        ].join('; ');
+    expect(all('[2, 4, 4, 5]'),
+        'sum([2, 4, 4, 5]): 15; mean([2, 4, 4, 5]): 3.75; median([2, 4, 4, 5]): 4; '
+        'stdev([2, 4, 4, 5]): 1.25830573921179');
+    expect(all('[12 kg, 9 kg, 3 kg]'),
+        startsWith('sum([12 kg, 9 kg, 3 kg]): 24 kg; '));
+    expect(briefResult('1.25830573921'), '≈ 1.2583');
+    expect(briefResult('12.1666666667 EUR'), '≈ 12.17 EUR');
+    expect(briefResult('0.0012345678'), '≈ 0.0012346');
+    for (final s in ['15', '3.75', '2.125 kg', '2026-12-28', '1/3']) {
+      expect(briefResult(s), s);
+    }
+    expect(targets('[3, 1, 2]').last, 'sort');
+    expect(targets('[1 kg, 2 m, 3 s]'), isEmpty);
+    expect(targets('[[1, 2], [3, 4]]'), isEmpty);
+  });
+
   test('a format shows the same value', () {
     for (final value in ['255', '0.75', '5 km', '1.83 m', '30 °C', '5400 s']) {
       for (final f in resultFormats(value)) {

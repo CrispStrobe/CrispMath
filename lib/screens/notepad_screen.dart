@@ -47,6 +47,7 @@ import '../widgets/native_bridge_status_listenable.dart';
 import '../engine/notepad.dart';
 import '../localization/workflow_localizations.dart';
 import '../engine/notepad_evaluator.dart';
+import '../engine/notepad_plot.dart' show withoutIdleBrackets;
 import '../engine/notepad_references.dart';
 import '../engine/notepad_export.dart';
 import '../engine/worksheet_bundle.dart';
@@ -2500,6 +2501,15 @@ class NotepadScreenState extends State<NotepadScreen> {
   }
 
   void _linkLine(NotepadDocument doc, NotepadLine line) {
+    // A slot of the graph follows one formula; several are drawn as they are.
+    final plot = PlotSpec.tryParse(line.cachedResult);
+    if (plot != null && plot.curves.length > 1) {
+      if (!_appState.openInGraph(plot.curves, from: plot.lo, to: plot.hi)) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(AppLocalizations.of(context).allSlotsFull)));
+      }
+      return;
+    }
     try {
       _appState.linkNotepadLine(doc.id, line.id);
     } catch (e) {

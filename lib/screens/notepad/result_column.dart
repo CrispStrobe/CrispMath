@@ -80,7 +80,9 @@ class _NotepadResultColumn extends StatelessWidget {
     final res = own ??
         (rawRes == null || rawRes.startsWith(PlotSpec.prefix)
             ? rawRes
-            : AppState().formatNumber(rawRes));
+            : AppState().formatNumber(
+                // `f(x) = a*x^2` with `a = 2` is `(2)*x^2`.
+                rawRes.contains(')*') ? withoutIdleBrackets(rawRes) : rawRes));
     final children = <Widget>[];
     if (res != null && res.isNotEmpty) {
       children.add(_buildResult(context, res, textAlign));

@@ -137,11 +137,12 @@ final _x = RegExp(r'(?<![A-Za-z_])x(?![A-Za-z_(])');
 
 final _constant = RegExp(r'^(?:[\d\s.+\-−*/^()π]|pi|sqrt)*\d(?:[\d\s.+\-−*/^()π]|pi|sqrt)*$');
 
-/// Whether [text] is a formula in x, such as `sin(x)/x`
-bool isCurve(String text) {
+/// Whether [text] is a formula in x, such as `sin(x)/x`, and with [letters]
+/// also `a*x + b`
+bool isCurve(String text, {bool letters = false}) {
   if (!_x.hasMatch(text) || text.contains(RegExp(r'[=<>≤≥{"\[;:]'))) return false;
   final read = GraphExpression.read(text);
-  return read.problem == null && read.isFunction && read.parameters.isEmpty;
+  return read.problem == null && read.isFunction && (letters || read.parameters.isEmpty);
 }
 
 /// What a graph says about a calculation: the formula that was typed, both

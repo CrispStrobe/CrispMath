@@ -28,7 +28,7 @@ import 'unit_expression.dart';
 import 'symbolic_expr.dart';
 import '../services/linear_system_arguments.dart';
 import '../utils/input_notation.dart';
-import '../utils/number_separators.dart' show readLocalNumbers;
+import '../utils/number_separators.dart' show readBareList, readLocalNumbers;
 import '../utils/written_names.dart';
 import 'curve_questions.dart';
 import 'plot_request.dart';
@@ -379,8 +379,10 @@ NotepadPlotResolution resolveNotepadPlot(
     }
   }
 
-  final expression = bind(parsed.body ?? '', coordinate: true);
-  validate(expression, coordinate: true);
+  final expression = [
+    for (final curve in (parsed.body ?? '').split(';'))
+      bind(curve.trim(), coordinate: true),
+  ]..forEach((curve) => validate(curve, coordinate: true));
   double limit(String source) {
     final bound = bind(source);
     validate(bound);
@@ -392,7 +394,7 @@ NotepadPlotResolution resolveNotepadPlot(
   }
 
   final spec = PlotSpec(
-      expression: expression,
+      expression: expression.join('; '),
       variable: variable,
       lo: limit(parsed.imports[0]),
       hi: limit(parsed.imports[1]));

@@ -25,6 +25,28 @@ double? at(PlotSpec spec, double x) =>
     NumericFallbackEvaluator.evalNumeric(spec.graphExpression, {'x': x});
 
 void main() {
+  test('brackets that say nothing are not shown', () {
+    const cases = {
+      '((x)^2)': 'x^2', '(2)*x^2': '2*x^2', '(2.5)^x': '2.5^x', //
+      '(x)': 'x', '(-2)*x': '(-2)*x', 'sin(x)': 'sin(x)', '(x+1)^2': '(x+1)^2',
+      '2(3)': '2(3)', '(2)(3)': '(2)(3)', '(2)x': '(2)x', '(x+1)(x-1)': '(x+1)(x-1)',
+    };
+    cases.forEach((a, b) => expect(withoutIdleBrackets(a), b, reason: a));
+  });
+
+  test('several curves in one plot', () async {
+    final doc = document(['a = 2', 'f(t) = a*t^2', 'plot f(x), x + a and x^3 from 0 to 3',
+      'plot x^2 and b*x']);
+    await evaluator().evaluateAll(doc);
+    final plot = PlotSpec.tryParse(doc.lines[2].cachedResult)!;
+    expect([
+      for (final curve in plot.curves)
+        NumericFallbackEvaluator.evalNumeric(curve, {'x': 3})
+    ], [18, 5, 27]);
+    expect((plot.lo, plot.hi), (0, 3));
+    expect(doc.lines[3].cachedError, contains('b'));
+  });
+
   test('a plot in words, as the calculator reads it', () async {
     final doc = document(
         ['a = 2', 'f(t) = a*t^2', 'plot f(x)', 'plot sin(x)/x from 0 to 5',

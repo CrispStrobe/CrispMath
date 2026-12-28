@@ -4,6 +4,7 @@
 /// The text encoding stays compatible with saved worksheet result caches. It is
 /// transport data, not an ordinary answer or a document-scope value.
 class PlotSpec {
+  /// One formula, or several with `;` between them
   final String expression;
   final String variable;
   final double lo;
@@ -36,6 +37,10 @@ class PlotSpec {
   String get graphExpression => expression.replaceAllMapped(
       _tokens, (match) => match[0] == variable ? 'x' : match[0]!);
 
+  /// The formulas in x
+  List<String> get curves =>
+      [for (final curve in graphExpression.split(';')) curve.trim()];
+
   String toSentinel() => '$prefix$expression|$variable|$lo|$hi';
 
   static PlotSpec? tryParse(String? value) {
@@ -56,4 +61,15 @@ class NotepadPlotResolution {
   final PlotSpec spec;
   final Map<String, String> scope;
   const NotepadPlotResolution(this.spec, this.scope);
+}
+
+/// `((x)^2)` as `x^2` and `(2)*x` as `2*x`: a value or an argument that was put
+/// into a formula has brackets, in case it needed them.
+String withoutIdleBrackets(String formula) {
+  var s = formula.replaceAllMapped(
+      RegExp(r'(?<![\w)\]])\((\w+|\d+\.\d+)\)(?![\w(])'), (m) => m[1]!);
+  while (RegExp(r'^\([^()]*\)$').hasMatch(s)) {
+    s = s.substring(1, s.length - 1);
+  }
+  return s;
 }

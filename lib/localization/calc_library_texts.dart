@@ -3501,6 +3501,15 @@ const Map<String, (String, String, String)> libraryTexts = {
   'octal': ('oktal', 'octal', 'octal'),
   'decimal': ('dezimal', 'décimal', 'decimal'),
   'prime factors': ('Primfaktoren', 'facteurs premiers', 'factores primos'),
+  'sum': ('Summe', 'somme', 'suma'),
+  'average': ('Mittelwert', 'moyenne', 'media'),
+  'median': ('Median', 'médiane', 'mediana'),
+  'standard deviation': (
+    'Standardabweichung',
+    'écart type',
+    'desviación típica'
+  ),
+  'sort': ('sortieren', 'trier', 'ordenar'),
   'fraction': ('Bruch', 'fraction', 'fracción'),
   'scientific': ('wissenschaftlich', 'scientifique', 'científica'),
   'engineering': ('technisch', 'ingénieur', 'ingeniería'),

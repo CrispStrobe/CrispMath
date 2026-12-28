@@ -201,37 +201,32 @@ class _WorkedExamplesDialogState extends State<WorkedExamplesDialog> {
                               const SizedBox(height: 2),
                               Text(descFor(e),
                                   style: Theme.of(context).textTheme.bodySmall),
-                              const SizedBox(height: 4),
-                              Text(
-                                e.expression,
-                                style: const TextStyle(
-                                  fontFamily: 'monospace',
-                                  fontSize: 12,
+                              // `open:…` leads to a page.
+                              if (!e.expression.startsWith('open:')) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  e.expression,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Theme.of(context).colorScheme.primary,
+                                  ),
                                 ),
-                              ),
+                              ],
                             ],
                           ),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconButton(
-                                icon: Icon(Icons.copy,
-                                    size: 18, semanticLabel: t.actionCopy),
-                                tooltip: t.workedExamplesCopy,
-                                onPressed: () => _copy(context, e.expression),
-                              ),
-                              IconButton(
-                                icon: Icon(Icons.input,
-                                    size: 18, semanticLabel: t.dialogInsert),
-                                tooltip: t.workedExamplesInsert,
-                                onPressed: () => _insert(context, e.expression),
-                              ),
-                            ],
-                          ),
-                          // Tap the row → insert (the V2 primary
-                          // action). Copy stays as an explicit icon
-                          // for users who want the clipboard.
+                          trailing: e.expression.startsWith('open:')
+                              ? const Icon(Icons.chevron_right, size: 18)
+                              : IconButton(
+                                  icon: Icon(Icons.add,
+                                      size: 18, semanticLabel: t.dialogInsert),
+                                  tooltip: t.workedExamplesInsert,
+                                  onPressed: () =>
+                                      _insert(context, e.expression),
+                                ),
                           onTap: () => _insert(context, e.expression),
+                          onLongPress: e.expression.startsWith('open:')
+                              ? null
+                              : () => _copy(context, e.expression),
                         );
                       },
                     ),

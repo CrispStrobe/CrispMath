@@ -103,6 +103,12 @@
 - `5 kg + 3 m` is explained like every other error instead of with a sign and `cannot add 3 m to 5 kg`.
 - `3 pm in 24h`, `15:45 in 12h`, `3600 s in h:mm`, `day 100 of 2027`, `quarter of 2026-12-28`, `5 workdays from today`
   (weekends are left out, holidays are not known), `2^0.5 rounded to 3`, `mixed 17/5`, `rgb(255,136,0) to hex`.
+- `2, 4, 4, 5` or `12 €, 15 €, 9 €` is a list, and under it stand its sum, average, median and standard deviation, with
+  their values. It was an error. `2,5; 4; 4; 5` is the same with decimal commas.
+- `plot x^2 and x^3 from -2 to 2` draws several curves in the notepad, named by colour below. They open in the graph
+  together, but do not follow the page there as a single curve does.
+- Worked examples have one button in a row instead of two, and those that open a page say so; a long press copies.
+- A failed publication of the web preview can be run again; the second bundle had the name of the first.
 
 ## 27 December 2026 — Pages as people write them
 

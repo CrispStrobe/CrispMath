@@ -285,7 +285,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
   /// stays.
   void _convertResult(CalculationEntry entry, ResultFormat format) {
     _appState.addHistoryEntry(
-        '${entry.ansValue} to ${format.target}', format.outcome.text,
+        format.of(entry.ansValue), format.outcome.text,
         ansValue: format.outcome.raw, resultEvidence: format.outcome.evidence);
   }
 
@@ -1786,7 +1786,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
   /// The numbers of [input], where those after the name of a function are a
   /// list if they cannot be read otherwise.
   static NumberReading _numbersOf(String input) {
-    input = readLocalNumbers(input);
+    input = readBareList(input) ?? readLocalNumbers(input);
     final numbers = readNumbers(input);
     if (numbers.problem == null) return numbers;
     final list = readNumberList(input);
