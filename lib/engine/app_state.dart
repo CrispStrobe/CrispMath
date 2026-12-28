@@ -16,12 +16,14 @@
 import '../utils/logarithms.dart';
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../utils/expression_preprocessing_utils.dart';
 import '../utils/latex_conversion_utils.dart';
+import '../utils/number_separators.dart' show commaIsDecimal;
 import '../utils/result_style.dart';
 import 'calc/calc_evaluator.dart';
 import 'calc/calc_hint.dart';
@@ -318,7 +320,27 @@ class AppState extends ChangeNotifier {
   ResultNotation _resultNotation = ResultNotation.automatic;
   int _resultDigits = ResultStyle.defaultDigits;
   DigitGrouping _digitGrouping = DigitGrouping.none;
-  bool _decimalComma = false;
+  /// Null until it is chosen: then the language decides.
+  bool? _decimalCommaChoice;
+  bool get _decimalComma =>
+      _decimalCommaChoice ??
+      const {'de', 'fr', 'es'}.contains(_locale.languageCode);
+
+  static const _languages = {'en', 'de', 'fr', 'es'};
+
+  /// The languages of the device, the preferred one first.
+  @visibleForTesting
+  static List<Locale> Function() deviceLocales =
+      () => PlatformDispatcher.instance.locales;
+
+  /// The language of the device, as long as none is chosen.
+  static Locale get _deviceLocale {
+    for (final l in deviceLocales()) {
+      if (_languages.contains(l.languageCode)) return Locale(l.languageCode);
+    }
+    return const Locale('en');
+  }
+
   SecondResult _secondResult = SecondResult.none;
 
   /// The form shown below each result.
@@ -438,13 +460,13 @@ class AppState extends ChangeNotifier {
     _storedDocIds.clear();
     // Reset to defaults before reading so an empty mock prefs map gives
     // defaults instead of whatever the previous test left behind.
-    _locale = const Locale('en');
+    _locale = _deviceLocale;
     _numberFormat = NumberDisplayFormat.auto;
     _decimalPlaces = -1;
     _resultNotation = ResultNotation.automatic;
     _resultDigits = ResultStyle.defaultDigits;
     _digitGrouping = DigitGrouping.none;
-    _decimalComma = false;
+    _decimalCommaChoice = null;
     _secondResult = SecondResult.none;
     _themeMode = ThemeMode.dark;
     _exactIntegerMode = true;
@@ -493,7 +515,7 @@ class AppState extends ChangeNotifier {
         }
       }
       final lang = _prefs!.getString(_kLocale);
-      if (lang != null && const {'en', 'de', 'fr', 'es'}.contains(lang)) {
+      if (lang != null && _languages.contains(lang)) {
         _locale = Locale(lang);
       }
       final formatName = _prefs!.getString(_kNumberFormat);
@@ -518,7 +540,8 @@ class AppState extends ChangeNotifier {
       _digitGrouping =
           _named(DigitGrouping.values, _prefs!.getString(_kDigitGrouping)) ??
               DigitGrouping.none;
-      _decimalComma = _prefs!.getBool(_kDecimalComma) ?? false;
+      _decimalCommaChoice = _prefs!.getBool(_kDecimalComma);
+      commaIsDecimal = _decimalComma;
       _secondResult =
           _named(SecondResult.values, _prefs!.getString(_kSecondResult)) ??
               SecondResult.none;
@@ -755,9 +778,11 @@ class AppState extends ChangeNotifier {
   }
 
   void setLocale(Locale locale) {
+    // Also when it is the one of the device, which can change.
+    _prefs?.setString(_kLocale, locale.languageCode);
     if (_locale.languageCode == locale.languageCode) return;
     _locale = locale;
-    _prefs?.setString(_kLocale, locale.languageCode);
+    commaIsDecimal = _decimalComma;
     _notify({AppStateDomain.appearance, AppStateDomain.settings});
   }
 
@@ -816,7 +841,8 @@ class AppState extends ChangeNotifier {
 
   void setDecimalComma(bool enabled) {
     if (_decimalComma == enabled) return;
-    _decimalComma = enabled;
+    _decimalCommaChoice = enabled;
+    commaIsDecimal = _decimalComma;
     _prefs?.setBool(_kDecimalComma, enabled);
     _notify({AppStateDomain.settings});
   }

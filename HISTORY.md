@@ -6,6 +6,12 @@
 - `100 durch 8`, `200 € auf 4 Personen`, `12 Eier für 3,48 €`, `850 €/Monat in €/Jahr`, `30 Grad in
   Fahrenheit`, `45 von 60 sind wieviel Prozent`, `Kredit 20000 € 4,5% 5 Jahre`, `BMI 72 kg 1,80 m`,
   `Notendurchschnitt 1,3 2,0 2,7`, `ggT 12 18`, `12.5.1987 bis heute`.
+- French and Spanish the same way: `850 €/mois en €/an`, `9h30 à 17h15`, `mcd 12 18`, `media 3, 5, 10`.
+- The app starts in the language of the device until one is chosen, and results have a decimal comma in
+  German, French and Spanish unless the setting says otherwise. There `1.500 €` is fifteen hundred.
+- `2,5 * 1,3` had a result but no live preview. The examples of an empty calculator and page are in the
+  language of the app.
+- `2 Pfund Kartoffeln in kg`: what is weighed does not matter for the conversion.
 - Pull requests are analyzed and tested on Linux, so that no merge waits for a Mac. The release builds
   after a merge and the iOS and macOS builds keep theirs.
 

@@ -44,7 +44,9 @@ void main() {
           GlobalWidgetsLocalizations.delegate,
           GlobalCupertinoLocalizations.delegate,
         ],
-        supportedLocales: const [Locale('en'), Locale('de')],
+        supportedLocales: const [
+          Locale('en'), Locale('de'), Locale('fr'), Locale('es') //
+        ],
         home: const Scaffold(body: CalculatorScreen())));
     await tester.pumpAndSettle();
   }
@@ -197,6 +199,30 @@ void main() {
     AppState().addHistoryEntry('2+2', '4');
     await tester.pumpAndSettle();
     expect(find.byType(StartExamples), findsNothing);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
+
+  testWidgets('examples are in the language of the app and have a preview',
+      (tester) async {
+    for (final MapEntry(key: language, value: examples)
+        in StartExamples.examplesIn.entries) {
+      for (final example in examples) {
+        AppState().clearHistory();
+        await open(tester, desktop, language: language);
+        await tester.tap(find.text(example));
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump();
+        if (!example.contains('=')) {
+          expect(bar(tester).resultPreview, isNotEmpty, reason: example);
+        }
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump();
+        expect(_problem, findsNothing, reason: example);
+      }
+    }
+    // A comma between digits
+    await open(tester, desktop);
+    await enter(tester, '2,5 * 1,3');
+    expect(bar(tester).resultPreview, '3.25');
   }, variant: TargetPlatformVariant.only(TargetPlatform.linux));
 
   testWidgets('long results shrink, longer ones wrap in full', (tester) async {

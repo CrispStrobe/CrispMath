@@ -56,6 +56,7 @@ import '../widgets/worked_examples_dialog.dart';
 import '../engine/step_engine.dart';
 import '../engine/calc/calc_completion.dart';
 import '../engine/calc/calc_evaluator.dart';
+import '../engine/calc/calc_parser.dart' show CalcParser;
 import '../engine/unit_expression.dart';
 import '../engine/usual_units.dart';
 
@@ -820,7 +821,9 @@ class CalculatorScreenState extends State<CalculatorScreen>
       return wrong('Error: $problem', ours: true);
     }
     if (_plotRequest(numbers.text) != null) return nothing;
-    final text = _readNotation(closeBrackets(numbers.text));
+    // `2,5 * 1,3`, as the calculator reads it
+    final text = CalcParser.decimalCommas(
+        _readNotation(closeBrackets(numbers.text)));
     // `triangle 3 4 5` has been answered in words.
     if (RegExp(r'^\s*"([^"]*)"\s*$').firstMatch(text) case final words?) {
       return words[1]!.startsWith('Error')
