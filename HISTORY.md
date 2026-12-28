@@ -31,6 +31,9 @@
 - In the notepad `3/4 to %` and `0.5 to fraction` had `free: to` below them and a button that plots.
 - `3 weeks + 2 days` is 23 days in the calculator too and not 3.2857 weeks.
 - Results say `361 Tage`, `1159,92 € pro Monat` and `wahr` in the language of the app, `1.5 days` instead of `1.5 d`.
+- An amount without end is shown to a few digits, `33.33%` and `5.9055 ft` instead of `33.3333333333%` and
+  `5.90551181102 ft`. All digits are in the tooltip, copied and calculated with, and shown when a setting asks for a number of them.
+- French and Spanish: `3 au cube` was a product of letters, `120 km en 1h30` too; `IMC 70 kg 1,75 m`, `nombre premier 97`.
 - Light or dark as the device, until one is chosen.
 - After `a = pi` no list of suggestions covers the next line any more.
 - `halb 8 bis 17 uhr`, `8h à 17h`: hours between two times.

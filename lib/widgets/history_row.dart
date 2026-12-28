@@ -19,6 +19,7 @@ import '../utils/error_formatter.dart';
 import '../utils/exact_integer.dart';
 import '../utils/line_note.dart';
 import '../utils/math_display_utils.dart';
+import '../utils/number_separators.dart';
 import '../utils/result_latex.dart';
 import '../utils/result_style.dart';
 import 'angle_mode_button.dart';
@@ -297,6 +298,11 @@ class _HistoryRowState extends State<HistoryRow> {
           message:
               '${t.exactIntegerBadge(digitCount)} · ${t.exactIntegerTapToCopy}',
           child: value);
+    }
+
+    // Every digit is there for whoever wants it.
+    if (isValue && widget.style.shortens(result)) {
+      value = Tooltip(message: showLocalValues(result), child: value);
     }
 
     final row = Semantics(

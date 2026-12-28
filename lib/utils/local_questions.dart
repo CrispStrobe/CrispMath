@@ -11,7 +11,7 @@ RegExp _re(String p) => RegExp(p, caseSensitive: false);
 const _n = r'\d+(?:[.,]\d+)?';
 const _people = '(?:personen|person|leute|freunde|kinder|gäste|teile|köpfe)';
 
-final _worthALook = _re(r'half past|quarter (?:past|to)|\bhour|stunde|\d (?:in|en|as) (?:%|p)|\d\.\d+ ?x ?\d|what time|time until|zeit bis|lange bis|temps jusqu|tiempo hasta|heure (?:sera|dans)|wie spät|(?:per|pro|par|al) (?:month|monat|mois|mes) |^split|\d of \d|\d (?:von|sur) \d|% off|ttc|\bht\b|brutto|gross|\d\s?\.\s?\d{1,2}\.|\d/\d|elevad[oa]|raised|(?:divided|geteilt|divisé|dividido) |entre|quel|quelle|what|how|was|(?:at|@|à|a|zu|al) [€$£\d]|share|teilen|partagent|interest|zinsen|intérêts|weniger|less|mwst|ust|mehrwertsteuer|tva|iva|vat|tax|\b(?:in in|mois|mes(?:es)?|an|año|jours?|día|semaine|semana|heure|hora|partagé|repartid[oa]|dividid[oa]|degrés?|grados?|moyenne|media|promedio|pgcd|ppcm|mcd|mcm|c|durch|auf|el|tl|grad|degrees?|ttc|ht|iva|hors|to|a|à|uhr|esslöffel|teelöffel|cucharad(?:it)?as?|cuill[eè]res?|bis|monat|monate?n?|jahr|jahre?n?|tag|woche|ggt|kgv|gcd|lcm|'
+final _worthALook = _re(r'imc|welche[rs]?|premier|primo|primzahl|\d (?:en|in|dans) \d+\s?h|half past|quarter (?:past|to)|\bhour|stunde|\d (?:in|en|as) (?:%|p)|\d\.\d+ ?x ?\d|what time|time until|zeit bis|lange bis|temps jusqu|tiempo hasta|heure (?:sera|dans)|wie spät|(?:per|pro|par|al) (?:month|monat|mois|mes) |^split|\d of \d|\d (?:von|sur) \d|% off|ttc|\bht\b|brutto|gross|\d\s?\.\s?\d{1,2}\.|\d/\d|elevad[oa]|raised|(?:divided|geteilt|divisé|dividido) |entre|quel|quelle|what|how|was|(?:at|@|à|a|zu|al) [€$£\d]|share|teilen|partagent|interest|zinsen|intérêts|weniger|less|mwst|ust|mehrwertsteuer|tva|iva|vat|tax|\b(?:in in|mois|mes(?:es)?|an|año|jours?|día|semaine|semana|heure|hora|partagé|repartid[oa]|dividid[oa]|degrés?|grados?|moyenne|media|promedio|pgcd|ppcm|mcd|mcm|c|durch|auf|el|tl|grad|degrees?|ttc|ht|iva|hors|to|a|à|uhr|esslöffel|teelöffel|cucharad(?:it)?as?|cuill[eè]res?|bis|monat|monate?n?|jahr|jahre?n?|tag|woche|ggt|kgv|gcd|lcm|'
     r'mittelwert|durchschnitt|notendurchschnitt|notenschnitt|schnitt|kubikwurzel|prozent|für|for|pour|por|pfund|pfd)\b|\d,\d|für|\dh\d|[^\W\d]{3,} (?:in|to|en|nach) |\d ?h? à \d');
 
 const _spans = {
@@ -75,6 +75,7 @@ final _throughToday = _re(r"^\s*(?:(?:von|from|de|du)\s+)?(?:heute|today|now|auj
 final _raised = _re(r'(?<=[\w)])\s+(?:elevad[oa]\s+a(?:\s+la)?(?:\s+potencia(?:\s+de)?)?|raised\s+to(?:\s+the)?(?:\s+power(?:\s+of)?)?)\s+(?=[-\d(a-z])');
 final _raisedTo = _re(r'(?<=[\w)])\s+elevad[oa]\s+al\s+(cubo|cuadrado)\b');
 final _sharedMoney = _re(r'(?<=[€$£%]\s*|[€$£]\s?[\d.,]+)\s+(?:divided\s+(?:by|between|among)|geteilt\s+durch|divisée?s?\s+par|dividid[oa]s?\s+(?:por|entre)|entre)\s+(?=\d)');
+final _sharing = _re(r'^\s*(?:partager?|partagez|dividir|divide|repartir|split|teile)\b');
 final _asks = _re(r"^\s*(?:what\s+are|what's|how\s+much\s+(?:is|are)|was\s+sind|quel(?:le)?s?\s+(?:est|sont)|combien\s+(?:est|sont))\s+(?=[\d€$£])");
 const _sum = '((?:[\$€£]\\s?)?$_n(?:\\s?(?:[€£\$]|EUR|USD|GBP|CHF|euros?|dollars?))?)';
 final _unitPrice = _re('^\\s*($_n)\\s*(?:([^\\W\\d]+)\\s+)?(?:at|@|à|a|zu(?:\\s+je)?)\\s+((?:[\$€£]\\s?$_n)|(?:$_n\\s?(?:[€£\$]|EUR|USD|GBP|CHF)))\\s*\$');
@@ -178,7 +179,13 @@ String readLocalQuestions(String source, {Set<String> known = const {}}) {
       .replaceFirst(_asks, '')
       .replaceAll(_raised, '^')
       .replaceAllMapped(_raisedTo, (m) => m[1]!.toLowerCase() == 'cubo' ? '^3' : '^2')
-      .replaceAll(_sharedMoney, ' / ')
+      // `partager 80 € entre 5 personnes` has a rule of its own.
+      .replaceAll(_sharing.hasMatch(s) ? RegExp(r'(?!)') : _sharedMoney, ' / ')
+      .replaceFirst(_re(r'^\s*imc\b'), 'BMI')
+      .replaceFirst(_re(r'^\s*(?:welcher|was\s+für\s+ein)\s+(?:wochen)?tag\s+(?:war|ist|wird)\s+(?:der|am)\s+(?=\d)'), 'wochentag ')
+      .replaceFirstMapped(_re(r'^\s*(?:nombre\s+premier|número\s+primo|primzahl)\s+(\d+)\s*\??$'), (m) => 'is ${m[1]} prime')
+      .replaceFirstMapped(_re(r'^(\s*\d+(?:[.,]\d+)?\s*(?:km|m|miles?|mi))\s+(?:en|in|dans)\s+(\d+)\s?h\s?([0-5]\d)\s*$'),
+          (m) => '${m[1]} / (${m[2]} h + ${m[3]} min)')
       .replaceAll(_re(r'(?<=\d\s?)miles?\s+(?:per|an)\s+hour\b'), 'mph')
       .replaceAll(_re(r'(?<=\d\s?)(?:km|kilomet(?:er|re)s?|kilómetros?|kilomètres?)\s+(?:per\s+hour|pro\s+stunde|par\s+heure|à\s+l.heure|por\s+hora)\b'), 'km/h')
       .replaceAll(_re(r'(?<=\d)\s+(?:weniger|less)\s+(?=\d)'), ' - ');

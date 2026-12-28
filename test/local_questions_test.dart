@@ -165,6 +165,10 @@ void main() {
       '100 € netto in brutto 19%': '119 EUR',
       'half past 8 to 5pm': '8:30', 'quarter to 5 - half past 1': '3:15',
       '60 miles per hour': '60 mph',
+      'partager 87.50 € entre 5 personnes': '17.5 EUR',
+      '120 km en 1h30': '80 km/h', '3 au cube': '27', '3 al cubo': '27',
+      'IMC 80 kg 2 m': '20', 'Primzahl 91': 'false',
+      'welcher Tag war der 14.7.1998': 'Dienstag',
     };
     cases.forEach(
         (typed, expected) => expect(answer(typed), expected, reason: typed));

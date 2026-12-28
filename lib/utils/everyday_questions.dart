@@ -442,7 +442,7 @@ String? _dates(String s, DateTime now) {
     if (n > 0 && n < 150) return '"${n - 1}–$n"';
   }
   final age = _re('^(?:age|alter|âge|edad|how\\s+old(?:\\s+(?:is|am\\s+i))?|born|geboren|né|née|nacido)\\s*'
-              "(?:,?\\s*(?:of|from|if|born|geboren|von|de|né|when|on|am|le|el|i|was|someone|vom)\\s+)*$_day\$")
+              "(?:,?\\s*(?:of|from|if|born|geboren|von|de|née?|nacid[oa]|when|on|am|le|el|i|was|someone|vom)\\s+)*$_day\$")
       .firstMatch(_written(s, now, past: true));
   if (age != null) return '(today - ${age[1]}) to years';
   final week = _re('^(?:(?:what\\s+|which\\s+|current\\s+)?week\\s*number|(?:die\\s+)?(?:aktuelle\\s+)?kalenderwoche|kw(?=\\s+(?:today|(?:vom\\s+)?\\d{4}-))|current\\s+week|numéro\\s+de\\s+semaine|'

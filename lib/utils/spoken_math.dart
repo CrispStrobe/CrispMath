@@ -18,7 +18,7 @@ RegExp _word(String words) =>
 final _worth = _word(
     'plus|minus|moins|menos|times|multiplied|mal|fois|por|divided|geteilt|'
     'divisé|dividido|entre|power|hoch|puissance|elevado|squared|cubed|quadrat|'
-    'carré|cuadrado|root|quadratwurzel|wurzel|racine|raíz|raiz|half|hälfte|moitié|mitad|'
+    'carré|cuadrado|cube|cubo|root|quadratwurzel|wurzel|racine|raíz|raiz|half|hälfte|moitié|mitad|'
     r'double|triple|dreifache|twice|doppelte|percent|prozent|pourcent|cent|ciento|off|on|auf|'
     'rabatt|von|de|average|mean|median|sum|durchschnitt|mittelwert|summe|'
     'moyenne|somme|promedio|media|suma|what|how|calculate|compute|wie|was|combien|'
