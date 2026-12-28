@@ -2461,12 +2461,7 @@ class NotepadScreenState extends State<NotepadScreen> {
             ? Padding(
                 padding: EdgeInsets.fromLTRB(sideBySide ? 36 : 16, 16, 16, 0),
                 child: StartExamples(
-                  examples: const [
-                    'Rent: 950 €',
-                    '3 km + 200 m',
-                    'f(x) = x^2 - 4',
-                    '19% of 250',
-                  ],
+                  examples: StartExamples.notepadExamples(context),
                   onExample: (example) => _startWith(doc, example),
                   onTour: _openWelcomeSample,
                   tourLabel: t.notepadOpenWelcomeSample,

@@ -185,6 +185,8 @@ class CalcParser {
 
   /// A comma between digits is a decimal separator at top level, and inside
   /// parentheses whose arguments are separated by `;`.
+  static String decimalCommas(String s) => _decimalCommas(s);
+
   static String _decimalCommas(String s) {
     if (!s.contains(',')) return s;
     final out = s.split('');

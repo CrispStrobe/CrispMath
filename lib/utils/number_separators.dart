@@ -66,9 +66,21 @@ final _sequence = RegExp(
     r'|(?:-?[\d.]+,\s*){2,}(?:-?[\d.]*\d,?\s*)?(?:\.{2,3}|…)\s*$)',
     caseSensitive: false);
 
+/// Whether numbers are written `1.234,5` here. Set with the look of results.
+bool commaIsDecimal = false;
+
+/// `1.500 €` is fifteen hundred where a comma is the decimal separator. Prices
+/// of a litre have three decimals.
+final RegExp _pointedMoney = RegExp(
+    r'(?<![\d.,])\d{1,3}(?:\.\d{3})+(?=\s?€(?!\s?(?:/|pro|par|por|je)\s?(?:l|L|kWh|Liter|litre|litro)\b))'
+    r'|(?<=€\s?)\d{1,3}(?:\.\d{3})+(?![\d.,])');
+
 /// Reads the numbers of [source]. Commas that separate arguments or list
 /// items are left alone.
 NumberReading readNumbers(String source) {
+  if (commaIsDecimal && source.contains('€')) {
+    source = source.replaceAllMapped(_pointedMoney, (m) => m[0]!.replaceAll('.', ''));
+  }
   if (!_worthALook.hasMatch(source)) return (text: source, problem: null);
   // `next number in 2,4,8,16`, `1,3,5,7,...`: a sequence, whose commas are
   // between its numbers.

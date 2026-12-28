@@ -1,8 +1,8 @@
-// lib/utils/everyday_german.dart
+// lib/utils/local_questions.dart
 //
-// German as it is typed into a calculator: `100 durch 8`, `3 EL in ml`,
-// `850 €/Monat`, `ggT 12 18`, `BMI 72 kg 1,80 m`. Each is put into the words
-// that the other readers know.
+// German, French and Spanish as they are typed into a calculator: `100 durch
+// 8`, `3 EL in ml`, `850 €/mois en €/an`, `mcd 12 18`, `BMI 72 kg 1,80 m`.
+// Each is put into the words that the other readers know.
 
 import '../engine/calc/calc_units.dart';
 
@@ -11,14 +11,22 @@ RegExp _re(String p) => RegExp(p, caseSensitive: false);
 const _n = r'\d+(?:[.,]\d+)?';
 const _people = '(?:personen|person|leute|freunde|kinder|gäste|teile|köpfe)';
 
-final _worthALook = _re(r'\b(?:durch|auf|el|tl|grad|degrees?|bis|monat|monate?n?|jahr|jahre?n?|tag|woche|ggt|kgv|gcd|lcm|'
-    r'mittelwert|durchschnitt|notendurchschnitt|notenschnitt|schnitt|kubikwurzel|prozent|für|for|pour|por|pfund|pfd)\b|\d,\d|für');
+final _worthALook = _re(r'\b(?:in in|mois|mes(?:es)?|an|año|jours?|día|semaine|semana|heure|hora|partagé|repartid[oa]|dividid[oa]|degrés?|grados?|moyenne|media|promedio|pgcd|ppcm|mcd|mcm|c|durch|auf|el|tl|grad|degrees?|bis|monat|monate?n?|jahr|jahre?n?|tag|woche|ggt|kgv|gcd|lcm|'
+    r'mittelwert|durchschnitt|notendurchschnitt|notenschnitt|schnitt|kubikwurzel|prozent|für|for|pour|por|pfund|pfd)\b|\d,\d|für|\dh\d|[^\W\d]{3,} (?:in|to|en|nach) ');
+
+const _spans = {
+  'monat': 'month', 'mois': 'month', 'mes': 'month', //
+  'jahr': 'year', 'an': 'year', 'año': 'year',
+  'tag': 'day', 'jour': 'day', 'día': 'day',
+  'woche': 'week', 'semaine': 'week', 'semana': 'week',
+  'stunde': 'h', 'heure': 'h', 'hora': 'h',
+};
 
 /// `6,5 l`, `1,80 m`, `4,5 %`: with a unit behind it a comma is a decimal one.
 final _commaAmount = RegExp(r'(?<![\d.,])(\d+),(\d{1,2})(?=\s?(€|%|[A-Za-zµ°]+)(?![\d,]))');
 final _commaMoney = RegExp(r'(?<=[€$£]\s?\d+),(?=\d\d(?![\d,]))');
 
-String readEverydayGerman(String source, {Set<String> known = const {}}) {
+String readLocalQuestions(String source, {Set<String> known = const {}}) {
   if (source.length > 200 || !_worthALook.hasMatch(source)) return source;
   if (known.isNotEmpty &&
       RegExp(r'[^\W\d]\w*').allMatches(source).any((m) => known.contains(m[0]))) {
@@ -36,18 +44,22 @@ String readEverydayGerman(String source, {Set<String> known = const {}}) {
         .replaceAll(_commaMoney, '.');
   }
   // `Notendurchschnitt 1,3 2,0 2,7`, `Mittelwert 3, 5, 10`
-  final mean = _re('^\\s*(?:(?:der|mein)\\s+)?(?:noten(?:durch)?schnitt|schnitt|mittelwert|durchschnitt)(?:\\s+(?:von|aus))?:?\\s+(\\d.*)\$').firstMatch(s);
+  final mean = _re('^\\s*(?:(?:der|mein)\\s+)?(?:noten(?:durch)?schnitt|schnitt|mittelwert|durchschnitt|moyenne|media|promedio)(?:\\s+(?:von|aus|de))?:?\\s+(\\d.*)\$').firstMatch(s);
   if (mean != null) {
     final list = mean[1]!.trim();
     final parts = RegExp(r'^\d+,\d+(?:\s+\d+,\d+)+$').hasMatch(list)
         ? list.replaceAll(',', '.').split(RegExp(r'\s+'))
-        : list.split(_re(r'\s*;\s*|\s*,\s+|\s+und\s+|\s+'));
+        : list
+            // `12,5 und 14`
+            .replaceAllMapped(RegExp(r'(\d),(\d)'),
+                (m) => list.contains(_re(r'\s(?:und|et|y)\s|;')) && !list.contains(', ') ? '${m[1]}.${m[2]}' : m[0]!)
+            .split(_re(r'\s*;\s*|\s*,\s+|\s+(?:und|et|y)\s+|\s+'));
     if (parts.length > 1 && parts.every((p) => RegExp(r'^\d+(?:\.\d+)?$').hasMatch(p))) {
       return 'mean(${parts.join(', ')})';
     }
   }
   // `ggT 12 18`, `gcd 12, 18`
-  final common = _re(r'^\s*(?:(ggt|gcd|gcf|hcf|pgcd)|(?:kgv|lcm|ppcm))\s+(?:(?:of|von|de)\s+)?(\d+(?:(?:\s*[,;]\s*|\s+(?:und\s+|and\s+|et\s+)?)\d+)+)\s*$').firstMatch(s);
+  final common = _re(r'^\s*(?:(ggt|gcd|gcf|hcf|pgcd|mcd)|(?:kgv|lcm|ppcm|mcm))\s+(?:(?:of|von|de)\s+)?(\d+(?:(?:\s*[,;]\s*|\s+(?:und\s+|and\s+|et\s+|y\s+)?)\d+)+)\s*$').firstMatch(s);
   if (common != null) {
     return '${common[1] != null ? 'gcd' : 'lcm'}(${RegExp(r'\d+').allMatches(common[2]!).map((m) => m[0]).join(', ')})';
   }
@@ -66,12 +78,25 @@ String readEverydayGerman(String source, {Set<String> known = const {}}) {
   final since = _re(r'^\s*(?:tage\s+)?(?:von\s+|seit\s+)?(\d{1,2}\.\s?\d{1,2}\.\s?\d{4}|\d{4}-\d\d-\d\d)\s+(?:bis\s+heute|until\s+today|to\s+today|till\s+today)\s*$').firstMatch(s);
   if (since != null) return 'today - ${since[1]!.replaceAll(' ', '')}';
   return s
+      // `5 ft 3 in in ft`
+      .replaceFirst(_re(r'(?<=\d\s?)in in(?=\s+[a-z])'), 'in to')
+      // `9h30`
+      .replaceAllMapped(RegExp(r'(?<![\w.,:])([01]?\d|2[0-4])h([0-5]\d)(?=\s+(?:à|a)\s)|(?<=\s(?:à|a)\s+)([01]?\d|2[0-4])h([0-5]\d)(?!\w)'),
+          (m) => '${m[1] ?? m[3]}:${m[2] ?? m[4]}')
+      // `2 Pfund Kartoffeln in kg`: what it is does not matter for that.
+      .replaceFirstMapped(_re(r'^(\s*\d+(?:[.,]\d+)?\s*([a-zµ]+))\s+(?:de\s+|of\s+)?([^\W\d]{3,}|[a-zäöüßà-ÿ]{3,})\s+(in|to|en|nach)\s+([a-zµ]+)\s*$'), (m) {
+        final from = CalcUnits.byName(m[2]!), to = CalcUnits.byName(m[5]!);
+        return from != null && to != null && from.dim == to.dim &&
+                CalcUnits.byName(m[3]!) == null && !_re('^(?:and|und|plus|minus|mal|times|square|cubic)\$').hasMatch(m[3]!)
+            ? '${m[1]} ${m[4]} ${m[5]}'
+            : m[0]!;
+      })
       // `30 Grad in Fahrenheit`: only a temperature can be that.
       .replaceFirstMapped(
-          _re('^(\\s*-?$_n)\\s*(?:grad|degrees?|°)\\s+(?:in|to|nach)\\s+(?:°?\\s?f|(?:grad\\s+)?fahrenheit)\\s*\$'),
+          _re('^(\\s*-?$_n)\\s*(?:grad|degrees?|degrés?|grados?|°)\\s+(?:in|to|nach|en|a)\\s+(?:°?\\s?f|(?:grad\\s+)?fahrenheit)\\s*\$'),
           (m) => '${m[1]} °C to °F')
       .replaceFirstMapped(
-          _re('^(\\s*-?$_n)\\s*(?:grad|degrees?|°)\\s+(?:in|to|nach)\\s+(?:°?\\s?c|(?:grad\\s+)?celsius)\\s*\$'),
+          _re('^(\\s*-?$_n)\\s*(?:grad|degrees?|degrés?|grados?|°)\\s+(?:in|to|nach|en|a)\\s+(?:°?\\s?c|(?:grad\\s+)?celsius)\\s*\$'),
           (m) => '${m[1]} °F to °C')
       .replaceFirstMapped(_re('kubikwurzel\\s+(?:(?:aus|von)\\s+)?($_n)'), (m) => 'cbrt(${m[1]})')
       // A spoon, no exalitre
@@ -79,11 +104,15 @@ String readEverydayGerman(String source, {Set<String> known = const {}}) {
           (m) => '${m[1]}*${m[2] == 'EL' ? 15 : 5} mL')
       .replaceFirstMapped(_re(r'(trinkgeld)\s+(durch|auf)\s+(?=\d+(?:\s|$))(?!\d+[^\n]*[€$£])'),
           (m) => '${m[1]} geteilt durch ')
+      // `87.50 € partagé en 3`
+      .replaceFirstMapped(_re(r'(?<=[\d€$£%])\s+(?:partagé|réparti|repartid[oa]|dividid[oa])\s+(?:en|entre|par|pour)\s+(\d+)(?:\s+(?:personnes?|personas?|parts?|partes))?\s*$'),
+          (m) => ' / ${m[1]}')
       // `100 durch 8`, `87.50 € auf 4 Personen`
       .replaceAllMapped(
           _re('(?<=[\\d)€%\$£a-zß²³])\\s+(?:(?:geteilt\\s+)?durch|auf(?=\\s+\\d+\\s+$_people))\\s+(\\d+(?:[.,]\\d+)?|\\()(?:\\s+$_people)?'),
           (m) => m[0]!.contains('geteilt') ? m[0]! : ' / ${m[1]}')
       // `850 €/Monat`, `12 € pro Jahr`
-      .replaceAllMapped(_re(r'(€|\$|£|kwh|stunden|h|km|l)(\s*/\s*|\s+(?:pro|je|im|am)\s+)(monat|jahr|tag|woche|stunde)(?!\w)'),
-          (m) => '${m[1]}/${const {'monat': 'month', 'jahr': 'year', 'tag': 'day', 'woche': 'week', 'stunde': 'h'}[m[3]!.toLowerCase()]}');
+      .replaceAllMapped(_re(r'(€|\$|£|kwh|stunden|h|km|l)(\s*/\s*|\s+(?:pro|je|im|am|par|por|al)\s+)(monat|jahr|tag|woche|stunde|mois|an|jour|semaine|heure|mes|año|día|semana|hora)(?![\wà-ÿ])'),
+          (m) => '${m[1]}/${_spans[m[3]!.toLowerCase()]}')
+      .replaceFirstMapped(_re(r'(/(?:month|year|day|week|h)(?:\s.*)?)\sen(?=\s+(?:€|\$|£|kwh|h|km|l)/)'), (m) => '${m[1]} to');
 }
