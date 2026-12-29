@@ -1,14 +1,27 @@
 name: Native Apple screenshot gallery
 on:
   workflow_dispatch:
+    inputs:
+      release_launch:
+        description: 'Launch the ordinary iOS app on an iOS 27 simulator for 15 seconds'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
   gallery:
-    runs-on: macos-15
+    runs-on: ${{ inputs.release_launch && 'xcode-27' || 'macos-15' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - name: Select Xcode 27 for release launch verification
+        if: ${{ inputs.release_launch }}
+        run: |
+          set -euo pipefail
+          xcode=$(ls -d /Applications/Xcode_27*.app | sort -V | tail -1)
+          sudo xcode-select -s "$xcode/Contents/Developer"
+          sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          test "${sdk%%.*}" -ge 27
       - uses: actions/checkout@v4
         with:
           repository: CrispStrobe/CrispEmbed
@@ -17,7 +30,7 @@ jobs:
           submodules: recursive
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: '3.44.0'
+          flutter-version: ${{ inputs.release_launch && '3.44.9' || '3.44.0' }}
           channel: stable
           cache: true
       - name: Build real OCR library for the simulator SDK
@@ -40,7 +53,12 @@ jobs:
           subprocess.run(['xcrun','libtool','-static','-o', '.ci/CrispEmbed/flutter/crispembed/ios/Libs/libcrispembed-static.a', *map(str,archives)],check=True)
           PY
       - name: Resolve simulator dependencies
+        env:
+          RELEASE_LAUNCH: ${{ inputs.release_launch }}
         run: |
+          if [ "$RELEASE_LAUNCH" = true ]; then
+            flutter config --no-enable-swift-package-manager
+          fi
           cat > pubspec_overrides.yaml <<'YAML'
           dependency_overrides:
             crispembed:
@@ -48,8 +66,37 @@ jobs:
           YAML
           flutter pub get
       - name: Validate bounded native capture tooling
+        if: ${{ !inputs.release_launch }}
         run: python3 -m unittest discover -s tool -p "run_native_gallery_test.py"
+      - name: Launch the ordinary iOS application and verify it stays alive
+        if: ${{ inputs.release_launch }}
+        run: |
+          set -euo pipefail
+          unset GEM_HOME GEM_PATH GEM_ROOT RUBY_ROOT RUBYOPT RUBY_ENGINE RUBY_VERSION
+          flutter build ios --simulator --debug
+          template=$(xcrun simctl list devices available --json | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          print(next(device["udid"]
+                     for runtime, entries in devices.items()
+                     if runtime.rsplit(".", 1)[-1].startswith("iOS-27")
+                     for device in entries
+                     if device["isAvailable"] and device["name"].startswith("iPhone")))
+          ')
+          simulator=$(xcrun simctl clone "$template" "CrispMath-release-${GITHUB_RUN_ID}")
+          trap 'xcrun simctl shutdown "$simulator"; xcrun simctl delete "$simulator"' EXIT
+          xcrun simctl boot "$simulator"
+          xcrun simctl bootstatus "$simulator" -b
+          xcrun simctl install "$simulator" build/ios/iphonesimulator/Runner.app
+          launch=$(xcrun simctl launch "$simulator" com.crispstrobe.crispmath)
+          echo "$launch"
+          pid=${launch##*: }
+          [[ "$pid" =~ ^[1-9][0-9]*$ ]]
+          sleep 15
+          kill -0 "$pid"
+          echo "CrispMath from $GITHUB_SHA stayed alive for 15 seconds"
       - name: Select actual iPhone and iPad simulators
+        if: ${{ !inputs.release_launch }}
         run: |
           mkdir -p native-gallery
           xcrun simctl list devices available --json > native-gallery/simulators.json
@@ -64,24 +111,28 @@ jobs:
           json.dump({'source':os.environ['GITHUB_SHA'],'kind':'native-ios-simulator','iphone':phone,'ipad':tablet,'physicalDeviceTest':False},open('native-gallery/manifest.json','w'),indent=2)
           PY
       - name: Capture iPhone with bounded native launch and real CAS assertions
+        if: ${{ !inputs.release_launch }}
         timeout-minutes: 20
         run: |
           unset GEM_HOME GEM_PATH GEM_ROOT RUBY_ROOT RUBYOPT RUBY_ENGINE RUBY_VERSION
           python3 tool/run_native_gallery.py --profile iphone --simulator "$GALLERY_IPHONE"
       - name: Capture iPad with bounded native launch and real CAS assertions
+        if: ${{ !inputs.release_launch }}
         timeout-minutes: 20
         run: |
           unset GEM_HOME GEM_PATH GEM_ROOT RUBY_ROOT RUBYOPT RUBY_ENGINE RUBY_VERSION
           python3 tool/run_native_gallery.py --profile ipad --simulator "$GALLERY_IPAD"
       - name: Verify native images and record pixel dimensions
+        if: ${{ !inputs.release_launch }}
         run: python3 tool/verify_native_gallery.py native-gallery iphone ipad
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: ${{ always() && !inputs.release_launch }}
         with:
           name: native-apple-screenshot-gallery
           path: native-gallery
           retention-days: 14
   macos-gallery:
+    if: ${{ !inputs.release_launch }}
     runs-on: macos-15
     timeout-minutes: 45
     steps:
