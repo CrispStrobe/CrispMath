@@ -76,6 +76,7 @@ import '../utils/error_formatter.dart';
 import '../utils/spelling.dart';
 import '../utils/expression_preprocessing_utils.dart';
 import '../utils/math_display_utils.dart';
+import '../utils/typed_units.dart';
 import '../widgets/boolean_chip.dart';
 import '../widgets/mini_plot_widget.dart';
 import '../widgets/calc_suggestions.dart';

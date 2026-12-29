@@ -322,7 +322,7 @@ String _split(Quantity q, List<UnitExpr> units, {bool skipZero = false}) {
     }
     rest = Quantity(here.n - whole, units[i]);
     if (rest.n.re < 0) rest = Quantity(Num.zero, units[i]);
-    if (skipZero && whole.isZero) continue;
+    if ((skipZero || out.isEmpty) && whole.isZero) continue;
     out.add(attachUnit(formatNum(whole), units[i]));
   }
   final text = out.join(' + ');

@@ -28,6 +28,7 @@ import 'unit_expression.dart';
 import 'symbolic_expr.dart';
 import '../services/linear_system_arguments.dart';
 import '../utils/input_notation.dart';
+import '../utils/local_words.dart' show isUnitWord;
 import '../utils/number_separators.dart' show readBareList, readLocalNumbers;
 import '../utils/written_names.dart';
 import 'curve_questions.dart';

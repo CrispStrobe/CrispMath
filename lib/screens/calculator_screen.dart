@@ -73,6 +73,8 @@ import '../utils/keyboard_input_handler.dart';
 import '../utils/latex_conversion_utils.dart';
 import '../utils/user_function_definition.dart';
 import '../utils/number_separators.dart';
+import '../utils/typed_units.dart';
+import '../utils/written_dates.dart';
 import '../utils/error_formatter.dart';
 import '../utils/spelling.dart';
 import '../utils/everyday_questions.dart' show readNumberList;
@@ -309,9 +311,12 @@ class CalculatorScreenState extends State<CalculatorScreen>
       correctedInput(entry.expression, entry.result,
           own: _appState.userFunctions.keys,
           decimalComma: _appState.resultStyle.decimalComma) ??
+      otherDateMeant(MathDisplayUtils.asText(entry.expression)) ??
       pointedThousandsMeant(MathDisplayUtils.asText(entry.expression)) ??
       thousandsMeant(
           MathDisplayUtils.asText(entry.expression), entry.result) ??
+      bytesMeant(MathDisplayUtils.asText(entry.expression)) ??
+      rateMeant(MathDisplayUtils.asText(entry.expression), entry.result) ??
       _ownNameMeant(entry) ??
       realRootMeant(
           MathDisplayUtils.asText(entry.expression), entry.result) ??
@@ -1789,6 +1794,9 @@ class CalculatorScreenState extends State<CalculatorScreen>
     input = readBareList(input) ?? readLocalNumbers(input);
     final numbers = readNumbers(input);
     if (numbers.problem == null) return numbers;
+    // `24.12.27`
+    final dated = readWrittenDates(input);
+    if (dated != input) return readNumbers(dated);
     final list = readNumberList(input);
     return list == null ? numbers : readNumbers(list);
   }

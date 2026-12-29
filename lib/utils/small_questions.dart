@@ -4,6 +4,8 @@
 // `9000 s in h:mm`, `day 100 of 2027`, `5 workdays from today`,
 // `#ff8800 to rgb`.
 
+import 'everyday_questions.dart' show readQuestion;
+
 final _patterns = <String, RegExp>{};
 RegExp _re(String pattern) =>
     _patterns[pattern] ??= RegExp(pattern, caseSensitive: false);
@@ -65,10 +67,122 @@ String? readSmallQuestion(String s, DateTime now) {
   // `mixed 17/5`
   final mixed = _re(r'^mixed(?:\s+number)?\s+(-?\d+/\d+)$').firstMatch(s);
   if (mixed != null) return '${mixed[1]} to mixed';
+  // `doppelt so viel wie 45`, `Quadrat von 12`
+  const n = r'(\d+(?:\.\d+)?(?: ?(?!(?:um|by|is|are|ist|est|es)\b)(?:€|\$|£|[a-zµ]{1,3}\b))?)';
+  final many = _re('^(?:(doppelt|zweimal|dreimal|halb) so (?:viel|groß|hoch|lang|schwer|teuer) wie|(quadrat) von|(kubik) von|carré de|cuadrado de) $n\$').firstMatch(s);
+  if (many != null) {
+    return switch (many[1]?.toLowerCase()) {
+      'doppelt' || 'zweimal' => '2 * ${many[4]}',
+      'dreimal' => '3 * ${many[4]}',
+      'halb' => '${many[4]} / 2',
+      _ => '(${many[4]})^${many[3] == null ? 2 : 3}',
+    };
+  }
+  // `80 um 20% erhöht`, `um 20% erhöht 80`, `80 increased by 20%`
+  const more = r'(erhöht|gestiegen|teurer|vermehrt|increased|raised|gesenkt|reduziert|gefallen|günstiger|vermindert|verringert|decreased|reduced|lowered)';
+  final changed = _re('^(?:$n (?:um |by )?(\\d+(?:\\.\\d+)?) ?% $more|$n $more (?:um|by) (\\d+(?:\\.\\d+)?) ?%|um (\\d+(?:\\.\\d+)?) ?% $more:? $n)\$').firstMatch(s);
+  if (changed != null) {
+    final what = changed[1] ?? changed[4] ?? changed[9]!;
+    final by = changed[2] ?? changed[6] ?? changed[7]!;
+    final word = (changed[3] ?? changed[5] ?? changed[8]!).toLowerCase();
+    final up = _re('^(?:erh|gest|teu|verm?eh|incr|rais)').hasMatch(word);
+    return '$what ${up ? '+' : '-'} $by%';
+  }
+  // `augmenter 80 de 20%`, `aumentar 80 un 20%`, `reduziere 80 um 20%`
+  final verb = _re('^(?:(augmente[rz]?|majore[rz]?|aumentar?|incrementar?|erhöhe|erhöhen)|réduire|réduis|diminue[rz]?|baisse[rz]?|reducir|reduce|disminuir|rebajar|senken?|reduziere|verringere) $n (?:de|un|en|um|by|par|del) (\\d+(?:\\.\\d+)?) ?%\$').firstMatch(s);
+  if (verb != null) return '${verb[2]} ${verb[1] != null ? '+' : '-'} ${verb[3]}%';
+  // `100 km en 1 h 15 min`
+  final drive = _re(r'^(\d+(?:\.\d+)? ?(?:km|mi|m)) en (\d.*(?:h|min|s))$').firstMatch(s);
+  if (drive != null) return readQuestion('${drive[1]} in ${drive[2]}', today: now);
+  // `15 ist 20% von`, `15 is 20% of what`
+  final whole = _re('^$n (?:ist|sind|is|are|est|es) (\\d+(?:\\.\\d+)?) ?% (?:von|of|de)(?: (?:was|wie ?viel|what|quoi|qué|\\?|x))?\$').firstMatch(s);
+  if (whole != null) return '${whole[1]} / ${whole[2]}%';
+  // `72 kg bei 180 cm BMI`, `72 kg 1.80 m bmi`
+  final body = _re(r'^(?:bmi )?(\d+(?:\.\d+)? ?kg),? (?:bei|und|and|at|et|y|con|avec|auf) (\d+(?:\.\d+)? ?c?m)(?: bmi)?$').firstMatch(s);
+  if (body != null && _re('bmi').hasMatch(s)) return 'bmi(${body[1]}, ${body[2]})';
+  // `5 Liter auf 100 km bei 1.75 €`
+  final trip = _re(r'^(\d+(?:\.\d+)?) ?(?:l|liters?|litres?|litros?) ?(?:auf|per|pro|/|pour|por|a) ?100 ?km,? (?:bei|zu|at|à|mit|with|for) ([€$£]? ?\d+(?:\.\d+)? ?[€$£]?)(?: ?(?:/|pro|per|je|par) ?(?:l|liter|litre|litro))?$').firstMatch(s);
+  if (trip != null) return '${trip[1]} * ${trip[2]}';
   // `4 sur 2` is spoken for 4/2.
   final over = _re(r'^(\d+(?:\.\d+)?)\s+sur\s+(\d+(?:\.\d+)?)$').firstMatch(s);
   if (over != null) return '${over[1]} / ${over[2]}';
-  return _colour(s);
+  // `500 MB at 50 Mb/s`: how long it takes
+  const data = r'(?:[kmgt]i?b(?:its?|ytes?)?)';
+  final load = _re('^(?:download |herunterladen )?(\\d+(?:\\.\\d+)? ?$data)(?: download)? '
+          '(?:at|with|bei|mit|à|a|con|avec|over|über) '
+          '(\\d+(?:\\.\\d+)? ?(?:$data ?/ ?s|[kmg]bps|[kmg]bits?/s))\$')
+      .firstMatch(s);
+  if (load != null) return '${load[1]} / (${load[2]}) to h + min + s';
+  return _shopping(s) ?? _screen(s) ?? _colour(s);
+}
+
+const _price = r'([€$£]? ?\d+(?:\.\d+)? ?(?:€|\$|£|eur|euros?|usd|dollars?|chf|gbp)?)';
+
+/// `3 for 2 at 4.50 €`, `2.49 € for 400 g per kg`, `save 50 € per month for 3 years`
+String? _shopping(String s) {
+  // Three, of which two are paid for
+  final offer = _re('^(\\d{1,2}) (?:for|für|pour|por) (\\d{1,2})(?: (?:at|zu|à|a|je|for|für|of))? $_price(?: each)?\$').firstMatch(s);
+  if (offer != null && int.parse(offer[1]!) > int.parse(offer[2]!)) {
+    return '${offer[2]} * ${offer[3]}';
+  }
+  const amount = r'(\d+(?:\.\d+)?) ?(kg|g|mg|l|ml|cl|dl|lbs?|oz|m|cm|m²|m2|kwh|pcs|pieces|stück|pièces|piezas)';
+  const per = r'(?:per|pro|je|par|por|/) ?(?:1 )?(kg|100 ?g|g|l|lit(?:er|re)|litro|100 ?ml|ml|lb|oz|m|m²|m2|kwh|piece|stück|pièce|pieza)';
+  final worth = _re('^$_price (?:for|für|pour|por) $amount,? $per\$').firstMatch(s);
+  final asked = worth ?? _re('^(?:unit )?(?:price|preis|prix|precio) $per,? (?:of |for |bei |von |für )?$_price (?:for|für|pour|por|/) $amount\$').firstMatch(s);
+  if (asked != null) {
+    final [money, count, unit, target] = worth != null
+        ? [for (var i = 1; i < 5; i++) asked[i]!]
+        : [asked[2]!, asked[3]!, asked[4]!, asked[1]!];
+    if (_re(r'^(?:pcs|pieces|stück|pièces|piezas)$').hasMatch(unit)) return '$money / $count';
+    final small = _re(r'^100 ?(g|ml)$').firstMatch(target);
+    final one = _re('^lit').hasMatch(target) ? 'l' : target;
+    return '$money / ($count $unit) * ${small == null ? '1 $one' : '100 ${small[1]}'}';
+  }
+  // `2.49 € for 400 g` is compared by the kilo.
+  final plain = _re('^$_price (?:for|für|pour|por) $amount\$').firstMatch(s);
+  final big = const {
+    'g': 'kg', 'mg': 'kg', 'ml': 'l', 'cl': 'l', 'dl': 'l', 'kg': 'kg', //
+    'l': 'l', 'oz': 'lb', 'lb': 'lb', 'lbs': 'lb', 'm': 'm', 'kwh': 'kWh',
+  }[plain?[3]!.toLowerCase()];
+  if (plain != null && big != null && plain[1]!.contains(RegExp(r'[^\d. ]'))) {
+    final sign = RegExp(r'[€\$£]|[a-z]+', caseSensitive: false).firstMatch(plain[1]!)![0]!;
+    return '${plain[1]} / (${plain[2]} ${big == 'kWh' ? big : plain[3]}) to $sign/$big';
+  }
+  // Without interest
+  final saved = _re('^(?:save|sav(?:e|ing)|spare|sparen|épargner|ahorrar)? ?$_price ?(?:/|(?:a|per|pro|each|every|im|par|al) )(day|week|month|year|tag|woche|monat|jahr|jour|semaine|mois|an|día|semana|mes|año)'
+          r' (?:for|over|für|über|pendant|durante) (\d+) (days?|weeks?|months?|years?|tagen?|wochen?|monaten?|jahren?|jours?|semaines?|mois|ans?|días?|semanas?|mes(?:es)?|años?)$')
+      .firstMatch(s);
+  if (saved != null) {
+    final often = _period(saved[2]!), long = _period(saved[4]!);
+    final times = _timesIn['$often in $long'];
+    if (times != null) return '${saved[1]} * ${times == '1' ? '' : '$times * '}${saved[3]}';
+  }
+  return null;
+}
+
+String _period(String word) => switch (word.toLowerCase()) {
+      final w when w.startsWith(RegExp('mo|mes')) => 'month',
+      final w when w.startsWith(RegExp('we|wo|se')) => 'week',
+      final w when w.startsWith(RegExp('y|ja|an|añ')) => 'year',
+      _ => 'day',
+    };
+const _timesIn = {
+  'day in day': '1', 'week in week': '1', 'month in month': '1', //
+  'year in year': '1', 'day in week': '7', 'day in year': '365',
+  'day in month': '365/12', 'week in month': '52/12', 'week in year': '52',
+  'month in year': '12',
+};
+
+/// `27 inch 16:9`, a screen by its diagonal
+String? _screen(String s) {
+  final m = _re('^(\\d+(?:\\.\\d+)?)\\s?-?(inch|in|"|zoll|pouces|pulgadas|cm) (?:(?:monitor|screen|tv|bildschirm|display) )?(\\d{1,2}):(\\d{1,2})(?: (?:monitor|screen|tv|bildschirm|display))?(?: (width|breite|largeur|ancho|height|höhe|hauteur|alto))?\$').firstMatch(s);
+  if (m == null) return null;
+  final unit = m[2]!.toLowerCase() == 'cm' ? 'cm' : 'in';
+  final across = 'sqrt(${m[3]}^2 + ${m[4]}^2)';
+  final wide = '${m[1]} $unit * ${m[3]} / $across', high = '${m[1]} $unit * ${m[4]} / $across';
+  final side = m[5]?.toLowerCase();
+  if (side == null) return '[$wide, $high]';
+  return _re('^(?:w|b|l|an)').hasMatch(side) ? wide : high;
 }
 
 DateTime _dateOf(String text, DateTime now) =>

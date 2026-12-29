@@ -10,6 +10,7 @@ import 'number_separators.dart' show readBareList;
 import 'small_questions.dart';
 import 'worded_questions.dart';
 import 'world_time.dart';
+import 'written_dates.dart';
 import '../engine/calc/calc_constants.dart';
 import '../engine/calc/calc_functions.dart';
 import '../engine/calc/calc_units.dart';
@@ -27,6 +28,21 @@ RegExp _re(String pattern) => _patterns[pattern] ??=
 /// [today] is the day that `until` and `ago` count from. [known] are names
 /// with a value, which are never taken for words.
 String? readQuestion(String source,
+    {DateTime? today, Set<String> known = const {}}) {
+  final dated = readWrittenDates(source);
+  if (dated == source) return _readQuestion(source, today: today, known: known);
+  // With points, which say that they were written as a date
+  final pointed = dated.replaceAllMapped(RegExp(r'(\d{4})-(\d\d)-(\d\d)'),
+      (m) => source.contains(m[0]!) ? m[0]! : '${m[3]}.${m[2]}.${m[1]}');
+  return _readQuestion(pointed, today: today, known: known) ??
+      _readQuestion(dated, today: today, known: known) ??
+      // On its own it could be two subtractions.
+      (RegExp(r'^\s*\d{4}-\d\d-\d\d\s*$').hasMatch(dated)
+          ? '${dated.trim()} + 0 days'
+          : dated);
+}
+
+String? _readQuestion(String source,
     {DateTime? today, Set<String> known = const {}}) {
   final list = readBareList(source);
   if (list != null) return list;
@@ -463,7 +479,7 @@ String? _dates(String s, DateTime now) {
     final n = now.year - int.parse(year[1]!);
     if (n > 0 && n < 150) return '"${n - 1}–$n"';
   }
-  final age = _re('^(?:age|alter|âge|edad|how\\s+old(?:\\s+(?:is|am\\s+i))?|born|geboren|né|née|nacido)\\s*'
+  final age = _re('^(?:age|alter|âge|edad|wie\\s+alt(?:\\s+(?:ist|bin\\s+ich))?|how\\s+old(?:\\s+(?:is|am\\s+i))?|born|geboren|né|née|nacido)\\s*'
               "(?:,?\\s*(?:of|from|if|born|geboren|von|de|née?|nacid[oa]|when|on|am|le|el|i|was|someone|vom)\\s+)*$_day\$")
       .firstMatch(_written(s, now, past: true));
   if (age != null) return '(today - ${age[1]}) to years';
@@ -877,7 +893,7 @@ String? _triangle(String s) {
 }
 
 String? _shapes(String s) {
-  final long = _re('^(?:the\\s+)?(?:hypotenuse|hypoténuse|hipotenusa|pythagoras|pythagore|pitágoras)\\s+(?:(?:of|von|de|with|mit|avec|con)\\s+)?'
+  final long = _re('^(?:the\\s+|satz\\s+des\\s+|théorème\\s+de\\s+|teorema\\s+de\\s+)?(?:hypotenuse|hypoténuse|hipotenusa|pythagoras|pythagore|pitágoras)\\s+(?:(?:of|von|de|with|mit|avec|con)\\s+)?'
           '(?:(?:an?\\s+)?(?:right\\s+)?triangle\\s+(?:with\\s+)?)?(.*\\d.*)\$')
       .firstMatch(s);
   if (long != null) {
@@ -1337,7 +1353,7 @@ String? _random(String s) {
     final n = int.tryParse(dice[1] ?? '') ?? 1;
     return n == 1 ? 'randint(1, 6)' : 'randbetween(1, 6, $n)';
   }
-  if (_re('^(?:flip\\s+|toss\\s+)?(?:a\\s+)?coin(?:\\s+(?:flip|toss))?\$').hasMatch(s)) {
+  if (_re('^(?:(?:flip\\s+|toss\\s+)?(?:a\\s+)?coin(?:\\s+(?:flip|toss))?|münzwurf|münze(?:\\s+werfen)?|pile\\s+ou\\s+face|cara\\s+o\\s+cruz)\$').hasMatch(s)) {
     return 'if(rand() < 0.5, "heads", "tails")';
   }
   return null;
@@ -1399,13 +1415,6 @@ String? _units(String s) {
         ? '${turned[1]}${turned[3] ?? ''}'
         : '(${turned[1]} + ${turned[2]}/60)';
     return '1 / ($n ${turned[4]}) to ${turned[5]}';
-  }
-  // `5 GB at 50 mbit/s`
-  final load = _re(r'^(\d[\d.]*)\s*([kmgt])b\s+(?:at|with|bei|mit|à|a)\s+(\d[\d.]*)\s*([kmg])(?:bit/s|bps)$')
-      .firstMatch(s);
-  if (load != null) {
-    String prefix(String p) => p.toLowerCase() == 'k' ? 'k' : p.toUpperCase();
-    return '${load[1]} ${prefix(load[2]!)}B / (${load[3]} ${prefix(load[4]!)}bit/s)';
   }
   // `6 ft 2 in cm` lacks a second `in`.
   final tall = _re(r'^(\d+)\s*(?:ft|feet|foot)\s+(\d+(?:\.\d+)?)\s*in\s+(cm|mm|m)$')

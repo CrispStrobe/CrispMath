@@ -348,7 +348,7 @@ extension on NotepadEvaluator {
     // `3 nights * 120 $`
     rest = rest.replaceAllMapped(
         RegExp('(\\d)\\s+([$_letters]{3,})(?=\\s*(?:[-+*/×]|\$))'),
-        (w) => hasMeaning(w[2]!) || isKnown(w[2]!) ? w[0]! : w[1]!);
+        (w) => hasMeaning(w[2]!) || isUnitWord(w[2]!) || isKnown(w[2]!) ? w[0]! : w[1]!);
     rest = withoutRemarks(rest, (w) => hasMeaning(w) || isKnown(w));
     return rest == source ? null : rest;
   }

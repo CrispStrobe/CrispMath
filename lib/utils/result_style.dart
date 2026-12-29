@@ -262,6 +262,10 @@ class ResultStyle {
   String _readable(String text) {
     if (digits != defaultDigits || decimalPlaces >= 0) return text;
     if (notation != ResultNotation.automatic) return text;
+    // `[23.5325 in, 13.2371 in]`
+    if (text.startsWith('[') && !text.startsWith('[[') && text.endsWith(']')) {
+      return '[${text.substring(1, text.length - 1).split(', ').map(_readable).join(', ')}]';
+    }
     final m = _endless.firstMatch(text);
     if (m == null) return text;
     final number = m[1]!;

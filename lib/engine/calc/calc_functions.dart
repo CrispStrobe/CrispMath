@@ -1019,7 +1019,7 @@ final List<CalcFunction> _trigonometry = [
       _real((x) => x == 0 ? 1 : math.sin(x) / x), maps: true),
   _toAngle('radians', 'rad', 'radians', 'radians(180°)', '3.14159265359 rad'),
   _toAngle('degrees', '°', 'degrees', 'degrees(pi/4)', '45°'),
-  _toAngle('gradians', 'grad', 'gradians', 'gradians(90°)', '100 grad'),
+  _toAngle('gradians', 'grad', 'gradians', 'gradians(90°)', '100 gon'),
   _toAngle('turns', 'turn', 'turns', 'turns(180°)', '0.5 turn'),
   fn('radtodef', 'Trigonometry', 'radtodef(x)', 'Radians to the current angle unit.', 'radtodef(1)', '1',
       (env, a) => _angle(env, asNum(a[0])), trig: true),

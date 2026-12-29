@@ -6,8 +6,10 @@ part of '../notepad_screen.dart';
 
 /// What was probably meant by [source], which has a result: `1000` by `1.000`
 /// where the comma is decimal, `sin(30°)` by `sin(30)` in radians.
-String? _meantInstead(String source) =>
+String? _meantInstead(String source, String? result) =>
     pointedThousandsMeant(source) ??
+    bytesMeant(source) ??
+    rateMeant(source, result ?? '') ??
     (AppState().angleMode == CalcAngleMode.radians
         ? degreesMeant(source)
         : null);
@@ -19,7 +21,12 @@ List<String> _namesWithoutValue(NotepadLine line) =>
         ? const []
         : [
             for (final name in line.cachedFreeVars)
-              if (name.length > 1) name
+              // `Friday` has been found without a value for `weekday`, and in
+              // `13.2 in` it is a unit.
+              if (name.length > 1 &&
+                  RegExp('(?<!\\w|\\d )${RegExp.escape(name)}(?!\\w)')
+                      .hasMatch(line.cachedResult!))
+                name
           ];
 
 class _NotepadResultColumn extends StatelessWidget {
@@ -129,7 +136,7 @@ class _NotepadResultColumn extends StatelessWidget {
     }
 
     if (children.isEmpty) return const SizedBox.shrink();
-    if (_meantInstead(line.source) case final meant?
+    if (_meantInstead(line.source, line.cachedResult) case final meant?
         when onCorrect != null && ownMeant == null) {
       children.add(_didYouMean(context, meant));
     }
@@ -202,6 +209,7 @@ class _NotepadResultColumn extends StatelessWidget {
   // Also `5:00/km` and `750 g, 8.3% cheaper`
   static final _anglesInRow = RegExp(r'°, .*°, |^\d+:\d\d/|\d% [a-zäöü]+$');
 
+  static final _plainDate = RegExp(r'^\d{4}-\d\d-\d\d$');
   static final _amount = RegExp(r'^(?:-?\d+(?:\.\d+)?%|-?\d+(?:\.\d+)?(?:\s+[^\d\s=+*/^(-][^=+*^(]*)?|'
       r'-?\d+:\d\d(?::\d\d)?(?: \([\d-]+\))?|\d{4}-\d\d-\d\d(?:[T ][\d:]+)?)$');
 
@@ -238,9 +246,11 @@ class _NotepadResultColumn extends StatelessWidget {
     final style = TextStyle(fontSize: 16, color: color);
     // `Saturday, 26 December 2026` in the language of the app
     final day = DateTimeEvaluator.reusable(res);
-    final date = day == res ? null : DateTime.tryParse(day);
+    final date = day == res && !_plainDate.hasMatch(res)
+        ? null
+        : DateTime.tryParse(day);
     final english = Localizations.localeOf(context).languageCode == 'en';
-    final shown = date == null || english
+    final shown = date == null || english && day != res
         ? AppState().showResult(res)
         : MaterialLocalizations.of(context).formatFullDate(date);
     // Algebra as in a book, the same as in the calculator.

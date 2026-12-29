@@ -13,6 +13,7 @@ import '../engine/ode_question.dart';
 import 'given_values.dart';
 import 'postfix_notation.dart';
 import 'spoken_math.dart';
+import 'typed_units.dart';
 
 const _listWords = {
   'mean': 'mean', 'average': 'mean', 'avg': 'mean', 'mittelwert': 'mean', //
@@ -72,6 +73,8 @@ String _perHead(String source, Set<String> known) => source
     .replaceAllMapped(RegExp(r'(?<=\d ?)l(?=/m(?:\^?2|²)(?!\w))'), (_) => 'L')
     .replaceAllMapped(_timesQuantity, (m) => '${m[1]} * ')
     .replaceAllMapped(_perNoun, (m) {
+      // `0.35 €/kwh`
+      if (unitWithCapitals(m[2]!) != null) return m[0]!;
       final noun = m[2]!.toLowerCase(), unit = m[1]!;
       final money = unit.isNotEmpty && !RegExp('[A-Za-z]').hasMatch(unit) ||
           const {'EUR', 'USD', 'GBP', 'CHF'}.contains(unit) ||
@@ -161,6 +164,10 @@ String readNotation(String source,
           : 'subst(diff(${m[1]}(x), x$n), x, $at)';
     });
   }
+  // `12.30 Uhr`, `7.45 pm`
+  source = source.replaceAllMapped(
+      RegExp(r'(?<![\d.,:])([01]?\d|2[0-4])\.([0-5]\d)(?=\s?(?:Uhr|[ap]\.?m\b))'),
+      (m) => '${m[1]}:${m[2]}');
   // `5:30 h`
   source = source.replaceAll(
       RegExp(r'(?<=(?<![\d:])\d{1,2}:\d\d)\s*(?:hrs?|hours?|h|Uhr|Stunden)(?![\w²³^/*])'), '');

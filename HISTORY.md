@@ -109,6 +109,21 @@
   together, but do not follow the page there as a single curve does.
 - Worked examples have one button in a row instead of two, and those that open a page say so; a long press copies.
 - A failed publication of the web preview can be run again; the second bundle had the name of the first.
+- Dates are read as they are written: `24.12.2027` was 24.12 times 0.2027 and `24/12/2027` a fraction. The day is first,
+  for English in the United States the month; where a date has both readings, a button under the result has the other one.
+- `30 grad` are degrees in German, also with a small g; it was read as the 400th part of a turn, which results now call
+  `gon`.
+- `3 for 2 at 4.50 €`, `2.49 € for 400 g` (by the kilo), `save 50 € per month for 3 years`, `80 um 20% erhöht`,
+  `15 is 20% of what`, `Satz des Pythagoras 3 4`, `augmenter 80 de 20%`, `100 km en 1 h 15 min`, `27 inch 16:9`.
+- A date in the notepad is written out, `Friday, December 24, 2027`, with and without a name before it. Words of a question
+  that was answered are no longer listed under the answer as names without a value.
+- Units are read with the capitals of a phone keyboard, `3 KM in M`, `120 mmhg in kpa`, `230 v * 16 a`, where the units
+  of the line fit; they were letters of algebra. `€/kwh` had lost its unit in silence: `2 kw * 3 h * 0.35 €/kwh` was
+  2.1 kW·h·€ and `3500 kwh * 0.32 €/kWh` 1120 €/kWh.
+- `Mb` and `Gb` are bits, as in `100 Mb/s`; the answer in bytes was eight times too large. Where files are meant a button
+  under the result has the other reading. `500 MB at 50 Mb/s` is the time of a download.
+- `5 h * 12 €` offers `5 h * 12 €/h`, `3 days * 8 h` offers `3 days * 8 h/day`. `12.30 Uhr` and `7.45 pm` are times,
+  `25 Nm` a torque, and `1 min 20 s` starts with its first unit that is not zero.
 
 ## 27 December 2026 — Pages as people write them
 
