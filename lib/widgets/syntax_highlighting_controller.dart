@@ -233,7 +233,7 @@ class SyntaxHighlightingController extends TextEditingController {
     'unit',
     'pi',
     'Pi',
-    'min',
+    r'(?<!\d\s?|\b(?:in|to)\s)min',
     'max',
     'mod',
   ];

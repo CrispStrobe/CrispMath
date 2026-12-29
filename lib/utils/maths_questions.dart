@@ -100,6 +100,10 @@ String readMathsQuestion(String source, {Set<String> known = const {}}) {
   source = source.replaceAllMapped(_bytes, (m) {
     final kilo = m[1]!.toLowerCase();
     if (known.contains(m[0])) return m[0]!;
+    // `100 Mb/s` with a small b are bits.
+    if (RegExp('^[KMGT]b\$').hasMatch(m[0]!)) {
+      return '${kilo == 'k' ? 'k' : kilo.toUpperCase()}bit';
+    }
     if (_pressure.hasMatch(source)) return kilo == 'm' ? 'mbar' : m[0]!;
     return '${kilo == 'k' ? 'k' : kilo.toUpperCase()}B';
   });

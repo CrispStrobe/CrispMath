@@ -115,7 +115,7 @@ String withoutCounted(String source, bool Function(String) isKnown) =>
     RegExp(r'[*/×÷]').hasMatch(source)
         ? source.replaceAllMapped(
             RegExp(r'(?<=(?<![A-Za-z_\d.])\d+(?:\.\d+)?)\s+([^\W\d_][A-Za-zÀ-ÿ]{2,})(?=\s*(?:[*/×÷]|$))'),
-            (m) => isKnown(m[1]!) ? m[0]! : '')
+            (m) => isKnown(m[1]!) || isUnitWord(m[1]!) ? m[0]! : '')
         : source;
 
 /// `7 h + 2 h` for `7 h + 2 h break`: a word after an amount says what it is
@@ -128,6 +128,7 @@ String withoutRemarks(String source, bool Function(String) isKnown) =>
               // `0.75 as fraction`, `3/8 in decimal`: no attosecond, no inch
               const {'as', 'in', 'to', 'at', 'a', 'of', 'en', 'im', 'by', 'mal'}.contains(m[2]) ||
               isKnown(m[3]!) ||
+              isUnitWord(m[3]!) ||
               const {'per', 'pro', 'each', 'off', 'left', 'later', 'ago'}.contains(m[3]!.toLowerCase())
           ? m[0]!
           : m[1]!);

@@ -178,7 +178,7 @@ void main() {
       '10 km in 45 min': '10 km / (45 min) to km/h',
       '100 m in 9.58 s': '100 m / (9.58 s) to m/s',
       '5:30 min/km in km/h': '1 / ((5 + 30/60) min/km) to km/h',
-      '5 GB at 50 mbit/s': '5 GB / (50 Mbit/s)',
+      '5 GB at 50 mbit/s': '5 GB / (50 Mbit/s) to h + min + s',
       'MMXXVI in decimal': 'roman("MMXXVI")',
       'sum of squares 1 to 10': 'sum(k^2, k, 1, 10)',
       '100 USD in EUR + 19%': '100 USD + 19% to EUR',

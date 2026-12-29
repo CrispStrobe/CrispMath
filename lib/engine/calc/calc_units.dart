@@ -373,6 +373,7 @@ const List<(String, String, String, String)> _definitions = [
   ('dyn|dyne|dynes', 'dyne', '1e-5 N', 's'),
   ('kgf|kp|kilopond|kiloponds', 'kilogram-force', '9.80665 N', ''),
   ('gf|pond|ponds', 'gram-force', '0.001 kgf', ''),
+  ('Nm|newton_metre|newton_meter', 'newton-metre', '1 N m', 's'),
   ('lbf|pound_force', 'pound-force', '1 lb gee', ''),
   ('ozf|ounce_force', 'ounce-force', '1/16 lbf', ''),
   ('kip|kips', 'kip', '1000 lbf', ''),

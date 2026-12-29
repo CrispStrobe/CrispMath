@@ -7,6 +7,7 @@
 import '../engine/calc/calc_units.dart';
 import '../engine/currency_evaluator.dart';
 import 'number_separators.dart' show gradIsDegree;
+import 'typed_units.dart';
 
 const _l = 'A-Za-zÀ-ÖØ-öø-ÿ';
 RegExp _re(String p) => RegExp(p, caseSensitive: false);
@@ -61,6 +62,8 @@ String? _name(String word) {
   if (word == 'Grad' || gradIsDegree && word.toLowerCase() == 'grad') return '°';
   // Nobody asks for the one of the French king.
   if (_re('^pouces?\$').hasMatch(word)) return 'in';
+  final capitals = unitWithCapitals(word);
+  if (capitals != null) return capitals;
   if (word == '€' || CalcUnits.byName(word) != null && word.toLowerCase() != 'euro') {
     return null;
   }
@@ -77,6 +80,11 @@ String? _name(String word) {
   }
   return null;
 }
+
+/// Whether [word] is a unit or a currency, in any language of the app and with
+/// any capitals.
+bool isUnitWord(String word) =>
+    CalcUnits.byName(word) != null || _name(word) != null;
 
 /// `Quadratmeter`, `cubic feet`, `mètres carrés`
 const _lengths = {
@@ -175,11 +183,13 @@ final _anyWord = RegExp('[$_l]{2}');
 /// [source] with the words of this file as the app knows them. [known] are
 /// names with a value, which stay as they are.
 String readLocalWords(String source, {Set<String> known = const {}}) {
-  if (!_anyWord.hasMatch(source) || source.length > 300) return source;
+  if (source.length > 300) return source;
   if (known.isNotEmpty &&
       RegExp('[$_l][$_l\\d_]*').allMatches(source).any((m) => known.contains(m[0]))) {
     return source;
   }
+  source = readUnitCapitals(source);
+  if (!_anyWord.hasMatch(source)) return source;
   // `lim` and the sums know `inf` by that name.
   var s = _readCompoundUnits(source).replaceAllMapped(
       _endless, (m) => source.contains(RegExp('lim|int|sum')) ? m[0]! : 'oo');

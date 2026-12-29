@@ -106,6 +106,13 @@ String? readSmallQuestion(String s, DateTime now) {
   // `4 sur 2` is spoken for 4/2.
   final over = _re(r'^(\d+(?:\.\d+)?)\s+sur\s+(\d+(?:\.\d+)?)$').firstMatch(s);
   if (over != null) return '${over[1]} / ${over[2]}';
+  // `500 MB at 50 Mb/s`: how long it takes
+  const data = r'(?:[kmgt]i?b(?:its?|ytes?)?)';
+  final load = _re('^(?:download |herunterladen )?(\\d+(?:\\.\\d+)? ?$data)(?: download)? '
+          '(?:at|with|bei|mit|à|a|con|avec|over|über) '
+          '(\\d+(?:\\.\\d+)? ?(?:$data ?/ ?s|[kmg]bps|[kmg]bits?/s))\$')
+      .firstMatch(s);
+  if (load != null) return '${load[1]} / (${load[2]}) to h + min + s';
   return _shopping(s) ?? _screen(s) ?? _colour(s);
 }
 

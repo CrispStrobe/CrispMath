@@ -1416,13 +1416,6 @@ String? _units(String s) {
         : '(${turned[1]} + ${turned[2]}/60)';
     return '1 / ($n ${turned[4]}) to ${turned[5]}';
   }
-  // `5 GB at 50 mbit/s`
-  final load = _re(r'^(\d[\d.]*)\s*([kmgt])b\s+(?:at|with|bei|mit|à|a)\s+(\d[\d.]*)\s*([kmg])(?:bit/s|bps)$')
-      .firstMatch(s);
-  if (load != null) {
-    String prefix(String p) => p.toLowerCase() == 'k' ? 'k' : p.toUpperCase();
-    return '${load[1]} ${prefix(load[2]!)}B / (${load[3]} ${prefix(load[4]!)}bit/s)';
-  }
   // `6 ft 2 in cm` lacks a second `in`.
   final tall = _re(r'^(\d+)\s*(?:ft|feet|foot)\s+(\d+(?:\.\d+)?)\s*in\s+(cm|mm|m)$')
       .firstMatch(s);

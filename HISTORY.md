@@ -117,6 +117,13 @@
   `15 is 20% of what`, `Satz des Pythagoras 3 4`, `augmenter 80 de 20%`, `100 km en 1 h 15 min`, `27 inch 16:9`.
 - A date in the notepad is written out, `Friday, December 24, 2027`, with and without a name before it. Words of a question
   that was answered are no longer listed under the answer as names without a value.
+- Units are read with the capitals of a phone keyboard, `3 KM in M`, `120 mmhg in kpa`, `230 v * 16 a`, where the units
+  of the line fit; they were letters of algebra. `€/kwh` had lost its unit in silence: `2 kw * 3 h * 0.35 €/kwh` was
+  2.1 kW·h·€ and `3500 kwh * 0.32 €/kWh` 1120 €/kWh.
+- `Mb` and `Gb` are bits, as in `100 Mb/s`; the answer in bytes was eight times too large. Where files are meant a button
+  under the result has the other reading. `500 MB at 50 Mb/s` is the time of a download.
+- `5 h * 12 €` offers `5 h * 12 €/h`, `3 days * 8 h` offers `3 days * 8 h/day`. `12.30 Uhr` and `7.45 pm` are times,
+  `25 Nm` a torque, and `1 min 20 s` starts with its first unit that is not zero.
 
 ## 27 December 2026 — Pages as people write them
 

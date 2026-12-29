@@ -73,6 +73,7 @@ import '../utils/keyboard_input_handler.dart';
 import '../utils/latex_conversion_utils.dart';
 import '../utils/user_function_definition.dart';
 import '../utils/number_separators.dart';
+import '../utils/typed_units.dart';
 import '../utils/written_dates.dart';
 import '../utils/error_formatter.dart';
 import '../utils/spelling.dart';
@@ -314,6 +315,8 @@ class CalculatorScreenState extends State<CalculatorScreen>
       pointedThousandsMeant(MathDisplayUtils.asText(entry.expression)) ??
       thousandsMeant(
           MathDisplayUtils.asText(entry.expression), entry.result) ??
+      bytesMeant(MathDisplayUtils.asText(entry.expression)) ??
+      rateMeant(MathDisplayUtils.asText(entry.expression), entry.result) ??
       _ownNameMeant(entry) ??
       realRootMeant(
           MathDisplayUtils.asText(entry.expression), entry.result) ??

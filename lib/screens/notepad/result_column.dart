@@ -6,8 +6,10 @@ part of '../notepad_screen.dart';
 
 /// What was probably meant by [source], which has a result: `1000` by `1.000`
 /// where the comma is decimal, `sin(30°)` by `sin(30)` in radians.
-String? _meantInstead(String source) =>
+String? _meantInstead(String source, String? result) =>
     pointedThousandsMeant(source) ??
+    bytesMeant(source) ??
+    rateMeant(source, result ?? '') ??
     (AppState().angleMode == CalcAngleMode.radians
         ? degreesMeant(source)
         : null);
@@ -134,7 +136,7 @@ class _NotepadResultColumn extends StatelessWidget {
     }
 
     if (children.isEmpty) return const SizedBox.shrink();
-    if (_meantInstead(line.source) case final meant?
+    if (_meantInstead(line.source, line.cachedResult) case final meant?
         when onCorrect != null && ownMeant == null) {
       children.add(_didYouMean(context, meant));
     }

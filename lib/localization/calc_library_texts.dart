@@ -3203,6 +3203,7 @@ const Map<String, (String, String, String)> libraryTexts = {
   'dyne': ('Dyn', 'dyne', 'dina'),
   'kilogram-force': ('Kilopond', 'kilogramme-force', 'kilogramo-fuerza'),
   'gram-force': ('Pond', 'gramme-force', 'gramo-fuerza'),
+  'newton-metre': ('Newtonmeter', 'newton mètre', 'newton metro'),
   'pound-force': ('Pound-force (Pfundkraft)', 'livre-force', 'libra-fuerza'),
   'ounce-force': ('Ounce-force (Unzenkraft)', 'once-force', 'onza-fuerza'),
   'kip': ('Kip', 'kip', 'kip'),
