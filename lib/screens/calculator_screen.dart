@@ -385,13 +385,16 @@ class CalculatorScreenState extends State<CalculatorScreen>
   /// ` # note` behind the input that is being calculated.
   String _submittedNote = '';
 
+  String get _previousAnswerInput =>
+      ExpressionPreprocessingUtils.previousAnswerInput(_appState);
+
   void _insertSnippet(String snippet) {
     // ` to hex` on an empty line is about the last result.
     if (_latexController.text.isEmpty &&
         RegExp(r'^[ !]').hasMatch(snippet) &&
         snippet != ' # ' &&
         _appState.history.isNotEmpty) {
-      _latexController.insert('Ans');
+      _latexController.insert(_previousAnswerInput);
     }
     _latexController.setEditingValue(insertSnippet(
         TextEditingValue(
@@ -963,7 +966,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
           isLatexOperator) {
         _latexController.removeListener(_onInputChanged);
         _latexController.clear();
-        _latexController.insert('Ans$currentInput');
+        _latexController.insert('$_previousAnswerInput$currentInput');
         _lastInputText = _latexController.text;
         _latexController.addListener(_onInputChanged);
 
@@ -1254,7 +1257,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
     _focusInput();
 
     if (_justCalculated && _isOperator(value) && _appState.history.isNotEmpty) {
-      _latexController.insert('Ans');
+      _latexController.insert(_previousAnswerInput);
     }
 
     switch (value) {

@@ -123,6 +123,7 @@ jobs:
       - name: Feature and optimization regression tests
         run: >-
           flutter test --concurrency=2 --reporter expanded
+          test/calculator_answer_chaining_test.dart test/calculator_ans_test.dart
           test/apple_workflow_test.dart test/apple_keyboard_test.dart test/worksheet_bundle_test.dart test/document_history_test.dart test/cloud_backup_store_test.dart test/sync_dialog_test.dart test/handwriting_workflow_test.dart
           test/native_bridge_wiring_test.dart test/ocr_library_path_test.dart
           test/graph_inspection_test.dart test/graph_inspection_widget_test.dart test/graph_touch_trace_test.dart
