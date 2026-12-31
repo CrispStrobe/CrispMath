@@ -80,10 +80,19 @@ void main() {
     AppState().addHistoryEntry('4', '4');
     await submit(tester, 'ans2 + 1');
     expect(AppState().history.first.result, 'Error: No Ans in memory');
-    // A variable with that name keeps its meaning.
-    AppState().setVariable('ans2', '50');
-    await submit(tester, 'ans2 + 1');
-    expect(AppState().history.first.result, '51');
+  });
+
+  testWidgets('answer names cannot be stored as variables', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: CalculatorScreen()));
+    await tester.pumpAndSettle();
+    for (final name in ['Ans', 'ans1', 'aNS2', 'ANS5']) {
+      await submit(tester, '$name = 50');
+      expect(AppState().history.first.result,
+          startsWith('Error: reserved answer name '));
+      expect(AppState().userVariables, isEmpty);
+    }
+    await submit(tester, 'answer = 50');
+    expect(AppState().userVariables['answer'], '50');
   });
 
   testWidgets('a note stays with the calculation and out of it',

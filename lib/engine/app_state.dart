@@ -391,7 +391,7 @@ class AppState extends ChangeNotifier {
 
   /// What the extended calculator language may refer to.
   CalcScope get calcScope => CalcScope(
-        variables: userVariables,
+        variables: calculatorVariables,
         functions: userFunctions.map((name, f) =>
             MapEntry(name, CalcUserFunction(f.params, f.body))),
         angleMode: _angleMode,
@@ -1220,6 +1220,25 @@ class AppState extends ChangeNotifier {
 
   final List<CalculationEntry> history = [];
   final Map<String, String> userVariables = {};
+
+  /// Older workspaces can still display and export variables named after
+  /// answer slots. The calculator resolves those names from history.
+  Map<String, String> get calculatorVariables =>
+      _withoutAnswerNames(userVariables);
+
+  Map<String, String> get calculatorPercentVariables =>
+      _withoutAnswerNames(percentVariables);
+
+  static Map<String, String> _withoutAnswerNames(Map<String, String> variables) {
+    if (!variables.keys.any(ExpressionPreprocessingUtils.isAnswerName)) {
+      return variables;
+    }
+    return {
+      for (final entry in variables.entries)
+        if (!ExpressionPreprocessingUtils.isAnswerName(entry.key))
+          entry.key: entry.value,
+    };
+  }
   late final List<String> graphFunctions;
 
   /// Slots whose curve is not drawn for now.
@@ -1707,6 +1726,7 @@ class AppState extends ChangeNotifier {
   final Map<String, String> percentVariables = {};
 
   void setVariable(String name, String value, {String? percent}) {
+    if (ExpressionPreprocessingUtils.isAnswerName(name)) return;
     userVariables[name] = value;
     if (percent != null) {
       percentVariables[name] = percent;

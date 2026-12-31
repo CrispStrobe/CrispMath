@@ -53,6 +53,10 @@ class EngineErrorFormatter {
     }
 
     if (raw == 'Error: No Ans in memory') return t.errorMissingAns;
+    const reservedAnswer = 'Error: reserved answer name ';
+    if (raw.startsWith(reservedAnswer)) {
+      return t.userFunctionsReserved(raw.substring(reservedAnswer.length));
+    }
 
     // Native library not loaded — affects most symbolic ops on
     // platforms without the bridge (Linux / Windows / Android in CI).

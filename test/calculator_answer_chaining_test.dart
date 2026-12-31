@@ -45,7 +45,10 @@ void main() {
   });
 
   testWidgets('text editor chains operators without losing Ans', (tester) async {
-    SharedPreferences.setMockInitialValues({'crisp.onboardingDismissed': true});
+    SharedPreferences.setMockInitialValues({
+      'crisp.onboardingDismissed': true,
+      'crisp.variables': '{"Ans":"3"}',
+    });
     await tester.binding.setSurfaceSize(const Size(1280, 900));
     addTearDown(() async {
       await tester.pumpWidget(const SizedBox.shrink());
@@ -99,20 +102,19 @@ void main() {
     await submit();
     expect(AppState().history.first.result, '7/2');
 
-    await tester.enterText(field, 'Ans=3');
-    await submit();
+    // A legacy workspace can still retain the stored value.
     expect(AppState().userVariables['Ans'], '3');
     await tester.enterText(field, '300*400');
     await submit();
     expect(AppState().history.first.result, '120000');
 
     await tester.enterText(field, '/2');
-    expect(tester.widget<TextField>(field).controller!.text, 'ans/2');
+    expect(tester.widget<TextField>(field).controller!.text, 'Ans/2');
     await submit();
     expect(AppState().history.first.result, '60000');
 
-    await tester.enterText(field, 'Ans/2');
+    await tester.enterText(field, 'aNS/2');
     await submit();
-    expect(AppState().history.first.result, '3/2');
+    expect(AppState().history.first.result, '30000');
   });
 }

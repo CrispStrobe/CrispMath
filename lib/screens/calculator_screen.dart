@@ -327,7 +327,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
   /// `rent * 12` for `rnet * 12`, whose answer still has the word in it.
   String? _ownNameMeant(CalculationEntry entry) {
     final values = {
-      ..._appState.userVariables.keys,
+      ..._appState.calculatorVariables.keys,
       ..._appState.userFunctions.keys
     };
     if (values.isEmpty || EngineErrorFormatter.isStatus(entry.result)) {
@@ -385,16 +385,13 @@ class CalculatorScreenState extends State<CalculatorScreen>
   /// ` # note` behind the input that is being calculated.
   String _submittedNote = '';
 
-  String get _previousAnswerInput =>
-      ExpressionPreprocessingUtils.previousAnswerInput(_appState);
-
   void _insertSnippet(String snippet) {
     // ` to hex` on an empty line is about the last result.
     if (_latexController.text.isEmpty &&
         RegExp(r'^[ !]').hasMatch(snippet) &&
         snippet != ' # ' &&
         _appState.history.isNotEmpty) {
-      _latexController.insert(_previousAnswerInput);
+      _latexController.insert('Ans');
     }
     _latexController.setEditingValue(insertSnippet(
         TextEditingValue(
@@ -934,7 +931,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
       final result = ExpressionPreprocessingUtils.normalizeBooleanResult(
           ExpressionPreprocessingUtils.normalizeComplexResult(
               _engine.evaluate(readImaginary(source,
-                  known: _appState.userVariables.keys.toSet()))));
+                  known: _appState.calculatorVariables.keys.toSet()))));
       // A half-typed expression (`2*`) is normal while typing: show nothing
       // rather than "= Error: …" under the field.
       return result.startsWith('Error')
@@ -966,7 +963,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
           isLatexOperator) {
         _latexController.removeListener(_onInputChanged);
         _latexController.clear();
-        _latexController.insert('$_previousAnswerInput$currentInput');
+        _latexController.insert('Ans$currentInput');
         _lastInputText = _latexController.text;
         _latexController.addListener(_onInputChanged);
 
@@ -1257,7 +1254,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
     _focusInput();
 
     if (_justCalculated && _isOperator(value) && _appState.history.isNotEmpty) {
-      _latexController.insert(_previousAnswerInput);
+      _latexController.insert('Ans');
     }
 
     switch (value) {
@@ -2022,7 +2019,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
           ? null
           : UnitExpressionEvaluator.tryEvaluate(
               changed != null &&
-                      _appState.userVariables.containsKey(changed[1])
+                      _appState.calculatorVariables.containsKey(changed[1])
                   ? converted.replaceFirst(RegExp(r'\sto\s'), ' in ')
                   : converted);
 
@@ -2072,7 +2069,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
         return;
       }
       converted = readImaginary(converted,
-          known: _appState.userVariables.keys.toSet());
+          known: _appState.calculatorVariables.keys.toSet());
 
       String result;
       if (_isFunctionCall(converted, 'solve')) {
@@ -2249,12 +2246,12 @@ class CalculatorScreenState extends State<CalculatorScreen>
   }
 
   bool _looksLikeOpenInequality(String text) => InequalitySolver.isOpen(text,
-      known: _appState.userVariables.containsKey);
+      known: _appState.calculatorVariables.containsKey);
 
   /// Letters that have a number get it, but not the [variable] in question.
   String _withNumbers(String text, String variable) {
     final values = {
-      for (final e in _appState.userVariables.entries)
+      for (final e in _appState.calculatorVariables.entries)
         if (e.key != variable &&
             RegExp(r'^-?\d+(?:\.\d+)?(?:/\d+)?$').hasMatch(e.value))
           e.key: e.value
@@ -2361,7 +2358,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
         text,
         (word) =>
             hasMeaning(word) ||
-            _appState.userVariables.containsKey(word) ||
+            _appState.calculatorVariables.containsKey(word) ||
             _appState.userFunctions.containsKey(word));
     // `1 btc to usd`: only one of the two is the problem.
     final strange = [
@@ -2373,7 +2370,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
 
   PlotRequest? _plotRequest(String text) {
     final name = RegExp(r'^\s*[A-Za-z]+').firstMatch(text)?[0]?.trim();
-    if (name == null || _appState.userVariables.containsKey(name)) return null;
+    if (name == null || _appState.calculatorVariables.containsKey(name)) return null;
     return readPlotRequest(LatexConversionUtils.fromLatex(text), body: (name) {
       final function = _appState.userFunctions[name.toLowerCase()];
       return function == null || function.arity != 1
@@ -2392,7 +2389,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
           to: to,
           values: {
             for (final MapEntry(:key, :value)
-                in _appState.userVariables.entries)
+                in _appState.calculatorVariables.entries)
               if (double.tryParse(value) case final double v when v.isFinite)
                 key: v
           });
@@ -2436,7 +2433,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
   }
 
   String _readName(String text) {
-    final known = _appState.userVariables.keys;
+    final known = _appState.calculatorVariables.keys;
     final defined = writtenDefinition(text);
     return defined == null
         ? withIdentifiers(text, known)
@@ -2446,22 +2443,22 @@ class CalculatorScreenState extends State<CalculatorScreen>
   /// [result] of [source] in the unit that people use for it, whatever its
   /// names stand for.
   String _inUsualUnit(String source, String result) => inUsualUnit(
-      withValues(source, _appState.userVariables), result);
+      withValues(source, _appState.calculatorVariables), result);
 
   String _readNotation(String input) {
-    final text = withPercentages(_readNames(input), _appState.percentVariables);
+    final text = withPercentages(_readNames(input), _appState.calculatorPercentVariables);
     // `weight of 72 kg` asks, even when a weight is stored.
     final asked = RegExp(r'^\s*([^\W\d_]+) of \d').firstMatch(text);
-    if (asked != null && _appState.userVariables.containsKey(asked[1])) {
+    if (asked != null && _appState.calculatorVariables.containsKey(asked[1])) {
       final read = readNotation(text);
       if (read != text) return read;
     }
     // `3 g` is three times g once there is a g.
     final lone = UnitExpressionEvaluator.loneQuantity.firstMatch(text);
     if (lone != null &&
-        _appState.userVariables.containsKey(lone[1]) &&
+        _appState.calculatorVariables.containsKey(lone[1]) &&
         !UnitExpressionEvaluator.staysUnit(
-            text, _appState.userVariables[lone[1]])) {
+            text, _appState.calculatorVariables[lone[1]])) {
       return '${text.substring(0, text.lastIndexOf(lone[1]!)).trim()}*${lone[1]}';
     }
     return _readNotationOf(text);
@@ -2472,7 +2469,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
     // `180 € / 4 nights`, but `5 apples * 3` stays algebra.
     if (RegExp('[€\$£¥]').hasMatch(text)) {
       bool known(String word) =>
-          hasMeaning(word) || _appState.userVariables.containsKey(word);
+          hasMeaning(word) || _appState.calculatorVariables.containsKey(word);
       final counted = withoutRemarks(withoutCounted(text, known), known);
       if (counted != text) return _readNotationOf(counted);
     }
@@ -2486,7 +2483,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
       return read;
     }
     // `2 weeks after start`, `price with 19% tax`
-    final values = withValues(text, _appState.userVariables);
+    final values = withValues(text, _appState.calculatorVariables);
     if (values != text) {
       final again = readNotation(values);
       if (_unknownWords(again).isEmpty) return again;
@@ -2495,7 +2492,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
     final plain = withoutRemarks(
         text,
         (word) =>
-            hasMeaning(word) || _appState.userVariables.containsKey(word));
+            hasMeaning(word) || _appState.calculatorVariables.containsKey(word));
     if (plain != text) {
       final again = _readNotationOf(plain);
       if (_unknownWords(again).isEmpty) return again;
@@ -2503,7 +2500,7 @@ class CalculatorScreenState extends State<CalculatorScreen>
     // `gas 45 L at 1.75 €/L`: the words are what the amount is for.
     bool meant(String word) =>
             hasMeaning(word) ||
-            _appState.userVariables.containsKey(word) ||
+            _appState.calculatorVariables.containsKey(word) ||
             // `sqt 9 cm`; `trip` and `rent` are no functions
             const {
               'sqrt', 'sin', 'cos', 'tan', 'log', 'abs', 'exp', 'round', 'max', //
@@ -2519,14 +2516,14 @@ class CalculatorScreenState extends State<CalculatorScreen>
 
   String _inNotation(String text) => _isDate(text.trim()) ||
           // `start`, a stored date
-          _isDate(_appState.userVariables[text.trim()] ?? '')
+          _isDate(_appState.calculatorVariables[text.trim()] ?? '')
       // Not two subtractions
       ? '${text.trim()} + 0 days'
       : readNotation(
           _appState.angleMode == CalcAngleMode.degrees
               ? trigInDegrees(text, always: true) ?? text
               : text,
-          known: _appState.userVariables.keys.toSet(),
+          known: _appState.calculatorVariables.keys.toSet(),
           functions: _appState.userFunctions.keys.toSet());
 
   /// `2026-12-26`, but not `1234-56-78`
@@ -2550,6 +2547,13 @@ class CalculatorScreenState extends State<CalculatorScreen>
   Future<void> _handleAssignment(
       String originalExpression, RegExpMatch match) async {
     final name = match.group(1)!;
+    if (ExpressionPreprocessingUtils.isAnswerName(name)) {
+      setState(() {
+        _record(originalExpression, 'Error: reserved answer name $name');
+        _finishSubmittedInput();
+      });
+      return;
+    }
     // As it was written, `monthly rent`
     final shown = writtenDefinition(originalExpression)?.name ?? name;
     final valueExpression = match.group(2)!;
@@ -3732,7 +3736,16 @@ class CalculatorScreenState extends State<CalculatorScreen>
         onButtonPressed: _onButtonPressed,
         localizations: AppLocalizations.of(context),
         appState: _appState,
-        onVariableTap: (name) => _latexController.insert(name),
+        onVariableTap: (name) {
+          final saved = ExpressionPreprocessingUtils.isAnswerName(name)
+              ? _appState.userVariables[name]
+              : null;
+          if (saved == null) {
+            _latexController.insert(name);
+          } else {
+            _useOperand('($saved)');
+          }
+        },
         onFunctionTap: (name) => _insertSnippet('$name(|)'),
         onStoreResult: _storeLastResult,
         onGoToGraphing: widget.onGoToGraphing,
